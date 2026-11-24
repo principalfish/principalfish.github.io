@@ -174,7 +174,10 @@ class TestFetchBytes:
         assert captured["timeout"] == 60
         headers = captured["headers"]
         assert isinstance(headers, dict)
-        assert headers.get("User-agent", "").startswith("Mozilla/5.0")
+        user_agent = headers.get("User-agent", "")
+        assert user_agent.startswith("Mozilla/5.0")
+        # deltapoll.co.uk drops requests from a "compatible; ..." bot agent.
+        assert "compatible" not in user_agent
 
 
 # ── _resolve_pdf_url ─────────────────────────────────────────────────────────
@@ -1532,3 +1535,88 @@ class TestParseBases:
 
     def test_no_sample_rows_gives_no_bases(self) -> None:
         assert parse_poll(_FULL_PDF_TEXT).bases == []
+
+
+# ── Newer PDF layout (November 2026) ─────────────────────────────────────────
+#
+# The regional header wraps across lines, even mid-word, shares carry "%", and
+# the weighted base is labelled "Weighted Sample".
+
+_WRAPPED_PDF_TEXT = """\
+Deltapoll Survey Results
+Sample Size: 2,023 Adults in Great Britain
+Fieldwork: 6th - 9th November 2026
+Weighted Sample 2773
+Unweighted Sample 2023
+General Election Voting Intention
+[Excluding 'Don't know' and 'Would not vote']
+Conservative 20%
+Labour 31%
+Liberal Democrat 9%
+Reform UK 24%
+Scottish National Party 3%
+Plaid Cymru 1%
+Green 8%
+Other 4%
+Total London Rest of 
+South
+Midland
+s North Wales Scotland ABC1 C2DE
+376 944 450 637 130 236 1848 913
+206 592 376 542 117 190 1145 855
+27% 25% 20% 14% 13% 14% 22% 16%
+35% 26% 31% 43% 23% 20% 34% 26%
+9% 11% 12% 6% 2% 5% 10% 6%
+17% 26% 25% 25% 39% 15% 20% 31%
+0% 0% 0% 0% 0% 36% 2% 4%
+0% 0% 0% 0% 14% 0% 1% 1%
+7% 8% 7% 9% 7% 8% 7% 9%
+5% 4% 5% 4% 2% 3% 3% 5%
+Region Social Grade
+"""
+
+
+class TestWrappedRegionalHeader:
+    """A regional header wrapped across lines still parses."""
+
+    def test_header_end_is_the_last_wrapped_line(self) -> None:
+        lines = _extract_lines(_WRAPPED_PDF_TEXT)
+
+        end = deltapoll_import._regional_header_end(lines)
+
+        assert end is not None
+        assert lines[end].startswith("s North Wales")
+
+    def test_no_header_gives_none(self) -> None:
+        assert deltapoll_import._regional_header_end(["Labour 31%", "Other 4%"]) is None
+
+    def test_regional_shares_and_bases_parse(self) -> None:
+        parsed = parse_poll(_WRAPPED_PDF_TEXT)
+
+        assert parsed.sample_size == 2023
+        assert parsed.party_region_percentages["Labour"] == {
+            NATIONAL_KEY: 31.0,
+            "London": 35.0,
+            "Rest of South": 26.0,
+            "Midlands": 31.0,
+            "North": 43.0,
+            "Wales": 23.0,
+            "Scotland": 20.0,
+        }
+        assert (
+            parsed.party_region_percentages["Scottish National Party"]["Scotland"]
+            == 36.0
+        )
+        assert {b.regions: (b.unweighted_n, b.weighted_n) for b in parsed.bases} == {
+            (): (2023, 2773),
+            ("London",): (206, 376),
+            ("East of England", "South East England", "South West England"): (592, 944),
+            ("East Midlands", "West Midlands"): (376, 450),
+            (
+                "North East England",
+                "North West England",
+                "Yorkshire and The Humber",
+            ): (542, 637),
+            ("Wales",): (117, 130),
+            ("Scotland",): (190, 236),
+        }

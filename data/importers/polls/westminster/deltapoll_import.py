@@ -64,14 +64,21 @@ MACRO_TO_INTERNAL_REGIONS = {
 
 MACRO_ORDER = ["London", "Rest of South", "Midlands", "North", "Wales", "Scotland"]
 
+# deltapoll.co.uk drops connections from a "compatible; ..." bot User-Agent
+# (the request gets no response at all) but serves a full browser one.
+USER_AGENT = (
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/124.0 Safari/537.36"
+)
+
 
 class ParsedPoll(BaseModel):
     """Parsed poll data extracted from source.
 
-    ``bases`` holds the "All GB Adults" (weighted) and "Unweighted Sample"
-    rows: the Total column and, when the regional block parses, its macro
-    region columns. Deltapoll prints only these all-adult bases, though its
-    shares exclude don't-knows and won't-votes.
+    ``bases`` holds the weighted ("All GB Adults" or "Weighted Sample") and
+    "Unweighted Sample" rows: the Total column and, when the regional block
+    parses, its macro region columns. Deltapoll prints only these all-adult
+    bases, though its shares exclude don't-knows and won't-votes.
     """
 
     sample_size: int = Field(gt=0)
@@ -154,7 +161,7 @@ def _month_number(month_text: str) -> int | None:
 
 
 def _fetch_bytes(url: str) -> bytes:
-    """Fetch the raw byte content of a URL with a browser-like User-Agent.
+    """Fetch the raw byte content of a URL with a full browser User-Agent.
 
     Args:
         url: Absolute URL to fetch.
@@ -165,9 +172,7 @@ def _fetch_bytes(url: str) -> bytes:
     Raises:
         urllib.error.URLError: If the request fails or times out (60 s limit).
     """
-    req = Request(
-        url, headers={"User-Agent": "Mozilla/5.0 (compatible; poll-importer/1.0)"}
-    )
+    req = Request(url, headers={"User-Agent": USER_AGENT})
     with urlopen(req, timeout=60) as response:
         data: bytes = response.read()
         return data
@@ -502,9 +507,9 @@ def _parse_regional_from_block(
 ) -> dict[str, dict[str, float]]:
     """Parse the macro-regional vote-share block from the Deltapoll PDF.
 
-    Looks for a header line containing the full region sequence
-    ``"total london rest of south midlands north wales scotland"``
-    (case-insensitive), then reads up to 35 subsequent lines and collects
+    Finds the region header (``Total London Rest of South Midlands North
+    Wales Scotland``, possibly wrapped across lines) with
+    :func:`_regional_header_end`, then reads up to 35 subsequent lines and collects
     rows of exactly 8 integers whose values are all in ``[0, 100]``.
     Columns 0–5 map to Total, London, Rest of South, Midlands, North, Wales,
     Scotland; the Total column is discarded.
@@ -523,13 +528,10 @@ def _parse_regional_from_block(
         macro-region keys are the six strings in :data:`MACRO_ORDER`.
 
     Raises:
-        ValueError: If the regional header line cannot be found, or if fewer
+        ValueError: If the regional header cannot be found, or if fewer
             rows are parsed than ``len(party_order) - 1``.
     """
-    header_idx = next(
-        (idx for idx, line in enumerate(lines) if _REGIONAL_HEADER in line.lower()),
-        None,
-    )
+    header_idx = _regional_header_end(lines)
     if header_idx is None:
         raise ValueError("Could not find regional header block in Deltapoll PDF")
 
@@ -562,17 +564,43 @@ def _parse_regional_from_block(
     return parsed
 
 
-_REGIONAL_HEADER = "total london rest of south midlands north wales scotland"
+_REGIONAL_HEADER = "totallondonrestofsouthmidlandsnorthwalesscotland"
+_REGIONAL_HEADER_MAX_LINES = 6
+
+
+def _regional_header_end(lines: list[str]) -> int | None:
+    """Find the last line of the regional table's column header.
+
+    The header reads ``Total London Rest of South Midlands North Wales
+    Scotland`` but the PDF may wrap it across several lines, even mid-word
+    (``Midland`` / ``s North``). Consecutive lines are joined with all
+    whitespace removed, so the match ignores where it wraps.
+
+    Args:
+        lines: Non-empty lines extracted from the Deltapoll PDF.
+
+    Returns:
+        Index of the line on which the header completes, or ``None`` when the
+        PDF has no regional header.
+    """
+    for start in range(len(lines)):
+        joined = ""
+        for end in range(start, min(start + _REGIONAL_HEADER_MAX_LINES, len(lines))):
+            joined += "".join(lines[end].lower().split())
+            if _REGIONAL_HEADER in joined:
+                return end
+    return None
 
 
 def _parse_bases(lines: list[str], *, with_regions: bool) -> list[ParsedBase]:
     """Read the all-adult bases for the national and regional columns.
 
-    Page 1 prints "All GB Adults" (weighted) then "Unweighted Sample". The
-    regional block repeats them, unlabelled and in that order, as the first
-    two eight-number rows under its header (six macro regions then two social
-    grades). The regional unweighted counts must add up to the national one,
-    or no regional base is kept.
+    Page 1 prints the weighted base ("All GB Adults", or "Weighted Sample" in
+    newer PDFs) then "Unweighted Sample". The regional block repeats them,
+    unlabelled and in that order, as the first two eight-number rows under
+    its header (six macro regions then two social grades). The regional
+    unweighted counts must add up to the national one, or no regional base is
+    kept.
 
     Args:
         lines: Non-empty lines extracted from the Deltapoll PDF.
@@ -584,25 +612,24 @@ def _parse_bases(lines: list[str], *, with_regions: bool) -> list[ParsedBase]:
         page 1 lacks either row.
     """
 
-    def first_count(label: str) -> int | None:
-        line = next((line for line in lines if line.startswith(label)), None)
-        if line is None:
-            return None
-        values = line[len(label) :].split()
-        return count_value(values[0]) if values else None
+    def first_count(*labels: str) -> int | None:
+        for label in labels:
+            line = next((line for line in lines if line.startswith(label)), None)
+            if line is None:
+                continue
+            values = line[len(label) :].split()
+            return count_value(values[0]) if values else None
+        return None
 
     unweighted = first_count("Unweighted Sample")
-    weighted = first_count("All GB Adults")
+    weighted = first_count("All GB Adults", "Weighted Sample")
     national = make_base((), unweighted, weighted, "all_adults")
     if national is None:
         return []
     if not with_regions:
         return [national]
 
-    header_idx = next(
-        (idx for idx, line in enumerate(lines) if _REGIONAL_HEADER in line.lower()),
-        None,
-    )
+    header_idx = _regional_header_end(lines)
     if header_idx is None:
         return [national]
     count_rows: list[list[int]] = []

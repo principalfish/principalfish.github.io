@@ -37,7 +37,6 @@ from console.forms import PollImportForm, WikipediaQueueStartForm
 from console.paths import (
     DATA_DIR,
     EXPORT_ELECTION_SCRIPT,
-    PREDICTION_SIMULATION_OUTPUT,
     UNS_MODEL_SCRIPT,
 )
 from console.sections import WESTMINSTER_MAP_NAME
@@ -112,9 +111,10 @@ def _run_model_and_export(*, timeout: int = MODEL_RUN_TIMEOUT) -> list[str]:
         [
             sys.executable,
             str(EXPORT_ELECTION_SCRIPT),
+            # No --output-file: that writes only the simulation file, leaving
+            # prediction-uncertainty.json with another run's uncertaintyId, and the
+            # map page then hides the uncertainty view. The default path writes both.
             "--current-simulation",
-            "--output-file",
-            str(PREDICTION_SIMULATION_OUTPUT),
         ]
         if EXPORT_ELECTION_SCRIPT.exists()
         else None

@@ -19,7 +19,7 @@ from typing import cast
 import pytest
 from flask import Flask
 
-from console.paths import PREDICTION_SIMULATION_OUTPUT, UNS_MODEL_SCRIPT
+from console.paths import UNS_MODEL_SCRIPT
 from console.westminster.model import (
     _choices_for_model_form,
     _model_arg_explanations,
@@ -423,8 +423,6 @@ class TestModelRunExecute:
                 sys.executable,
                 str(export_script),
                 "--current-simulation",
-                "--output-file",
-                str(PREDICTION_SIMULATION_OUTPUT),
             ),
         ]
         assert recording_runner.timeouts == [1800, 900]

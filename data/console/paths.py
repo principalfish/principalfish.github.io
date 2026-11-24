@@ -19,9 +19,6 @@ HOLYROOD_IMPORT_SCRIPT = (
 HOLYROOD_MODEL_SCRIPT = DATA_DIR / "models" / "holyrood" / "run_holyrood_uns_model.py"
 EXPORT_ELECTION_SCRIPT = DATA_DIR / "export" / "export_elections.py"
 REBUILD_DB_SCRIPT = DATA_DIR / "scripts" / "rebuild_database.py"
-PREDICTION_SIMULATION_OUTPUT = (
-    REPO_ROOT / "electionmaps" / "data" / "results" / "prediction-simulation.json"
-)
 UNS_TREND_CACHE_JSON = (
     REPO_ROOT / "electionmaps" / "data" / "results" / "model_output_trends.json"
 )

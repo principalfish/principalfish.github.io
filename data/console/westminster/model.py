@@ -22,7 +22,6 @@ from console.db import get_db
 from console.forms import ModelRunForm
 from console.paths import (
     EXPORT_ELECTION_SCRIPT,
-    PREDICTION_SIMULATION_OUTPUT,
     UNS_MODEL_SCRIPT,
 )
 from console.sections import WESTMINSTER_MAP_NAME
@@ -268,9 +267,10 @@ def model_run_execute() -> ResponseReturnValue:
     export_command = [
         sys.executable,
         str(EXPORT_ELECTION_SCRIPT),
+        # No --output-file: that writes only the simulation file, leaving
+        # prediction-uncertainty.json with another run's uncertaintyId, and the map
+        # page then hides the uncertainty view. The default path writes both.
         "--current-simulation",
-        "--output-file",
-        str(PREDICTION_SIMULATION_OUTPUT),
     ]
     work = model_then_export_work(
         section="westminster",

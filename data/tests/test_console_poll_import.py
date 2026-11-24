@@ -37,7 +37,6 @@ from openpyxl import Workbook
 
 from console.paths import (
     EXPORT_ELECTION_SCRIPT,
-    PREDICTION_SIMULATION_OUTPUT,
     UNS_MODEL_SCRIPT,
 )
 from console.shared.preview import PREVIEW_CACHE, store_preview
@@ -645,8 +644,6 @@ class TestImportPollConfirm:
                 sys.executable,
                 str(EXPORT_ELECTION_SCRIPT),
                 "--current-simulation",
-                "--output-file",
-                str(PREDICTION_SIMULATION_OUTPUT),
             ),
         ]
         assert recording_runner.timeouts == [1800, 900]
@@ -703,8 +700,6 @@ class TestImportPollConfirm:
             sys.executable,
             str(EXPORT_ELECTION_SCRIPT),
             "--current-simulation",
-            "--output-file",
-            str(PREDICTION_SIMULATION_OUTPUT),
         )
         expected_commands = (
             [model_command]

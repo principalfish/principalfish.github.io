@@ -59,12 +59,12 @@ for supported fields, selection rules, and shell transformations.
   `data/export/seat_overrides.py`, replaces one uncalled seat's `p` with the individual candidates and sets `w` to the
   individual vote leader. It is keyed by election name (exact, e.g. `"2026 US Senate Election"`), then seat name
   (`"Alaska"`), each `{"w": partyKey, "p": [[partyKey, votes, name], ...]}` with rows in descending vote order (no tie for the top count) and `w` the party of the first row, the individual leader; party keys
-  are resolved to manifest ids at export. It exists for the 2026 Alaska Senate seat, where Sullivan and Heikes (both
-  Republican) merge into one row that outvotes Peltola although Peltola leads individually. Stale guard: the override holds
+  are resolved to manifest ids at export. It is for a seat where two same-party candidates merge into one row that
+  outvotes the individual leader, as in the 2026 Alaska Senate count; the file is `{}` when no seat needs one. Stale guard: the override holds
   static numbers, so it is applied only while the seat is still uncalled and each party's override rows sum to the seat's
   current merged party totals; otherwise the export prints a `WARNING` and keeps the merged rows (update or delete the
-  entry; the export never fails over it). A malformed file stops the export with a clear error. Delete the Alaska entry once
-  the ranked-choice final round is imported.
+  entry; the export never fails over it). A malformed file stops the export with a clear error. Delete an entry once the
+  seat's final result is imported.
 - Frontend loader supports both compact and legacy result formats.
 
 ## Driving the pages headlessly

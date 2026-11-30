@@ -1,4 +1,8 @@
-"""Tests for export.seat_overrides — the Alaska 2026 candidate override."""
+"""Tests for export.seat_overrides, using the Alaska 2026 override as a fixture.
+
+The committed file is empty now that Alaska is called; the entry it held is kept
+here, written to a temporary file, so the override logic stays tested.
+"""
 
 from __future__ import annotations
 
@@ -12,7 +16,6 @@ from core.db import SeatStatus
 from core.schema import Party, Vote
 from export.payload import SeatRow, build_result_payload
 from export.seat_overrides import (
-    OVERRIDES_PATH,
     SeatOverridesError,
     apply_seat_overrides,
     load_seat_overrides,
@@ -20,6 +23,28 @@ from export.seat_overrides import (
 
 ELECTION = "2026 US Senate Election"
 IDS = {"democrat": 20, "republican": 21, "others": 15}
+Overrides = dict[str, dict[str, dict[str, Any]]]
+ALASKA_OVERRIDE = {
+    ELECTION: {
+        "Alaska": {
+            "w": "democrat",
+            "p": [
+                ["democrat", 102962, "Mary Peltola"],
+                ["republican", 102325, "Dan Sullivan"],
+                ["republican", 4846, "Gerald Heikes"],
+                ["others", 3600, "Daniel Sullivan"],
+            ],
+        }
+    }
+}
+
+
+@pytest.fixture
+def overrides(tmp_path: Path) -> Overrides:
+    """The Alaska override, read back through the real loader."""
+    path = tmp_path / "seat_overrides.json"
+    path.write_text(json.dumps(ALASKA_OVERRIDE), encoding="utf-8")
+    return load_seat_overrides(path)
 
 
 class _FakeParty:
@@ -74,26 +99,21 @@ def _seat(payload: dict[str, Any], name: str) -> dict[str, Any]:
     return next(s for s in payload["seats"] if s["n"] == name)
 
 
-def test_committed_file_loads_and_matches_the_snapshot_candidates() -> None:
-    overrides = load_seat_overrides()
-    rows = overrides[ELECTION]["Alaska"]["p"]
-    assert [(r[0], r[1], r[2]) for r in rows] == [
-        ("democrat", 102962, "Mary Peltola"),
-        ("republican", 102325, "Dan Sullivan"),
-        ("republican", 4846, "Gerald Heikes"),
-        ("others", 3600, "Daniel Sullivan"),
-    ]
-    assert overrides[ELECTION]["Alaska"]["w"] == "democrat"
-    assert OVERRIDES_PATH.name == "seat_overrides.json"
+def test_fixture_round_trips_through_the_loader(
+    overrides: Overrides,
+) -> None:
+    assert overrides == ALASKA_OVERRIDE
 
 
-def test_applies_to_alaska_2026_only(capsys: pytest.CaptureFixture[str]) -> None:
+def test_applies_to_alaska_2026_only(
+    capsys: pytest.CaptureFixture[str], overrides: Overrides
+) -> None:
     payload = _alaska_payload()
     texas_before = json.dumps(_seat(payload, "Texas"))
     merged = _seat(payload, "Alaska")
     assert merged["w"] == 21 and merged["p"][0] == [21, 107171, "Dan Sullivan"]
 
-    applied = apply_seat_overrides(payload, ELECTION, IDS, load_seat_overrides())
+    applied = apply_seat_overrides(payload, ELECTION, IDS, overrides)
 
     assert applied == ["Alaska"]
     alaska = _seat(payload, "Alaska")
@@ -115,19 +135,21 @@ def test_applies_to_alaska_2026_only(capsys: pytest.CaptureFixture[str]) -> None
     assert capsys.readouterr().out == ""
 
 
-def test_party_totals_from_the_four_rows_equal_the_merged_totals() -> None:
+def test_party_totals_from_the_four_rows_equal_the_merged_totals(
+    overrides: Overrides,
+) -> None:
     payload = _alaska_payload()
     merged: dict[int, int] = {}
     for pid, votes, *_ in _seat(payload, "Alaska")["p"]:
         merged[pid] = merged.get(pid, 0) + votes
-    apply_seat_overrides(payload, ELECTION, IDS, load_seat_overrides())
+    apply_seat_overrides(payload, ELECTION, IDS, overrides)
     split: dict[int, int] = {}
     for pid, votes, *_ in _seat(payload, "Alaska")["p"]:
         split[pid] = split.get(pid, 0) + votes
     assert split == merged == {21: 107171, 20: 102962, 15: 3600}
 
 
-def test_other_election_names_are_untouched() -> None:
+def test_other_election_names_are_untouched(overrides: Overrides) -> None:
     for name in (
         "2024 US Senate Election",
         "2026 US Senate Election ",
@@ -135,16 +157,18 @@ def test_other_election_names_are_untouched() -> None:
     ):
         payload = _alaska_payload()
         before = json.dumps(payload)
-        assert apply_seat_overrides(payload, name, IDS, load_seat_overrides()) == []
+        assert apply_seat_overrides(payload, name, IDS, overrides) == []
         assert json.dumps(payload) == before
 
 
-def test_stale_totals_skip_with_a_warning(capsys: pytest.CaptureFixture[str]) -> None:
+def test_stale_totals_skip_with_a_warning(
+    capsys: pytest.CaptureFixture[str], overrides: Overrides
+) -> None:
     payload = _alaska_payload(
         sullivan=102400
     )  # live count moved since the override was written
     before = json.dumps(payload)
-    assert apply_seat_overrides(payload, ELECTION, IDS, load_seat_overrides()) == []
+    assert apply_seat_overrides(payload, ELECTION, IDS, overrides) == []
     assert json.dumps(payload) == before
     out = capsys.readouterr().out
     assert (
@@ -156,19 +180,18 @@ def test_stale_totals_skip_with_a_warning(capsys: pytest.CaptureFixture[str]) ->
 
 
 def test_called_seat_is_skipped_with_a_warning(
-    capsys: pytest.CaptureFixture[str],
+    capsys: pytest.CaptureFixture[str], overrides: Overrides
 ) -> None:
     payload = _alaska_payload(called=True)
     before = json.dumps(payload)
-    assert apply_seat_overrides(payload, ELECTION, IDS, load_seat_overrides()) == []
+    assert apply_seat_overrides(payload, ELECTION, IDS, overrides) == []
     assert json.dumps(payload) == before
     assert "no longer uncalled" in capsys.readouterr().out
 
 
 def test_missing_seat_and_unknown_party_key_warn_and_never_raise(
-    capsys: pytest.CaptureFixture[str],
+    capsys: pytest.CaptureFixture[str], overrides: Overrides
 ) -> None:
-    overrides = load_seat_overrides()
     payload = {"schema": "pf-results-v4", "seats": []}
     assert apply_seat_overrides(payload, ELECTION, IDS, overrides) == []
     assert "not in the payload" in capsys.readouterr().out
@@ -177,9 +200,10 @@ def test_missing_seat_and_unknown_party_key_warn_and_never_raise(
     assert "unknown party key" in capsys.readouterr().out
 
 
-def test_applying_twice_is_idempotent_for_the_totals() -> None:
+def test_applying_twice_is_idempotent_for_the_totals(
+    overrides: Overrides,
+) -> None:
     payload = _alaska_payload()
-    overrides = load_seat_overrides()
     apply_seat_overrides(payload, ELECTION, IDS, overrides)
     first = json.dumps(payload)
     assert apply_seat_overrides(payload, ELECTION, IDS, overrides) == ["Alaska"]

@@ -115,7 +115,7 @@ def test_each_page_writes_under_its_data_folder(page: str, folder: str) -> None:
 def test_the_seat_overrides_file_sits_beside_its_module() -> None:
     assert seat_overrides.OVERRIDES_PATH == EXPORT_DIR / "seat_overrides.json"
     assert seat_overrides.OVERRIDES_PATH.is_file()
-    assert seat_overrides.load_seat_overrides()
+    assert isinstance(seat_overrides.load_seat_overrides(), dict)
 
 
 @pytest.mark.parametrize("relative", MOVED_AWAY)

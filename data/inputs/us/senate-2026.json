@@ -4,14 +4,14 @@
     "source_urls": [
       "https://static01.nyt.com/elections-assets/pages/data/2026-11-03/results-senate.json"
     ],
-    "retrieved_at": "2026-11-13T09:36:48.859533+00:00",
-    "source_updated_at": "2026-11-13T04:01:57.592Z",
+    "retrieved_at": "2026-11-30T11:26:00.653625+00:00",
+    "source_updated_at": "2026-11-28T05:50:58.294Z",
     "sources": [
       {
         "kind": "general",
         "url": "https://static01.nyt.com/elections-assets/pages/data/2026-11-03/results-senate.json",
-        "retrieved_at": "2026-11-13T09:36:48.859533+00:00",
-        "source_updated_at": "2026-11-13T04:01:57.592Z"
+        "retrieved_at": "2026-11-30T11:26:00.653625+00:00",
+        "source_updated_at": "2026-11-28T05:50:58.294Z"
       }
     ],
     "year": 2026,
@@ -27,50 +27,54 @@
     "seatInfo": {
       "current": "republican",
       "called": true,
-      "pct": 98.96,
+      "pct": 100.0,
       "sameParty": false,
       "round": null,
       "uncontested": false,
-      "certified": false,
+      "certified": true,
       "votesSource": "nyt",
       "special": false,
       "senateClass": 2
     },
     "partyInfo": {
       "republican": {
-        "total": 917338,
+        "total": 918207,
         "name": "Barry Moore"
       },
       "democrat": {
-        "total": 759321,
+        "total": 759018,
         "name": "Everett Wess"
+      },
+      "others": {
+        "total": 2042,
+        "name": "Total Write-ins"
       }
     }
   },
   "Alaska": {
     "seatInfo": {
-      "current": null,
-      "called": false,
-      "pct": 88.17,
+      "current": "democrat",
+      "called": true,
+      "pct": 100.0,
       "sameParty": false,
       "round": null,
       "uncontested": false,
-      "certified": false,
+      "certified": true,
       "votesSource": "nyt",
       "special": false,
       "senateClass": 2
     },
     "partyInfo": {
       "democrat": {
-        "total": 125157,
+        "total": 144583,
         "name": "Mary Peltola"
       },
       "republican": {
-        "total": 124847,
+        "total": 138129,
         "name": "Dan Sullivan"
       },
       "others": {
-        "total": 4199,
+        "total": 5653,
         "name": "Daniel Sullivan"
       }
     }
@@ -78,6 +82,34 @@
   "Arkansas": {
     "seatInfo": {
       "current": "republican",
+      "called": true,
+      "pct": 100.0,
+      "sameParty": false,
+      "round": null,
+      "uncontested": false,
+      "certified": true,
+      "votesSource": "nyt",
+      "special": false,
+      "senateClass": 2
+    },
+    "partyInfo": {
+      "republican": {
+        "total": 481495,
+        "name": "Tom Cotton"
+      },
+      "democrat": {
+        "total": 377108,
+        "name": "Hallie Shoffner"
+      },
+      "libertarian": {
+        "total": 29539,
+        "name": "Jeff Wadlin"
+      }
+    }
+  },
+  "Colorado": {
+    "seatInfo": {
+      "current": "democrat",
       "called": true,
       "pct": 99.0,
       "sameParty": false,
@@ -89,48 +121,20 @@
       "senateClass": 2
     },
     "partyInfo": {
-      "republican": {
-        "total": 480802,
-        "name": "Tom Cotton"
-      },
       "democrat": {
-        "total": 375831,
-        "name": "Hallie Shoffner"
-      },
-      "libertarian": {
-        "total": 29488,
-        "name": "Jeff Wadlin"
-      }
-    }
-  },
-  "Colorado": {
-    "seatInfo": {
-      "current": "democrat",
-      "called": true,
-      "pct": 98.1,
-      "sameParty": false,
-      "round": null,
-      "uncontested": false,
-      "certified": false,
-      "votesSource": "nyt",
-      "special": false,
-      "senateClass": 2
-    },
-    "partyInfo": {
-      "democrat": {
-        "total": 1613632,
+        "total": 1629507,
         "name": "John Hickenlooper"
       },
       "republican": {
-        "total": 935166,
+        "total": 942089,
         "name": "Mark Baisley"
       },
       "others": {
-        "total": 87875,
+        "total": 88779,
         "name": "Bob Chew"
       },
       "libertarian": {
-        "total": 32658,
+        "total": 33136,
         "name": "Blake Huber"
       }
     }
@@ -167,26 +171,26 @@
     "seatInfo": {
       "current": "republican",
       "called": true,
-      "pct": 99.0,
+      "pct": 100.0,
       "sameParty": false,
       "round": null,
       "uncontested": false,
-      "certified": false,
+      "certified": true,
       "votesSource": "nyt",
       "special": true,
       "senateClass": 3
     },
     "partyInfo": {
       "republican": {
-        "total": 4211455,
+        "total": 4211733,
         "name": "Ashley Moody"
       },
       "democrat": {
-        "total": 3974149,
+        "total": 3975375,
         "name": "Angie Nixon"
       },
       "independent": {
-        "total": 94665,
+        "total": 94681,
         "name": "Neil Gillespie"
       }
     }
@@ -195,26 +199,26 @@
     "seatInfo": {
       "current": "democrat",
       "called": true,
-      "pct": 99.0,
+      "pct": 100.0,
       "sameParty": false,
       "round": null,
       "uncontested": false,
-      "certified": false,
+      "certified": true,
       "votesSource": "nyt",
       "special": false,
       "senateClass": 2
     },
     "partyInfo": {
       "democrat": {
-        "total": 2468986,
+        "total": 2469059,
         "name": "Jon Ossoff"
       },
       "republican": {
-        "total": 1713656,
+        "total": 1713673,
         "name": "Mike Collins"
       },
       "others": {
-        "total": 0,
+        "total": 631,
         "name": "Total Write-ins"
       }
     }
@@ -223,11 +227,11 @@
     "seatInfo": {
       "current": "republican",
       "called": true,
-      "pct": 99.0,
+      "pct": 100.0,
       "sameParty": false,
       "round": null,
       "uncontested": false,
-      "certified": false,
+      "certified": true,
       "votesSource": "nyt",
       "special": false,
       "senateClass": 2
@@ -251,7 +255,7 @@
     "seatInfo": {
       "current": "democrat",
       "called": true,
-      "pct": 97.98,
+      "pct": 98.83,
       "sameParty": false,
       "round": null,
       "uncontested": false,
@@ -262,20 +266,52 @@
     },
     "partyInfo": {
       "democrat": {
-        "total": 2583698,
+        "total": 2620547,
         "name": "Juliana Stratton"
       },
       "republican": {
-        "total": 1526355,
+        "total": 1534262,
         "name": "Don Tracy"
       },
       "others": {
-        "total": 66250,
+        "total": 67375,
         "name": "Whitfield Harrington"
       }
     }
   },
   "Iowa": {
+    "seatInfo": {
+      "current": "democrat",
+      "called": true,
+      "pct": 100.0,
+      "sameParty": false,
+      "round": null,
+      "uncontested": false,
+      "certified": true,
+      "votesSource": "nyt",
+      "special": false,
+      "senateClass": 2
+    },
+    "partyInfo": {
+      "democrat": {
+        "total": 688613,
+        "name": "Josh Turek"
+      },
+      "republican": {
+        "total": 631276,
+        "name": "Ashley Hinson"
+      },
+      "libertarian": {
+        "total": 41829,
+        "name": "Thomas Laehn"
+      },
+      "others": {
+        "total": 1653,
+        "name": "Total Write-ins"
+      }
+    }
+  },
+  "Kansas": {
     "seatInfo": {
       "current": "democrat",
       "called": true,
@@ -290,43 +326,15 @@
     },
     "partyInfo": {
       "democrat": {
-        "total": 688622,
-        "name": "Josh Turek"
-      },
-      "republican": {
-        "total": 631445,
-        "name": "Ashley Hinson"
-      },
-      "libertarian": {
-        "total": 42101,
-        "name": "Thomas Laehn"
-      }
-    }
-  },
-  "Kansas": {
-    "seatInfo": {
-      "current": "democrat",
-      "called": true,
-      "pct": 98.67,
-      "sameParty": false,
-      "round": null,
-      "uncontested": false,
-      "certified": false,
-      "votesSource": "nyt",
-      "special": false,
-      "senateClass": 2
-    },
-    "partyInfo": {
-      "democrat": {
-        "total": 561978,
+        "total": 571573,
         "name": "Adam Hamilton"
       },
       "republican": {
-        "total": 506588,
+        "total": 511360,
         "name": "Roger Marshall"
       },
       "libertarian": {
-        "total": 33311,
+        "total": 33848,
         "name": "David Graham"
       }
     }
@@ -363,22 +371,22 @@
     "seatInfo": {
       "current": "republican",
       "called": true,
-      "pct": 99.0,
+      "pct": 100.0,
       "sameParty": false,
       "round": null,
       "uncontested": false,
-      "certified": false,
+      "certified": true,
       "votesSource": "nyt",
       "special": false,
       "senateClass": 2
     },
     "partyInfo": {
       "republican": {
-        "total": 746024,
+        "total": 746466,
         "name": "Julia Letlow"
       },
       "democrat": {
-        "total": 720222,
+        "total": 720516,
         "name": "Jamie Davis"
       }
     }
@@ -387,7 +395,7 @@
     "seatInfo": {
       "current": "democrat",
       "called": true,
-      "pct": 97.38,
+      "pct": 98.85,
       "sameParty": false,
       "round": null,
       "uncontested": false,
@@ -419,6 +427,38 @@
     "seatInfo": {
       "current": "democrat",
       "called": true,
+      "pct": 100.0,
+      "sameParty": false,
+      "round": null,
+      "uncontested": false,
+      "certified": true,
+      "votesSource": "nyt",
+      "special": false,
+      "senateClass": 2
+    },
+    "partyInfo": {
+      "democrat": {
+        "total": 1718276,
+        "name": "Edward Markey"
+      },
+      "republican": {
+        "total": 855969,
+        "name": "John Deaton"
+      },
+      "independent": {
+        "total": 61085,
+        "name": "Shiva Ayyadurai"
+      },
+      "others": {
+        "total": 62908,
+        "name": "Joe Tache"
+      }
+    }
+  },
+  "Michigan": {
+    "seatInfo": {
+      "current": "democrat",
+      "called": true,
       "pct": 99.0,
       "sameParty": false,
       "round": null,
@@ -430,43 +470,11 @@
     },
     "partyInfo": {
       "democrat": {
-        "total": 1653828,
-        "name": "Edward Markey"
-      },
-      "republican": {
-        "total": 838035,
-        "name": "John Deaton"
-      },
-      "independent": {
-        "total": 59919,
-        "name": "Shiva Ayyadurai"
-      },
-      "others": {
-        "total": 56669,
-        "name": "Joe Tache"
-      }
-    }
-  },
-  "Michigan": {
-    "seatInfo": {
-      "current": "democrat",
-      "called": true,
-      "pct": 98.26,
-      "sameParty": false,
-      "round": null,
-      "uncontested": false,
-      "certified": false,
-      "votesSource": "nyt",
-      "special": false,
-      "senateClass": 2
-    },
-    "partyInfo": {
-      "democrat": {
-        "total": 2520883,
+        "total": 2520895,
         "name": "Abdul El-Sayed"
       },
       "republican": {
-        "total": 2181108,
+        "total": 2181111,
         "name": "Mike Rogers"
       },
       "libertarian": {
@@ -534,15 +542,15 @@
     },
     "partyInfo": {
       "democrat": {
-        "total": 476120,
+        "total": 480153,
         "name": "Scott Colom"
       },
       "republican": {
-        "total": 470179,
+        "total": 472122,
         "name": "Cindy Hyde-Smith"
       },
       "independent": {
-        "total": 20349,
+        "total": 20469,
         "name": "Ty Pinkins"
       }
     }
@@ -583,7 +591,7 @@
     "seatInfo": {
       "current": "republican",
       "called": true,
-      "pct": 97.69,
+      "pct": 99.0,
       "sameParty": false,
       "round": null,
       "uncontested": false,
@@ -594,15 +602,15 @@
     },
     "partyInfo": {
       "republican": {
-        "total": 379514,
+        "total": 382171,
         "name": "Pete Ricketts"
       },
       "independent": {
-        "total": 349318,
+        "total": 355236,
         "name": "Dan Osborn"
       },
       "others": {
-        "total": 28864,
+        "total": 29294,
         "name": "Robin Richards"
       }
     }
@@ -639,7 +647,7 @@
     "seatInfo": {
       "current": "democrat",
       "called": true,
-      "pct": 97.69,
+      "pct": 99.0,
       "sameParty": false,
       "round": null,
       "uncontested": false,
@@ -650,15 +658,15 @@
     },
     "partyInfo": {
       "democrat": {
-        "total": 1841923,
+        "total": 1873468,
         "name": "Cory Booker"
       },
       "republican": {
-        "total": 1029247,
+        "total": 1038585,
         "name": "Justin Murphy"
       },
       "others": {
-        "total": 76905,
+        "total": 78669,
         "name": "Veronica Fernandez"
       }
     }
@@ -667,22 +675,22 @@
     "seatInfo": {
       "current": "democrat",
       "called": true,
-      "pct": 98.47,
+      "pct": 100.0,
       "sameParty": false,
       "round": null,
       "uncontested": false,
-      "certified": false,
+      "certified": true,
       "votesSource": "nyt",
       "special": false,
       "senateClass": 2
     },
     "partyInfo": {
       "democrat": {
-        "total": 458756,
+        "total": 459052,
         "name": "Ben Luján"
       },
       "republican": {
-        "total": 266434,
+        "total": 266524,
         "name": "Larry Marker"
       }
     }
@@ -702,19 +710,19 @@
     },
     "partyInfo": {
       "democrat": {
-        "total": 2481056,
+        "total": 2480637,
         "name": "Roy Cooper"
       },
       "republican": {
-        "total": 1648965,
+        "total": 1648859,
         "name": "Michael Whatley"
       },
       "libertarian": {
-        "total": 56092,
+        "total": 56085,
         "name": "Shannon Bray"
       },
       "usgreen": {
-        "total": 36716,
+        "total": 36710,
         "name": "Michael Dublin"
       }
     }
@@ -723,7 +731,7 @@
     "seatInfo": {
       "current": "democrat",
       "called": true,
-      "pct": 97.8,
+      "pct": 99.0,
       "sameParty": false,
       "round": null,
       "uncontested": false,
@@ -734,19 +742,19 @@
     },
     "partyInfo": {
       "democrat": {
-        "total": 2301918,
+        "total": 2334442,
         "name": "Sherrod Brown"
       },
       "republican": {
-        "total": 2078670,
+        "total": 2094366,
         "name": "Jon Husted"
       },
       "libertarian": {
-        "total": 128333,
+        "total": 129906,
         "name": "William Redpath"
       },
       "independent": {
-        "total": 94567,
+        "total": 95468,
         "name": "Greg Levy"
       }
     }
@@ -819,22 +827,22 @@
     "seatInfo": {
       "current": "democrat",
       "called": true,
-      "pct": 99.0,
+      "pct": 100.0,
       "sameParty": false,
       "round": null,
       "uncontested": false,
-      "certified": false,
+      "certified": true,
       "votesSource": "nyt",
       "special": false,
       "senateClass": 2
     },
     "partyInfo": {
       "democrat": {
-        "total": 240694,
+        "total": 240707,
         "name": "Jack Reed"
       },
       "republican": {
-        "total": 105454,
+        "total": 105459,
         "name": "Raymond McKay"
       },
       "independent": {
@@ -883,22 +891,22 @@
     "seatInfo": {
       "current": "republican",
       "called": true,
-      "pct": 99.0,
+      "pct": 100.0,
       "sameParty": false,
       "round": null,
       "uncontested": false,
-      "certified": false,
+      "certified": true,
       "votesSource": "nyt",
       "special": false,
       "senateClass": 2
     },
     "partyInfo": {
       "republican": {
-        "total": 184589,
+        "total": 184590,
         "name": "Mike Rounds"
       },
       "independent": {
-        "total": 120509,
+        "total": 120513,
         "name": "Brian Bengs"
       }
     }

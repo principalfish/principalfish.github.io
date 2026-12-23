@@ -373,28 +373,6 @@ def _parse_sample_size(pdf_text: str) -> int:
     return parse_unweighted_sample(pdf_text).current_wave
 
 
-def _party_percentage_from_line(line: str) -> float:
-    """Extract the headline (weighted) percentage from a party result line.
-
-    Techne PDFs typically present two percentage values per party per line —
-    the first is unweighted and the second is weighted.  This function returns
-    the second (weighted) value.
-
-    Args:
-        line: A single text line containing at least two ``XX%`` tokens.
-
-    Returns:
-        The second percentage value on the line as a float.
-
-    Raises:
-        ValueError: If fewer than two percentage tokens are found on the line.
-    """
-    values = [int(v) for v in re.findall(r"(\d{1,2})%", line)]
-    if len(values) < 2:
-        raise ValueError(f"Could not parse headline percentages from line: {line!r}")
-    return float(values[1])
-
-
 def _parse_party_percentages(pdf_text: str) -> dict[str, float]:
     """Parse party vote-share percentages from the full PDF text.
 

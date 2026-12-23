@@ -40,7 +40,6 @@ from importers.polls.westminster.techne_import import (
     _parse_fieldwork,
     _parse_party_percentages,
     _parse_sample_size,
-    _party_percentage_from_line,
     build_import_plan,
     extract_pdf_text,
     parse_poll,
@@ -629,44 +628,6 @@ class TestParseUnweightedSample:
         assert parse_unweighted_sample(
             "Unweighted Sample 1636 1644"
         ) == UnweightedSample(previous_wave=1636, current_wave=1644)
-
-
-# ── _party_percentage_from_line ─────────────────────────────────────────────
-
-
-class TestPartyPercentageFromLine:
-    """Tests for _party_percentage_from_line -- second-value extraction.
-
-    This function is dead code in production: grep confirms the only
-    reference to its name in techne_import.py is its own ``def`` line,
-    nothing calls it. Its own docstring also mislabels the two numbers it
-    extracts as "unweighted" and "weighted" -- on a real Techne PDF's
-    voting-intention line the two numbers are actually the previous-wave
-    and current-wave headline figures (the same two-column layout as the
-    "Unweighted Sample" row -- see TestParseSampleSize's current-wave
-    test). These tests exercise the function's own (unused) logic as
-    written, without repeating that mislabelling.
-    """
-
-    def test_two_values_returns_the_second(self) -> None:
-        assert _party_percentage_from_line("Conservative 18% 20%") == 20.0
-
-    def test_three_values_returns_the_second_not_the_last(self) -> None:
-        # Distinguishes index [1] from a mutant that took values[-1].
-        assert _party_percentage_from_line("Conservative 18% 20% 22%") == 20.0
-
-    def test_one_value_raises(self) -> None:
-        line = "Conservative 18%"
-        with pytest.raises(
-            ValueError, match="Could not parse headline percentages from line"
-        ):
-            _party_percentage_from_line(line)
-
-    def test_no_percentage_raises(self) -> None:
-        with pytest.raises(
-            ValueError, match="Could not parse headline percentages from line"
-        ):
-            _party_percentage_from_line("Conservative")
 
 
 # ── _parse_party_percentages ─────────────────────────────────────────────────

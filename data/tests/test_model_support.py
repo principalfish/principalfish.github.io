@@ -232,10 +232,12 @@ def test_holyrood_ballot_exact_date_tie_uses_actual_poll_id(
     monkeypatch.setattr(
         db, "get_polls_for_map", lambda _map: polls[::-1] if reverse else polls
     )
-    _, latest_name, latest_date = holyrood.fetch_holyrood_poll_averages(
+    latest = holyrood.collect_holyrood_poll_shares(
         db, world.map_id, suffix, TODAY, TODAY, 30.0
-    )
-    assert (latest_name, latest_date) == ("second", TODAY)
+    ).latest
+    assert latest is not None
+    assert latest.poll_id == max(poll.id for poll in polls)
+    assert (latest.pollster, latest.fieldwork_end) == ("second", TODAY)
 
 
 @pytest.mark.parametrize("reverse", [False, True])
@@ -307,7 +309,7 @@ def test_holyrood_and_us_direct_polling_reject_invalid_half_life(
     db: Database, half_life: float
 ) -> None:
     with pytest.raises(ValueError, match="half-life-days"):
-        holyrood.fetch_holyrood_poll_averages(
+        holyrood.collect_holyrood_poll_shares(
             db, 1, "_holyrood", TODAY, TODAY, half_life
         )
     with pytest.raises(ValueError, match="half-life-days"):

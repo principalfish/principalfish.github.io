@@ -1168,23 +1168,6 @@ class Database:
                 .all()
             )
 
-    def bulk_add_poll_rows(self, rows: list[dict[str, Any]]) -> int:
-        """Insert many PollRow rows in a single session.
-
-        Args:
-            rows: List of dicts with keys matching PollRow column names
-                (poll_id, party_id, percentage, and the optional region_id
-                and candidate_name).
-
-        Returns:
-            Number of rows inserted.
-        """
-        with self.session() as s:
-            objs = [PollRow(**r) for r in rows]
-            s.add_all(objs)
-            s.flush()
-            return len(objs)
-
     # ── poll lookups by scope ─────────────────────────────────────────────
 
     def get_poll_keys_for_map(

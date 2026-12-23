@@ -324,22 +324,6 @@ class TestGetRowsForPoll:
         assert db.get_rows_for_poll(poll.id) == []
 
 
-class TestBulkAddPollRows:
-    """Tests for Database.bulk_add_poll_rows."""
-
-    def test_inserts_many(self, db: Database) -> None:
-        pollster, m, lab, con = _make_poll_scaffold(db)
-        poll = db.add_poll(pollster.id, m.id, date(2026, 2, 10), date(2026, 2, 12))
-        rows: list[dict[str, Any]] = [
-            {"poll_id": poll.id, "party_id": lab.id, "percentage": 42.0},
-            {"poll_id": poll.id, "party_id": con.id, "percentage": 24.0},
-        ]
-        count = db.bulk_add_poll_rows(rows)
-        assert count == 2
-        fetched = db.get_rows_for_poll(poll.id)
-        assert len(fetched) == 2
-
-
 # ── US poll scope (matchup, seat, candidate) ──────────────────────────────────
 
 TX_LEAD = "Paxton (R) vs Talarico (D)"
@@ -411,22 +395,6 @@ class TestPollScopeFields:
         fetched = db.get_poll_row(created.id)
         assert fetched is not None
         assert fetched.candidate_name == "Ken Paxton"
-
-    def test_bulk_add_poll_rows_takes_optional_candidate(self, db: Database) -> None:
-        pollster, m, lab, con = _make_poll_scaffold(db)
-        poll = db.add_poll(pollster.id, m.id, date(2026, 2, 10), date(2026, 2, 12))
-        rows: list[dict[str, Any]] = [
-            {
-                "poll_id": poll.id,
-                "party_id": lab.id,
-                "percentage": 42.0,
-                "candidate_name": "Jane Doe",
-            },
-            {"poll_id": poll.id, "party_id": con.id, "percentage": 24.0},
-        ]
-        assert db.bulk_add_poll_rows(rows) == 2
-        names = {r.party_id: r.candidate_name for r in db.get_rows_for_poll(poll.id)}
-        assert names == {lab.id: "Jane Doe", con.id: None}
 
 
 def _insert_tracked_row(

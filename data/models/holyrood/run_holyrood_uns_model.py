@@ -412,50 +412,6 @@ def compute_holyrood_swings(
     return {region_id: dict(national_swings) for region_id in region_ids}
 
 
-def fetch_holyrood_poll_averages(
-    db: Database,
-    map_id: int,
-    ballot_suffix: str,
-    as_of_date: date,
-    since_date: date,
-    half_life_days: float = _DEFAULT_HALF_LIFE_DAYS,
-) -> tuple[dict[int, float], str | None, date | None]:
-    """Compute a time-decayed weighted average of Holyrood polls for one ballot type.
-
-    Polls are identified by their pollster's ``identifier`` field ending with
-    ``ballot_suffix`` (e.g. ``"_holyrood"`` for constituency polls, or
-    ``"_holyrood_list"`` for regional list polls).  Each poll is weighted by
-    ``exp(-λ × days_since_fieldwork_end)`` where ``λ = ln(2) / half_life_days``,
-    multiplied by the pollster's ``weight`` field (defaults to 1.0). Repeated
-    party rows are summed within each poll before weighting. Regional crossbreaks
-    are excluded because these averages represent national support.
-
-    Args:
-        db: Active database connection.
-        map_id: Primary key of the map used to fetch relevant polls.
-        ballot_suffix: Identifier suffix that distinguishes this ballot type
-            (``"_holyrood"`` or ``"_holyrood_list"``).
-        as_of_date: Upper bound for poll fieldwork end date; also the reference
-            date for recency decay.
-        since_date: Lower bound for poll fieldwork end date; only polls whose
-            fieldwork ended on or after this date are included.
-        half_life_days: Exponential decay half-life in days.
-
-    Returns:
-        Tuple of (party_id → weighted average %, latest_poll_name, latest_poll_date).
-        The averages dict is empty if no qualifying polls are found; latest fields are None.
-    """
-    result = collect_holyrood_poll_shares(
-        db, map_id, ballot_suffix, as_of_date, since_date, half_life_days
-    )
-    latest = result.latest
-    return (
-        result.averages,
-        latest.pollster if latest is not None else None,
-        latest.fieldwork_end if latest is not None else None,
-    )
-
-
 def collect_holyrood_poll_shares(
     db: Database,
     map_id: int,
@@ -466,7 +422,16 @@ def collect_holyrood_poll_shares(
     *,
     source: PollSource | None = None,
 ) -> PollAggregation[int]:
-    """Collect national observations and admitted polls for one Holyrood ballot."""
+    """Collect national observations and admitted polls for one Holyrood ballot.
+
+    A poll belongs to the ballot when its pollster's ``identifier`` ends with
+    ``ballot_suffix`` (``"_holyrood"`` for constituency polls,
+    ``"_holyrood_list"`` for regional list polls). Each poll is weighted by
+    ``exp(-λ × days_since_fieldwork_end)`` where ``λ = ln(2) / half_life_days``,
+    multiplied by the pollster's ``weight`` (1.0 when unset). Repeated party rows
+    are summed within a poll before weighting. Regional crossbreaks are excluded
+    because the averages represent national support.
+    """
     # Build a lookup of pollster_id → identifier for fast filtering
     if source is None:
         with db.session() as s:

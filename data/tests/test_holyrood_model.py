@@ -28,6 +28,7 @@ from models.holyrood.run_holyrood_uns_model import (
     _print_seat_table,
     build_result_payload,
     collect_constituency_wins,
+    collect_holyrood_poll_shares,
     compute_holyrood_swings,
     constituency_national_vote_shares,
     database_file,
@@ -36,7 +37,6 @@ from models.holyrood.run_holyrood_uns_model import (
     delete_holyrood_uns_for_as_of_date,
     dhondt_allocate_ordered,
     existing_trend_dates,
-    fetch_holyrood_poll_averages,
     group_list_seats_by_region,
     persist_projection,
     project_constituency_seats,
@@ -381,7 +381,7 @@ class TestResolvePollShares:
         ) in out
 
 
-# ── fetch_holyrood_poll_averages ──────────────────────────────────────────────
+# ── collect_holyrood_poll_shares ──────────────────────────────────────────────
 
 _POLL_SINCE = date(2026, 6, 1)
 _POLL_AS_OF = date(2026, 6, 30)
@@ -421,16 +421,19 @@ def _fetch(
     The default half-life is so long that decay is negligible, so an average is
     the plain (pollster-weighted) mean unless a test sets its own half-life.
     """
-    result: tuple[dict[int, float], str | None, date | None] = (
-        fetch_holyrood_poll_averages(
-            db, world.map_id, suffix, _POLL_AS_OF, _POLL_SINCE, half_life_days
-        )
+    result = collect_holyrood_poll_shares(
+        db, world.map_id, suffix, _POLL_AS_OF, _POLL_SINCE, half_life_days
     )
-    return result
+    latest = result.latest
+    return (
+        result.averages,
+        latest.pollster if latest is not None else None,
+        latest.fieldwork_end if latest is not None else None,
+    )
 
 
-class TestFetchHolyroodPollAverages:
-    """fetch_holyrood_poll_averages: decayed, weighted averages for one ballot."""
+class TestCollectHolyroodPollShares:
+    """collect_holyrood_poll_shares: decayed, weighted averages for one ballot."""
 
     @pytest.mark.parametrize("suffix", ["_holyrood", "_holyrood_list"])
     @pytest.mark.parametrize(

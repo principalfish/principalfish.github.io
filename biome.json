@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**/*.js", "**/*.mjs", "!**/*.min.js", "!**/vendor"]
+    "includes": ["**/*.js", "**/*.mjs", "!**/*.min.js", "!**/vendor", "!planetsim/assets"]
   },
   "formatter": {
     "enabled": true,

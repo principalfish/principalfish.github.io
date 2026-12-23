@@ -984,8 +984,9 @@ def usable_seat_readings(
     """Split seat readings into the usable ones and the candidates that blocked the rest.
 
     This is the materiality rule itself, factored out so the forecast
-    (:func:`aggregate_seat_polls`) and the as-of cap (:func:`_poll_end_dates`)
-    cannot drift apart: a reading the model would discard must not be allowed to
+    (:func:`aggregate_seat_polls`) and the as-of cap
+    (:func:`candidate_poll_date_bounds`) cannot drift apart: a reading the model
+    would discard from the window ending on its own date must not be allowed to
     move ``as_of_date`` or ``first_poll``, and the only way to guarantee that is
     for one function to answer both questions.
 
@@ -1927,88 +1928,6 @@ def candidate_poll_date_bounds(
         ),
         include_earliest=include_earliest,
     )
-
-
-def _poll_end_dates(
-    db: Database,
-    scope: PollScope,
-    *,
-    include_seat_polls: bool,
-    since_date: date | None = None,
-    as_of_date: date | None = None,
-    half_life_days: float | None = None,
-) -> list[date]:
-    """Endpoints admitted by the same averaging path as a projection.
-
-    Explicit windows use the projection's decay (30 days unless supplied).
-    Without a window, retain the historical all-date query: effectively disable
-    decay with the largest finite half-life so old endpoints cannot underflow
-    away. Actual pollster weights, party rows and admission rules still apply.
-    """
-    if (since_date is None) != (as_of_date is None):
-        raise ValueError("since_date and as_of_date must be supplied together")
-    explicit_window = since_date is not None
-    if half_life_days is not None and not explicit_window:
-        raise ValueError("half_life_days requires an explicit polling window")
-    window = collect_poll_window(
-        db,
-        scope,
-        since_date=since_date or date.min,
-        as_of_date=as_of_date or date.max,
-        half_life_days=(
-            half_life_days
-            if half_life_days is not None
-            else 30.0
-            if explicit_window
-            else sys.float_info.max
-        ),
-        include_seat_polls=include_seat_polls,
-    )
-    return [poll.fieldwork_end for poll in window.contributors]
-
-
-def latest_poll_date(
-    db: Database,
-    scope: PollScope,
-    *,
-    include_seat_polls: bool = True,
-    since_date: date | None = None,
-    as_of_date: date | None = None,
-    half_life_days: float | None = None,
-) -> date | None:
-    """Latest admitted endpoint; pass the selected window to bound materiality."""
-    return max(
-        _poll_end_dates(
-            db,
-            scope,
-            include_seat_polls=include_seat_polls,
-            since_date=since_date,
-            as_of_date=as_of_date,
-            half_life_days=half_life_days,
-        ),
-        default=None,
-    )
-
-
-def poll_date_bounds(
-    db: Database,
-    scope: PollScope,
-    *,
-    include_seat_polls: bool = True,
-    since_date: date | None = None,
-    as_of_date: date | None = None,
-    half_life_days: float | None = None,
-) -> tuple[date | None, date | None]:
-    """First and last admitted endpoints, or ``(None, None)`` without evidence."""
-    end_dates = _poll_end_dates(
-        db,
-        scope,
-        include_seat_polls=include_seat_polls,
-        since_date=since_date,
-        as_of_date=as_of_date,
-        half_life_days=half_life_days,
-    )
-    return min(end_dates, default=None), max(end_dates, default=None)
 
 
 # ── Persistence + trend cache (parameterised by spec) ─────────────────────────

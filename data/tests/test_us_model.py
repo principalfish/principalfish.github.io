@@ -55,12 +55,10 @@ from models.us._common import (
     existing_trend_dates,
     format_seat_poll_diagnostics,
     is_others_party,
-    latest_poll_date,
     latest_poll_snippet,
     main_for_spec,
     persist_projection,
     poll_blend_alpha,
-    poll_date_bounds,
     project_seat_votes,
     rebuild_window,
     reset_existing_model_outputs,
@@ -958,10 +956,50 @@ class TestAggregateNational:
         assert total_weights[(None, dem.id)] == 0.0
 
 
-# ── latest_poll_date ──────────────────────────────────────────────────────────
+# ── candidate_poll_date_bounds: the as-of cap ─────────────────────────────────
 
 
-class TestLatestPollDate:
+def _poll_bounds(
+    db: Database,
+    scope: _common.PollScope,
+    *,
+    since_date: date = date(2026, 1, 1),
+    as_of_date: date = date(2028, 12, 31),
+    include_seat_polls: bool = True,
+) -> tuple[date | None, date | None]:
+    """First and last admitted endpoints, as ``--rebuild-history`` asks for them.
+
+    The default window is longer than any gap between a test's polls, so every
+    earlier poll is in the window each endpoint is judged in.
+    """
+    first, latest, _ = _common.candidate_poll_date_bounds(
+        db,
+        scope,
+        since_date=since_date,
+        as_of_date=as_of_date,
+        half_life_days=30.0,
+        include_seat_polls=include_seat_polls,
+        include_earliest=True,
+    )
+    return first, latest
+
+
+def _as_of_cap(
+    db: Database, scope: _common.PollScope, *, include_seat_polls: bool = True
+) -> date | None:
+    """The date an ordinary run is capped to, over the same long window."""
+    _, latest, _ = _common.candidate_poll_date_bounds(
+        db,
+        scope,
+        since_date=date(2026, 1, 1),
+        as_of_date=date(2028, 12, 31),
+        half_life_days=30.0,
+        include_seat_polls=include_seat_polls,
+    )
+    return latest
+
+
+class TestAsOfCap:
     def test_respects_map_seat_and_matchup(self, db: Database, tmp_path: Path) -> None:
         dem, rep = _parties(db)
         pollster = db.add_pollster("Emerson", "emerson_us_president")
@@ -995,13 +1033,13 @@ class TestLatestPollDate:
 
         # The later polls are a different matchup and a state poll, so the cap
         # stays on the national tracked series.
-        assert latest_poll_date(db, scope) == date(2028, 5, 1)
+        assert _as_of_cap(db, scope) == date(2028, 5, 1)
 
     def test_none_when_the_series_is_empty(self, db: Database, tmp_path: Path) -> None:
         db.add_map(HOUSE_MAP, parliament="us_house")
         scope = resolve_poll_scope(db, _us_spec(tmp_path, map_name=HOUSE_MAP))
 
-        assert latest_poll_date(db, scope) is None
+        assert _as_of_cap(db, scope) is None
 
     def test_senate_cap_follows_the_house_generic_ballot(
         self, db: Database, tmp_path: Path
@@ -1020,7 +1058,7 @@ class TestLatestPollDate:
 
         spec = _us_spec(tmp_path, map_name=SENATE_MAP, national_poll_map_name=HOUSE_MAP)
 
-        assert latest_poll_date(db, resolve_poll_scope(db, spec)) == date(2026, 6, 10)
+        assert _as_of_cap(db, resolve_poll_scope(db, spec)) == date(2026, 6, 10)
 
 
 # ── main_for_spec: the President with no matchup ──────────────────────────────
@@ -2312,10 +2350,10 @@ class TestRunSimulationSeatBlending:
         ] == pytest.approx(42.5, abs=0.1)
 
 
-# ── latest_poll_date and seat polls ───────────────────────────────────────────
+# ── the as-of cap and seat polls ──────────────────────────────────────────────
 
 
-class TestLatestPollDateWithSeatPolls:
+class TestAsOfCapWithSeatPolls:
     @staticmethod
     def _senate_scope(
         db: Database, tmp_path: Path
@@ -2365,8 +2403,8 @@ class TestLatestPollDateWithSeatPolls:
             matchup=NE_SENATE,
         )
 
-        assert latest_poll_date(db, scope) == date(2026, 6, 20)
-        assert latest_poll_date(db, scope, include_seat_polls=False) == date(2026, 6, 1)
+        assert _as_of_cap(db, scope) == date(2026, 6, 20)
+        assert _as_of_cap(db, scope, include_seat_polls=False) == date(2026, 6, 1)
 
     def test_an_untracked_or_off_matchup_seat_poll_does_not(
         self, db: Database, tmp_path: Path
@@ -2387,7 +2425,7 @@ class TestLatestPollDateWithSeatPolls:
             matchup=NE_HYPOTHETICAL,
         )
 
-        assert latest_poll_date(db, scope) == date(2026, 6, 1)
+        assert _as_of_cap(db, scope) == date(2026, 6, 1)
 
     def test_a_null_tracked_row_keeps_its_seat_out_of_the_cap(
         self, db: Database, tmp_path: Path
@@ -2408,7 +2446,7 @@ class TestLatestPollDateWithSeatPolls:
             matchup=NE_SENATE,
         )
 
-        assert latest_poll_date(db, scope) == date(2026, 6, 1)
+        assert _as_of_cap(db, scope) == date(2026, 6, 1)
 
     def test_president_seat_polls_use_the_national_matchup(
         self, db: Database, tmp_path: Path
@@ -2448,7 +2486,7 @@ class TestLatestPollDateWithSeatPolls:
         scope = resolve_poll_scope(db, spec)
 
         # The off-matchup state poll is ignored, so the cap stays on 1 May …
-        assert latest_poll_date(db, scope) == date(2028, 5, 1)
+        assert _as_of_cap(db, scope) == date(2028, 5, 1)
 
         _add_poll(
             db,
@@ -2461,7 +2499,7 @@ class TestLatestPollDateWithSeatPolls:
         )
 
         # … and moves only once a state poll of the tracked pairing lands.
-        assert latest_poll_date(db, scope) == date(2028, 6, 10)
+        assert _as_of_cap(db, scope) == date(2028, 6, 10)
 
 
 # The three candidates NE_SENATE_THREE names, as a poll table stores them.
@@ -2473,10 +2511,11 @@ SIADEK = "Preston Siadek"
 class TestAsOfCapAppliesTheMaterialityRule:
     """The cap and the forecast judge a seat poll with one function.
 
-    A reading the model throws away must not move ``as_of_date`` — nor, through
-    :func:`poll_date_bounds`, the ``--rebuild-history`` window's start. Before
-    this the seat half of the cap filtered in SQL only, so the newest poll in a
-    race could set the as-of date and then be discarded by the very run it dated.
+    A reading the model throws away must not move ``as_of_date``. Before this the
+    seat half of the cap filtered in SQL only, so the newest poll in a race could
+    set the as-of date and then be discarded by the very run it dated. Each
+    endpoint is judged in the window ending on it, so a complete reading taken
+    later cannot disqualify the poll that starts the ``--rebuild-history`` window.
     """
 
     @staticmethod
@@ -2550,7 +2589,7 @@ class TestAsOfCapAppliesTheMaterialityRule:
             partial_end=date(2026, 6, 20),
         )
 
-        assert latest_poll_date(db, world.scope) == date(2026, 6, 5)
+        assert _as_of_cap(db, world.scope) == date(2026, 6, 5)
 
     def test_an_immaterial_gap_still_moves_the_cap(
         self, db: Database, tmp_path: Path
@@ -2564,39 +2603,19 @@ class TestAsOfCapAppliesTheMaterialityRule:
             partial_end=date(2026, 6, 20),
         )
 
-        assert latest_poll_date(db, world.scope) == date(2026, 6, 20)
+        assert _as_of_cap(db, world.scope) == date(2026, 6, 20)
 
-    def test_a_material_gap_moves_the_rebuild_window_start_forward(
-        self, db: Database, tmp_path: Path
+    @pytest.mark.parametrize(
+        "siadek", [MATERIAL_CANDIDATE_SHARE + 1.0, MATERIAL_CANDIDATE_SHARE - 1.0]
+    )
+    def test_a_later_complete_poll_leaves_the_rebuild_window_start_alone(
+        self, db: Database, tmp_path: Path, siadek: float
     ) -> None:
-        # The mirror image: the discarded poll is now the *oldest*, so it is
-        # first_poll that must not follow it back.
-        material = self._world(
-            db,
-            tmp_path,
-            siadek=MATERIAL_CANDIDATE_SHARE + 1.0,
-            partial_end=date(2026, 5, 1),
-        )
+        # The partial poll is now the *oldest*. On 1 May nothing had measured
+        # Siadek, so a run dated that day uses the poll however he polls in June.
+        world = self._world(db, tmp_path, siadek=siadek, partial_end=date(2026, 5, 1))
 
-        assert poll_date_bounds(db, material.scope) == (
-            date(2026, 6, 1),
-            date(2026, 6, 5),
-        )
-
-    def test_an_immaterial_gap_still_pulls_the_rebuild_window_start_back(
-        self, db: Database, tmp_path: Path
-    ) -> None:
-        immaterial = self._world(
-            db,
-            tmp_path,
-            siadek=MATERIAL_CANDIDATE_SHARE - 1.0,
-            partial_end=date(2026, 5, 1),
-        )
-
-        assert poll_date_bounds(db, immaterial.scope) == (
-            date(2026, 5, 1),
-            date(2026, 6, 5),
-        )
+        assert _poll_bounds(db, world.scope) == (date(2026, 5, 1), date(2026, 6, 5))
 
     @pytest.mark.parametrize(
         ("siadek", "expected_cap"),
@@ -2613,7 +2632,7 @@ class TestAsOfCapAppliesTheMaterialityRule:
         # both verdicts, so neither half can drift without this failing.
         world = self._world(db, tmp_path, siadek=siadek, partial_end=date(2026, 6, 20))
 
-        cap = latest_poll_date(db, world.scope)
+        cap = _as_of_cap(db, world.scope)
         assert cap == expected_cap
 
         readings = collect_poll_readings(
@@ -2639,10 +2658,7 @@ class TestAsOfCapAppliesTheMaterialityRule:
         # way the materiality rule would have gone on the seat polls.
         world = self._world(db, tmp_path, siadek=siadek, partial_end=date(2026, 5, 1))
 
-        assert latest_poll_date(db, world.scope, include_seat_polls=False) == date(
-            2026, 6, 1
-        )
-        assert poll_date_bounds(db, world.scope, include_seat_polls=False) == (
+        assert _poll_bounds(db, world.scope, include_seat_polls=False) == (
             date(2026, 6, 1),
             date(2026, 6, 1),
         )
@@ -3895,7 +3911,7 @@ class TestRebuildWindow:
         )
 
 
-class TestPollDateBounds:
+class TestCandidatePollDateBounds:
     def test_first_and_last_usable_poll(self, db: Database, tmp_path: Path) -> None:
         dem, _rep = _parties(db)
         house_map = db.add_map(HOUSE_MAP, parliament="us_house")
@@ -3910,14 +3926,43 @@ class TestPollDateBounds:
             )
         scope = resolve_poll_scope(db, _us_spec(tmp_path, map_name=HOUSE_MAP))
 
-        assert poll_date_bounds(db, scope) == (date(2026, 5, 1), date(2026, 6, 10))
-        assert latest_poll_date(db, scope) == date(2026, 6, 10)
+        assert _poll_bounds(db, scope) == (date(2026, 5, 1), date(2026, 6, 10))
+        assert _as_of_cap(db, scope) == date(2026, 6, 10)
+
+    @pytest.mark.parametrize("rejection", ["zero_weight", "rowless"])
+    def test_a_rejected_oldest_poll_does_not_move_the_start_back(
+        self, db: Database, tmp_path: Path, rejection: str
+    ) -> None:
+        dem, _rep = _parties(db)
+        house_map = db.add_map(HOUSE_MAP, parliament="us_house")
+        usable = db.add_pollster("YouGov", "yougov_us_house")
+        excluded = db.add_pollster(
+            "Excluded", "excluded", weight=0.0 if rejection == "zero_weight" else 1.0
+        )
+        _add_poll(
+            db,
+            map_id=house_map.id,
+            pollster=excluded,
+            end=date(2026, 5, 1),
+            rows=[] if rejection == "rowless" else [(dem.id, 50.0)],
+        )
+        for end in (date(2026, 5, 20), date(2026, 6, 10)):
+            _add_poll(
+                db,
+                map_id=house_map.id,
+                pollster=usable,
+                end=end,
+                rows=[(dem.id, 50.0)],
+            )
+        scope = resolve_poll_scope(db, _us_spec(tmp_path, map_name=HOUSE_MAP))
+
+        assert _poll_bounds(db, scope) == (date(2026, 5, 20), date(2026, 6, 10))
 
     def test_no_polls_is_none_both_ways(self, db: Database, tmp_path: Path) -> None:
         db.add_map(HOUSE_MAP, parliament="us_house")
         scope = resolve_poll_scope(db, _us_spec(tmp_path, map_name=HOUSE_MAP))
 
-        assert poll_date_bounds(db, scope) == (None, None)
+        assert _poll_bounds(db, scope) == (None, None)
 
 
 # ── --rebuild-history: the CLI ────────────────────────────────────────────────
@@ -4832,12 +4877,9 @@ class TestAsOfCapFollowsTheAllowlist:
 
         scope = resolve_poll_scope(db, spec)
 
-        assert latest_poll_date(db, scope) == date(2026, 6, 1)
-        assert poll_date_bounds(db, scope) == (date(2026, 6, 1), date(2026, 6, 1))
+        assert _poll_bounds(db, scope) == (date(2026, 6, 1), date(2026, 6, 1))
         # Without the allowlist Wyoming is projected, and its poll counts.
-        assert latest_poll_date(db, resolve_poll_scope(db, world.spec)) == date(
-            2026, 6, 20
-        )
+        assert _as_of_cap(db, resolve_poll_scope(db, world.spec)) == date(2026, 6, 20)
 
     def test_a_projected_seat_still_moves_it(
         self, db: Database, tmp_path: Path
@@ -4859,7 +4901,7 @@ class TestAsOfCapFollowsTheAllowlist:
             matchup=NE_SENATE,
         )
 
-        assert latest_poll_date(db, resolve_poll_scope(db, spec)) == date(2026, 6, 12)
+        assert _as_of_cap(db, resolve_poll_scope(db, spec)) == date(2026, 6, 12)
 
 
 # ── the US model's database path is resolved when called ──────────────────────
@@ -5257,14 +5299,12 @@ class TestSelectedUsPollContributors:
         assert selected.latest_poll is not None
         assert selected.latest_poll.poll_id == world.national_id
         assert run_simulation(db, world.cfg)[4] == selected.latest_poll
-        assert poll_date_bounds(
+        assert _poll_bounds(
             db,
             world.scope,
             since_date=world.cfg.since_date,
             as_of_date=world.cfg.as_of_date,
-            half_life_days=world.cfg.half_life_days,
         ) == (date(2026, 6, 10), date(2026, 6, 10))
-        assert latest_poll_date(db, world.scope) == date(2026, 6, 10)
 
     @pytest.mark.parametrize("contest", ["house", "senate", "president"])
     @pytest.mark.parametrize("reference_in_window", [False, True])
@@ -5296,7 +5336,6 @@ class TestSelectedUsPollContributors:
         )
         selected = _selected_window(db, world)
         expected_id = reference_id if reference_in_window else partial_id
-        expected_date = date(2026, 6, 12) if reference_in_window else date(2026, 6, 20)
         assert [poll.poll_id for poll in selected.seat_contributors] == [expected_id]
         assert (
             selected.latest_poll is not None
@@ -5308,16 +5347,6 @@ class TestSelectedUsPollContributors:
         assert average.n_skipped == int(reference_in_window)
         assert average.blocking_candidates == (("Gold",) if reference_in_window else ())
         assert ("skipped_material=1" in result[6][0]) == reference_in_window
-        assert (
-            latest_poll_date(
-                db,
-                world.scope,
-                since_date=world.cfg.since_date,
-                as_of_date=world.cfg.as_of_date,
-                half_life_days=world.cfg.half_life_days,
-            )
-            == expected_date
-        )
         if contest == "president":
             assert _shares_by_party(result[1], world.district.id) == pytest.approx(
                 _shares_by_party(result[1], world.seat.id)
@@ -5345,7 +5374,7 @@ class TestSelectedUsPollContributors:
             matchup=CONTRIBUTOR_MATCHUP,
         )
         assert _selected_window(db, world).seat_contributors == ()
-        assert latest_poll_date(db, world.scope) == date(2026, 6, 10)
+        assert _as_of_cap(db, world.scope) == date(2026, 6, 10)
         latest = run_simulation(db, world.cfg)[4]
         assert latest is not None and latest.poll_id == world.national_id
 
@@ -5375,7 +5404,7 @@ class TestSelectedUsPollContributors:
         )
         assert run_simulation(db, world.cfg)[4] == selected.latest_poll
 
-    def test_all_history_bounds_preserve_old_weighted_evidence(
+    def test_rebuild_start_reaches_polls_far_older_than_the_window(
         self, db: Database, tmp_path: Path
     ) -> None:
         world = _contributor_world(db, tmp_path, "house")
@@ -5386,28 +5415,12 @@ class TestSelectedUsPollContributors:
             end=date(1900, 1, 1),
             rows=[(world.dem.id, 40.0)],
         )
-        assert poll_date_bounds(db, world.scope) == (
-            date(1900, 1, 1),
-            date(2026, 6, 10),
-        )
-
-    @pytest.mark.parametrize(
-        "arguments",
-        [
-            {"since_date": date(2026, 6, 1)},
-            {"as_of_date": date(2026, 6, 30)},
-            {"half_life_days": 30.0},
-        ],
-    )
-    def test_partial_window_configuration_is_rejected(
-        self,
-        db: Database,
-        tmp_path: Path,
-        arguments: dict[str, Any],
-    ) -> None:
-        world = _contributor_world(db, tmp_path, "house")
-        with pytest.raises(ValueError):
-            latest_poll_date(db, world.scope, **arguments)
+        assert _poll_bounds(
+            db,
+            world.scope,
+            since_date=world.cfg.since_date,
+            as_of_date=world.cfg.as_of_date,
+        ) == (date(1900, 1, 1), date(2026, 6, 10))
 
     @pytest.mark.parametrize(
         "weight, shares", [(1.0, {}), (0.0, {DEMOCRAT: 40.0}), (-1.0, {DEMOCRAT: 40.0})]
@@ -5634,7 +5647,6 @@ class TestCandidateUsPollCaps:
         assert selected is not None
         assert reference in {poll.poll_id for poll in selected.contributors}
         assert partial not in {poll.poll_id for poll in selected.contributors}
-        assert poll_date_bounds(db, world.scope)[0] == date(2026, 6, 10)
 
     @pytest.mark.parametrize("n_rejected", [1, 12])
     def test_candidate_selection_reads_history_in_batches(

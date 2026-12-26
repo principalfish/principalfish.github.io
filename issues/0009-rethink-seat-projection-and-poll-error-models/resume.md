@@ -16,9 +16,10 @@ If anything differs, stop and tell the user.
 8. 2026-12-26 — Save the analysis? → Scripts and notes saved to `analysis/`; data files left out (Phil).
 9. 2026-12-26 — What does the page lead with? → The map count, with ranges shown prominently and always; the old tickbox goes; a tickbox for map shading is a maybe, decided at the end (Phil).
 10. 2026-12-26 — The success test? → Two pass marks and one report (Phil: "Yes, two pass marks").
+11. 2026-12-26 — Is the ledger complete? → "Go ahead" (Phil). He added: regenerate every stored modelled prediction, overwriting the existing ones, as a live step.
 
 ## The pending decision (exact)
-Open is empty. The full ledger was presented in the chat on 2026-12-26 with the question: is anything missing, or shall I write the issue and plan? Only Phil's explicit go-ahead ends the discussion. Until then, no `issue.md`, `plan.md`, GitHub issue or builder.
+None from the discussion: Phil said "Go ahead" on the full ledger on 2026-12-26, then added that every stored modelled prediction must be regenerated, overwriting the existing ones. The planner chat is writing `issue.md` and `plan.md`. Still to ask Phil: approval of the issue text before the GitHub issue is created, and which `Manual review:` lines to keep.
 
 ## What the next session does
 1. Read `decisions.md`, then `direction.md` sections "Short answers", 7 and 10.

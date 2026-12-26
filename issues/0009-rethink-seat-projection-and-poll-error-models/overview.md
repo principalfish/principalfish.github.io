@@ -87,7 +87,7 @@ Effect on the published numbers, from the model's own poll inputs (my rebuild re
 
 **President.** Uniform swing from the last result has worked well recently: state scatter was 2.5 points in 2024 and 2.9 in 2020 (6.1 in 2016). The weakness is the input, not the swing.
 
-**Holyrood, for comparison.** The last prediction before the May 2026 election gave SNP 60, Labour 18, Conservative 14, Green 13, Reform 12, Liberal Democrat 11; the result was 58, 17, 12, 15, 17, 10. Seven seats misallocated of 129, the largest miss being Reform (12 predicted, 17 won).
+**Holyrood, for comparison.** The last prediction before the May 2026 election gave SNP 60, Labour 18, Conservative 14, Green 13, Reform 12, Liberal Democrat 11; the result was 58, 17, 12, 15, 17, 10. Seven seats misallocated of 129, the largest miss being Reform (12 predicted, 17 won). (Stage 2 correction: this was an import fault, not a polling miss. In 26 stored polls from the last five weeks, Reform's figure sits under the Alba Party; see [direction.md](direction.md), section 12.)
 
 ## The old leads, checked
 

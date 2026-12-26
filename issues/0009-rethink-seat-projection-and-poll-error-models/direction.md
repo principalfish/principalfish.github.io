@@ -318,6 +318,42 @@ Do it second. The order by value: uncertainty for all three; the Senate baseline
 - Published intervals for the Economist, FT and Britain Predicts in 2024; a certified 2026 House vote; post-mortems from most US forecasters.
 - Seat-level probability calibration, and Scotland and Wales crossbreaks against dedicated polls for this parliament.
 
+## 12. Holyrood
+
+Added on 2026-12-26 after Phil asked whether the direction can be applied to Holyrood at the same time.
+
+### What the Holyrood model does today
+
+One Scotland-wide swing per party and ballot, added flat to every constituency and every regional list, then the list seats are allocated by D'Hondt (`data/models/holyrood/run_holyrood_uns_model.py:545-611`). There are no regional swings, because Scottish polls are national. The poll average halves every 28 days over the last 365 (`run_holyrood_uns_model.py:75-76`). There is no simulation and no range. It is separate code from Westminster's and shares none of the projection or uncertainty modules. The next election is in 2031.
+
+### The proposed rule does not help here
+
+Given the actual Scotland-wide votes on both ballots, all 129 seats:
+
+| Rule | 2011 to 2016 | 2016 to 2021 | 2021 to 2026 | Total | Constituencies only |
+|-|-|-|-|-|-|
+| Flat (today) | 7 | 4 | 2 | 13 | 10 |
+| Falling parties 0.6 proportional | 8 | 3 | 6 | 17 | 15 |
+| Falling parties fully proportional | 7 | 2 | 7 | 16 | 16 |
+
+In 2026 the SNP and the Conservatives each fell about ten points in the constituency vote. Flat swing gives the SNP 60 seats and the proportional rule 64 or 65; they won 58. Flat swing is already within 13 seats of 387 across the three elections, so there is nothing here for a new rule to fix. Three elections is a small sample.
+
+### A fault in the stored Holyrood polls
+
+In 26 of the Holyrood polls stored for 31 March to 5 May 2026, Reform's figure is recorded under the Alba Party and Reform shows 2 to 4%. The rows also sum to 110 to 119. For example the YouGov poll ending 2026-05-05 is stored as SNP 39, Others 19, Labour 18, Alba 18, with no Reform row at all. Polls from the same weeks that were stored correctly have Reform on 17 to 20%.
+
+This is why the site's last pre-election prediction had Reform on 12% of the vote and 12 seats, against 16.5% and 17. Stage 1 called that a polling miss. It was an import fault: the polls were about right. I have not traced the cause in the importer (`data/importers/polls/holyrood/holyrood_wikipedia_import.py`).
+
+### What carries over and what does not
+
+| Part of the direction | Holyrood |
+|-|-|
+| Rule inside regions | No. Flat tests better here, and there are no regions. |
+| Poll-input repairs | Yes. Fix the Reform and Alba fault, repair the 26 stored polls, and add a check that a poll's rows sum to about 100. |
+| Faster average near an election | Likely, but untested: my rebuild of the Holyrood average did not reproduce the model's, because of the fault above. |
+| Seat ranges | Possible, but it is new work: Holyrood has no simulation today and would need its own error scales and a two-ballot simulation. |
+| End-to-end testing | Yes, once the stored polls are repaired: the database has 294 Holyrood polls from 2021 to 2026. |
+
 ## Appendix: where the analysis lives
 
 Scratch folder: `/tmp/claude-1000/-home-philiph-workspace-principalfish-github-io/5e142196-7307-4262-92bd-ba3a5715bc0f/scratchpad`
@@ -335,6 +371,7 @@ Scratch folder: `/tmp/claude-1000/-home-philiph-workspace-principalfish-github-i
 | `mrp1.py`, `now1.py` | MRP benchmark; rebuild of the published projections |
 | `xb1.py` to `xb3.py`, `he1.py` | Crossbreak reliability and house effects |
 | `us1.py` to `us4.py` | US scoring and backtests |
+| `hr1.py` | Holyrood: the rule on three election pairs, both ballots |
 | `oldsite/` | Poll files, predictions and model code extracted from git history |
 | `hist2/pairs.json` | 1983 to 2005 results, four pairs, from Electoral Calculus's flat files, with its build and check scripts in `hist2/scripts/` |
 | `historical-transitions-v1.json` | 1997, 2001 and 2005 results from commit `44dd8336` |

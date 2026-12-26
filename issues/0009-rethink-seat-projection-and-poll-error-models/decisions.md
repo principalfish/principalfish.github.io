@@ -19,9 +19,10 @@ Stage 2 ([direction.md](direction.md)) answered the four questions this ledger o
 3. **Nowcast or forecast.** Recommended: stay a nowcast ("if an election were held today"), clearly labelled.
 4. **The success test.** Recommended: replace the 17-of-20 gate with three reported tests: ten election pairs given the actual votes, with and without the two landslides; end-to-end accuracy and coverage on elections with campaign polls; and each election held out.
 5. **Keeping the analysis.** The scripts and data files are in a scratch folder a reboot can clear. Recommended: save them into this issue's folder on the planner branch.
+6. **Holyrood.** Phil asked on 2026-12-26 whether the direction can be applied to Holyrood at the same time. Tested: the proportional rule scores worse there (17 seats misallocated over three elections against 13 for flat), and the stored 2026 campaign polls have Reform's figure under Alba. Recommended: Holyrood keeps the flat rule; this issue fixes its poll import and repairs the stored polls; seat ranges for Holyrood are a later piece or issue. Alternatives: apply the rule there anyway, or leave Holyrood out entirely.
 
 ## Assumed
 - Investigation reads the live database read-only and keeps analysis scripts out of the repo. No imports, model reruns, exports or publication without Phil's go-ahead at the time. (Brief)
 - The findings in the 0001, 0003 and 0004 records are leads to re-check against current code and data, not facts. (Brief)
-- Holyrood's model is in scope only as a comparison. The overview found its last prediction within seven seats of 129, so it stays out. (Planner default, not raised with Phil)
+- Holyrood was assumed to be a comparison only. Phil has now raised it, so its scope is Open 6. (Planner default, superseded 2026-12-26)
 - The 0003 choices that were reopened (the 17-of-20 gate, the landslide term) are not carried forward: stage 2 found the gate tested the votes-to-seats step alone, and no added error term moved the centre. Pending Phil's answer to Open 4. (Planner, from stage 2)

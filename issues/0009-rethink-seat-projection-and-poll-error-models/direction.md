@@ -354,9 +354,42 @@ This is why the site's last pre-election prediction had Reform on 12% of the vot
 | Seat ranges | Possible, but it is new work: Holyrood has no simulation today and would need its own error scales and a two-ballot simulation. |
 | End-to-end testing | Yes, once the stored polls are repaired: the database has 294 Holyrood polls from 2021 to 2026. |
 
+## 13. What the page leads with
+
+Added on 2026-12-26 for the discussion of decision 1. Phil's point: with the tickbox on, the headline and the map give different numbers.
+
+### Why the two numbers differ
+
+Published run of 2026-12-22, Great Britain:
+
+| | Lab | Con | Ref | LD | SNP |
+|-|-|-|-|-|-|
+| Seats coloured for the party on the map | 335 | 140 | 41 | 69 | 24 |
+| Seats where the party is the simulation's favourite | 336 | 139 | 41 | 69 | 24 |
+| Simulated average | 310 | 137 | 75 | 63 | 25 |
+| 90% range | 233 to 382 | 80 to 201 | 26 to 146 | 50 to 75 | 14 to 37 |
+
+The map is the same either way: each seat's favourite in the simulation is its central winner in all but one of 632 seats. The totals differ because a map gives a seat wholly to its favourite, and the simulation counts chances. Reform is the favourite in 41 seats, has a 25 to 50% chance in 81 more and a 10 to 25% chance in another 108. Those part-chances add up to about 34 seats.
+
+How sure the favourite is, by seat: under 60% in 128 seats, 60 to 75% in 129, 75 to 90% in 136, and 90% or more in 239.
+
+The page already has each seat's win chances (`prediction-simulation.json`, the fourth value of each `u` row), so shading the map needs no change to the pipeline. With the tickbox on today, the headline and the seat popup change and the map does not (`electionmapslogic/dom.js:1825`, `electionmapslogic/uncertainty.js:246-265`). The trends file stores both numbers for each run (`s` and `sm`).
+
+### Which number was closer on past elections
+
+Net seats misallocated, with today's engine approximated (`hl1.py`, 400 simulations):
+
+| Test | Central count | Simulated average |
+|-|-|-|
+| Ten pairs given the actual votes | 256 | 236 |
+| The eight ordinary elections of those | 106 | 101 |
+| 2017, 2019 and 2024 from the real campaign polls | 122 | 117 |
+
+The average was closer in five of the ten pairs, further off in four and level in one. The difference is small and not consistent. For Reform in 2024, given the actual votes, the central count gave 0 seats and the average 14; it won 5.
+
 ## Appendix: where the analysis lives
 
-Scratch folder: `/tmp/claude-1000/-home-philiph-workspace-principalfish-github-io/5e142196-7307-4262-92bd-ba3a5715bc0f/scratchpad`
+The scripts and research notes are saved in this issue's [analysis](analysis/README.md) folder (Phil, 2026-12-26). The data files they read are not stored; the folder's README says how to rebuild each. The working copy, data included, is in the scratch folder `/tmp/claude-1000/-home-philiph-workspace-principalfish-github-io/5e142196-7307-4262-92bd-ba3a5715bc0f/scratchpad`, which a reboot can clear.
 
 | File | What it does |
 |-|-|
@@ -372,6 +405,7 @@ Scratch folder: `/tmp/claude-1000/-home-philiph-workspace-principalfish-github-i
 | `xb1.py` to `xb3.py`, `he1.py` | Crossbreak reliability and house effects |
 | `us1.py` to `us4.py` | US scoring and backtests |
 | `hr1.py` | Holyrood: the rule on three election pairs, both ballots |
+| `hl1.py` | Central seat count against the simulated average on past elections |
 | `oldsite/` | Poll files, predictions and model code extracted from git history |
 | `hist2/pairs.json` | 1983 to 2005 results, four pairs, from Electoral Calculus's flat files, with its build and check scripts in `hist2/scripts/` |
 | `historical-transitions-v1.json` | 1997, 2001 and 2005 results from commit `44dd8336` |

@@ -1,1 +1,0 @@
-- add hover text on map (hover is currently disabled - dom.js sets mouseenter to null)

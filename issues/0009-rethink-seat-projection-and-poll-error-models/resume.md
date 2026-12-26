@@ -19,13 +19,13 @@ If anything differs, stop and tell the user.
 11. 2026-12-26 — Is the ledger complete? → "Go ahead" (Phil). He added: regenerate every stored modelled prediction, overwriting the existing ones, as a live step.
 
 ## The pending decision (exact)
-None from the discussion: Phil said "Go ahead" on the full ledger on 2026-12-26, then added that every stored modelled prediction must be regenerated, overwriting the existing ones. The planner chat is writing `issue.md` and `plan.md`. Still to ask Phil: approval of the issue text before the GitHub issue is created, and which `Manual review:` lines to keep.
+None. Phil asked to pause on 2026-12-26, part-way through planning. Done so far: `issue.md` is drafted (no `## Plan` section yet, not yet approved by Phil, no GitHub issue). Not done: `plan.md`. A read-only subagent was mapping the Westminster code for the plan (importers, poll average, projection, simulation, stored runs, export, front end, console, tests); it was stopped at the pause, so the map must be redone or resumed before the plan is written. Wait for Phil to say continue.
 
 ## What the next session does
-1. Read `decisions.md`, then `direction.md` sections "Short answers", 7 and 10.
-2. Record Phil's answers in `decisions.md` (Settled, with date) and save.
-3. Keep asking, one to four questions a turn, until Open is empty; then present the ledger and ask if anything is missing.
-4. Only then write `issue.md` and `plan.md`, create the GitHub issue and offer to start the builder, as the planner skill describes.
+1. Wait for Phil to say continue. Then read `decisions.md` (Open is empty) and `direction.md` sections 7, 13 and "What still needs fixing".
+2. Map the code each piece touches, then write `plan.md` as the planner skill's Planning section describes. It must include a late live step that regenerates every stored Westminster prediction, overwriting the existing ones, with a backup and Phil's go-ahead at the time, and a last optional piece for map shading.
+3. Show Phil `issue.md` and the plan; get his approval of the issue text and of any `Manual review:` lines.
+4. Only then create the GitHub issue, add the `## Plan` checklist, set the state to planned and offer to start the builder.
 
 ## Don't
 - Don't write to the live database, run importers, models or exports, or commit to `master`. Open the database read-only only.

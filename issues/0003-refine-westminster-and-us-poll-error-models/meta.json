@@ -15,12 +15,20 @@
     {
       "kind": "worktree",
       "name": "/home/philiph/workspace/principalfish.github.io/.claude/worktrees/planner-refine-poll-error-models-f5f524",
-      "added": "2026-12-26 19:46"
+      "added": "2026-12-26 19:46",
+      "removed": "2026-12-26 19:46"
     },
     {
       "kind": "branch",
       "name": "claude/planner-refine-poll-error-models-f5f524",
-      "added": "2026-12-26 19:46"
+      "added": "2026-12-26 19:46",
+      "removed": "2026-12-26 19:46"
+    },
+    {
+      "kind": "branch",
+      "name": "refine-westminster-and-us-poll-error-models",
+      "added": "2026-12-26 19:46",
+      "removed": "2026-12-26 19:46"
     }
   ]
 }

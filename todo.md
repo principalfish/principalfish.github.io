@@ -27,3 +27,11 @@ not on master: it was added in `eaa73607` and removed in `39610fb9`. It survives
 only on issue 0003's branch `refine-westminster-and-us-poll-error-models` (cut
 at `44dd8336`, not yet pushed), so don't delete that branch without saving the
 fixture first.
+
+## Hover text on the maps
+
+Moved 2026-12-26 from the old `TODO.txt`. Nothing planned or started.
+
+Show text when the pointer is over a seat on the map. Hover is currently
+disabled: `electionmapslogic/dom.js` sets the `mouseenter` handler to null. The
+engine is shared, so this affects both the UK and US map pages.

@@ -369,7 +369,7 @@ Published run of 2026-12-22, Great Britain:
 | Simulated average | 310 | 137 | 75 | 63 | 25 |
 | 90% range | 233 to 382 | 80 to 201 | 26 to 146 | 50 to 75 | 14 to 37 |
 
-The map is the same either way: each seat's favourite in the simulation is its central winner in all but one of 632 seats. The totals differ because a map gives a seat wholly to its favourite, and the simulation counts chances. Reform is the favourite in 41 seats, has a 25 to 50% chance in 81 more and a 10 to 25% chance in another 108. Those part-chances add up to about 34 seats.
+The map is the same either way: each seat's favourite in the simulation is its central winner in all but one of 632 seats. The totals differ because a map gives a seat wholly to its favourite, and the simulation counts chances. Reform is the favourite in 41 seats, has a 25 to 50% chance in 81 more and a 10 to 25% chance in another 108. Adding up its chance in every seat gives 75.
 
 How sure the favourite is, by seat: under 60% in 128 seats, 60 to 75% in 129, 75 to 90% in 136, and 90% or more in 239.
 

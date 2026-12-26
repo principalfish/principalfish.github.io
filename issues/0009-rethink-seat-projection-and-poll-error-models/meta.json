@@ -1,0 +1,14 @@
+{
+  "id": 9,
+  "slug": "rethink-seat-projection-and-poll-error-models",
+  "title": "Rethink how the Westminster and US forecasts project seats and model polling error",
+  "mode": "build",
+  "state": "investigating",
+  "branch": "rethink-seat-projection-and-poll-error-models",
+  "base": "master",
+  "gh_issue": null,
+  "build_model": null,
+  "created": "2026-12-26 19:43",
+  "updated": "2026-12-26 19:43",
+  "done": null
+}

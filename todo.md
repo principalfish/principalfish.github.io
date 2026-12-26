@@ -33,3 +33,48 @@ Moved 2026-12-26 from the old `TODO.txt`. Nothing planned or started.
 Show text when the pointer is over a seat on the map. Hover is currently
 disabled: `electionmapslogic/dom.js` sets the `mouseenter` handler to null. The
 engine is shared, so this affects both the UK and US map pages.
+
+## Holyrood forecast: uncertainty, poll fixes and direction
+
+Added 2026-12-26 (Phil). Its own issue, after the Westminster one (0009). Nothing
+planned or started; the analysis below is held, not agreed.
+
+What is known, from `issues/0009-rethink-seat-projection-and-poll-error-models/direction.md`
+section 12:
+
+- **A fault in the stored polls.** In 26 stored Holyrood polls from 2026-03-31 to
+  2026-05-05, Reform's figure is recorded under the Alba Party, Reform shows 2 to 4%,
+  and the rows sum to 110 to 119. This is why the last 2026 prediction had Reform on
+  12 seats against 17. The cause in
+  `data/importers/polls/holyrood/holyrood_wikipedia_import.py` is not traced. Needs the
+  importer fixed, the stored polls repaired, and a check that a poll's rows sum to
+  about 100.
+- **No uncertainty.** The Holyrood model has no simulation or ranges, and shares no
+  projection or uncertainty code with Westminster.
+- **The Westminster rule did not help.** On three election pairs given the actual
+  votes, flat swing misallocates 13 of 387 seats; letting falling parties lose in
+  proportion misallocates 16 or 17. Three elections is a small sample, so the issue
+  should test its own direction.
+- **Untested:** the poll average (28-day half-life over a year) against a faster one,
+  and anything end to end, because the fault above blocked a rebuild.
+
+## US forecasts: uncertainty and direction
+
+Added 2026-12-26 (Phil). Its own issue, after Westminster and Holyrood. Nothing
+planned or started.
+
+What is known, from `issues/0009-rethink-seat-projection-and-poll-error-models/direction.md`
+section 6 and `overview.md`:
+
+- No uncertainty is modelled for House, Senate or President.
+- The Senate baseline does better blended with the state's presidential lean (state
+  error about 6 points against 7 to 9 from the previous Senate race alone).
+- The House model has no handling of redrawn maps (16 of 29 wrong calls in 2026 were
+  in the nine redrawn states), incumbency or uncontested seats.
+- National polls are compared on a different base from results
+  (`data/models/us/_common.py:814-816`).
+- Four fixes were written and never merged; they are in commit `44dd8336`: a Senate
+  swing anchor, the phantom-party fix, a per-cycle Senate roster and poll evidence
+  columns.
+- To decide then: what the 2028 President page shows before candidates are known.
+

@@ -9,19 +9,19 @@ Brief (Phil, 2026-12-26, relayed by the Orchestrator chat): "issues 3 and 4 are 
 - The work runs in two stages: an overview of the problems, then a deep dive on fixing them. The deep dive must answer whether the region-based approach is wrong and must assess other models. (Phil, 2026-12-26)
 - No `issue.md`, `plan.md`, GitHub issue or builder until Phil has agreed the direction. (Brief, 2026-12-26)
 - Every finding is tested on elections other than 2024 as well, and reported with and without it. (Phil, 2026-12-26: "its worth considering how well the model would have done on previous elections other than 2024")
+- **The Westminster direction is agreed** as [direction.md](direction.md) section 7 sets it out: keep regional swing and correct its flattening; a falling party loses partly in proportion to its strength, more the bigger its fall, and a rising party gains flat; swing-type uncertainty drawn per party and centred on the evidence; repair the poll average. (Phil, 2026-12-27: "i liek this direction", after asking for it to be explained simply)
 
 ## Open
-Stage 2 ([direction.md](direction.md)) answered the four questions this ledger opened with. What is left is for Phil to decide:
+Stage 2 ([direction.md](direction.md)) answered the four questions this ledger opened with, and Phil has agreed the Westminster direction. What is left is for Phil to decide:
 
-1. **The Westminster direction.** Recommended: keep regional swing and correct its flattening; a falling party loses partly in proportion to its strength, more the bigger its fall; swing-type uncertainty per party, centred on the evidence; repair the poll average. Alternatives: keep the flat rule and fix only inputs and display, or go further (transfer rule, published-MRP blend).
-2. **What the page leads with.** The central map and the simulation disagree (Reform 41 against a median of 69 on 2026-12-22). Options: central projection with ranges shown by default (recommended), the simulation's expected seats as the headline, or today's opt-in tickbox. This revisits the earlier choice to put uncertainty behind a tickbox.
-3. **US scope and order.** Recommended: Westminster first, the US as a second issue. Alternatives: both in this issue, or US first. Also what the 2028 President page shows until candidates are known.
-4. **Nowcast or forecast.** Recommended: stay a nowcast ("if an election were held today"), clearly labelled.
-5. **The success test.** Recommended: replace the 17-of-20 gate with three reported tests: ten election pairs given the actual votes, with and without the two landslides; end-to-end accuracy and coverage on elections with campaign polls; and each election held out.
-6. **Keeping the analysis.** The scripts and data files are in a scratch folder a reboot can clear. Recommended: save them into this issue's folder on the planner branch.
+1. **What the page leads with.** The central map and the simulation disagree (Reform 41 against a median of 69 on 2026-12-22). Options: central projection with ranges shown by default (recommended), the simulation's expected seats as the headline, or today's opt-in tickbox. This revisits the earlier choice to put uncertainty behind a tickbox.
+2. **US scope and order.** Recommended: Westminster first, the US as a second issue. Alternatives: both in this issue, or US first. Also what the 2028 President page shows until candidates are known.
+3. **Nowcast or forecast.** Recommended: stay a nowcast ("if an election were held today"), clearly labelled.
+4. **The success test.** Recommended: replace the 17-of-20 gate with three reported tests: ten election pairs given the actual votes, with and without the two landslides; end-to-end accuracy and coverage on elections with campaign polls; and each election held out.
+5. **Keeping the analysis.** The scripts and data files are in a scratch folder a reboot can clear. Recommended: save them into this issue's folder on the planner branch.
 
 ## Assumed
 - Investigation reads the live database read-only and keeps analysis scripts out of the repo. No imports, model reruns, exports or publication without Phil's go-ahead at the time. (Brief)
 - The findings in the 0001, 0003 and 0004 records are leads to re-check against current code and data, not facts. (Brief)
 - Holyrood's model is in scope only as a comparison. The overview found its last prediction within seven seats of 129, so it stays out. (Planner default, not raised with Phil)
-- The 0003 choices that were reopened (the 17-of-20 gate, the landslide term) are not carried forward: stage 2 found the gate tested the votes-to-seats step alone, and no added error term moved the centre. Pending Phil's answer to Open 5. (Planner, from stage 2)
+- The 0003 choices that were reopened (the 17-of-20 gate, the landslide term) are not carried forward: stage 2 found the gate tested the votes-to-seats step alone, and no added error term moved the centre. Pending Phil's answer to Open 4. (Planner, from stage 2)

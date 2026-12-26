@@ -19,13 +19,15 @@ If anything differs, stop and tell the user.
 11. 2026-12-26 — Is the ledger complete? → "Go ahead" (Phil). He added: regenerate every stored modelled prediction, overwriting the existing ones, as a live step.
 
 ## The pending decision (exact)
-None. Phil asked to pause on 2026-12-26, part-way through planning. Done so far: `issue.md` is drafted (no `## Plan` section yet, not yet approved by Phil, no GitHub issue). Not done: `plan.md`. A read-only subagent was mapping the Westminster code for the plan (importers, poll average, projection, simulation, stored runs, export, front end, console, tests); it was stopped at the pause, so the map must be redone or resumed before the plan is written. Wait for Phil to say continue.
+None. On 2026-12-26 at about 21:40 Phil delegated the rest overnight (his words are in `decisions.md`, last Settled entry). A one-shot scheduled prompt in the planner chat fires at 01:02 on 2026-12-27; it lives only in that session, so it is lost if the app closes or the machine sleeps. If it did not fire, do the steps below when Phil next says continue.
 
 ## What the next session does
-1. Wait for Phil to say continue. Then read `decisions.md` (Open is empty) and `direction.md` sections 7, 13 and "What still needs fixing".
-2. Map the code each piece touches, then write `plan.md` as the planner skill's Planning section describes. It must include a late live step that regenerates every stored Westminster prediction, overwriting the existing ones, with a backup and Phil's go-ahead at the time, and a last optional piece for map shading.
-3. Show Phil `issue.md` and the plan; get his approval of the issue text and of any `Manual review:` lines.
-4. Only then create the GitHub issue, add the `## Plan` checklist, set the state to planned and offer to start the builder.
+1. Map the Westminster code the plan touches, read-only.
+2. Write `plan.md`, making the planning decisions and logging each in `overnight-briefing.md` (this folder) and in `decisions.md`, marked as delegated. Include the live step that regenerates every stored prediction (Phil's go-ahead and a backup at the time) and a last optional piece for map shading.
+3. File the GitHub issue from `issue.md`, add the `## Plan` checklist, set the state to planned.
+4. Start the builder (new branch from `master`, `--one-shot`) and relay for it through as many pieces as it can do, logging every implementation decision in `overnight-briefing.md`.
+5. Stop before any live step, and pause on anything really breaking.
+6. Brief Phil in full from `overnight-briefing.md` when he asks.
 
 ## Don't
 - Don't write to the live database, run importers, models or exports, or commit to `master`. Open the database read-only only.

@@ -42,7 +42,7 @@ Written 2026-12-26 from the code on `master` (`63489017`), the live database ope
 | 11 regions, falling parties lose in proportion, rising parties gain flat | 138 | 81 |
 | 11 regions, every party in proportion | 209 | 135 |
 
-Seat by seat inside regions, parties that collapsed lost in proportion to their strength: UKIP in 2017 (0.83 on a scale where 0 is flat and 1 is fully proportional), the Conservatives in 2024 (0.83), the Liberal Democrats in 2015 (0.43). Parties that rose gained evenly: Reform in 2024 (−0.07), Labour in 2017 (0.22). Today's crossbreaks show the same thing between regions: Labour's losses since 2024 are larger where it was stronger (slope 1.0 to 1.5 in every quarter of 2025–26), and Reform's gains are flat (about 0).
+Seat by seat inside regions, parties that collapsed lost in proportion to their strength: UKIP in 2017 (0.83 on a scale where 0 is flat and 1 is fully proportional), the Conservatives in 2024 (0.83), the Liberal Democrats in 2015 (0.43). Parties that rose gained evenly: Reform in 2024 (−0.07), Labour in 2017 (0.22). Today's crossbreaks show the same thing between regions: Labour's losses since 2024 are larger where it was stronger (slope 1.0 to 1.5 in every quarter of 2025–26), and Reform's gains are flat (about 0). (Stage 2 correction: part of this between-region pattern is an artefact. Poll breakdowns flatten regional differences, which looks like a party falling where it is strong; see [direction.md](direction.md), section 1.)
 
 Effect on the published numbers, from the model's own poll inputs (my rebuild reproduces the stored seat totals exactly at four dates):
 

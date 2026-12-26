@@ -88,25 +88,6 @@ class ParsedPoll(BaseModel):
     party_macro_percentages: dict[str, dict[str, float]]
     bases: list[ParsedBase] = Field(default_factory=list)
 
-    def national_shares(self) -> dict[str, float]:
-        """Return no national shares: YouGov's headline rows are regional only."""
-        return {}
-
-    def regional_shares(self) -> dict[str, dict[str, float]]:
-        """Return internal region -> party -> share, as the importer stores them.
-
-        Each macro region's share is copied to every internal region it maps
-        to, rounded as ``build_import_plan`` rounds it.
-        """
-        shares: dict[str, dict[str, float]] = {}
-        for party, macro_values in self.party_macro_percentages.items():
-            for macro, percentage in macro_values.items():
-                for region in MACRO_TO_INTERNAL_REGIONS.get(macro, ()):
-                    shares.setdefault(region, {})[party] = _normalize_percentage(
-                        percentage
-                    )
-        return shares
-
 
 class PlannedPollRow(BaseModel):
     """A single poll row planned for DB insertion, keyed by macro region."""

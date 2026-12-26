@@ -146,14 +146,6 @@ class ParsedPoll(BaseModel):
     party_region_percentages: dict[str, dict[str, float]]
     bases: list[ParsedBase] = Field(default_factory=list)
 
-    def national_shares(self) -> dict[str, float]:
-        """Return canonical party name -> national share."""
-        return dict(self.party_percentages)
-
-    def regional_shares(self) -> dict[str, dict[str, float]]:
-        """Return internal region -> party -> share, as the importer stores them."""
-        return self.regions_of(self.party_region_percentages)
-
     @staticmethod
     def regions_of(
         party_regions: dict[str, dict[str, float]],

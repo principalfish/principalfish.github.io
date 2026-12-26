@@ -20,7 +20,6 @@ from importers.polls.bases import (
     ParsedBase,
     PlannedPollBase,
     make_weighted_base,
-    national_shares_from,
     plan_poll_bases,
     region_refs,
     replace_poll_bases,
@@ -89,10 +88,6 @@ class ParsedPoll(BaseModel):
     fieldwork_end: date
     party_region_percentages: dict[str, dict[str, float]]
     bases: list[ParsedBase] = Field(default_factory=list)
-
-    def national_shares(self) -> dict[str, float]:
-        """Return canonical party name -> national share."""
-        return national_shares_from(self.party_region_percentages, NATIONAL_KEY)
 
 
 def _maybe_adjust_fieldwork_year_from_url(

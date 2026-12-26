@@ -23,9 +23,8 @@ import math
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date
 from fractions import Fraction
-from typing import Protocol, Self, runtime_checkable
+from typing import Self
 
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import delete
@@ -92,45 +91,6 @@ class PlannedPollBase(_HasN):
     region_name: str
     kind: PollBaseKind
     split_from_macro: bool = False
-
-
-class ParsedPollWithBases(Protocol):
-    """What every Westminster importer's ``ParsedPoll`` exposes about itself.
-
-    The backfill (``archive/backfill_poll_bases.py``) checks a re-parsed source
-    against the stored poll through this interface, whichever importer parsed
-    it.
-    """
-
-    @property
-    def sample_size(self) -> int: ...
-
-    @property
-    def fieldwork_start(self) -> date: ...
-
-    @property
-    def fieldwork_end(self) -> date: ...
-
-    @property
-    def bases(self) -> list[ParsedBase]: ...
-
-    def national_shares(self) -> dict[str, float]:
-        """Return canonical party name -> national share; empty if none."""
-        ...
-
-
-@runtime_checkable
-class HasRegionalShares(Protocol):
-    """A ``ParsedPoll`` that can say what regional shares an import would store.
-
-    Implemented by importers whose sources have no national shares (YouGov),
-    so the backfill can still check a re-parsed source against the stored
-    poll.
-    """
-
-    def regional_shares(self) -> dict[str, dict[str, float]]:
-        """Return internal region name -> canonical party -> share."""
-        ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -246,26 +206,6 @@ def make_weighted_base(
     if weighted_n is None:
         return None
     return ParsedBase(regions=tuple(regions), weighted_n=weighted_n, kind=kind)
-
-
-def national_shares_from(
-    percentages: Mapping[str, Mapping[str, float]], national_key: str
-) -> dict[str, float]:
-    """Return party -> national share from a party -> column -> share mapping.
-
-    Args:
-        percentages: An importer's party -> column (region, macro region or
-            *national_key*) -> share mapping.
-        national_key: The column key holding the national share.
-
-    Returns:
-        Each party's national share; parties without one are left out.
-    """
-    return {
-        party: columns[national_key]
-        for party, columns in percentages.items()
-        if national_key in columns
-    }
 
 
 def make_base(

@@ -86,10 +86,6 @@ class ParsedPoll(BaseModel):
     party_region_percentages: dict[str, dict[str, float]]
     bases: list[ParsedBase] = Field(default_factory=list)
 
-    def national_shares(self) -> dict[str, float]:
-        """Return canonical party name -> national share."""
-        return dict(self.party_percentages)
-
 
 class PlannedPollRow(BaseModel):
     """A single poll row planned for DB insertion."""

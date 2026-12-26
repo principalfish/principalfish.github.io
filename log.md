@@ -100,3 +100,4 @@
 - 2026-11-30 11:44 · import-2026-us-midterm-results (0002) · Alaska 2026 seat override removed (quick build c60f754b); resume note updated
 - 2026-12-26 19:43 · rethink-seat-projection-and-poll-error-models (0009) · created (build): Rethink how the Westminster and US forecasts project seats and model polling error
 - 2026-12-26 19:44 · refine-westminster-and-us-poll-error-models (0003) · planned → dropped
+- 2026-12-26 19:44 · us-poll-errors-uncertainty (0004) · investigating → dropped

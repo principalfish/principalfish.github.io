@@ -6,8 +6,8 @@ Draft for discussion, written 2026-12-26. Nothing here is decided until Phil agr
 
 ## Short answers
 
-1. **Is the region-based approach wrong? No, but most of its value is Scotland and Wales.** On ten election pairs from 1983 to 2024, regional swing beats one national swing (255 seats misallocated against 325). Fed the site's own campaign polls for 2017, 2019 and 2024 it still wins (122 against 140). The nine English regions add much less than treating Scotland and Wales separately, and poll breakdowns flatten them.
-2. **The biggest error is the national poll level, not the seat rule.** With a typical polling miss the model is 23 to 37 seats out in an ordinary election. With the true votes it is 4 to 21 out.
+1. **Is the region-based approach wrong? No, but most of its value is Scotland and Wales.** On ten election pairs from 1983 to 2024, regional swing beats one national swing (256 seats misallocated against 326). Fed the site's own campaign polls for 2017, 2019 and 2024 it still wins (122 against 140). The nine English regions add much less than treating Scotland and Wales separately, and poll breakdowns flatten them.
+2. **The biggest error is the national poll level, not the seat rule.** With a typical polling miss the model is 23 to 37 seats out in an ordinary election. With the true votes it is 4 to 22 out.
 3. **The seat rule fails in landslides.** In 1997 and 2024 flat swing gave the collapsing party about 40 and 100 seats too many. Letting a falling party lose in proportion to its strength cuts those two errors from 150 to about 110. It changes nothing in the other eight elections. On 2024's actual polls it would have scored worse, because that year the polls' error and the flat rule's error cancelled.
 4. **The published ranges would have held.** Run end to end on 2017, 2019 and 2024, the 90% ranges contain 12 of 15 results, or 14 of 15 with a faster poll average. The old 17-of-20 gate tested something narrower and harsher.
 5. **The US models did better in 2026 than the overview suggested.** The site's final House figure (245) was closer to the result (260) than every forecaster found (235 to 241). The structural gaps are real, but the next US elections are in November 2028.
@@ -20,11 +20,11 @@ Each rule is given the true vote change for its areas and projects every seat fr
 
 | Areas and rule | All ten | 1997 and 2024 | Other eight |
 |-|-|-|-|
-| One GB swing, flat | 325 | 186 | 139 |
-| Three nations, flat | 278 | 167 | 111 |
-| Eleven regions, flat (today's model) | 255 | 150 | 105 |
+| One GB swing, flat | 326 | 187 | 139 |
+| Three nations, flat | 278 | 168 | 110 |
+| Eleven regions, flat (today's model) | 256 | 150 | 106 |
 
-Regions win in total. Most of the gain over a single GB swing comes from treating Scotland and Wales separately (325 to 278). The English regions add less (278 to 255), and most of that is 2024: in five of the ten pairs the three-nation swing was level or ahead, and across the eight ordinary elections the two are level (105 against 111). The same holds under every rule in section 3: regions beat nations by 20 to 30 seats in total, nearly all of it in the two landslides.
+Regions win in total. Most of the gain over a single GB swing comes from treating Scotland and Wales separately (326 to 278). The English regions add less (278 to 256), and most of that is 2024: in five of the ten pairs the three-nation swing was level or ahead, and across the eight ordinary elections the two are level (106 against 110). The same holds under every rule in section 3: regions beat nations by 20 to 30 seats in total, nearly all of it in the two landslides.
 
 The published evidence agrees. Electoral Calculus ran the same test on 2010 and found flat swing miscalled 76 seats with one GB swing and 57 with regional swings (https://www.electoralcalculus.co.uk/trackrecord_10models.html). I found no other published like-for-like test.
 
@@ -91,12 +91,12 @@ I took the true regional swings for all ten pairs and added a random national po
 
 | Rule inside regions | All ten | 1997 and 2024 | Other eight |
 |-|-|-|-|
-| Flat (today) | 377 | 151 | 227 |
-| Falling parties 0.6 proportional | 370 | 132 | 238 |
+| Flat (today) | 378 | 151 | 227 |
+| Falling parties 0.6 proportional | 371 | 133 | 237 |
 | Falling parties fully proportional | 370 | 124 | 246 |
-| More proportional the bigger the fall | 362 | 126 | 236 |
+| More proportional the bigger the fall | 363 | 127 | 236 |
 
-Two things follow. With polling error included the model is 23 to 37 seats out in an ordinary election, against 4 to 21 with the true votes: the poll level is the larger error. And once it is included, the choice of rule moves the expected total by only 4%: a proportional rule gains in landslides and gives a little back elsewhere, because it turns a wrong poll level into more wrong seats.
+Two things follow. With polling error included the model is 23 to 37 seats out in an ordinary election, against 4 to 22 with the true votes: the poll level is the larger error. And once it is included, the choice of rule moves the expected total by only 4%: a proportional rule gains in landslides and gives a little back elsewhere, because it turns a wrong poll level into more wrong seats.
 
 ### On the three elections with real polls, the new rule scores worse
 
@@ -114,11 +114,11 @@ All of the difference is 2024, and it is the cancellation above. I am not treati
 
 | Rule inside regions | All ten | 1997 and 2024 | Other eight |
 |-|-|-|-|
-| Flat (today) | 255 | 150 | 105 |
-| Falling parties 0.3 proportional | 240 | 136 | 104 |
-| Falling parties 0.6 proportional | 226 | 120 | 106 |
-| Falling parties fully proportional | 210 | 106 | 104 |
-| More proportional the bigger the fall | 213 | 109 | 104 |
+| Flat (today) | 256 | 150 | 106 |
+| Falling parties 0.3 proportional | 241 | 136 | 105 |
+| Falling parties 0.6 proportional | 226 | 121 | 105 |
+| Falling parties fully proportional | 212 | 107 | 105 |
+| More proportional the bigger the fall | 214 | 109 | 105 |
 | Transfer: freed votes go to the gainers seat by seat | 205 | 93 | 112 |
 | Everyone fully proportional (six pairs only) | 209 against 171 flat | | |
 | Strong transition, 25-point threshold (six pairs only) | 167 against 171 flat | | |
@@ -264,7 +264,7 @@ Do it second. The order by value: uncertainty for all three; the Senate baseline
 
 | Alternative | Why it lost |
 |-|-|
-| Drop regions for one national swing | Worse on ten pairs (325 against 255) and end to end (140 against 122) |
+| Drop regions for one national swing | Worse on ten pairs (326 against 256) and end to end (140 against 122) |
 | Pool England, keep Scotland and Wales separate | Level in ordinary elections and end to end, but 18 to 24 seats worse in the two landslides given the actual votes; kept as a test in the build, not adopted |
 | Keep the flat rule | 150 seats misallocated across the two landslides given the actual votes, against about 110; today's Labour fall is the same kind of case |
 | Fully proportional for falling parties | Best given the actual votes, but the most exposed to a wrong poll level (Labour 516 in 2024) and slightly worse in ordinary years once polling error is included |
@@ -281,7 +281,7 @@ Do it second. The order by value: uncertainty for all three; the Senate baseline
 - **2015 goes the other way.** The 2015 poll file is in a different format and I did not run it end to end. If crossbreaks did worse than a national swing there, the case for regions weakens to two wins in four.
 - **A rising party stops being flat.** Reform's 2024 rise was 16.5 points in Conservative-held seats and 8.5 elsewhere (Curtice). If current polls show Reform's gains concentrated where Labour is falling, the transfer rule becomes the better choice.
 - **The MRPs converge.** If the next round of MRPs agrees on a much more proportional picture, move the centre up.
-- **The older results fixture fails its checks.** The 1983 to 2005 pairs came from a data sweep whose own check report had not arrived when this was written. The seat totals I can see match the published results.
+- **The older results turn out to be wrong.** The 1983 to 2005 pairs come from Electoral Calculus's flat files (https://www.electoralcalculus.co.uk/flatfile.html). Every election matches the published GB seat totals exactly and each party's vote to within about 750 votes, after 15 source rows were corrected. Two soft spots remain: the 2001 notional results for the 59 new Scottish seats differ from the Norris database by over two points in 9 of 57 seats, and Scotland's 1992 notionals are unchecked seat by seat.
 
 ## 10. Decisions for Phil
 
@@ -297,7 +297,8 @@ Do it second. The order by value: uncertainty for all three; the Senate baseline
 - The engine itself was not rerun; simulated ranges here are approximations of it.
 - The 2015 end-to-end run, and any election before 2017 with crossbreak polls.
 - Whether today's importers would parse 2017 to 2024 tables the way the old poll file recorded them. Pollster quirks were ported from the original model's code.
-- The older results fixture's own checks (see section 9), and a separate sweep collecting 2024 campaign polls from pollster tables as a cross-check, which had not reported.
+- A separate sweep collecting 2024 campaign polls from pollster tables, as a cross-check on the site's old poll file, had not reported.
+- Seat-level accuracy of the Scottish notional results for 1992 and 2001 (section 9).
 - Published intervals for the Economist, FT and Britain Predicts in 2024; a certified 2026 House vote; post-mortems from most US forecasters.
 - Seat-level probability calibration, and Scotland and Wales crossbreaks against dedicated polls for this parliament.
 
@@ -318,7 +319,7 @@ Scratch folder: `/tmp/claude-1000/-home-philiph-workspace-principalfish-github-i
 | `xb1.py` to `xb3.py`, `he1.py` | Crossbreak reliability and house effects |
 | `us1.py` to `us4.py` | US scoring and backtests |
 | `oldsite/` | Poll files, predictions and model code extracted from git history |
-| `hist2/pairs.json` | 1983 to 2005 results, four pairs |
+| `hist2/pairs.json` | 1983 to 2005 results, four pairs, from Electoral Calculus's flat files, with its build and check scripts in `hist2/scripts/` |
 | `historical-transitions-v1.json` | 1997, 2001 and 2005 results from commit `44dd8336` |
 | `research-uk.md`, `research-us.md` | Source-by-source research notes with links |
 | `old-records-digest.md`, `commit-44dd8336-digest.md`, `us-model-map.md` | Digests of the old issues, the old commit and the US code |

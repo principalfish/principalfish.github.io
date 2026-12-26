@@ -1,5 +1,7 @@
 # Resume point: read this first
 
+**Dropped 2026-12-26, replaced by issue 0009** (`rethink-seat-projection-and-poll-error-models`). Phil judged this out of date and wanted a fresh start. Nothing here is still to be done; the rest of this file is history. Commit `44dd8336`, in `master`'s history, holds the conversion experiment, the historical-results fixture and the US uncertainty code, all since removed from `master` itself.
+
 Updated 2026-11-10 (planner, Piece 1 done; state checks refreshed after 0001 merged). Issue state: `planned`.
 
 ## Where we are

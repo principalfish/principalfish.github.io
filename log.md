@@ -101,3 +101,4 @@
 - 2026-12-26 19:43 · rethink-seat-projection-and-poll-error-models (0009) · created (build): Rethink how the Westminster and US forecasts project seats and model polling error
 - 2026-12-26 19:44 · refine-westminster-and-us-poll-error-models (0003) · planned → dropped
 - 2026-12-26 19:44 · us-poll-errors-uncertainty (0004) · investigating → dropped
+- 2026-12-26 19:44 · refine-westminster-and-us-poll-error-models (0003) · dropped: out of date, replaced by 0009 (Phil)

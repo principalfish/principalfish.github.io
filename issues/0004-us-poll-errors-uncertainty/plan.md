@@ -1,5 +1,7 @@
 # Plan: us-poll-errors-uncertainty (draft, not approved)
 
+**Dropped 2026-12-26, replaced by issue 0009** (`rethink-seat-projection-and-poll-error-models`). Phil judged this out of date and wanted a fresh start. Nothing here is still to be done; the rest of this file is history. Commit `44dd8336`, in `master`'s history, holds the conversion experiment, the historical-results fixture and the US uncertainty code, all since removed from `master` itself.
+
 **State:** investigating. This is a holding plan; nothing is scheduled. Phil wants the full US data pipeline working, and a more refined UK model, before this resumes (2026-11-07). Re-plan with `/planner resume us-poll-errors-uncertainty` when it does.
 
 ## Context

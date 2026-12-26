@@ -22,11 +22,9 @@ What it needs:
 - 1983–92 adds one more boundary set covering three elections.
 
 Reusable work: per-seat 1997/2001/2005-notional results were fetched and audited
-into `data/models/westminster/historical-transitions-v1.json`. That fixture is
-not on master: it was added in `eaa73607` and removed in `39610fb9`. It survives
-only on issue 0003's branch `refine-westminster-and-us-poll-error-models` (cut
-at `44dd8336`, not yet pushed), so don't delete that branch without saving the
-fixture first.
+into `data/models/westminster/historical-transitions-v1.json`. That fixture was
+removed from master in `39610fb9`, but it is still in master's history: read it
+with `git show 44dd8336:data/models/westminster/historical-transitions-v1.json`.
 
 ## Hover text on the maps
 

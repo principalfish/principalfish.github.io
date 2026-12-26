@@ -9,6 +9,18 @@
   "gh_issue": 78,
   "build_model": "claude-opus-5-5",
   "created": "2026-11-07 10:52",
-  "updated": "2026-12-26 19:44",
-  "done": null
+  "updated": "2026-12-26 19:46",
+  "done": null,
+  "local": [
+    {
+      "kind": "worktree",
+      "name": "/home/philiph/workspace/principalfish.github.io/.claude/worktrees/planner-refine-poll-error-models-f5f524",
+      "added": "2026-12-26 19:46"
+    },
+    {
+      "kind": "branch",
+      "name": "claude/planner-refine-poll-error-models-f5f524",
+      "added": "2026-12-26 19:46"
+    }
+  ]
 }

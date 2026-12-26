@@ -106,3 +106,4 @@
 - 2026-12-26 19:46 · refine-westminster-and-us-poll-error-models (0003) · tracking worktree /home/philiph/workspace/principalfish.github.io/.claude/worktrees/planner-refine-poll-error-models-f5f524
 - 2026-12-26 19:46 · refine-westminster-and-us-poll-error-models (0003) · tracking branch claude/planner-refine-poll-error-models-f5f524
 - 2026-12-26 19:46 · refine-westminster-and-us-poll-error-models (0003) · cleanup: removed worktree /home/philiph/workspace/principalfish.github.io/.claude/worktrees/planner-refine-poll-error-models-f5f524, branch claude/planner-refine-poll-error-models-f5f524, branch refine-westminster-and-us-poll-error-models
+- 2026-12-26 19:46 · us-poll-errors-uncertainty (0004) · cleanup: removed branch us-poll-errors-uncertainty

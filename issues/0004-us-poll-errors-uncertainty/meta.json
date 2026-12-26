@@ -9,6 +9,14 @@
   "gh_issue": null,
   "build_model": null,
   "created": "2026-11-07 11:24",
-  "updated": "2026-12-26 19:44",
-  "done": null
+  "updated": "2026-12-26 19:46",
+  "done": null,
+  "local": [
+    {
+      "kind": "branch",
+      "name": "us-poll-errors-uncertainty",
+      "added": "2026-12-26 19:46",
+      "removed": "2026-12-26 19:46"
+    }
+  ]
 }

@@ -43,11 +43,27 @@ The repo's history holds the poll file the original model used, with every poll'
 - **The regional pattern in the polls is real.** Compared with the result, the polls' region-by-region differences correlate at 0.75 to 0.97 for Labour and the Conservatives in 2017 and 2024. In 2019 they did not (0.22 and 0.01), when the true differences were small.
 - **The pattern is nearly as good as the truth.** Rows three and four differ by seven seats in total.
 - **The level is what hurts.** In 2017 the polls had Labour 6.7 points too low and the model was 52 seats out. With the right level it would have been 11.
-- **The English regions made no difference end to end.** Pooling England scores 119 against 122. Three elections cannot separate them.
+- **The English regions made no difference end to end.** Pooling England scores 119 against 122. Three elections cannot separate them, and the cross-check below goes the other way.
+
+### Cross-check: 2024 with polls collected independently
+
+A separate sweep collected 107 polls from the last five weeks of the 2024 campaign from the pollsters' own tables, 32 of them with regional breakdowns (More in Common, Deltapoll, BMG, Survation, YouGov, Opinium). The site's old file leaned on different pollsters (Redfield and Wilton, YouGov, Opinium).
+
+| 2024, independently collected polls | Lab | Con | LD | Misallocated |
+|-|-|-|-|-|
+| Result | 411 | 121 | 72 | |
+| Regions, flat (today's model) | 437 | 121 | 53 | 30 |
+| Regions, falling parties 0.6 proportional | 466 | 90 | 54 | 60 |
+| England pooled, flat | 380 | 193 | 39 | 76 |
+| England pooled, falling parties 0.6 proportional | 402 | 168 | 40 | 52 |
+
+- **The rule finding repeats.** On 2024's real polls the flat rule is ahead, for the reason section 2 gives.
+- **The pooling finding reverses.** Here the regional breakdowns were worth 46 seats; with the old file they cost 7. So there is no case for pooling England.
+- **The pollster mix alone moved the answer by 28 seats** (58 with the old file, 30 with this one), on the same election and the same method.
 
 ### Poll breakdowns flatten the regions
 
-In every case I can check against a result (Conservative, Labour and Liberal Democrat in 2017, 2019 and 2024), the polls showed the English regions closer to each other than they turned out to be. Pooled, a region's distance from the England figure was 0.82 of the true distance; for the Conservatives in 2024 it was 0.53. The likely cause is that polls are weighted to national targets, not regional ones.
+In every case I can check against a result (Conservative, Labour and Liberal Democrat in 2017, 2019 and 2024), the polls showed the English regions closer to each other than they turned out to be. The independently collected 2024 polls show it too (0.58, 0.78 and 0.79 of the true distance), which makes twelve cases of twelve. Pooled, a region's distance from the England figure was 0.82 of the true distance; for the Conservatives in 2024 it was 0.53. The likely cause is that polls are weighted to national targets, not regional ones.
 
 Today's polls show the same thing more strongly. Against the 2024 result, the spread of the Conservative vote across English regions is 0.36 in More in Common's breakdowns, 0.48 in Find Out Now's and Opinium's, and 0.62 in YouGov's, while the party's national share has barely moved. Pollsters disagreeing this much about the same electorate means at least part of it is the polls, not the voters.
 
@@ -106,7 +122,7 @@ Two things follow. With polling error included the model is 23 to 37 seats out i
 | Regions, falling parties 0.6 proportional | 54 | 11 | 91 | 156 |
 | England pooled, falling parties 0.6 proportional | 52 | 16 | 35 | 103 |
 
-All of the difference is 2024, and it is the cancellation above. I am not treating the third row as a result: one election moves it by 56 seats. It does show that a proportional rule and flattened regional breakdowns compound, since both push a falling party down hardest where it is strong.
+All of the difference is 2024, and it is the cancellation above. I am not treating the third row as a result: one election moves it by 56 seats, and the independently collected 2024 polls reverse it (section 1). It does show that a proportional rule and flattened regional breakdowns compound, since both push a falling party down hardest where it is strong.
 
 ## 3. Swing rules assessed
 
@@ -203,7 +219,7 @@ It tested a real weakness, but not the thing the page publishes. What the reader
 - **Swing type.** One factor for all parties centred on zero does not match the evidence in section 3. Making it party-specific and centred on the evidence took coverage given the actual votes from 18 of 30 to 21 of 30 on six pairs.
 - **The poll average is slow in a campaign.** In 2017 the 60-day average had Labour 6.7 points too low; a faster one (21 days, 4-day half-life) had it 5.1 too low and takes the model from 52 seats out to 42. Over the three elections the faster average scores 101 against 122.
 - **Regional breakdowns are flattened** (section 1). Small in seats, but it is a bias, so it does not average away.
-- **One pollster can dominate.** Three pollsters carry 83% of today's weight, with standing differences of three to four points between them.
+- **One pollster can dominate.** Three pollsters carry 83% of today's weight, with standing differences of three to four points between them. In 2024 a different mix of pollsters moved the model's answer by 28 seats (section 1).
 - **Two importer faults.** 49 of 50 YouGov polls this year have no national row; BMG's national rows sum to 85.
 - **The regional error scale (1.5) was never fitted.** The end-to-end runs give a way to fit it: the polls' regional pattern missed the true one by 2.0 to 3.5 points for the two main parties.
 - **Seat-level probabilities.** The old record found them overconfident. Not re-tested here.
@@ -265,7 +281,7 @@ Do it second. The order by value: uncertainty for all three; the Senate baseline
 | Alternative | Why it lost |
 |-|-|
 | Drop regions for one national swing | Worse on ten pairs (326 against 256) and end to end (140 against 122) |
-| Pool England, keep Scotland and Wales separate | Level in ordinary elections and end to end, but 18 to 24 seats worse in the two landslides given the actual votes; kept as a test in the build, not adopted |
+| Pool England, keep Scotland and Wales separate | Level in ordinary elections, 18 to 24 seats worse in the two landslides given the actual votes, and 46 seats worse on the independently collected 2024 polls; kept as a test in the build, not adopted |
 | Keep the flat rule | 150 seats misallocated across the two landslides given the actual votes, against about 110; today's Labour fall is the same kind of case |
 | Fully proportional for falling parties | Best given the actual votes, but the most exposed to a wrong poll level (Labour 516 in 2024) and slightly worse in ordinary years once polling error is included |
 | Transfer rule | Best in both landslides, worst in the other eight; worth carrying into the build's tests as the main challenger |
@@ -297,7 +313,7 @@ Do it second. The order by value: uncertainty for all three; the Senate baseline
 - The engine itself was not rerun; simulated ranges here are approximations of it.
 - The 2015 end-to-end run, and any election before 2017 with crossbreak polls.
 - Whether today's importers would parse 2017 to 2024 tables the way the old poll file recorded them. Pollster quirks were ported from the original model's code.
-- A separate sweep collecting 2024 campaign polls from pollster tables, as a cross-check on the site's old poll file, had not reported.
+- The independent poll cross-check covers 2024 only. For 2017 and 2019 the site's old poll file is the only source used.
 - Seat-level accuracy of the Scottish notional results for 1992 and 2001 (section 9).
 - Published intervals for the Economist, FT and Britain Predicts in 2024; a certified 2026 House vote; post-mortems from most US forecasters.
 - Seat-level probability calibration, and Scotland and Wales crossbreaks against dedicated polls for this parliament.
@@ -311,6 +327,7 @@ Scratch folder: `/tmp/claude-1000/-home-philiph-workspace-principalfish-github-i
 | `ukdata.py` | Read-only loaders for the database's election pairs |
 | `bt1.py` to `bt8.py` | Swing rules given the actual votes; `bt7.py` and `bt8.py` are the ten-pair tables |
 | `e2e.py`, `e2e2.py`, `e2e_cov.py` | End-to-end runs and ranges from the site's old poll files |
+| `e2e3.py`, `polls2024/polls2024.json` | The 2024 cross-check and the independently collected polls behind it |
 | `att1.py` to `att3.py` | The flattening of regional poll figures, and what undoing it does |
 | `bt9.py` | Nations against regions under each rule |
 | `exp1.py` | Expected error with random polling error |

@@ -1,7 +1,7 @@
 # Resume point — read this first
 
 ## Where we are
-Issue 0009 is `investigating`. Stage 1 ([overview.md](overview.md)) and stage 2 ([direction.md](direction.md)) are written, saved and posted in the planner chat on 2026-12-26. Phil agreed the Westminster direction on 2026-12-26. The issue is now Westminster only; Holyrood and the US are later issues, parked in the planner branch's `todo.md`. The chat is stopped waiting for his answer to the one decision in `decisions.md` under Open. There is no `issue.md`, `plan.md`, GitHub issue, build branch or builder, by instruction, until Phil agrees the direction.
+Issue 0009 is `investigating`. Stage 1 ([overview.md](overview.md)) and stage 2 ([direction.md](direction.md)) are written, saved and posted in the planner chat on 2026-12-26. Phil agreed the Westminster direction on 2026-12-26. The issue is now Westminster only; Holyrood and the US are later issues, parked in the planner branch's `todo.md`. The chat is stopped waiting for his go-ahead on the full ledger (see below). There is no `issue.md`, `plan.md`, GitHub issue, build branch or builder, by instruction, until Phil agrees the direction.
 State checks: `python3 ~/.claude/lib/planner.py meta 0009` shows state `investigating`; branch `rethink-seat-projection-and-poll-error-models` does not exist yet (`git branch --list 'rethink-seat*'` prints nothing); `master` is untouched by this issue.
 If anything differs, stop and tell the user.
 
@@ -15,9 +15,10 @@ If anything differs, stop and tell the user.
 7. 2026-12-26 — Nowcast or forecast? → Stay a nowcast (Phil).
 8. 2026-12-26 — Save the analysis? → Scripts and notes saved to `analysis/`; data files left out (Phil).
 9. 2026-12-26 — What does the page lead with? → The map count, with ranges shown prominently and always; the old tickbox goes; a tickbox for map shading is a maybe, decided at the end (Phil).
+10. 2026-12-26 — The success test? → Two pass marks and one report (Phil: "Yes, two pass marks").
 
 ## The pending decision (exact)
-One decision is open in `decisions.md`, put to Phil in the chat on 2026-12-26 and not yet answered: the success test. Should the new model be judged by two pass marks and one report (recommended; the wording is in `decisions.md` under Open), or by the same numbers with no pass mark? When it is answered, Open is empty: present the full ledger and ask whether anything is missing.
+Open is empty. The full ledger was presented in the chat on 2026-12-26 with the question: is anything missing, or shall I write the issue and plan? Only Phil's explicit go-ahead ends the discussion. Until then, no `issue.md`, `plan.md`, GitHub issue or builder.
 
 ## What the next session does
 1. Read `decisions.md`, then `direction.md` sections "Short answers", 7 and 10.

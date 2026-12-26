@@ -15,12 +15,13 @@ Brief (Phil, 2026-12-26, relayed by the Orchestrator chat): "issues 3 and 4 are 
 - **The analysis scripts and research notes are saved** in this issue's [analysis](analysis/README.md) folder. Third-party data files are left out; the README says how to rebuild them. (Phil, 2026-12-26)
 - **The page leads with the map count, with each party's range shown prominently beside it**, for example "Labour 330 · 260 to 355". The ranges are always shown and the "Show with modelled uncertainty" tickbox is removed. (Phil, 2026-12-26: "lead with map count. display ranges prominently ... remove the tickbox")
 - **Shading the map by how sure each seat is: decided at the end.** A new tickbox to show shading is a maybe. The plan keeps it as a last, optional piece, and Phil decides then. (Phil, 2026-12-26: "maybe add a new tickbox to show shading we can make this decision at the end though". Planner's reading: "this decision" is the shading tickbox, not the headline.)
+- **The success test is two pass marks and one report**, replacing the 17-of-20 gate. Pass mark 1: over ten past elections given the actual votes, the new rule misallocates fewer seats than today's, and is no worse on the eight ordinary ones. Pass mark 2: on the real 2017, 2019 and 2024 campaign polls, the 90% ranges hold at least as often as today's (12 of 15). Central accuracy on those polls is reported, not gated. (Phil, 2026-12-26: "Yes, two pass marks")
 
 ## Open
-1. **The success test.** Phil asked what "17 of 20" refers to (2026-12-26); explained in the chat, not yet answered. Recommended: two gates and one report. Gate 1: fewer seats misallocated than today's rule over ten past elections given the actual votes, and no worse on the eight ordinary ones. Gate 2: on the real 2017, 2019 and 2024 campaign polls, the 90% ranges hold at least as often as today's (12 of 15). Central accuracy on those polls is reported, not gated. Alternative: report the same numbers with no pass mark.
+Nothing open. The full ledger was put to Phil on 2026-12-26 with the question whether anything is missing; the discussion ends only on his explicit go-ahead.
 
 ## Assumed
 - Investigation reads the live database read-only and keeps analysis scripts out of the repo. No imports, model reruns, exports or publication without Phil's go-ahead at the time. (Brief)
 - The findings in the 0001, 0003 and 0004 records are leads to re-check against current code and data, not facts. (Brief)
 - Holyrood was assumed to be a comparison only; Phil has since made it its own later issue. (Planner default, superseded 2026-12-26)
-- The 0003 choices that were reopened (the 17-of-20 gate, the landslide term) are not carried forward: stage 2 found the gate tested the votes-to-seats step alone, and no added error term moved the centre. Pending Phil's answer to Open 1. (Planner, from stage 2)
+- The 0003 landslide term is not carried forward: stage 2 found no added error term moved the centre. Its 17-of-20 gate is replaced (Settled). (Planner, from stage 2)

@@ -56,7 +56,8 @@ own nation (SNP, Plaid) still has its national error scaled by its small
 national share; this is a deliberate simplification, as the regional term,
 scaled by its regional share, carries most of its uncertainty.
 
-The seat projection (:func:`project_seats_vectorised`) is then::
+The seat projection (:func:`project_seats_vectorised`, its swing from
+``models.support.swing``) is then::
 
     swing = (1 − λ)·Δ + λ·Δ·p⁰/P⁰        (additive only where λ does not apply)
     x     = p⁰ + swing + ẽ_nat[R(s)] + (ẽ_reg + e_samp)[R(s)] + ẽ_seat
@@ -85,6 +86,7 @@ from typing import TYPE_CHECKING, Any, Final
 import numpy as np
 from numpy.typing import NDArray
 
+from models.support.swing import proportional_swing_where, share_after_swing
 from models.support.uncertainty import UncertaintyConfig, UncertaintyError
 
 if TYPE_CHECKING:
@@ -467,13 +469,12 @@ def build_simulation_inputs(
 def _proportional_swing(inputs: SimulationInputs) -> FloatArray:
     """Each seat's proportional swing ``Δ·p⁰/P⁰`` where λ applies, else ``Δ``."""
     region = inputs.seat_region
-    swing = inputs.region_swing[region]
-    applies = inputs.region_proportional[region]
-    region_baseline = np.where(applies, inputs.region_baseline[region], 1.0)
-    with np.errstate(over="ignore", divide="ignore", invalid="ignore"):
-        scaled = swing * inputs.seat_baseline / region_baseline
-    proportional: FloatArray = np.where(applies, scaled, swing)
-    return proportional
+    return proportional_swing_where(
+        inputs.region_proportional[region],
+        inputs.seat_baseline,
+        inputs.region_baseline[region],
+        inputs.region_swing[region],
+    )
 
 
 # ── Error scales and draws ────────────────────────────────────────────────────
@@ -1032,14 +1033,12 @@ def project_seats_vectorised(
     """
     region = inputs.seat_region
     baseline = inputs.seat_baseline
-    swing = inputs.region_swing[region]
-    proportional = _proportional_swing(inputs)
-    # p⁰ + (1 − λ)·Δ + λ·Δ·p⁰/P⁰, written as (p⁰ + Δ) + λ·(Δ·p⁰/P⁰ − Δ): with
-    # λ and every error 0 it is project_seat_votes' ``baseline_share + swing``
-    # exactly, and it costs two full-size passes instead of four.
-    lam = errors.swing_type[:, np.newaxis, np.newaxis]
-    x = (proportional - swing) * lam
-    x += baseline + swing
+    x = share_after_swing(
+        baseline,
+        inputs.region_swing[region],
+        _proportional_swing(inputs),
+        errors.swing_type[:, np.newaxis, np.newaxis],
+    )
     shared = errors.national_by_region + errors.regional
     x += shared[:, region, :]
     x += errors.seat

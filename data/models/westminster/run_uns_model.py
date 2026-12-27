@@ -68,6 +68,7 @@ from models.support.polling import (
     effective_pollster_weight,
     select_poll_endpoint,
 )
+from models.support.swing import share_after_swing
 from models.support.trends import (
     default_trend_path,
     publish_trends,
@@ -1287,7 +1288,13 @@ def project_seat_votes(
         for party_id in party_universe:
             baseline_share = base_share_by_party.get(party_id, 0.0)
             swing = swing_for_region.get(party_id, 0.0)
-            projection_raw[party_id] = max(0.0, baseline_share + swing)
+            # A fraction of 0 is flat, whatever the proportional swing would be.
+            projection_raw[party_id] = max(
+                0.0,
+                share_after_swing(
+                    baseline_share, swing, proportional=swing, fraction=0.0
+                ),
+            )
 
         projection_sum = sum(projection_raw.values())
         if projection_sum <= 0:

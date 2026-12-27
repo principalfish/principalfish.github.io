@@ -51,6 +51,12 @@ from models.support.monte_carlo import (
     centring_weights,
     share_scale_array,
 )
+from models.support.swing import (
+    proportional_swing,
+    proportional_swing_where,
+    share_after_swing,
+    swing_beyond_flat,
+)
 from models.support.uncertainty import UncertaintyConfig, share_scale
 
 WESTMINSTER_MODEL_DIR = Path(__file__).resolve().parents[1] / "westminster"
@@ -508,7 +514,11 @@ class SwingCell:
     @property
     def proportional(self) -> float:
         """b: the regional change scaled by the seat's relative strength."""
-        return self.additive * self.p0 / self.region0
+        return proportional_swing(self.p0, self.region0, self.additive)
+
+    def swing_beyond_flat(self, lam: float) -> float:
+        """λ(b − a): how far the seat departs from its region's change at *lam*."""
+        return swing_beyond_flat(self.additive, self.proportional, lam)
 
 
 # Exclusion reasons, in the order a candidate cell is tested against them.
@@ -561,7 +571,7 @@ def predicted_shares(seat: SeatSwing, lam: float) -> FloatArray:
     Returns:
         p̂ per party, percent, in ``seat.party_ids`` order.
     """
-    raw = seat.baseline + seat.additive + lam * (seat.proportional - seat.additive)
+    raw = share_after_swing(seat.baseline, seat.additive, seat.proportional, lam)
     clamped = np.maximum(raw, 0.0)
     total = clamped.sum()
     if total <= 0:
@@ -752,14 +762,12 @@ def _seat_swing(
     applies = np.array([party not in additive_party_ids for party in universe]) & (
         before >= min_regional_share
     )
-    safe = np.where(applies, before, 1.0)
-    proportional = np.where(applies, additive * baseline / safe, additive)
     return SeatSwing(
         seat_id=seat_id,
         party_ids=universe,
         baseline=baseline,
         additive=additive,
-        proportional=proportional,
+        proportional=proportional_swing_where(applies, baseline, before, additive),
     )
 
 
@@ -788,7 +796,7 @@ def lambda_sums(cells: Iterable[SwingCell]) -> LambdaSums:
     cross = 0.0
     lever_squares = 0.0
     for cell in cells:
-        lever = cell.proportional - cell.additive
+        lever = cell.swing_beyond_flat(1.0)
         cross += (cell.y - cell.additive) * lever
         lever_squares += lever * lever
     return LambdaSums(cross=cross, lever_squares=lever_squares)
@@ -905,8 +913,7 @@ def seat_residuals(
         if scale == 0 or not _finite_ratio(prediction.ratio):
             no_seat_noise += 1
             continue
-        lever = cell.proportional - cell.additive
-        u = (cell.y - cell.additive - lam * lever) / scale
+        u = (cell.y - cell.additive - cell.swing_beyond_flat(lam)) / scale
         realised.append(u)
         raw.append(u / prediction.ratio)
         (contenders if prediction.contender else others).append(prediction.ratio)

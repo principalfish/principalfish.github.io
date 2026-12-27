@@ -25,6 +25,7 @@ from models.support.simulation_replay import (
     input_fingerprint,
     replay_simulation,
 )
+from models.support.swing import share_after_swing, swing_beyond_flat
 
 
 @lru_cache(maxsize=2)
@@ -292,11 +293,11 @@ def seat_decomposition(
     swing = inputs.region_swing[r]
     proportional = _proportional_swing(inputs)[s]
     lam = float(result.errors.swing_type[0])
-    lambda_term = (proportional - swing) * lam
+    lambda_term = swing_beyond_flat(swing, proportional, lam)
     national = result.errors.national_by_region[0, r]
     regional = result.errors.regional[0, r]
     noise = result.errors.seat[0, s]
-    x = lambda_term + (base + swing)
+    x = share_after_swing(base, swing, proportional, lam)
     x += national + regional
     x += noise
     clamped = np.maximum(x, 0)

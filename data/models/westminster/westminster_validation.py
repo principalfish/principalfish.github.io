@@ -39,6 +39,7 @@ from models.support.calibration import (
     seat_predictions,
 )
 from models.support.monte_carlo import centring_weights, config_hash, share_scale_array
+from models.support.swing import share_after_swing
 from models.support.uncertainty import UncertaintyConfig, share_scale
 from models.westminster import calibrate_uncertainty as calibration_inputs
 
@@ -175,9 +176,9 @@ def _conditional_draws(
         errors = rng.standard_normal((count, len(parties))) * sd
         errors -= weights * errors.sum(axis=1, keepdims=True)
         shares = np.maximum(
-            seat.baseline
-            + seat.additive
-            + seat_lambda * (seat.proportional - seat.additive)
+            share_after_swing(
+                seat.baseline, seat.additive, seat.proportional, seat_lambda
+            )
             + errors,
             0,
         )
@@ -295,7 +296,7 @@ def historical_validation(
                 fit.sigma_seat_raw
                 * share_scale(min(prediction.share, 100), config)
                 * prediction.ratio,
-                fit.sigma_lambda * (cell.proportional - cell.additive),
+                cell.swing_beyond_flat(fit.sigma_lambda),
             )
             inside = abs(cell.y - cell.additive) < 1.645 * sd
             inside_cells.append(inside)

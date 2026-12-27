@@ -9,13 +9,14 @@ from dataclasses import asdict, dataclass, field, replace
 import numpy as np
 
 from models.support.monte_carlo import (
+    ErrorDraws,
     FloatArray,
     SimulationInputs,
     SimulationRun,
     centring_sd_ratio,
     deterministic_projection,
-    region_fall,
     share_scale_array,
+    swing_terms,
 )
 from models.support.persistence import UncertaintyPayload
 from models.support.poll_bases import ResolvedN
@@ -204,8 +205,10 @@ def uncertainty_payload(
     bands concern shared polling error, before seat noise, lambda, clamping
     and renormalisation; the simulation's outcome intervals include all of
     those. ``fall_fraction`` and ``proportional_fraction`` say how the central
-    swing is spread over a region's seats; each simulation works out its own.
-    They are absent nationally, as the rule works region by region. National
+    swing is spread over a region's seats, and ``swing_type_sd`` is the SD of
+    the party's random addition to that fraction there; each simulation works
+    out its own. They are absent nationally, as the rule works region by
+    region. National
     shared SDs aggregate regional errors using baseline turnout, retaining the
     correlation of the single national draw.
     """
@@ -346,7 +349,7 @@ def uncertainty_payload(
         "shared_error_scope": "turnout-weighted regional errors before seat projection",
         "sampling_assumption": "independent regions; national fallback remains regional",
     }
-    fall, fraction = region_fall(inputs, config, inputs.region_swing)
+    central = swing_terms(inputs, ErrorDraws.zeros(inputs), config)
     regions: dict[str, object] = {}
     for r, region in enumerate(inputs.region_ids):
         existing = region_blocks[str(region)]
@@ -379,8 +382,9 @@ def uncertainty_payload(
             )
             entry.update(
                 {
-                    "fall_fraction": float(fall[r, k]),
-                    "proportional_fraction": float(fraction[r, k]),
+                    "fall_fraction": float(central.fall[0, r, k]),
+                    "proportional_fraction": float(central.fraction[0, r, k]),
+                    "swing_type_sd": float(central.spread[0, r, k]),
                     "national_centring_weight": float(
                         scales.national_region_weight[r, k]
                     ),

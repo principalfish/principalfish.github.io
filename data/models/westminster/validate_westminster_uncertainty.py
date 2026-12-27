@@ -19,7 +19,11 @@ from pathlib import Path
 import numpy as np
 
 from core.config import DatabaseConfig
-from models.support.calibration import FINAL_POLL_ERRORS_PATH, load_final_poll_table
+from models.support.calibration import (
+    CALIBRATION_REPORT_PATH,
+    FINAL_POLL_ERRORS_PATH,
+    load_final_poll_table,
+)
 from models.support.io import write_text_files
 from models.support.uncertainty import UNCERTAINTY_CONFIG_PATH, load_uncertainty_config
 from models.westminster.calibrate_uncertainty import party_names
@@ -42,6 +46,7 @@ SOURCE_FILES = [
     "models/westminster/westminster_validation_replay.py",
     "models/westminster/westminster_validation_inputs.py",
     "models/support/monte_carlo.py",
+    "models/support/swing.py",
     "models/support/calibration.py",
     "models/support/uncertainty.py",
     "models/westminster/calibrate_uncertainty.py",
@@ -84,6 +89,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 args.config,
                 args.final_polls,
                 args.inputs,
+                CALIBRATION_REPORT_PATH,
                 *([args.replay] if args.replay else []),
             )
         }:
@@ -114,6 +120,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                 },
                 "final_polls_sha256": hashlib.sha256(
                     args.final_polls.read_bytes()
+                ).hexdigest(),
+                # Holds the measured swing types behind the held-out spreads.
+                "calibration_report_sha256": hashlib.sha256(
+                    CALIBRATION_REPORT_PATH.read_bytes()
                 ).hexdigest(),
                 "config_file_sha256": hashlib.sha256(
                     args.config.read_bytes()

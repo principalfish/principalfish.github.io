@@ -8,23 +8,31 @@ A seat with baseline share p⁰, in a region that had P⁰ and swings by Δ, can
 
 A party that rises, or falls only a little, moves flat. One that falls a long way
 loses more where it was strong: f grows with the fraction of its regional share that
-it lost (:func:`fall_fraction`, :func:`proportional_fraction`). Random swing-type
-errors are added on top of that.
+it lost (:func:`fall_fraction`, :func:`proportional_fraction`). That is the centre: a
+simulation adds a random error of its own for each party
+(:func:`swing_type_spread`, :func:`total_fraction`).
 
-The central projection, the simulation and the console's seat breakdown apply that
-whole rule. The calibration and the historical validation use the same formula, but
-with their own fractions around the flat swing and no rule for large falls. Each step
-takes plain floats or numpy arrays that broadcast together. Shares and swings are in
-percentage points.
+The central projection, the simulation, the historical validation and the console's
+seat breakdown apply that whole rule. The calibration uses the same formula to measure
+how proportional past swings were. Each step takes plain floats or numpy arrays that
+broadcast together. Shares and swings are in percentage points.
 """
 
 from __future__ import annotations
+
+from typing import Final
 
 import numpy as np
 from numpy.typing import NDArray
 
 FloatArray = NDArray[np.float64]
 BoolArray = NDArray[np.bool_]
+
+# Limits on the proportional fraction once its random error is added. A little outside
+# 0 to 1, because past swings were: parties have gained most where they were weak, and
+# lost more than in proportion where they were strong.
+MIN_FRACTION: Final = -0.25
+MAX_FRACTION: Final = 1.5
 
 
 def proportional_swing[Points: (float, FloatArray)](
@@ -49,10 +57,8 @@ def proportional_swing_where(
     """Return :func:`proportional_swing` where *applies*, else the flat swing.
 
     A party that must stay flat whatever its fraction, such as "Others", is left out
-    of *applies*; only there may its regional baseline be 0. The mask for the random
-    swing type also leaves out parties too small in the region for the ratio to mean
-    much; the mask for large falls does not. An overflow gives a non-finite swing,
-    unwarned.
+    of *applies*; only there may its regional baseline be 0. An overflow gives a
+    non-finite swing, unwarned.
     """
     safe_baseline = np.where(applies, regional_baseline, 1.0)
     with np.errstate(over="ignore", divide="ignore", invalid="ignore"):
@@ -89,6 +95,35 @@ def proportional_fraction(fall: FloatArray, start: float, full: float) -> FloatA
         full: The smallest fall that is fully proportional; above *start*.
     """
     fraction: FloatArray = np.clip((fall - start) / (full - start), 0.0, 1.0)
+    return fraction
+
+
+def swing_type_spread(
+    applies: BoolArray, regional_swing: FloatArray, fall: float, rise: float
+) -> FloatArray:
+    """Return the SD of the random error in each party's proportional fraction.
+
+    Args:
+        applies: Where a party has a random error; elsewhere the SD is 0.
+        regional_swing: The region's swing, Δ.
+        fall: The SD for a party that falls.
+        rise: The SD for a party that rises (or stands still, when the fraction has no
+            effect).
+    """
+    spread: FloatArray = np.where(
+        applies, np.where(regional_swing < 0, fall, rise), 0.0
+    )
+    return spread
+
+
+def total_fraction(rule: FloatArray, random: FloatArray) -> FloatArray:
+    """Return f with its random error, kept in [MIN_FRACTION, MAX_FRACTION].
+
+    Args:
+        rule: The fraction the size of the fall gives (:func:`proportional_fraction`).
+        random: The random error; 0 leaves *rule* unchanged.
+    """
+    fraction: FloatArray = np.clip(rule + random, MIN_FRACTION, MAX_FRACTION)
     return fraction
 
 

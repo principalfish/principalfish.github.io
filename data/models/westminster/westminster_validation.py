@@ -1,9 +1,9 @@
 """Offline Westminster diagnostics, conditional on actual regional vote shares.
 
-Historical checks deliberately reproduce the Gaussian model that
-``models/westminster/calibrate_uncertainty.py`` fits the seat and lambda scales with:
-shared election lambda around a flat swing, independent centred seat errors, and no
-polling error. That model has no rule for large falls, so these checks do not test it.
+Historical checks redraw the simulation's step from regional votes to seats: the rule
+for large falls, a swing-type draw for each party around it, independent centred seat
+errors, and no polling error. The seat and swing-type scales are refitted without the
+election being checked.
 These are conditional conversion checks, not a full forecast backtest. Runtime
 checks use saved inputs with the requested current config and the real kernel.
 """
@@ -31,16 +31,21 @@ from models.support.calibration import (
     FinalPollElection,
     PairCells,
     PairFit,
+    SwingTypeCase,
+    SwingTypeSpreads,
     build_pair_cells,
     fit_pair,
+    fit_swing_type_spreads,
+    load_swing_type_cases,
     national_centring,
     party_errors,
     pool_pairs,
     predicted_shares,
+    rule_fractions,
     seat_predictions,
 )
 from models.support.monte_carlo import centring_weights, config_hash, share_scale_array
-from models.support.swing import share_after_swing
+from models.support.swing import share_after_swing, swing_type_spread, total_fraction
 from models.support.uncertainty import UncertaintyConfig, share_scale
 from models.westminster import calibrate_uncertainty as calibration_inputs
 
@@ -147,12 +152,18 @@ def _conditional_draws(
     pair: HistoricalPair,
     config: UncertaintyConfig,
     sigma_seat: float,
-    sigma_lambda: float,
+    spreads: SwingTypeSpreads,
     count: int,
     rng: np.random.Generator,
     *,
-    shared_lambda: bool,
+    shared_draw: bool,
 ) -> tuple[NDArray[np.int64], FloatArray, NDArray[np.int64], NDArray[np.int64]]:
+    """Draw seat winners given the true regional swings.
+
+    With *shared_draw* each party has one swing-type draw per simulated election, as in
+    the engine. Without it each seat draws its own, so that the seats' win chances are
+    independent estimates.
+    """
     seats = pair.cells.seats
     if not seats:
         raise CalibrationError(f"{pair.fit.label} has no seats")
@@ -161,25 +172,28 @@ def _conditional_draws(
     probabilities = np.zeros((len(seats), len(parties)), dtype=np.float64)
     actual = np.zeros(len(seats), dtype=np.int64)
     central = np.zeros(len(parties), dtype=np.int64)
-    lam = sigma_lambda * rng.standard_normal(count)[:, None] if shared_lambda else None
+    shared = rng.standard_normal((count, len(parties))) if shared_draw else None
     for index, seat in enumerate(seats):
-        centre = predicted_shares(
-            seat,
-            0.0,
-        )
+        rule = rule_fractions(seat, config)
+        centre = predicted_shares(seat, rule)
         sd = sigma_seat * share_scale_array(centre, config)
         weights = centring_weights(centre, np.ones_like(centre, dtype=bool))
-        seat_lambda = (
-            lam
-            if lam is not None
-            else sigma_lambda * rng.standard_normal(count)[:, None]
+        draw = (
+            shared if shared is not None else rng.standard_normal((count, len(parties)))
         )
+        # A party too small in the region to have a swing type has equal flat and
+        # proportional swings here, so its draw changes nothing.
+        spread = swing_type_spread(
+            np.ones(len(parties), dtype=np.bool_),
+            seat.additive,
+            spreads.fall,
+            spreads.rise,
+        )
+        fraction = total_fraction(rule, draw * spread)
         errors = rng.standard_normal((count, len(parties))) * sd
         errors -= weights * errors.sum(axis=1, keepdims=True)
         shares = np.maximum(
-            share_after_swing(
-                seat.baseline, seat.additive, seat.proportional, seat_lambda
-            )
+            share_after_swing(seat.baseline, seat.additive, seat.proportional, fraction)
             + errors,
             0,
         )
@@ -201,9 +215,14 @@ def historical_validation(
     pairs: Sequence[HistoricalPair],
     config: UncertaintyConfig,
     names: dict[int, str],
+    swing_types: Sequence[SwingTypeCase],
     count: int = 4000,
 ) -> dict[str, Any]:
-    """Refit on training pairs only; score held-out totals, odds and residuals."""
+    """Refit without each pair in turn; score its totals, odds and residuals.
+
+    The seat scale is refitted on the other pairs, and the swing-type spreads on
+    *swing_types* less the held-out election's own cases.
+    """
     if count < 2 or len(pairs) < 2:
         raise CalibrationError("Validation requires at least two draws and two pairs")
     total_rng, reliability_rng = (
@@ -215,14 +234,17 @@ def historical_validation(
     for index, held in enumerate(pairs):
         training = [pair.fit for i, pair in enumerate(pairs) if i != index]
         fit = pool_pairs(training)
+        spreads = fit_swing_type_spreads(
+            case for case in swing_types if case.election != held.fit.label
+        )
         totals, _, actual, central = _conditional_draws(
             held,
             config,
             fit.sigma_seat_raw,
-            fit.sigma_lambda,
+            spreads,
             count,
             total_rng,
-            shared_lambda=True,
+            shared_draw=True,
         )
         parties = held.cells.seats[0].party_ids
         actual_totals = np.bincount(actual, minlength=len(parties))
@@ -252,18 +274,19 @@ def historical_validation(
                 }
             )
         reliability = []
-        for mode, seat_sigma, lambda_sigma in (
-            ("leave_one_pair_out", fit.sigma_seat_raw, fit.sigma_lambda),
-            ("current_config", config.sigma_seat, config.sigma_lambda),
+        current = SwingTypeSpreads(config.sigma_lambda_fall, config.sigma_lambda_rise)
+        for mode, seat_sigma, mode_spreads in (
+            ("leave_one_pair_out", fit.sigma_seat_raw, spreads),
+            ("current_config", config.sigma_seat, current),
         ):
             _, probabilities, winners, _ = _conditional_draws(
                 held,
                 config,
                 seat_sigma,
-                lambda_sigma,
+                mode_spreads,
                 count,
                 reliability_rng,
-                shared_lambda=False,
+                shared_draw=False,
             )
             outcomes = np.eye(len(parties))[winners]
             favourites = probabilities.argmax(axis=1)
@@ -274,7 +297,8 @@ def historical_validation(
                 {
                     "mode": mode,
                     "sigma_seat": seat_sigma,
-                    "sigma_lambda": lambda_sigma,
+                    "sigma_lambda_fall": mode_spreads.fall,
+                    "sigma_lambda_rise": mode_spreads.rise,
                     "seats": len(winners),
                     "brier": float(
                         ((probabilities - outcomes) ** 2).sum(axis=1).mean()
@@ -287,7 +311,9 @@ def historical_validation(
                     "bins": reliability_bins(probabilities.ravel(), outcomes.ravel()),
                 }
             )
-        predictions = seat_predictions(held.cells.seats, 0.0, config)
+        predictions = seat_predictions(
+            held.cells.seats, lambda seat: rule_fractions(seat, config), config
+        )
         inside_cells, inside_contenders = [], []
         for cell in held.cells.cells:
             prediction = predictions[(cell.seat_id, cell.party_id)]
@@ -297,9 +323,14 @@ def historical_validation(
                 fit.sigma_seat_raw
                 * share_scale(min(prediction.share, 100), config)
                 * prediction.ratio,
-                cell.swing_beyond_flat(fit.sigma_lambda),
+                cell.swing_beyond_flat(
+                    spreads.fall if cell.additive < 0 else spreads.rise
+                ),
             )
-            inside = abs(cell.y - cell.additive) < 1.645 * sd
+            missed = (
+                cell.y - cell.additive - cell.swing_beyond_flat(prediction.fraction)
+            )
+            inside = abs(missed) < 1.645 * sd
             inside_cells.append(inside)
             if prediction.contender:
                 inside_contenders.append(inside)
@@ -309,7 +340,8 @@ def historical_validation(
                 "input_hash": held.input_hash,
                 "training_pairs": [pair.label for pair in training],
                 "sigma_seat": fit.sigma_seat_raw,
-                "sigma_lambda": fit.sigma_lambda,
+                "sigma_lambda_fall": spreads.fall,
+                "sigma_lambda_rise": spreads.rise,
                 "seat_totals": total_rows,
                 "reliability": reliability,
                 "residual_coverage": {
@@ -337,7 +369,6 @@ def historical_validation(
         "tails": {
             "count": len(residuals),
             "sigma_seat_raw": pooled.sigma_seat_raw,
-            "sigma_lambda": pooled.sigma_lambda,
             "mean_lambda": pooled.mean_lambda,
             "plain_sd": float(residuals.std()),
             "excess_kurtosis": float(
@@ -455,7 +486,7 @@ def build_report(
         "schema": REPORT_SCHEMA,
         "identity": {"config_hash": config_hash(config), "config": asdict(config)},
         "methods": {
-            "seat_totals": "Perfect actual regional swing; shared zero-centred lambda; independent centred Gaussian seat errors; refit on other pairs; top five actual parties per election; linear 5/50/95 quantiles.",
+            "seat_totals": "Perfect actual regional swing; the model's rule for large falls, plus one swing-type draw per party; independent centred Gaussian seat errors; seat scale refitted on the other pairs and swing-type spreads on the other elections' measured swing types; top five actual parties per election; linear 5/50/95 quantiles.",
             "reliability": "Same conditional model, independent Monte Carlo batches per seat; bins exclude zero-probability non-winners; favourite threshold >=0.95; multiclass Brier summed per seat.",
             "national": "Leave one election out; election-weighted RMS of centring-corrected misses; 1.645 Gaussian band; top-two covariance from (I-q1^T)D(I-q1^T)^T.",
             "tails": "Pooled centring-corrected residuals after each pair's fitted lambda; population excess kurtosis; zero-centred Gaussian tail thresholds.",
@@ -463,11 +494,15 @@ def build_report(
         "limitations": [
             "Conditional conversion diagnostics know actual regional votes. They do not validate the full forecast pipeline or polling windows.",
             "Only four election transitions and nine final-poll elections inform the production baseline.",
-            "Historical conditional draws reproduce the Gaussian calibration experiment that fits the seat and lambda scales; new model components require extending this experiment before claiming validation.",
-            "Current-config reliability uses the deployed scales, rounded to 2 dp; the fitted scales are 4.9029 and 0.3818 (4 dp: swing.pooled.sigma_seat_raw and swing.pooled.sigma_lambda in uncertainty_calibration_report.json).",
+            "Historical conditional draws reproduce the simulation's seat and swing-type errors; new model components require extending this experiment before claiming validation.",
+            "Current-config reliability uses the deployed scales, rounded to 2 dp; the fitted scales are in uncertainty_calibration_report.json (swing.pooled.sigma_seat_raw, swing_types.fall.sigma and swing_types.rise.sigma).",
         ],
         "historical": historical_validation(
-            pairs, config, calibration_inputs.party_names(connection), count
+            pairs,
+            config,
+            calibration_inputs.party_names(connection),
+            load_swing_type_cases(),
+            count,
         ),
         "national": national_validation(elections, config),
     }

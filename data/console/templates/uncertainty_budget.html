@@ -15,6 +15,10 @@
   The proportional fraction it gives runs from 0 (every seat in the region moves by the same points)
   to 1 (each seat loses in proportion to the party's strength there). Each simulation works out its
   own from its simulated swing. The rule works region by region, so there is no national figure.</p>
+<p>The swing-type spread is the SD of the party's own random addition to that fraction, λ, on the
+  central swing. A party has one draw per simulation, independent of the other parties'. The spread
+  is wider where the party falls than where it rises, and zero for Others and for parties very small
+  in the region.</p>
 <details>
   <summary>Stored settings and national aggregation assumptions</summary>
   <pre>{{ mapping(run.stored.national.get('budget'))|round_display|tojson(indent=2)
@@ -50,6 +54,7 @@
         <th class="num" scope="col">Total n_eff</th>
         <th class="num" scope="col">Average / baseline / swing</th>
         <th class="num" scope="col">Fall / proportional fraction</th>
+        <th class="num" scope="col">Swing-type spread</th>
         <th class="num" scope="col">National raw / applied SD</th>
         <th class="num" scope="col">Regional systematic raw / applied SD</th>
         <th class="num" scope="col">Sampling poll / applied SD</th>
@@ -67,6 +72,8 @@
 <td class="num">{{ v.get('poll_count', '-') }} / {{ fmt(v.get('kish_count')) }}</td><td class="num">{{ fmt(v.get('total_n_eff'), '.0f') }}</td>
 <td class="num">{% if cell.ineligible %}N/A{% else %}{{ fmt(v.get('poll_average')) }} / {{ fmt(v.get('baseline_share')) }} / {{ fmt(v.get('swing')) }}{% endif %}</td>
 <td class="num">{% if cell.ineligible %}N/A{% else %}{{ fmt(v.get('fall_fraction')) }} / {{ fmt(v.get('proportional_fraction')) }}{% endif %}</td>
+<td class="num">{% if cell.ineligible %}N/A{% else %}{{ fmt(v.get('swing_type_sd')) }}
+  {%- if v.get('swing_type_sd') %} ({{ 'falling' if v.get('swing', 0) < 0 else 'rising' }}){% endif %}{% endif %}</td>
 <td class="num">{{ fmt(v.get('national_raw_sd')) }} / {{ fmt(v.get('national_sd')) }}</td>
 <td class="num">{{ fmt(v.get('regional_systematic_raw_sd')) }} / {{ fmt(v.get('regional_systematic_sd')) }}</td>
 <td class="num">{{ fmt(v.get('poll_sampling_sd')) }} / {{ fmt(v.get('sampling_sd')) }}</td>

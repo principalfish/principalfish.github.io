@@ -1,7 +1,7 @@
 """Calibration of the polling-error model's σ settings from history.
 
 Pure functions (no database, no files except the two loaders at the end) for
-the three calibrated error sizes and the decided fraction:
+the calibrated error sizes and the decided fraction:
 
 - **σ_nat**, the industry-wide polling error, from final-poll averages A
   against GB results R: ``z = (A − R) / s(R)`` per election and party, and
@@ -9,12 +9,16 @@ the three calibrated error sizes and the decided fraction:
   (:func:`national_error_fit`).
 - **λ̂** per pair of same-boundary elections, the least-squares mix of
   additive and proportional swing in the seats (``y − a`` on ``b − a``, with
-  y the seat change, a the regional change, b = a·p⁰/P⁰), and σ_λ the root
-  mean square of the per-pair λ̂ (:func:`fit_pair`, :func:`pool_pairs`).
+  y the seat change, a the regional change, b = a·p⁰/P⁰): :func:`fit_pair`.
+  It is only a step towards σ_seat.
 - **σ_seat**, the robust SD (1.4826 × median absolute deviation) of what is
   left, ``u = (y − a − λ̂(b − a)) / s(p̂)``, with p̂ the seat's predicted
-  share (:func:`predicted_shares`, the engine's projection at λ̂ with large
-  falls kept flat).
+  share (:func:`predicted_shares`, the engine's projection at λ̂ with no rule
+  for large falls), pooled over the pairs (:func:`pool_pairs`).
+- **σ_λ for falling and for rising parties**: the same λ̂ measured for one
+  party at one election (:func:`swing_type_case`), less the fraction the
+  engine's rule for large falls gives it. The σs are the root mean square of
+  those deviations (:func:`fit_swing_type_spreads`).
 - **decided_fraction**, the share of a total sample who name a party, from
   polls that print both (:func:`decided_fraction_fit`).
 
@@ -26,7 +30,7 @@ depends on the shares (``monte_carlo.centring_sd_ratio``). So each realised
 residual is divided by its own cell's ratio (u per seat × party at the
 seat's predicted shares; z per election × party at its result shares)
 before the spread is taken: a moment match per cell, giving the raw σ
-written to the config. σ_λ needs no correction: λ is not centred.
+written to the config. The σ_λs need no correction: λ is not centred.
 
 Shares are percentages and σs points at ``p_ref`` (``s`` is
 ``models.support.uncertainty.share_scale``), as in the rest of the
@@ -39,7 +43,7 @@ import json
 import math
 import statistics
 from collections import Counter
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -53,6 +57,8 @@ from models.support.monte_carlo import (
     share_scale_array,
 )
 from models.support.swing import (
+    fall_fraction,
+    proportional_fraction,
     proportional_swing,
     proportional_swing_where,
     share_after_swing,
@@ -160,16 +166,22 @@ PARAMETER_NOTES: Mapping[str, ParameterNote] = {
         "Fall from which a party's losses are fully proportional to its "
         "strength in each seat.",
     ),
-    "sigma_lambda": ParameterNote(
+    "sigma_lambda_fall": ParameterNote(
         "λ (0 uniform, 1 proportional)",
         "calibrated",
-        "SD of the random swing-type factor shared by all seats in a "
-        "simulation, added to the proportional fraction a large fall gives.",
+        "SD of the random swing-type error of a party that falls in the region: "
+        "one draw per party per simulation, added to the proportional fraction "
+        "the size of the fall gives.",
+    ),
+    "sigma_lambda_rise": ParameterNote(
+        "λ (0 uniform, 1 proportional)",
+        "calibrated",
+        "The same for a party that rises, which moves flat but for this error.",
     ),
     "lambda_min_share": ParameterNote(
         "points",
         "setting",
-        "Smallest regional baseline at which λ applies to a party (never to "
+        "Smallest regional baseline at which a party gets a random λ (never "
         "Others). Large falls are proportional whatever the baseline.",
     ),
     "min_polled_share": ParameterNote(
@@ -562,6 +574,8 @@ class SeatSwing:
         additive: a = P¹ − P⁰ of the seat's region, per party.
         proportional: b = a·p⁰/P⁰ where the engine applies λ (a named party
             on at least ``lambda_min_share`` regionally), else a.
+        fall: The fraction of its regional share the party lost, 0 for a rise
+            and where b = a by that rule.
     """
 
     seat_id: int
@@ -569,24 +583,35 @@ class SeatSwing:
     baseline: FloatArray
     additive: FloatArray
     proportional: FloatArray
+    fall: FloatArray
 
 
-def predicted_shares(seat: SeatSwing, lam: float) -> FloatArray:
-    """Return the seat's predicted later shares p̂ at a single fitted λ̂.
+def rule_fractions(seat: SeatSwing, config: UncertaintyConfig) -> FloatArray:
+    """Return the proportional fraction each party's fall gives, as the engine does.
 
-    ``max(0, p⁰ + a + λ(b − a))`` renormalised to 100 (the baseline when
-    everything clamps to 0). That is ``project_seats_vectorised`` with every
-    error 0, λ = λ̂ and large falls kept flat: the fit measures how
-    proportional each election was, so it starts from the flat swing.
+    Parties under ``lambda_min_share`` in the region stay flat here; the engine
+    applies the rule to them too, which moves a share of under a point.
+    """
+    return proportional_fraction(
+        seat.fall, config.proportional_fall_start, config.proportional_fall_full
+    )
+
+
+def predicted_shares(seat: SeatSwing, fraction: float | FloatArray) -> FloatArray:
+    """Return the seat's predicted later shares p̂ at a proportional fraction.
+
+    ``max(0, p⁰ + a + f(b − a))`` renormalised to 100 (the baseline when
+    everything clamps to 0). That is ``project_seats_vectorised`` with no
+    error, given each party's total fraction.
 
     Args:
         seat: The seat.
-        lam: The pair's λ̂.
+        fraction: f, one for all parties (a pair's λ̂) or one per party.
 
     Returns:
         p̂ per party, percent, in ``seat.party_ids`` order.
     """
-    raw = share_after_swing(seat.baseline, seat.additive, seat.proportional, lam)
+    raw = share_after_swing(seat.baseline, seat.additive, seat.proportional, fraction)
     clamped = np.maximum(raw, 0.0)
     total = clamped.sum()
     if total <= 0:
@@ -783,6 +808,7 @@ def _seat_swing(
         baseline=baseline,
         additive=additive,
         proportional=proportional_swing_where(applies, baseline, before, additive),
+        fall=fall_fraction(applies, before, additive),
     )
 
 
@@ -835,27 +861,38 @@ def fit_lambda(cells: Iterable[SwingCell]) -> float | None:
 
 @dataclass(frozen=True, slots=True)
 class CellPrediction:
-    """The prediction for one seat × party cell at λ̂, and its share of seat noise.
+    """The prediction for one seat × party cell, and its share of seat noise.
 
     Attributes:
         share: Predicted later share p̂, percent (:func:`predicted_shares`).
         ratio: The engine's centring SD ratio for it
             (:func:`cell_centring_ratios`).
         contender: True for the seat's two largest predicted shares.
+        fraction: The proportional fraction it was predicted with.
     """
 
     share: float
     ratio: float
     contender: bool
+    fraction: float
 
 
 def seat_predictions(
-    seats: Iterable[SeatSwing], lam: float, config: UncertaintyConfig
+    seats: Iterable[SeatSwing],
+    fractions: Callable[[SeatSwing], FloatArray],
+    config: UncertaintyConfig,
 ) -> dict[tuple[int, int], CellPrediction]:
-    """Return (seat id, party id) -> the cell's prediction and centring ratio."""
+    """Return (seat id, party id) -> the cell's prediction and centring ratio.
+
+    Args:
+        seats: The seats.
+        fractions: Gives a seat's proportional fraction per party.
+        config: Settings (for ``p_ref``).
+    """
     predictions: dict[tuple[int, int], CellPrediction] = {}
     for seat in seats:
-        shares = predicted_shares(seat, lam)
+        fraction = fractions(seat)
+        shares = predicted_shares(seat, fraction)
         ratios = cell_centring_ratios(shares, config)
         top = {
             int(index)
@@ -867,6 +904,7 @@ def seat_predictions(
                 share=float(shares[index]),
                 ratio=float(ratios[index]),
                 contender=index in top,
+                fraction=float(fraction[index]),
             )
     return predictions
 
@@ -876,7 +914,7 @@ class SeatResiduals:
     """Each usable cell's residual, before and after the centring correction.
 
     Attributes:
-        realised: ``u = (y − a − λ(b − a)) / s(p̂)``, as history shows it.
+        realised: ``u = (y − a − f(b − a)) / s(p̂)``, as history shows it.
         raw: ``u ÷`` the cell's own centring ratio: the size of raw draw the
             engine needs for its centred noise to match u.
         contender_ratios: The ratios of the cells used that are a seat's two
@@ -898,7 +936,6 @@ class SeatResiduals:
 
 def seat_residuals(
     cells: Iterable[SwingCell],
-    lam: float,
     predictions: Mapping[tuple[int, int], CellPrediction],
     config: UncertaintyConfig,
 ) -> SeatResiduals:
@@ -906,7 +943,6 @@ def seat_residuals(
 
     Args:
         cells: The pair's cells.
-        lam: The pair's λ̂.
         predictions: (seat id, party id) -> the cell's prediction
             (:func:`seat_predictions`).
         config: Settings (for ``p_ref``).
@@ -928,7 +964,8 @@ def seat_residuals(
         if scale == 0 or not _finite_ratio(prediction.ratio):
             no_seat_noise += 1
             continue
-        u = (cell.y - cell.additive - cell.swing_beyond_flat(lam)) / scale
+        beyond_flat = cell.swing_beyond_flat(prediction.fraction)
+        u = (cell.y - cell.additive - beyond_flat) / scale
         realised.append(u)
         raw.append(u / prediction.ratio)
         (contenders if prediction.contender else others).append(prediction.ratio)
@@ -1118,8 +1155,10 @@ def fit_pair(
         ),
         key=lambda item: (-item.cells, item.party_id),
     )
-    predictions = seat_predictions(pair_cells.seats, lam, config)
-    residuals = seat_residuals(cells, lam, predictions, config)
+    predictions = seat_predictions(
+        pair_cells.seats, lambda seat: np.full(len(seat.party_ids), lam), config
+    )
+    residuals = seat_residuals(cells, predictions, config)
     return PairFit(
         label=label,
         earlier=earlier,
@@ -1138,11 +1177,9 @@ def fit_pair(
 
 @dataclass(frozen=True, slots=True)
 class PooledSwingFit:
-    """σ_λ and σ_seat pooled over the election pairs.
+    """σ_seat pooled over the election pairs.
 
     Attributes:
-        sigma_lambda: RMS of the per-pair λ̂ (λ is centred on 0 in the
-            simulation, so a consistent lean counts as spread).
         mean_lambda: Mean per-pair λ̂, for information (not applied).
         cells: Residuals over all pairs.
         spread: Median, MAD and realised σ_seat of every pair's u together
@@ -1153,7 +1190,6 @@ class PooledSwingFit:
         other_ratios: Every pair's other ratios.
     """
 
-    sigma_lambda: float
     mean_lambda: float
     cells: int
     spread: RobustSpread
@@ -1168,19 +1204,17 @@ class PooledSwingFit:
 
 
 def pool_pairs(pairs: Sequence[PairFit]) -> PooledSwingFit:
-    """Pool the per-pair fits into σ_λ and σ_seat.
+    """Pool the per-pair fits into σ_seat.
 
     Raises:
         CalibrationError: *pairs* is empty.
     """
     if not pairs:
         raise CalibrationError("no election pairs to pool")
-    lams = [pair.lam for pair in pairs]
     realised = [u for pair in pairs for u in pair.residuals.realised]
     raw = [u for pair in pairs for u in pair.residuals.raw]
     return PooledSwingFit(
-        sigma_lambda=_rms(lams),
-        mean_lambda=statistics.fmean(lams),
+        mean_lambda=statistics.fmean(pair.lam for pair in pairs),
         cells=len(realised),
         spread=robust_spread(realised),
         raw_spread=robust_spread(raw),
@@ -1189,6 +1223,122 @@ def pool_pairs(pairs: Sequence[PairFit]) -> PooledSwingFit:
         ),
         other_ratios=tuple(r for pair in pairs for r in pair.residuals.other_ratios),
     )
+
+
+# ── σ_λ: each party's swing type against the rule for large falls ─────────────
+
+# A swing type is measured for a named party that had at least this share of the
+# Great Britain vote, and whose share moved by at least this many points. A smaller
+# move says little about how it was spread over the seats.
+SWING_TYPE_MIN_SHARE = 3.0
+SWING_TYPE_MIN_MOVE = 2.0
+
+
+@dataclass(frozen=True, slots=True)
+class SwingTypeCase:
+    """How proportional one party's change was at one election.
+
+    Attributes:
+        election: The election pair's label, e.g. "2010→2015".
+        party: The party's key, e.g. "con".
+        national_swing: Its change in Great Britain share, points.
+        cells: Seats it stood in at both elections.
+        measured: λ̂ over those seats, regional swing by regional swing: 0 means
+            seats moved exactly like their region, 1 in proportion to strength.
+        rule: What the engine's rule for large falls gives over the same seats,
+            each region's fraction weighted by its seats' (b − a)², as λ̂ is.
+    """
+
+    election: str
+    party: str
+    national_swing: float
+    cells: int
+    measured: float
+    rule: float
+
+    @property
+    def is_fall(self) -> bool:
+        """Whether the party lost Great Britain share."""
+        return self.national_swing < 0
+
+    @property
+    def deviation(self) -> float:
+        """The error the simulation's random swing type has to cover."""
+        return self.measured - self.rule
+
+
+def swing_type_case(
+    election: str,
+    party: str,
+    national_swing: float,
+    cells: Iterable[SwingCell],
+    config: UncertaintyConfig,
+) -> SwingTypeCase:
+    """Measure one party's swing type at one election.
+
+    Args:
+        election: The election pair's label.
+        party: The party's key.
+        national_swing: Its change in Great Britain share, points.
+        cells: Its cells (:func:`build_pair_cells`); seats it stood down in at
+            the later election are left out, as that is not a swing.
+        config: Settings (the two ``proportional_fall_*`` fields).
+
+    Raises:
+        CalibrationError: The cells carry no information on λ.
+    """
+    stood = [cell for cell in cells if cell.p1 > 0]
+    sums = lambda_sums(stood)
+    if sums.lam is None:
+        raise CalibrationError(f"{election}: no cells to measure {party}'s swing type")
+    fall = fall_fraction(
+        np.ones(len(stood), dtype=np.bool_),
+        np.array([cell.region0 for cell in stood]),
+        np.array([cell.additive for cell in stood]),
+    )
+    fraction = proportional_fraction(
+        fall, config.proportional_fall_start, config.proportional_fall_full
+    )
+    lever_squares = np.square([cell.swing_beyond_flat(1.0) for cell in stood])
+    return SwingTypeCase(
+        election=election,
+        party=party,
+        national_swing=national_swing,
+        cells=len(stood),
+        measured=sums.lam,
+        rule=float(np.average(fraction, weights=lever_squares)),
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class SwingTypeSpreads:
+    """The two swing-type SDs the engine draws with.
+
+    Attributes:
+        fall: ``sigma_lambda_fall``.
+        rise: ``sigma_lambda_rise``.
+    """
+
+    fall: float
+    rise: float
+
+
+def fit_swing_type_spreads(cases: Iterable[SwingTypeCase]) -> SwingTypeSpreads:
+    """Return the RMS deviation from the rule, falls and rises apart.
+
+    RMS rather than SD about the cases' own mean: the engine adds its draws to the
+    rule, so any consistent miss of the rule has to count as spread.
+
+    Raises:
+        CalibrationError: There is no fall, or no rise.
+    """
+    falls: list[float] = []
+    rises: list[float] = []
+    for case in cases:
+        (falls if case.is_fall else rises).append(case.deviation)
+    if not falls or not rises:
+        raise CalibrationError("swing types need at least one fall and one rise")
+    return SwingTypeSpreads(fall=_rms(falls), rise=_rms(rises))
 
 
 # ── decided_fraction: decided base ÷ total sample ────────────────────────────
@@ -1452,6 +1602,7 @@ REPORT_SECTIONS: Mapping[str, type] = {
     "parameters": list,
     "national": dict,
     "swing": dict,
+    "swing_types": dict,
     "decided_fraction": dict,
     "config": dict,
 }
@@ -1495,11 +1646,38 @@ def load_calibration_report(path: Path | None = None) -> dict[str, Any]:
         _require_type(pair.get("exclusions"), dict, "pair exclusions")
     for name in ("pooled", "exclusion_reasons", "speaker_seats"):
         _require_type(swing.get(name), dict, f"swing {name}")
+    swing_types = report["swing_types"]
+    _rows(swing_types, "cases")
+    for name in ("fall", "rise"):
+        _require_type(swing_types.get(name), dict, f"swing_types {name}")
     decided = report["decided_fraction"]
     _rows(decided, "pollsters")
     for name in ("exclusions", "exclusion_reasons"):
         _require_type(decided.get(name), dict, f"decided_fraction {name}")
     return dict(report)
+
+
+def load_swing_type_cases(path: Path | None = None) -> list[SwingTypeCase]:
+    """Read the measured swing types back from the calibration report.
+
+    Args:
+        path: The report file, as for :func:`load_calibration_report`.
+
+    Raises:
+        CalibrationError: The report is unusable, or a case is malformed.
+    """
+    rows = _rows(load_calibration_report(path)["swing_types"], "cases")
+    return [
+        SwingTypeCase(
+            election=str(_require_type(row.get("election"), str, "case election")),
+            party=str(_require_type(row.get("party"), str, "case party")),
+            national_swing=_require_number(row.get("national_swing"), "case swing"),
+            cells=int(_require_number(row.get("cells"), "case cells")),
+            measured=_require_number(row.get("measured"), "case measured"),
+            rule=_require_number(row.get("rule"), "case rule"),
+        )
+        for row in rows
+    ]
 
 
 def _rows(container: Mapping[str, object], key: str) -> list[dict[str, Any]]:

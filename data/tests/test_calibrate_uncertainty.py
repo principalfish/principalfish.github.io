@@ -24,6 +24,7 @@ from models.support.calibration import (
     FINAL_POLL_ERRORS_PATH,
     FINAL_POLL_SCHEMA,
     POLLBASE_URL,
+    fit_swing_type_spreads,
     load_calibration_report,
     load_final_poll_table,
 )
@@ -35,6 +36,10 @@ from models.support.uncertainty import (
     share_scale,
 )
 from models.westminster import calibrate_uncertainty as script
+from models.westminster.backtest import COMMITTED_PAIRS, load_pairs
+from models.westminster.fit_swing_types import load_fit_pairs, measure_swing_types
+from tests.test_fit_swing_types import one_region_pair
+from tests.test_westminster_backtest import local_pairs
 
 LAB, REFORM, CON, LD, GREEN, OTHER, OTHERS = 1, 2, 4, 5, 6, 7, 15
 PARTIES = {
@@ -253,6 +258,9 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Path]:
     monkeypatch.setattr(script, "ELECTION_PAIRS", (("E0→E1", "E0", "E1"),))
     monkeypatch.setattr(script, "SPEAKER_SEATS", {"E0": SPEAKER, "E1": SPEAKER})
     monkeypatch.setattr(script, "CROSS_CHECK_ELECTIONS", {2024: "E1"})
+    monkeypatch.setattr(
+        script, "load_fit_pairs", lambda _path: {"A→B": one_region_pair()}
+    )
     table = tmp_path / "final_polls.json"
     _final_poll_table(table)
     config = tmp_path / "uncertainty_config.json"
@@ -367,9 +375,14 @@ class TestScript:
         pooled = report["swing"]["pooled"]
         assert config.sigma_seat == round(pooled["sigma_seat_raw"], 2)
         assert pooled["sigma_seat_raw"] > pooled["sigma_seat_realised"]
-        assert config.sigma_lambda == round(pooled["sigma_lambda"], 2)
-        # One pair: σ_λ is |λ̂|.
-        assert pooled["sigma_lambda"] == pytest.approx(abs(pooled["mean_lambda"]))
+        # One fall, at 0.5 where the rule gives 1, and one rise, at 0.2 where it gives 0.
+        assert (config.sigma_lambda_fall, config.sigma_lambda_rise) == (0.5, 0.2)
+        assert report["swing_types"]["fall"]["sigma"] == pytest.approx(0.5)
+        assert report["swing_types"]["rise"]["sigma"] == pytest.approx(0.2)
+        assert [
+            (case["name"], case["measured"], case["rule"])
+            for case in report["swing_types"]["cases"]
+        ] == [("Labour", 0.2, 0.0), ("Conservative", 0.5, 1.0)]
         assert config.sigma_reg == 1.7
         assert config.decided_fraction == 0.73
         assert report["config"] == json.loads(world["config"].read_text("utf-8"))
@@ -435,6 +448,20 @@ class TestScript:
         before = _digest(world["database"])
         assert script.main(_args(world)) == 0
         assert _digest(world["database"]) == before
+
+    def test_missing_local_pairs_fail_without_writing(
+        self,
+        world: dict[str, Path],
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        monkeypatch.setattr(script, "load_fit_pairs", load_fit_pairs)
+        config_before = world["config"].read_text(encoding="utf-8")
+        absent = str(world["report"].parent / "absent.json")
+        assert script.main(_args(world, "--extra-pairs", absent)) == 1
+        assert "absent.json does not exist" in capsys.readouterr().out
+        assert not world["report"].exists()
+        assert world["config"].read_text(encoding="utf-8") == config_before
 
     def test_missing_speaker_seat_fails_without_writing(
         self, world: dict[str, Path], monkeypatch: pytest.MonkeyPatch
@@ -516,5 +543,33 @@ class TestCommittedFiles:
         pooled = report["swing"]["pooled"]
         assert config.sigma_nat == round(national["sigma_nat_raw"], 2)
         assert config.sigma_seat == round(pooled["sigma_seat_raw"], 2)
+        spreads = report["swing_types"]
+        assert config.sigma_lambda_fall == round(spreads["fall"]["sigma"], 2)
+        assert config.sigma_lambda_rise == round(spreads["rise"]["sigma"], 2)
         assert national["sigma_nat_raw"] > national["sigma_nat_realised"]
         assert pooled["sigma_seat_raw"] > pooled["sigma_seat_realised"]
+
+    def test_committed_swing_types_of_the_committed_elections(self) -> None:
+        """The part of the fit that needs no file from outside the repository."""
+        config = load_uncertainty_config(UNCERTAINTY_CONFIG_PATH)
+        cases = measure_swing_types(load_pairs(), config)
+        rows = script.swing_types_json(cases, fit_swing_type_spreads(cases))["cases"]
+        report = load_calibration_report(CALIBRATION_REPORT_PATH)
+        committed = [
+            case
+            for case in report["swing_types"]["cases"]
+            if case["election"] in COMMITTED_PAIRS
+        ]
+        assert len(committed) == 12
+        assert rows == committed
+
+    def test_committed_swing_types_are_what_the_elections_give(self) -> None:
+        local_pairs()  # Skips where the older pairs are absent.
+        config = load_uncertainty_config(UNCERTAINTY_CONFIG_PATH)
+        cases = measure_swing_types(load_fit_pairs(), config)
+        report = load_calibration_report(CALIBRATION_REPORT_PATH)
+        committed = report["swing_types"]
+        assert script.swing_types_json(cases, fit_swing_type_spreads(cases)) == (
+            committed
+        )
+        assert (committed["fall"]["cases"], committed["rise"]["cases"]) == (11, 9)

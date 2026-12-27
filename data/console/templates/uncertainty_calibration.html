@@ -202,9 +202,54 @@
       </div>
     </section>
 
+    {% set swing_types = report.swing_types %}
+    <section class="card">
+      <h3>σ_λ: each party's swing type against the rule for large falls</h3>
+      <p>{{ swing_types.method }}</p>
+      <div class="table-wrap">
+        <table class="table-numeric">
+          <thead>
+            <tr>
+              <th scope="col">Election</th>
+              <th scope="col">Party</th>
+              <th scope="col">GB swing</th>
+              <th scope="col">Seats</th>
+              <th scope="col">Measured</th>
+              <th scope="col">Rule</th>
+              <th scope="col">Measured less rule</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for case in swing_types.cases %}
+              <tr>
+                <th scope="row">{{ case.election }}</th>
+                <td>{{ case.name }}</td>
+                <td>{{ fmt(case.national_swing, "+.1f") }}</td>
+                <td>{{ case.cells }}</td>
+                <td>{{ fmt(case.measured, "+.2f") }}</td>
+                <td>{{ fmt(case.rule, ".2f") }}</td>
+                <td>{{ fmt(case.deviation, "+.2f") }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            {% for label, group in [("Falling", swing_types.fall), ("Rising", swing_types.rise)] %}
+              <tr>
+                <th scope="row" colspan="4">{{ label }} parties: mean, and σ_λ = RMS of the last column,
+                  over {{ group.cases }} cases</th>
+                <td>{{ fmt(group.mean_measured, "+.2f") }}</td>
+                <td></td>
+                <td>{{ fmt(group.mean_deviation, "+.2f") }}; <strong>{{ fmt(group.sigma, ".2f") }}</strong></td>
+              </tr>
+            {% endfor %}
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
     {% set swing = report.swing %}
     <section class="card">
-      <h3>λ and σ_seat: seat swings against regional swings</h3>
+      <h3>σ_seat: seat swings against regional swings</h3>
       <p>{{ swing.method }}</p>
       <div class="table-wrap">
         <table class="table-numeric">
@@ -216,7 +261,6 @@
               <th scope="col">Σ(y−a)(b−a)</th>
               <th scope="col">Σ(b−a)²</th>
               <th scope="col">λ̂ = ratio</th>
-              <th scope="col">λ̂²</th>
             </tr>
           </thead>
           <tbody>
@@ -228,18 +272,13 @@
                 <td>{{ fmt(pair.cross, ".1f") }}</td>
                 <td>{{ fmt(pair.lever_squares, ".1f") }}</td>
                 <td>{{ fmt(pair["lambda"], "+.2f") }}</td>
-                <td>{{ fmt(pair.lambda2, ".2f") }}</td>
               </tr>
             {% endfor %}
           </tbody>
           <tfoot>
             <tr>
-              <th scope="row" colspan="5">
-                σ_λ = √(mean over {{ swing.pooled.pairs }} pairs of λ̂²) =
-                √{{ fmt(swing.pooled.mean_lambda2, ".2f") }};
-                mean λ̂ {{ fmt(swing.pooled.mean_lambda, "+.2f") }} (reported, not applied)
-              </th>
-              <td colspan="2"><strong>{{ fmt(swing.pooled.sigma_lambda, ".2f") }}</strong></td>
+              <th scope="row" colspan="5">Mean (used only to find σ_seat below)</th>
+              <td>{{ fmt(swing.pooled.mean_lambda, "+.2f") }}</td>
             </tr>
           </tfoot>
         </table>

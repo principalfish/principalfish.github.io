@@ -16,6 +16,8 @@ from models.support.calibration import (
     ElectionVotes,
     PairCells,
     SwingCell,
+    SwingTypeCase,
+    SwingTypeSpreads,
     build_pair_cells,
     fit_pair,
     predicted_shares,
@@ -34,6 +36,8 @@ from models.support.swing import (
     proportional_swing_where,
     share_after_swing,
     swing_beyond_flat,
+    swing_type_spread,
+    total_fraction,
 )
 from models.support.uncertainty import UncertaintyConfig
 from models.westminster import run_uns_model
@@ -222,10 +226,27 @@ def test_simulation() -> None:
     assert abs(share - flat).max() > 0.5
 
 
+def test_the_spread_follows_the_direction_of_the_swing() -> None:
+    swing = np.array([-4.0, 4.0, 0.0, -4.0])
+    applies = np.array([True, True, True, False])
+
+    assert swing_type_spread(applies, swing, 0.6, 0.3).tolist() == [0.6, 0.3, 0.3, 0.0]
+
+
+def test_the_total_fraction_is_clamped() -> None:
+    rule, random = np.array([0.5, 0.0, 1.0]), np.array([0.25, -0.75, 0.75])
+
+    assert total_fraction(rule, random).tolist() == [0.75, -0.25, 1.5]
+
+
 def test_simulation_swing_type() -> None:
     inputs = WORLD.inputs()
+    # Two SDs of 0.3 for every party, whichever way it moves.
     errors = dataclasses.replace(
-        ErrorDraws.zeros(inputs), swing_type=np.array([FRACTION])
+        ErrorDraws.zeros(inputs), swing_type=np.full((1, inputs.party_count), 2.0)
+    )
+    config = dataclasses.replace(
+        FALL_RULE_OFF, sigma_lambda_fall=0.3, sigma_lambda_rise=0.3
     )
     region = inputs.seat_region
     raw = share_after_swing(
@@ -240,7 +261,7 @@ def test_simulation_swing_type() -> None:
         FRACTION,
     )
 
-    share = project_seats_vectorised(inputs, errors, FALL_RULE_OFF).share[0]
+    share = project_seats_vectorised(inputs, errors, config).share[0]
 
     assert share == pytest.approx(_to_percent(raw), abs=1e-10)
     flat = _to_percent(inputs.seat_baseline + inputs.region_swing[region])
@@ -303,58 +324,131 @@ def test_calibration_cell() -> None:
 
 def test_historical_validation() -> None:
     cells, later = _pair()
-    config = UncertaintyConfig()
+    config = FALL_RULE_OFF
     pair = HistoricalPair(fit_pair("x", "E0", "E1", cells, config), cells, later, "")
     count = 200
 
     # With no seat noise the winners depend on the drawn fractions alone.
     totals, probabilities, _actual, _central = _conditional_draws(
-        pair, config, 0.0, 3.0, count, np.random.default_rng(5), shared_lambda=True
+        pair,
+        config,
+        0.0,
+        SwingTypeSpreads(fall=3.0, rise=1.0),
+        count,
+        np.random.default_rng(5),
+        shared_draw=True,
     )
 
-    fractions = 3.0 * np.random.default_rng(5).standard_normal(count)[:, None]
+    # Party 1 falls and party 2 rises.
+    draws = np.random.default_rng(5).standard_normal((count, 2))
+    fractions = np.clip(draws * [3.0, 1.0], -0.25, 1.5)
     winners = [np.maximum(raw, 0.0).argmax(axis=1) for raw in _pair_shares(fractions)]
     assert totals[:, 0].tolist() == sum(winner == 0 for winner in winners).tolist()
     assert probabilities[:, 0].tolist() == [(w == 0).mean() for w in winners]
-    # Flat, party 1 keeps the first seat 55 to 45; a fraction over 2.67 loses it.
+    # Flat, party 1 keeps the first seat 55 to 45. A fraction F for party 1 and G for
+    # party 2 make it 55 - 11.25F to 45 - 7.5G.
     assert 0 < probabilities[0, 0] < 1
 
 
 def test_historical_residual_coverage() -> None:
     cells, later = _pair()
-    config = UncertaintyConfig()
+    config = FALL_RULE_OFF
     fit = fit_pair("held", "E0", "E1", cells, config)
-    # Training scales of exactly σ_λ = 1 and σ_seat = 4 (1.4826 x the median deviation).
+    # A training scale of exactly σ_seat = 4 (1.4826 x the median deviation).
     deviation = 4.0 / 1.4826
     training = dataclasses.replace(
         fit,
         label="training",
-        lam=1.0,
         residuals=dataclasses.replace(fit.residuals, raw=(-deviation, 0.0, deviation)),
     )
     pairs = [HistoricalPair(f, cells, later, "") for f in (fit, training)]
 
-    held = historical_validation(pairs, config, {}, count=2)["pairs"][0]
+    # The held-out election's own cases must not count towards its spreads.
+    cases = [
+        SwingTypeCase(election, "lab", swing, 2, measured, 0.0)
+        for election, swing, measured in (
+            ("held", -15.0, 9.0),
+            ("held", 15.0, 9.0),
+            ("training", -15.0, 1.0),
+            ("training", 15.0, 0.5),
+        )
+    ]
 
-    assert held["sigma_lambda"] == 1.0
+    held = historical_validation(pairs, config, {}, cases, count=2)["pairs"][0]
+
+    assert (held["sigma_lambda_fall"], held["sigma_lambda_rise"]) == (1.0, 0.5)
     assert held["sigma_seat"] == pytest.approx(4.0)
     # Flat, the first seat goes to 55/45 and the second to 0/100, which has no seat
     # noise and is left out. Both cells of the first seat miss the flat swing by 15.
     # Seat noise has SD 4 x 1.086 x 0.711 = 3.09 for each. The swing type adds
-    # 26.25 - 15 = 11.25 for party 1 and 15 - 7.5 = 7.5 for party 2, so 1.645 SDs are
-    # 19.2 (covered) and 13.3 (not). Seat noise alone would reach only 5.1.
+    # 26.25 - 15 = 11.25 for party 1 and half of 15 - 7.5 = 7.5 for party 2, so 1.645
+    # SDs are 19.2 (covered) and 8.0 (not). The spreads the other way round would reach
+    # only 10.6 and 13.3.
     coverage = held["residual_coverage"]
     assert (coverage["covered"], coverage["count"]) == (1, 2)
 
 
+def test_historical_validation_follows_the_rule_for_large_falls() -> None:
+    """With next to no random error, the rule alone decides every held-out result."""
+    regions = {1: 9, 2: 9}
+    # Party 1 halves, from 45% to 22.5% of the region, and each seat loses half.
+    earlier = ElectionVotes(
+        "E0", {1: {1: 800.0, 2: 200.0}, 2: {1: 100.0, 2: 900.0}}, regions
+    )
+    later = ElectionVotes(
+        "E1", {1: {1: 400.0, 2: 600.0}, 2: {1: 50.0, 2: 950.0}}, regions
+    )
+    cells = build_pair_cells(
+        earlier,
+        later,
+        excluded_seats=(),
+        additive_party_ids=(),
+        min_regional_share=1.0,
+    )
+    config = UncertaintyConfig(
+        proportional_fall_start=START, proportional_fall_full=FULL
+    )
+    fit = fit_pair("held", "E0", "E1", cells, config)
+    training = dataclasses.replace(
+        fit,
+        label="training",
+        residuals=dataclasses.replace(fit.residuals, raw=(-0.01, 0.0, 0.01)),
+    )
+    pairs = [HistoricalPair(f, cells, later, "") for f in (fit, training)]
+    cases = [
+        SwingTypeCase("other", "lab", swing, 2, 0.001, 0.0) for swing in (-20.0, 20.0)
+    ]
+
+    def held(settings: UncertaintyConfig) -> tuple[list[float], float, tuple[int, int]]:
+        report = historical_validation(pairs, settings, {}, cases, count=10)
+        row = report["pairs"][0]
+        party = next(p for p in row["seat_totals"] if p["party_id"] == 1)
+        coverage = row["residual_coverage"]
+        return (
+            [party["central"], party["low"], party["high"]],
+            row["reliability"][0]["brier"],
+            (coverage["covered"], coverage["count"]),
+        )
+
+    # By the rule the first seat goes 40 to 42.5 and party 1 loses it, as it did. Both
+    # of its falls are matched; party 2's rises, taken as flat, are not.
+    assert held(config) == ([0, 0, 0], 0.0, (2, 4))
+    # Flat, party 1 keeps the first seat 57.5 to 42.5 in every simulation and nothing is
+    # matched. The second seat is left out: party 1 falls below zero there.
+    totals, brier, (covered, _count) = held(FALL_RULE_OFF)
+    assert (totals, brier, covered) == ([1, 1, 1], 1.0, 0)
+
+
 def test_console_seat_breakdown() -> None:
     inputs = WORLD.inputs()
-    draws = run_simulations(inputs, world_config(), 11, keep_raw=True).draws
+    config = world_config()
+    draws = run_simulations(inputs, config, 11, keep_raw=True).draws
     assert draws is not None
-    index = int(np.argmax(np.abs(draws.lam)))
+    index = int(np.argmax(np.abs(draws.swing_type).min(axis=1)))
     result = replay_simulation(draws, index)
-    lam = float(result.errors.swing_type[0])
-    assert abs(lam) > 0.5
+    party_draws = result.errors.swing_type[0]
+    assert party_draws == pytest.approx(draws.swing_type[index])
+    assert abs(party_draws).min() > 0.5
     fractions: list[float] = []
 
     for n, seat_id in enumerate(inputs.seat_ids):
@@ -370,15 +464,15 @@ def test_console_seat_breakdown() -> None:
         fraction = proportional_fraction(fall, START, FULL)
         fractions += fraction.tolist()
         proportional = proportional_swing_where(baseline > 0, seat, baseline, swing)
-        lambda_term = swing_beyond_flat(
-            central,
-            proportional_swing_where(
-                inputs.region_proportional[r], seat, baseline, central
-            ),
-            lam,
+        spread = swing_type_spread(
+            inputs.region_proportional[r],
+            swing,
+            config.sigma_lambda_fall,
+            config.sigma_lambda_rise,
         )
-        x = share_after_swing(seat, swing, proportional, fraction)
-        x += lambda_term + result.errors.seat[0, n]
+        total = total_fraction(fraction, party_draws * spread)
+        x = share_after_swing(seat, swing, proportional, total)
+        x += result.errors.seat[0, n]
 
         rows = seat_decomposition(draws, result, seat_id)["rows"]
 
@@ -386,10 +480,13 @@ def test_console_seat_breakdown() -> None:
             "uniform": central,
             "region_swing": swing,
             "fall_fraction": fall,
-            "proportional_fraction": fraction,
+            "rule_fraction": fraction,
+            "swing_type_draw": party_draws,
+            "swing_type_sd": spread,
+            "swing_type_error": party_draws * spread,
+            "proportional_fraction": total,
             "proportional": proportional,
-            "fall_term": swing_beyond_flat(swing, proportional, fraction),
-            "lambda_term": lambda_term,
+            "swing_type_term": swing_beyond_flat(swing, proportional, total),
             "x": x,
         }
         for name, values in expected.items():

@@ -162,28 +162,6 @@ class BacktestSettings:
         """Today's production settings, at the backtest's simulation count."""
         return cls(replace(load_uncertainty_config(), simulations=SIMULATIONS))
 
-    @classmethod
-    def from_json(cls, data: Mapping[str, Any]) -> BacktestSettings:
-        """Rebuild settings written by :meth:`to_json`.
-
-        Raises:
-            BacktestError: A setting is missing, or is one the model no longer has.
-        """
-        values = dict(data)
-        try:
-            uncertainty = values.pop("uncertainty")
-            settings = cls(UncertaintyConfig(**uncertainty), **values)
-        except (KeyError, TypeError) as err:
-            raise BacktestError(f"cannot rebuild the settings: {err}") from err
-        # A name left out would silently take its default, which may have changed.
-        written = settings.to_json()
-        absent = (written.keys() - data.keys()) | (
-            asdict(settings.uncertainty).keys() - uncertainty.keys()
-        )
-        if absent:
-            raise BacktestError(f"settings lack {', '.join(sorted(absent))}")
-        return settings
-
     def to_json(self) -> dict[str, object]:
         """Return the settings as JSON data."""
         return asdict(self)
@@ -294,7 +272,7 @@ def _count(winners: Iterable[int]) -> dict[int, int]:
     return dict(counts)
 
 
-def _shares(
+def vote_shares(
     votes: Mapping[int, Mapping[int, float]], seat_ids: Iterable[int]
 ) -> Shares:
     """Each party's percentage of the votes cast across *seat_ids*."""
@@ -306,11 +284,12 @@ def _shares(
     return {party: count / turnout * 100.0 for party, count in totals.items()}
 
 
-def _region_shares(
+def region_shares(
     pair: ElectionPair, votes: Mapping[int, Mapping[int, float]]
 ) -> dict[int, Shares]:
+    """Each party's percentage by region id, for either of the pair's elections."""
     return {
-        region: _shares(
+        region: vote_shares(
             votes,
             [seat for seat, home in pair.region_by_seat.items() if home == region],
         )
@@ -427,8 +406,8 @@ def score_given_votes(pair: ElectionPair, settings: BacktestSettings) -> Score:
     The simulation keeps its seat and swing-type errors and has every polling error
     switched off, since the regional shares are known.
     """
-    before = _region_shares(pair, pair.base_votes)
-    after = _region_shares(pair, pair.target_votes)
+    before = region_shares(pair, pair.base_votes)
+    after = region_shares(pair, pair.target_votes)
     parties = pair.party_universe
     swings = {
         region: {
@@ -437,7 +416,7 @@ def score_given_votes(pair: ElectionPair, settings: BacktestSettings) -> Score:
         }
         for region in pair.region_names
     }
-    national = _shares(pair.target_votes, pair.target_votes)
+    national = vote_shares(pair.target_votes, pair.target_votes)
     config = replace(settings.uncertainty, sigma_nat=0.0, sigma_reg=0.0)
     inputs = build_simulation_inputs(
         config=config,
@@ -619,7 +598,7 @@ def _poll_rows(
     for names, percentages in poll.areas:
         regions = {region_ids[name] for name in names}
         seats = [seat for seat, home in pair.region_by_seat.items() if home in regions]
-        area_baseline = _shares(pair.base_votes, seats)
+        area_baseline = vote_shares(pair.base_votes, seats)
         area_turnout = sum(sum(pair.base_votes[seat].values()) for seat in seats)
         turnout += area_turnout
         shares = {PARTY_IDS[key]: value for key, value in percentages.items()}
@@ -697,16 +676,33 @@ def _poll_database(
 # ── End to end ────────────────────────────────────────────────────────────────
 
 
-def score_end_to_end(
+@dataclass(frozen=True, slots=True)
+class CampaignProjection:
+    """What the model makes of one campaign's polls, before projecting any seat.
+
+    Attributes:
+        parties: The parties projected.
+        swings: Swing in points by region id then party id.
+        baseline: The previous election's shares by region id.
+        inputs: The simulation's inputs, which hold the poll averages.
+    """
+
+    parties: set[int]
+    swings: dict[int, dict[int, float]]
+    baseline: dict[int, Shares]
+    inputs: SimulationInputs
+
+
+def campaign_projection(
     year: int,
     pair: ElectionPair,
     polls: Iterable[CampaignPoll],
     settings: BacktestSettings,
-) -> Score:
-    """Score the whole model on one campaign's polls, as run on polling day."""
+) -> CampaignProjection:
+    """Average one campaign's polls into regional swings, as run on polling day."""
     polling_day, _label = CAMPAIGNS[year]
     since = polling_day - timedelta(days=settings.lookback_days)
-    baseline = _region_shares(pair, pair.base_votes)
+    baseline = region_shares(pair, pair.base_votes)
     db, map_id = _poll_database(polls, pair, baseline)
     try:
         aggregation = collect_poll_shares(
@@ -733,7 +729,7 @@ def score_end_to_end(
         national_votes,
         aggregation.weighted_sums,
         aggregation.total_weights,
-        _shares(pair.base_votes, pair.base_votes),
+        vote_shares(pair.base_votes, pair.base_votes),
         baseline,
     )
     inputs = build_poll_simulation_inputs(
@@ -746,13 +742,24 @@ def score_end_to_end(
         swings,
         baseline,
     )
+    return CampaignProjection(parties, swings, baseline, inputs)
+
+
+def score_end_to_end(
+    year: int,
+    pair: ElectionPair,
+    polls: Iterable[CampaignPoll],
+    settings: BacktestSettings,
+) -> Score:
+    """Score the whole model on one campaign's polls, as run on polling day."""
+    campaign = campaign_projection(year, pair, polls, settings)
     return _score(
         str(year),
         pair,
-        swings,
-        parties,
-        baseline,
-        inputs,
+        campaign.swings,
+        campaign.parties,
+        campaign.baseline,
+        campaign.inputs,
         settings.uncertainty,
         settings.seed,
     )

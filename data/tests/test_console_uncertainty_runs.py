@@ -18,11 +18,13 @@ from flask import Flask, template_rendered
 
 from console.westminster.uncertainty import explorer as explorer_blueprint
 from console.westminster.uncertainty.explorer_data import (
+    comparison,
     filter_draws,
     outcome_tail,
     raw_run,
     seat_decomposition,
 )
+from console.westminster.uncertainty.hub import fmt
 from console.westminster.uncertainty.run_data import mapping, stored_runs
 from core.db import Database
 from models.support.monte_carlo import (
@@ -118,6 +120,16 @@ def test_budget_shows_how_far_each_party_falls(
         assert cell["fall_fraction"] == pytest.approx(fall), name
         assert cell["proportional_fraction"] == pytest.approx(fraction), name
         assert f'<td class="num">{fall:.2f} / {fraction:.2f}</td>' in body
+    # Labour and the Conservatives fall, Reform UK rises and Others has no swing type.
+    config = saved["config"].uncertainty
+    for name, spread, direction in (
+        ("Labour", config.sigma_lambda_fall, "falling"),
+        ("Conservative", config.sigma_lambda_fall, "falling"),
+        ("Reform UK", config.sigma_lambda_rise, "rising"),
+    ):
+        assert london_budget[str(parties[name])]["swing_type_sd"] == spread, name
+        assert f'<td class="num">{spread:.2f} ({direction})</td>' in body
+    assert london_budget[str(parties["Others"])]["swing_type_sd"] == 0.0
     # The rule works region by region.
     assert "fall_fraction" not in national_budget[str(parties["Labour"])]
 
@@ -139,8 +151,7 @@ def test_all_seats_exact_decomposition_and_routes(
                         for key in (
                             "baseline",
                             "uniform",
-                            "fall_term",
-                            "lambda_term",
+                            "swing_type_term",
                             "national",
                             "regional",
                             "seat",
@@ -156,8 +167,8 @@ def test_all_seats_exact_decomposition_and_routes(
             assert "Exact replay verified" in page
             for row in decomposition["rows"]:
                 assert (
-                    f'<td class="num">{row["fall_fraction"]:.2f}</td>\n          \n'
-                    f'            <td class="num">{row["proportional_fraction"]:.2f}</td>'
+                    f'<td class="num">{fmt(row["swing_type_draw"])} × '
+                    f"{fmt(row['swing_type_sd'])} = {fmt(row['swing_type_error'])}</td>"
                 ) in page
         body = client.get(f"/westminster/uncertainty/sims/{index}").get_data(
             as_text=True
@@ -430,6 +441,46 @@ def test_invalid_raw_counts_are_a_friendly_page(
     assert "invalid seat totals" in response.get_data(as_text=True)
 
 
+def test_the_comparison_averages_each_partys_own_swing_type_draw(
+    saved: dict[str, Any],
+) -> None:
+    draws = saved["draws"]
+    selected = np.zeros(draws.count, dtype=np.bool_)
+    selected[[3, 8, 20]] = True
+
+    result = comparison(draws, selected)
+
+    assert len(result["swing_type_all"]) == len(draws.party_ids)
+    assert result["swing_type_all"] == pytest.approx(
+        [draws.swing_type[:, k].mean() for k in range(len(draws.party_ids))], abs=1e-6
+    )
+    assert result["swing_type_selected"] == pytest.approx(
+        [draws.swing_type[[3, 8, 20], k].mean() for k in range(len(draws.party_ids))],
+        abs=1e-6,
+    )
+
+
+def test_a_simulation_shows_each_partys_draw_and_its_two_spreads(
+    app: Flask, saved: dict[str, Any]
+) -> None:
+    draws, parties = saved["draws"], saved["world"].party_ids
+    config = saved["config"].uncertainty
+    body = app.test_client().get("/westminster/uncertainty/sims/7").get_data(True)
+
+    def swing_type_cells(name: str) -> list[str]:
+        """The last two cells of the party's row in the page's first table."""
+        row = body.split(f"<td>{name}</td>", 1)[1].split("</tr>", 1)[0]
+        cells = re.findall(r'<td class="num">(.*?)</td>', row, re.DOTALL)
+        return [" ".join(cell.split()) for cell in cells[-2:]]
+
+    draw = float(draws.swing_type[7, draws.party_ids.index(parties["Labour"])])
+    falling = fmt(draw * config.sigma_lambda_fall)
+    rising = fmt(draw * config.sigma_lambda_rise)
+    assert swing_type_cells("Labour") == [fmt(draw), f"{falling} / {rising}"]
+    assert swing_type_cells("Others") == ["-", "-"]
+    assert "λ is zero for Others" in body
+
+
 def test_zero_matches_show_no_conditional_average(
     app: Flask, saved: dict[str, Any]
 ) -> None:
@@ -440,7 +491,8 @@ def test_zero_matches_show_no_conditional_average(
         .get_data(as_text=True)
     )
     assert "0 / 50 simulations" in body
-    assert "Mean λ: matching -;" in body
+    assert "Mean swing-type draw: matching / all" in body
+    assert '<td class="num">- / ' in body
 
 
 @pytest.mark.parametrize(
@@ -765,9 +817,9 @@ def _stored_region_removed(draws: Any, record: Any) -> tuple[Any, Any]:
 
 
 def _non_finite_draw(draws: Any, record: Any) -> tuple[Any, Any]:
-    lam = draws.lam.copy()
-    lam[0] = np.nan
-    return replace(draws, lam=lam, replay=None), record
+    swing_type = draws.swing_type.copy()
+    swing_type[0, 0] = np.nan
+    return replace(draws, swing_type=swing_type, replay=None), record
 
 
 def _winner_changed(draws: Any, record: Any) -> tuple[Any, Any]:

@@ -25,13 +25,19 @@
         <h3>{{ pair.label }}</h3>
         <p>
           Training pairs: {{ pair.training_pairs|join(', ') }}.
-          Seat scale {{ fmt(pair.sigma_seat) }}; lambda scale {{ fmt(pair.sigma_lambda) }}.
+          Seat scale {{ fmt(pair.sigma_seat) }};
+          {% if pair.get('sigma_lambda_fall') is not none %}
+            swing-type spread {{ fmt(pair.sigma_lambda_fall) }} for a falling party and
+            {{ fmt(pair.sigma_lambda_rise) }} for a rising one.
+          {% else %}
+            one swing-type scale for all parties, {{ fmt(pair.sigma_lambda) }}.
+          {% endif %}
         </p>
         <div class="table-wrap"><table>
           <thead>
             <tr>
               <th scope="col">Party</th><th class="num" scope="col">Actual</th>
-              <th class="num" scope="col">Uniform swing</th><th class="num" scope="col">5% / median / 95%</th>
+              <th class="num" scope="col">Central projection</th><th class="num" scope="col">5% / median / 95%</th>
               <th scope="col">Covered</th>
             </tr>
           </thead>

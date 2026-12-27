@@ -20,9 +20,10 @@ Each simulated election j draws (:func:`draw_errors`):
   ``N(0, (σ_reg·s(P̂ᵣ,ₖ))²)``;
 - a seat error per seat and party, ``N(0, (σ_seat·s(p̂ₛ,ₖ))²)`` at the
   deterministic projected share p̂;
-- a swing-type factor ``λ ~ N(0, σ_λ²)``, shared by every seat and party.
+- a swing-type draw ``zₖ ~ N(0, 1)`` per party, independent of the other parties'
+  and shared by all its seats.
 
-Each of those error vectors is centred across parties (``ẽₖ = eₖ − qₖ·Σe``, q
+Each of the first three error vectors is centred across parties (``ẽₖ = eₖ − qₖ·Σe``, q
 the shares the term scales by, normalised over the parties that receive it),
 so an overstated party implies others are understated in proportion to their
 size. The σs are raw (pre-centring) SDs: centring shrinks them, and the
@@ -60,17 +61,18 @@ The seat projection (:func:`project_seats_vectorised`, its swing from
 ``models.support.swing``) is then::
 
     D     = Δ + ẽ_nat[R(s)] + (ẽ_reg + e_samp)[R(s)]     (the simulated regional swing)
-    x     = p⁰ + D + f(D)·(D·p⁰/P⁰ − D) + λ·(Δ·p⁰/P⁰ − Δ) + ẽ_seat
+    F     = f(D) + λ, kept in [−0.25, 1.5]    λ = z·σ_fall if D < 0, else z·σ_rise
+    x     = p⁰ + D + F·(D·p⁰/P⁰ − D) + ẽ_seat
     share = max(0, x) / Σ max(0, x)       (baseline shares if that sum is 0)
     winner = argmax(share)                (first party in input order on a tie)
 
 f(D) is the proportional fraction: 0 for a party that rises or falls a little in
 that simulation, up to 1 for one that loses much of its regional share
 (``swing.proportional_fraction``). "Others" and parties with no regional baseline
-have f = 0 always. λ is added on top, and only for parties whose regional baseline
-reaches ``lambda_min_share``.
+always move flat (F = 0). λ is the random part, and is 0 for parties whose regional
+baseline is under ``lambda_min_share``; they keep f(D).
 
-With every error and λ zero this reproduces
+With every error and draw zero this reproduces
 ``run_uns_model.project_seat_votes`` bit for bit, provided the inputs come from
 :func:`build_simulation_inputs` (see there for the order rules that makes
 exact).
@@ -97,7 +99,8 @@ from models.support.swing import (
     proportional_fraction,
     proportional_swing_where,
     share_after_swing,
-    swing_beyond_flat,
+    swing_type_spread,
+    total_fraction,
 )
 from models.support.uncertainty import UncertaintyConfig, UncertaintyError
 
@@ -128,10 +131,10 @@ COMPACT_SHARE_FLOOR: Final = 0.5
 # The winner array stores party indices as uint8.
 MAX_PARTIES: Final = 256
 
-DRAWS_FORMAT: Final = "pf-simulations-v1"
+DRAWS_FORMAT: Final = "pf-simulations-v2"
 
 # Bump when simulation mathematics changes so saved tracker bands never bridge kernels.
-WESTMINSTER_KERNEL_VERSION: Final = "pf-westminster-mc-v2"
+WESTMINSTER_KERNEL_VERSION: Final = "pf-westminster-mc-v3"
 
 # Decimal places kept by SimulationSummary.to_json_dict.
 _SHARE_DECIMALS: Final = 2
@@ -168,9 +171,10 @@ class SimulationInputs:
             the denominator of the proportional swing.
         region_fall_rule: Where a large fall is lost in proportion to a
             seat's strength, shape (R, K): named parties with a baseline
-            share in a polled region. Elsewhere f = 0. Requires P⁰ > 0.
-        region_proportional: Where the random swing type λ applies, shape
-            (R, K). Requires P⁰ > 0.
+            share in a polled region. Elsewhere every seat moves flat.
+            Requires P⁰ > 0.
+        region_proportional: Where the random swing type λ is added to that
+            rule, shape (R, K); only where *region_fall_rule*.
         region_swing: Regional swing Δ in points, shape (R, K).
         region_average: The poll average P̂ᵣ,ₖ in percent that scales and
             centres the regional error, shape (R, K): the regional crossbreak
@@ -269,11 +273,11 @@ class SimulationInputs:
             raise UncertaintyError("region_variance must be non-negative")
         if (self.region_fallback & ~self.region_polled).any():
             raise UncertaintyError("region_fallback marks an unpolled cell")
-        for name in ("region_fall_rule", "region_proportional"):
-            if (getattr(self, name) & (self.region_baseline <= 0)).any():
-                raise UncertaintyError(f"{name} needs a positive baseline")
-        either = self.region_fall_rule | self.region_proportional
-        if not np.isfinite(_proportional_swing(self, either, self.region_swing)).all():
+        if (self.region_fall_rule & (self.region_baseline <= 0)).any():
+            raise UncertaintyError("region_fall_rule needs a positive baseline")
+        if (self.region_proportional & ~self.region_fall_rule).any():
+            raise UncertaintyError("region_proportional needs region_fall_rule")
+        if not np.isfinite(_proportional_swing(self, self.region_swing)).all():
             raise UncertaintyError("the proportional swing overflows")
 
     @property
@@ -492,15 +496,15 @@ def build_simulation_inputs(
 
 
 def _proportional_swing(
-    inputs: SimulationInputs, applies: BoolArray, region_swing: FloatArray
+    inputs: SimulationInputs, region_swing: FloatArray
 ) -> FloatArray:
-    """Each seat's ``Δ·p⁰/P⁰`` where *applies* (R, K), else ``Δ``.
+    """Each seat's ``Δ·p⁰/P⁰`` where ``region_fall_rule``, else ``Δ``.
 
     *region_swing* is Δ, shape (R, K) or (S, R, K).
     """
     region = inputs.seat_region
     return proportional_swing_where(
-        applies[region],
+        inputs.region_fall_rule[region],
         inputs.seat_baseline,
         inputs.region_baseline[region],
         region_swing[..., region, :],
@@ -561,7 +565,6 @@ class ErrorScales:
             fallback).
         seat_sd: SD of the seat error, shape (N, K).
         seat_weight: Centring weights per seat, shape (N, K).
-        sigma_lambda: SD of the swing-type factor λ.
     """
 
     national_sd: FloatArray
@@ -575,7 +578,6 @@ class ErrorScales:
     regional_sampling_exact: BoolArray
     seat_sd: FloatArray
     seat_weight: FloatArray
-    sigma_lambda: float
 
     @property
     def regional_sampling_sd(self) -> FloatArray:
@@ -793,7 +795,6 @@ def error_scales(
         regional_sampling_exact=sampling.exact,
         seat_sd=config.sigma_seat * share_scale_array(projected_share, config),
         seat_weight=centring_weights(projected_share, seat_receives),
-        sigma_lambda=config.sigma_lambda,
     )
 
 
@@ -805,13 +806,13 @@ class ErrorStreams:
     order, so simulation j gets the same draws however the run is chunked.
     Per simulation the streams hold: national, K normals; regional, 2·R·K
     normals, the systematic term's R×K (region-major) then the sampling
-    term's R×K; seat, N×K; swing type, one.
+    term's R×K; seat, N×K; swing type, K.
 
     Attributes:
         national: Stream for the national errors.
         regional: Stream for the regional errors, systematic and sampling.
         seat: Stream for the seat errors.
-        swing_type: Stream for λ.
+        swing_type: Stream for the swing-type draws z.
     """
 
     national: np.random.Generator
@@ -843,7 +844,7 @@ class ErrorStreams:
 
 @dataclass(frozen=True, slots=True, eq=False)
 class ErrorDraws:
-    """The centred errors and λ for a batch of simulations.
+    """The centred errors and swing-type draws for a batch of simulations.
 
     Attributes:
         national: ẽ_nat centred over every nationally polled party, shape
@@ -856,7 +857,9 @@ class ErrorDraws:
         regional_sampling: The sampling part of *regional*, shape (S, R, K),
             zero-sum by construction; the systematic part is the difference.
         seat: ẽ_seat, shape (S, N, K), float32.
-        swing_type: λ, shape (S,).
+        swing_type: z, each party's own standard normal swing-type draw,
+            shape (S, K). :func:`swing_terms` scales it to λ, by the direction
+            the party moves in each region.
     """
 
     national: FloatArray
@@ -873,7 +876,7 @@ class ErrorDraws:
 
     @classmethod
     def zeros(cls, inputs: SimulationInputs, count: int = 1) -> ErrorDraws:
-        """No errors and λ = 0: the deterministic projection.
+        """No errors and no swing-type draw: the deterministic projection.
 
         Args:
             inputs: The simulation inputs (for the shapes).
@@ -889,7 +892,7 @@ class ErrorDraws:
             regional=np.zeros((count, r, k)),
             regional_sampling=np.zeros((count, r, k)),
             seat=np.zeros((count, n, k), dtype=np.float32),
-            swing_type=np.zeros(count),
+            swing_type=np.zeros((count, k)),
         )
 
 
@@ -950,7 +953,7 @@ def _sampling_errors(
 
 
 def draw_errors(streams: ErrorStreams, scales: ErrorScales, count: int) -> ErrorDraws:
-    """Draw the centred errors, the sampling error and λ for *count* simulations.
+    """Draw the errors and swing-type draws for *count* simulations.
 
     The national, regional systematic and seat terms are drawn raw and
     centred; the regional sampling term is drawn zero-sum
@@ -988,14 +991,13 @@ def draw_errors(streams: ErrorStreams, scales: ErrorScales, count: int) -> Error
     )
     seat = streams.seat.standard_normal((count, n, k), dtype=np.float32)
     seat *= scales.seat_sd.astype(np.float32)
-    swing_type = scales.sigma_lambda * streams.swing_type.standard_normal(count)
     return ErrorDraws(
         national=_centre(national, scales.national_weight),
         national_by_region=_centre(national_by_region, scales.national_region_weight),
         regional=_centre(systematic, scales.regional_weight) + sampling,
         regional_sampling=sampling,
         seat=_centre(seat, scales.seat_weight.astype(np.float32)),
-        swing_type=swing_type,
+        swing_type=streams.swing_type.standard_normal((count, k)),
     )
 
 
@@ -1057,18 +1059,22 @@ class SwingTerms:
         region_swing: The simulated regional swing D: the central one plus the
             national and regional errors, shape (S, R, K).
         fall: The fraction of its regional share the party loses, (S, R, K).
-        fraction: The proportional fraction f that gives, (S, R, K).
-        fall_proportional: The seat's fully proportional swing ``D·p⁰/P⁰``, D
-            where the fall rule does not apply, (S, N, K).
-        lambda_term: ``λ·(Δ·p⁰/P⁰ − Δ)``, the random part, taken on the central
-            swing Δ, (S, N, K).
+        rule_fraction: The proportional fraction f that gives, (S, R, K).
+        spread: The SD of the random part λ, σ_fall or σ_rise by the sign of D
+            and 0 where the party has none, (S, R, K).
+        random: λ, the party's draw times that SD, (S, R, K).
+        fraction: F, the two added and kept within limits, (S, R, K).
+        proportional: The seat's fully proportional swing ``D·p⁰/P⁰``, D where
+            the party always moves flat, (S, N, K).
     """
 
     region_swing: FloatArray
     fall: FloatArray
+    rule_fraction: FloatArray
+    spread: FloatArray
+    random: FloatArray
     fraction: FloatArray
-    fall_proportional: FloatArray
-    lambda_term: FloatArray
+    proportional: FloatArray
 
 
 def region_fall(
@@ -1092,21 +1098,22 @@ def swing_terms(
 ) -> SwingTerms:
     """Work out each simulation's regional swings and how they reach the seats."""
     region_swing = inputs.region_swing + (errors.national_by_region + errors.regional)
-    fall, fraction = region_fall(inputs, config, region_swing)
+    fall, rule_fraction = region_fall(inputs, config, region_swing)
+    spread = swing_type_spread(
+        inputs.region_proportional,
+        region_swing,
+        config.sigma_lambda_fall,
+        config.sigma_lambda_rise,
+    )
+    random = errors.swing_type[:, np.newaxis, :] * spread
     return SwingTerms(
         region_swing=region_swing,
         fall=fall,
-        fraction=fraction,
-        fall_proportional=_proportional_swing(
-            inputs, inputs.region_fall_rule, region_swing
-        ),
-        lambda_term=swing_beyond_flat(
-            inputs.region_swing[inputs.seat_region],
-            _proportional_swing(
-                inputs, inputs.region_proportional, inputs.region_swing
-            ),
-            errors.swing_type[:, np.newaxis, np.newaxis],
-        ),
+        rule_fraction=rule_fraction,
+        spread=spread,
+        random=random,
+        fraction=total_fraction(rule_fraction, random),
+        proportional=_proportional_swing(inputs, region_swing),
     )
 
 
@@ -1117,8 +1124,9 @@ def project_seats_vectorised(
 
     Args:
         inputs: The simulation inputs.
-        errors: The batch's centred errors and λ.
-        config: The settings (the two ``proportional_fall_*`` fields).
+        errors: The batch's centred errors and swing-type draws.
+        config: The settings (the ``proportional_fall_*`` and
+            ``sigma_lambda_*`` fields).
 
     Returns:
         Shares and winners per simulation and seat.
@@ -1129,10 +1137,9 @@ def project_seats_vectorised(
     x = share_after_swing(
         baseline,
         terms.region_swing[:, region],
-        terms.fall_proportional,
+        terms.proportional,
         terms.fraction[:, region],
     )
-    x += terms.lambda_term
     x += errors.seat
     np.maximum(x, 0.0, out=x)
     total = _python_sum(x)
@@ -1149,7 +1156,7 @@ def project_seats_vectorised(
 def deterministic_projection(
     inputs: SimulationInputs, config: UncertaintyConfig
 ) -> SeatProjection:
-    """The projection with every error and λ at zero (one simulation).
+    """The projection with every error and draw at zero (one simulation).
 
     Args:
         inputs: The simulation inputs.
@@ -1687,7 +1694,8 @@ class SimulationDraws:
             shape (N,), uint8 party index.
         seats: Seats per simulation and party, shape (S, K), int16.
         vote: National vote share in percent, shape (S, K), float32.
-        lam: The swing-type factor λ, shape (S,), float32.
+        swing_type: Each party's standard normal swing-type draw z, shape
+            (S, K), float32 (``ErrorDraws.swing_type``).
         e_nat: The national error in points, centred over every nationally
             polled party, shape (S, K), float32. Each region applied it
             re-centred over the parties polled there
@@ -1708,7 +1716,7 @@ class SimulationDraws:
     projected_winner: NDArray[np.uint8]
     seats: NDArray[np.int16]
     vote: NDArray[np.float32]
-    lam: NDArray[np.float32]
+    swing_type: NDArray[np.float32]
     e_nat: NDArray[np.float32]
     e_reg: NDArray[np.float32]
     winner: NDArray[np.uint8]
@@ -1722,10 +1730,12 @@ class SimulationDraws:
             SimulationFileError: An array has the wrong dtype or shape, or a
                 winner index is not a party index.
         """
-        if self.lam.ndim != 1:
-            raise SimulationFileError(f"lam must be 1-D, got shape {self.lam.shape}")
+        if self.seats.ndim != 2:
+            raise SimulationFileError(
+                f"seats must be 2-D, got shape {self.seats.shape}"
+            )
         sizes = {
-            "S": len(self.lam),
+            "S": self.count,
             "K": len(self.party_ids),
             "R": len(self.region_ids),
             "N": len(self.seat_ids),
@@ -1742,6 +1752,11 @@ class SimulationDraws:
             array = getattr(self, name)
             if array.size and int(array.max()) >= sizes["K"]:
                 raise SimulationFileError(f"{name} holds a party index >= K")
+
+    @property
+    def count(self) -> int:
+        """S, the number of simulations."""
+        return len(self.seats)
 
     def _arrays(self) -> dict[str, NDArray[np.generic]]:
         return {name: getattr(self, name) for name in _DRAW_LAYOUT}
@@ -1778,7 +1793,7 @@ class SimulationDraws:
             projected_winner=projected_winner.astype(np.uint8),
             seats=np.zeros((simulations, k), dtype=np.int16),
             vote=np.zeros((simulations, k), dtype=np.float32),
-            lam=np.zeros(simulations, dtype=np.float32),
+            swing_type=np.zeros((simulations, k), dtype=np.float32),
             e_nat=np.zeros((simulations, k), dtype=np.float32),
             e_reg=np.zeros((simulations, r, k), dtype=np.float32),
             winner=np.zeros((simulations, n), dtype=np.uint8),
@@ -1803,7 +1818,7 @@ class SimulationDraws:
         stop = start + errors.count
         self.seats[start:stop] = tallies.national_seats[start:stop]
         self.vote[start:stop] = tallies.national_vote[start:stop]
-        self.lam[start:stop] = errors.swing_type
+        self.swing_type[start:stop] = errors.swing_type
         self.e_nat[start:stop] = errors.national
         self.e_reg[start:stop] = errors.regional
         self.winner[start:stop] = projection.winner
@@ -1817,7 +1832,7 @@ _DRAW_LAYOUT: Final[dict[str, tuple[type[np.generic], tuple[str, ...]]]] = {
     "projected_winner": (np.uint8, ("N",)),
     "seats": (np.int16, ("S", "K")),
     "vote": (np.float32, ("S", "K")),
-    "lam": (np.float32, ("S",)),
+    "swing_type": (np.float32, ("S", "K")),
     "e_nat": (np.float32, ("S", "K")),
     "e_reg": (np.float32, ("S", "R", "K")),
     "winner": (np.uint8, ("S", "N")),
@@ -1886,7 +1901,7 @@ def save_draws(path: Path, draws: SimulationDraws, meta: DrawsMeta) -> None:
                 projected_winner=draws.projected_winner,
                 seats=draws.seats,
                 vote=draws.vote,
-                lam=draws.lam,
+                swing_type=draws.swing_type,
                 e_nat=draws.e_nat,
                 e_reg=draws.e_reg,
                 winner=draws.winner,
@@ -1939,10 +1954,13 @@ def load_draws(path: Path) -> tuple[SimulationDraws, DrawsMeta]:
         raise SimulationFileError(
             f"{path} has non-array members: {', '.join(raw_members)}"
         )
-    missing = sorted(({"meta"} | set(_DRAW_LAYOUT)) - set(arrays))
+    # The header first: a file in another format holds other arrays.
+    if "meta" not in arrays:
+        raise SimulationFileError(f"{path} lacks meta")
+    header = _read_header(path, arrays["meta"])
+    missing = sorted(set(_DRAW_LAYOUT) - set(arrays))
     if missing:
         raise SimulationFileError(f"{path} lacks {', '.join(missing)}")
-    header = _read_header(path, arrays["meta"])
     try:
         draws = SimulationDraws(
             party_ids=_int_tuple(header, "party_ids"),
@@ -1953,7 +1971,7 @@ def load_draws(path: Path) -> tuple[SimulationDraws, DrawsMeta]:
             projected_winner=arrays["projected_winner"],
             seats=arrays["seats"],
             vote=arrays["vote"],
-            lam=arrays["lam"],
+            swing_type=arrays["swing_type"],
             e_nat=arrays["e_nat"],
             e_reg=arrays["e_reg"],
             winner=arrays["winner"],

@@ -224,7 +224,9 @@ the shares are scaled to sum to 100. Past 40% a bigger fall always lowers the sh
 move flat. The two limits are `proportional_fall_start` and `proportional_fall_full` in
 `models/westminster/uncertainty_config.json`, and `--no-uncertainty` runs use them too.
 The rule itself is in `models/support/swing.py`. The console shows both fractions, for
-each region and party, in the uncertainty budget and in a simulated seat's breakdown.
+each region and party, in the uncertainty budget and in a simulated seat's breakdown. In
+the simulation each party also has a
+[random swing type](westminster-uncertainty.md#swing-type-in-the-simulation) of its own.
 
 Given the actual votes (see the backtest below), net seats misallocated:
 
@@ -240,7 +242,7 @@ From campaign polls the rule does worse in 2024: 114 seats misallocated against 
 2017 and 2019 one worse each (55 and 13). The poll average had the Conservatives
 on 20.3% when they won 24.4%, and Labour on 41.5% against 34.7%. The rule turns the
 overstated fall into more lost seats: it projects 33 for the Conservatives, against 92
-flat and 121 won. 10 of 15 ranges hold, against 11.
+flat and 121 won.
 
 ## Backtest the Westminster model
 
@@ -256,6 +258,14 @@ elections database, and writes only the file named by `--json`. A miss is counte
 net seats misallocated: half the sum of the absolute seat errors by party, Great
 Britain only.
 
+90% ranges that hold, for the five parties with most seats:
+
+| Test | Baseline | Now |
+|-|-|-|
+| Given the actual votes, six committed pairs | 18 of 30 | 22 of 30 |
+| Given the actual votes, all ten pairs | 32 of 50 | 36 of 50 |
+| End to end, three campaigns | 11 of 15 | 11 of 15 |
+
 - **Given the actual votes:** ten election pairs from 1983 to 2024, with each region's
   true swing fed in. The ranges here come from the simulation with its polling errors
   switched off, so only the seat and swing-type errors are tested.
@@ -267,10 +277,15 @@ Britain only.
 The other four are derived from Electoral Calculus files, which state no terms for
 reuse, so **they must not be committed**: they are read from
 `~/dbs/westminster-backtest/historical-pairs.json` (`--extra-pairs`), and left out with
-a message when it is absent. `baseline.json` holds the frozen scores with the settings,
-simulation count and seed behind them, including the rule for large falls switched off;
-`--baseline-settings` reruns with those settings. `current.json` holds the production
-model's scores, which the tests check. After a deliberate model change, rewrite it with
+a message when it is absent.
+
+`baseline.json` is a frozen record: the scores before the rule for large falls, with the
+settings, simulation count and seed behind them. Its ranges came from one swing-type draw
+shared by all parties, which the model no longer has, so they cannot be rerun. The tests
+still reproduce its central projections by switching the rule off.
+
+`current.json` holds the production model's scores, which the tests check. After a
+deliberate model change, rewrite it with
 `--json tests/fixtures/westminster_backtest/current.json` and all ten pairs present.
 
 The poll files need three assumptions the live importers do not:
@@ -286,6 +301,7 @@ The poll files need three assumptions the live importers do not:
 One GB-wide poll is left out, Ipsos of 1 June 2017: its area rows are misplaced in every
 version of the site's history, and give Wales negative counts.
 
-Ranges near a boundary depend on the draw. In 2017 the Conservatives won 317 seats, and
-the frozen model's range starts anywhere from 316 to 320 over seeds 1 to 20. The baseline
-holds 11 ranges of 15; four of those 20 seeds give 12.
+Ranges near a boundary depend on the draw. In 2017 the Conservatives won 317 seats. Over
+seeds 1 to 20 the baseline model's range started anywhere from 316 to 320, and four of
+those seeds held 12 ranges of 15 where the frozen scores hold 11. This is a record: that
+model can no longer be run.

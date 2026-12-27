@@ -25,7 +25,7 @@ from models.support.monte_carlo import (
 )
 from models.support.uncertainty import UncertaintyConfig, UncertaintyError
 
-REPLAY_VERSION = "pf-replay-v2"
+REPLAY_VERSION = "pf-replay-v3"
 _ID_FIELDS = {"party_ids", "region_ids", "seat_ids"}
 _BOOL_FIELDS = {
     "region_fall_rule",
@@ -96,7 +96,7 @@ def read_snapshot(
         config = UncertaintyConfig(**raw)
         if config_hash(config) != draws.config_hash:
             raise SimulationFileError("Replay settings do not match the config hash")
-        if config.simulations != len(draws.lam):
+        if config.simulations != draws.count:
             raise SimulationFileError("Replay simulation count does not match")
         values: dict[str, Any] = {name: getattr(draws, name) for name in _ID_FIELDS}
         for field in fields(SimulationInputs):
@@ -141,7 +141,7 @@ def replay_simulation(draws: SimulationDraws, index: int) -> ReplayedSimulation:
         raise SimulationFileError(
             "Exact replay unavailable: this file has no supported input snapshot."
         )
-    if not 0 <= index < len(draws.lam):
+    if not 0 <= index < draws.count:
         raise SimulationFileError("Simulation number is outside this run")
     inputs, config = snapshot.inputs, snapshot.config
     central = deterministic_projection(inputs, config)
@@ -164,7 +164,7 @@ def replay_simulation(draws: SimulationDraws, index: int) -> ReplayedSimulation:
         np.array_equal(errors.national[0].astype(np.float32), draws.e_nat[index]),
         np.array_equal(errors.regional[0].astype(np.float32), draws.e_reg[index]),
         np.array_equal(
-            errors.swing_type.astype(np.float32), draws.lam[index : index + 1]
+            errors.swing_type[0].astype(np.float32), draws.swing_type[index]
         ),
     )
     if not all(checks):

@@ -32,19 +32,28 @@ from models.westminster.backtest import (
     ElectionPair,
     Score,
     _poll_rows,
-    _region_shares,
     build_report,
     load_campaign_polls,
     load_pairs,
     net_misallocated,
+    region_shares,
     score_end_to_end,
     score_given_votes,
 )
 
 BASELINE: dict[str, Any] = json.loads(BASELINE_PATH.read_text(encoding="utf-8"))
-# The settings the scores were frozen with, so that a later change to the production
-# configuration does not move them.
-SETTINGS = BacktestSettings.from_json(BASELINE["settings"])
+PRODUCTION = BacktestSettings.current()
+# The baseline's central projection: every party moves flat, and polls are averaged as
+# they were then. Its ranges cannot be run again, because they came from a random swing
+# type shared by all parties, which the model no longer has.
+FLAT = BacktestSettings(
+    uncertainty=replace(
+        PRODUCTION.uncertainty, proportional_fall_start=1.0, proportional_fall_full=2.0
+    ),
+    lookback_days=BASELINE["settings"]["lookback_days"],
+    half_life_days=BASELINE["settings"]["half_life_days"],
+    seed=BASELINE["settings"]["seed"],
+)
 # What the production model scores now. After a deliberate change to it, rewrite this
 # with run_backtest.py --json.
 CURRENT: dict[str, Any] = json.loads(
@@ -137,7 +146,7 @@ def test_offsetting_seat_errors_do_not_count(tmp_path: Path) -> None:
     """
     pair = load_pairs(two_seat_file(tmp_path))["A→B"]
     assert len(pair.base_votes) == 2
-    score = score_given_votes(pair, SETTINGS)
+    score = score_given_votes(pair, FLAT)
     assert score.actual == {"lab": 1, "con": 1}
     assert score.projected == {"lab": 1, "con": 1}
     assert score.misallocated == 0
@@ -175,22 +184,34 @@ def test_committed_fixture_holds_only_the_six_publishable_pairs() -> None:
     assert data["elections"].keys() == used
 
 
+def quick(settings: BacktestSettings) -> BacktestSettings:
+    """The same settings with a token few simulations, to score the projection alone."""
+    return replace(settings, uncertainty=replace(settings.uncertainty, simulations=2))
+
+
+def assert_central_scores(score: Score, frozen: Mapping[str, Any]) -> None:
+    """The seats projected and misallocated are the frozen ones; ranges are not run."""
+    assert score.actual == frozen["actual"]
+    assert score.projected == frozen["projected"]
+    assert score.misallocated == frozen["misallocated"]
+
+
 @pytest.mark.parametrize("label", COMMITTED_PAIRS)
-def test_committed_pairs_reproduce_the_baseline(
+def test_committed_pairs_reproduce_the_central_baseline(
     pairs: dict[str, ElectionPair], label: str
 ) -> None:
-    score = score_given_votes(pairs[label], SETTINGS)
-    assert score.to_json() == BASELINE["given_votes"]["elections"][label]
+    score = score_given_votes(pairs[label], quick(FLAT))
+    assert_central_scores(score, BASELINE["given_votes"]["elections"][label])
 
 
 @pytest.mark.parametrize("label", EXTRA_PAIRS)
-def test_local_pairs_reproduce_the_baseline(label: str) -> None:
-    score = score_given_votes(local_pairs()[label], SETTINGS)
-    assert score.to_json() == BASELINE["given_votes"]["elections"][label]
+def test_local_pairs_reproduce_the_central_baseline(label: str) -> None:
+    score = score_given_votes(local_pairs()[label], quick(FLAT))
+    assert_central_scores(score, BASELINE["given_votes"]["elections"][label])
 
 
 @pytest.mark.parametrize("year", CAMPAIGNS)
-def test_campaign_polls_reproduce_the_baseline(
+def test_campaign_polls_reproduce_the_central_baseline(
     pairs: dict[str, ElectionPair], year: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """End to end, without reading where the configured database is."""
@@ -200,9 +221,9 @@ def test_campaign_polls_reproduce_the_baseline(
 
     monkeypatch.setattr("core.config.DatabaseConfig.from_env", refuse)
     score = score_end_to_end(
-        year, pairs[CAMPAIGNS[year][1]], load_campaign_polls(year), SETTINGS
+        year, pairs[CAMPAIGNS[year][1]], load_campaign_polls(year), quick(FLAT)
     )
-    assert score.to_json() == BASELINE["end_to_end"]["elections"][str(year)]
+    assert_central_scores(score, BASELINE["end_to_end"]["elections"][str(year)])
 
 
 # ── The production model ──────────────────────────────────────────────────────
@@ -243,12 +264,20 @@ def test_campaign_polls_reproduce_the_current_scores(
     assert score.to_json() == CURRENT["end_to_end"]["elections"][str(year)]
 
 
+def test_ranges_given_the_votes_hold_at_least_as_often_as_the_baselines() -> None:
+    """The current scores are reproduced above, so their totals can be compared."""
+    now, before = (report["given_votes"]["totals"] for report in (CURRENT, BASELINE))
+    assert now["committed_six_ranges"] == before["committed_six_ranges"] == 30
+    assert before["committed_six_ranges_hit"] == 18
+    assert now["committed_six_ranges_hit"] >= before["committed_six_ranges_hit"]
+
+
 def misallocated(pairs: Mapping[str, ElectionPair], *, is_baseline: bool) -> int:
     """Seats misallocated over *pairs* by the frozen or the production model."""
-    settings = SETTINGS if is_baseline else BacktestSettings.current()
-    # The central projection is scored, so the simulations are kept to a token few.
-    quick = replace(settings, uncertainty=replace(settings.uncertainty, simulations=2))
-    return sum(score_given_votes(pair, quick).misallocated for pair in pairs.values())
+    settings = quick(FLAT if is_baseline else PRODUCTION)
+    return sum(
+        score_given_votes(pair, settings).misallocated for pair in pairs.values()
+    )
 
 
 def assert_fewer_seats_misallocated(pairs: dict[str, ElectionPair]) -> None:
@@ -285,9 +314,9 @@ def test_the_report_totals_match_the_baseline() -> None:
     report = build_report(
         {label: frozen_score("given_votes", label) for label in ALL_PAIRS},
         {str(year): frozen_score("end_to_end", str(year)) for year in CAMPAIGNS},
-        SETTINGS,
+        PRODUCTION,
     )
-    assert report == BASELINE
+    assert report == BASELINE | {"settings": PRODUCTION.to_json()}
     totals = report["given_votes"]["totals"]
     missed = {
         label: score["misallocated"]
@@ -302,36 +331,15 @@ def test_the_report_totals_match_the_baseline() -> None:
 
 
 def test_a_fixed_seed_gives_identical_ranges(pairs: dict[str, ElectionPair]) -> None:
-    small = BacktestSettings.from_json(
-        SETTINGS.to_json()
-        | {"uncertainty": BASELINE["settings"]["uncertainty"] | {"simulations": 200}}
+    small = replace(
+        PRODUCTION, uncertainty=replace(PRODUCTION.uncertainty, simulations=200)
     )
-    other_seed = BacktestSettings.from_json(small.to_json() | {"seed": small.seed + 1})
+    other_seed = replace(small, seed=small.seed + 1)
     pair = pairs[CAMPAIGNS[2024][1]]
     polls = load_campaign_polls(2024)
     first = score_end_to_end(2024, pair, polls, small)
     assert score_end_to_end(2024, pair, polls, small).ranges == first.ranges
     assert score_end_to_end(2024, pair, polls, other_seed).ranges != first.ranges
-
-
-def test_settings_reject_a_name_the_model_does_not_have() -> None:
-    with pytest.raises(BacktestError, match="half_lief"):
-        BacktestSettings.from_json(SETTINGS.to_json() | {"half_lief": 3})
-
-
-@pytest.mark.parametrize("name", ["lookback_days", "half_life_days", "seed"])
-def test_settings_reject_a_missing_name(name: str) -> None:
-    data = SETTINGS.to_json()
-    del data[name]
-    with pytest.raises(BacktestError, match=f"settings lack {name}"):
-        BacktestSettings.from_json(data)
-
-
-def test_settings_reject_a_missing_simulation_setting() -> None:
-    uncertainty = dict(BASELINE["settings"]["uncertainty"])
-    del uncertainty["sigma_seat"]
-    with pytest.raises(BacktestError, match="settings lack sigma_seat"):
-        BacktestSettings.from_json(SETTINGS.to_json() | {"uncertainty": uncertainty})
 
 
 # ── Campaign polls ────────────────────────────────────────────────────────────
@@ -551,7 +559,7 @@ def test_an_area_moves_each_of_its_regions_by_the_same_swing() -> None:
             (("Scotland",), {"lab": 70.0, "con": 30.0}),
         ),
     )
-    rows = _poll_rows(poll, pair, _region_shares(pair, pair.base_votes))
+    rows = _poll_rows(poll, pair, region_shares(pair, pair.base_votes))
     assert rows[1] == pytest.approx({lab: 70.0, con: 30.0})
     assert rows[2] == pytest.approx({lab: 30.0, con: 70.0})
     assert rows[3] == pytest.approx({lab: 70.0, con: 30.0})
@@ -572,7 +580,7 @@ def test_a_swing_cannot_take_a_region_below_zero() -> None:
             (("Scotland",), {"lab": 70.0, "con": 30.0}),
         ),
     )
-    rows = _poll_rows(poll, pair, _region_shares(pair, pair.base_votes))
+    rows = _poll_rows(poll, pair, region_shares(pair, pair.base_votes))
     assert rows[2][lab] == 0
     assert rows[1][lab] == pytest.approx(35.0)
     assert rows[1][con] == pytest.approx(65.0)
@@ -584,7 +592,7 @@ def test_a_poll_must_cover_every_region() -> None:
         "Example", date(2024, 6, 1), 1000, ((("Wales",), {"lab": 40.0, "con": 60.0}),)
     )
     with pytest.raises(BacktestError, match="does not cover every region"):
-        _poll_rows(poll, pair, _region_shares(pair, pair.base_votes))
+        _poll_rows(poll, pair, region_shares(pair, pair.base_votes))
 
 
 def test_the_loader_rejects_unexpected_columns(tmp_path: Path) -> None:
@@ -618,7 +626,7 @@ def test_the_command_reports_missing_local_pairs(
 ) -> None:
     """Without the local file it scores six pairs, says why, and gives no ten-pair total."""
     output = tmp_path / "scores.json"
-    arguments = ["--extra-pairs", str(tmp_path / "absent.json"), "--baseline-settings"]
+    arguments = ["--extra-pairs", str(tmp_path / "absent.json")]
     assert run_backtest.main([*arguments, "--json", str(output)]) == 0
 
     text = capsys.readouterr().out
@@ -640,10 +648,11 @@ def test_the_command_scores_the_local_pairs_when_present(
     ]
     path.write_text(json.dumps(data), encoding="utf-8")
     output = tmp_path / "scores.json"
-    arguments = ["--extra-pairs", str(path), "--baseline-settings"]
+    arguments = ["--extra-pairs", str(path)]
     assert run_backtest.main([*arguments, "--json", str(output)]) == 0
     assert "Not scored" not in capsys.readouterr().out
-    assert json.loads(output.read_text(encoding="utf-8")) == BASELINE
+    scores = json.loads(output.read_text(encoding="utf-8"))
+    assert scores == BASELINE | {"settings": PRODUCTION.to_json()}
 
 
 @pytest.mark.usefixtures("frozen_scoring")
@@ -655,10 +664,16 @@ def test_the_command_rejects_other_pairs_in_the_local_file(
 
 
 @pytest.mark.usefixtures("frozen_scoring")
-def test_the_command_defaults_to_the_current_settings(
+def test_the_command_uses_the_production_settings(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    production = replace(SETTINGS.uncertainty, sigma_seat=5.5, simulations=10_000)
+    production = replace(
+        FLAT.uncertainty,
+        sigma_lambda_fall=0.7,
+        sigma_lambda_rise=0.2,
+        sigma_seat=5.5,
+        simulations=10_000,
+    )
     monkeypatch.setattr(
         "models.westminster.backtest.load_uncertainty_config", lambda: production
     )
@@ -666,8 +681,13 @@ def test_the_command_defaults_to_the_current_settings(
     lines = capsys.readouterr().out.splitlines()
     start = lines.index("Settings changed from the baseline:")
     # The simulation count stays the backtest's own.
-    before = SETTINGS.uncertainty.sigma_seat
-    assert lines[start + 1 : start + 3] == [f"  sigma_seat: {before} -> 5.5", ""]
+    assert lines[start + 1 : start + 6] == [
+        "  sigma_lambda: 0.38 -> absent",
+        "  sigma_lambda_fall: absent -> 0.7",
+        "  sigma_lambda_rise: absent -> 0.2",
+        "  sigma_seat: 4.9 -> 5.5",
+        "",
+    ]
     # Now, baseline, ranges, baseline, and the other two campaigns' total.
     others = sum(
         frozen_score("end_to_end", year).misallocated for year in ("2017", "2019")

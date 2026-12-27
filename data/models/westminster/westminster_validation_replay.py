@@ -178,7 +178,12 @@ def _input_validation(
     for label, settings in (
         ("current_config", config),
         ("no_seat_noise", replace(config, sigma_seat=0.0)),
-        ("no_seat_noise_or_lambda", replace(config, sigma_seat=0.0, sigma_lambda=0.0)),
+        (
+            "no_seat_noise_or_lambda",
+            replace(
+                config, sigma_seat=0.0, sigma_lambda_fall=0.0, sigma_lambda_rise=0.0
+            ),
+        ),
     ):
         seats, votes = _simulate(inputs, settings, count, seed)
         variants.append(

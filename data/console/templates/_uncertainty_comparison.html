@@ -3,13 +3,15 @@
   causal explanations. The mean error is not a value every matching simulation requires. National
   errors below are the saved globally centred draw; the exact inspect view shows each region's
   applied national error after geographic reach and recentring.</p>
-<p>Mean λ: matching {{ fmt(comparison.lambda_selected, '.2f') }}; all {{ fmt(comparison.lambda_all, '.2f') }}.</p>
+<p>The swing-type draw is each party's own, in standard deviations. Above zero, the party's seats move
+  more in proportion to its strength there than the rule for large falls gives.</p>
 <div class="table-wrap">
   <table>
     <thead>
       <tr>
         <th scope="col">Party</th>
         <th class="num" scope="col">Mean global national error: matching / all</th>
+        <th class="num" scope="col">Mean swing-type draw: matching / all</th>
         <th class="num" scope="col">Median seats: matching / all</th>
         <th class="num" scope="col">Median vote: matching / all</th>
       </tr>
@@ -20,6 +22,7 @@
         <tr>
           <td>{{ labels.parties.get(party|string, party) }}</td>
           <td class="num">{{ fmt(comparison.national_selected[k] if comparison.national_selected is not none else none) }} / {{ fmt(comparison.national_all[k]) }}</td>
+          <td class="num">{{ fmt(comparison.swing_type_selected[k] if comparison.swing_type_selected is not none else none) }} / {{ fmt(comparison.swing_type_all[k]) }}</td>
           <td class="num">{{ fmt(comparison.seats_selected[k] if comparison.seats_selected is not none else none, '.1f') }} / {{ fmt(comparison.seats_all[k], '.1f') }}</td>
           <td class="num">{{ fmt(comparison.vote_selected[k] if comparison.vote_selected is not none else none) }} / {{ fmt(comparison.vote_all[k]) }}</td>
         </tr>

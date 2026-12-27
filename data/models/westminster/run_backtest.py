@@ -43,21 +43,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--baseline", type=Path, default=BASELINE_PATH, help="Scores to compare with"
     )
-    parser.add_argument(
-        "--baseline-settings",
-        action="store_true",
-        help="Run with the baseline's settings instead of the current ones",
-    )
     parser.add_argument("--json", type=Path, help="Also write the scores to this file")
     args = parser.parse_args(argv)
     try:
         baseline = json.loads(args.baseline.read_text(encoding="utf-8"))
-        settings = (
-            BacktestSettings.from_json(baseline["settings"])
-            if args.baseline_settings
-            else BacktestSettings.current()
-        )
-        report = run(args.extra_pairs, settings)
+        report = run(args.extra_pairs, BacktestSettings.current())
     except (OSError, ValueError) as err:
         print(f"Backtest failed: {err}", file=sys.stderr)
         return 1

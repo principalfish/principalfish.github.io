@@ -33,14 +33,17 @@ from models.support.calibration import (
     PollBaseRecord,
     SeatSwing,
     SwingCell,
+    SwingTypeCase,
     build_pair_cells,
     cell_centring_ratios,
     decided_fraction_fit,
     fit_lambda,
     fit_pair,
+    fit_swing_type_spreads,
     lambda_sums,
     load_calibration_report,
     load_final_poll_table,
+    load_swing_type_cases,
     national_centring,
     national_error_fit,
     parse_final_poll_table,
@@ -51,6 +54,7 @@ from models.support.calibration import (
     robust_spread,
     seat_predictions,
     seat_residuals,
+    swing_type_case,
 )
 from models.support.monte_carlo import (
     ErrorScales,
@@ -193,6 +197,7 @@ def _synthetic_pair(lam: float, sigma: float, seats: int, seed: int) -> PairCell
             baseline=np.array([*p0, 100 - sum(p0)]),
             additive=np.array([*delta, rest]),
             proportional=np.array([*proportional, rest]),
+            fall=np.zeros(4),
         )
         swings.append(seat)
         predicted = predicted_shares(seat, lam)
@@ -256,8 +261,8 @@ class TestSwingFit:
     def test_residuals_are_scaled_and_corrected_per_cell(self) -> None:
         cell = _cell(p0=10.0, p1=14.0, region0=20.0, region1=22.0)
         # a = 2, b = 1, λ = 0.5 -> fitted 1.5; y = 4 -> residual 2.5.
-        prediction = CellPrediction(share=12.0, ratio=0.8, contender=True)
-        result = seat_residuals([cell], 0.5, {(1, 1): prediction}, CONFIG)
+        prediction = CellPrediction(share=12.0, ratio=0.8, contender=True, fraction=0.5)
+        result = seat_residuals([cell], {(1, 1): prediction}, CONFIG)
         u = 2.5 / share_scale(12.0, CONFIG)
         assert list(result.realised) == pytest.approx([u])
         assert list(result.raw) == pytest.approx([u / 0.8])
@@ -266,8 +271,10 @@ class TestSwingFit:
 
     def test_other_cells_are_split_from_contenders(self) -> None:
         cell = _cell(p0=10.0, p1=14.0, region0=20.0, region1=22.0)
-        prediction = CellPrediction(share=12.0, ratio=0.95, contender=False)
-        result = seat_residuals([cell], 0.5, {(1, 1): prediction}, CONFIG)
+        prediction = CellPrediction(
+            share=12.0, ratio=0.95, contender=False, fraction=0.5
+        )
+        result = seat_residuals([cell], {(1, 1): prediction}, CONFIG)
         assert (result.contender_ratios, result.other_ratios) == ((), (0.95,))
 
     @pytest.mark.parametrize(
@@ -283,8 +290,10 @@ class TestSwingFit:
         self, share: float, ratio: float, zero: int, no_noise: int
     ) -> None:
         cell = _cell(p0=10.0, p1=14.0, region0=20.0, region1=22.0)
-        prediction = CellPrediction(share=share, ratio=ratio, contender=True)
-        result = seat_residuals([cell], 0.5, {(1, 1): prediction}, CONFIG)
+        prediction = CellPrediction(
+            share=share, ratio=ratio, contender=True, fraction=0.5
+        )
+        result = seat_residuals([cell], {(1, 1): prediction}, CONFIG)
         assert (result.realised, result.raw) == ((), ())
         assert (result.predicted_zero, result.no_seat_noise) == (zero, no_noise)
 
@@ -295,8 +304,9 @@ class TestSwingFit:
             baseline=np.array([100.0, 0.0]),
             additive=np.array([0.0, 0.0]),
             proportional=np.array([0.0, 0.0]),
+            fall=np.zeros(2),
         )
-        predictions = seat_predictions([seat], 0.0, CONFIG)
+        predictions = seat_predictions([seat], lambda _seat: np.zeros(2), CONFIG)
         assert predictions[(7, 1)].share == 100.0
         assert math.isnan(predictions[(7, 1)].ratio)
         assert predictions[(7, 1)].contender
@@ -359,7 +369,7 @@ class TestSwingFit:
         with pytest.raises(CalibrationError):
             robust_spread([])
 
-    def test_pooling_rms_lambda_and_pooled_residuals(self) -> None:
+    def test_pooling_mean_lambda_and_pooled_residuals(self) -> None:
         pairs = [
             fit_pair(
                 label,
@@ -372,9 +382,6 @@ class TestSwingFit:
         ]
         pooled = pool_pairs(pairs)
         lams = [pair.lam for pair in pairs]
-        assert pooled.sigma_lambda == pytest.approx(
-            math.sqrt((lams[0] ** 2 + lams[1] ** 2) / 2)
-        )
         assert pooled.mean_lambda == pytest.approx((lams[0] + lams[1]) / 2)
         every = [u for pair in pairs for u in pair.residuals.realised]
         assert pooled.cells == len(every)
@@ -503,6 +510,7 @@ def _seat(baseline: list[float], additive: list[float]) -> SeatSwing:
         baseline=np.array(baseline),
         additive=np.array(additive),
         proportional=np.array(additive),
+        fall=np.zeros(len(baseline)),
     )
 
 
@@ -514,6 +522,7 @@ class TestPrediction:
             baseline=np.array([50.0, 30.0, 20.0]),
             additive=np.array([-10.0, 5.0, -25.0]),
             proportional=np.array([-20.0, 5.0, -25.0]),
+            fall=np.zeros(3),
         )
         # λ = 0.5: 50 - 15 = 35, 30 + 5 = 35, 20 - 25 -> 0; renormalised.
         assert list(predicted_shares(seat, 0.5)) == pytest.approx([50.0, 50.0, 0.0])
@@ -596,7 +605,6 @@ def _engine_scales(
         regional_sampling_exact=np.ones(1, dtype=np.bool_),
         seat_sd=np.zeros((1, k)),
         seat_weight=np.zeros((1, k)),
-        sigma_lambda=0.0,
     )
 
 
@@ -616,7 +624,9 @@ class TestEngineUnits:
             shares = [top, second, third, 0.6 * rest, 0.4 * rest]
             votes[seat] = {party: share * 100 for party, share in enumerate(shares, 1)}
         regions: dict[int, int | None] = dict.fromkeys(votes, 1)
-        base = UncertaintyConfig(sigma_nat=0.0, sigma_reg=0.0, sigma_lambda=0.0)
+        base = UncertaintyConfig(
+            sigma_nat=0.0, sigma_reg=0.0, sigma_lambda_fall=0.0, sigma_lambda_rise=0.0
+        )
         inputs = build_simulation_inputs(
             config=base,
             seat_party_vote_totals=votes,
@@ -716,7 +726,13 @@ def test_every_setting_has_a_note() -> None:
     calibrated = {
         name for name, note in PARAMETER_NOTES.items() if note.source == "calibrated"
     }
-    assert calibrated == {"sigma_nat", "sigma_lambda", "sigma_seat", "decided_fraction"}
+    assert calibrated == {
+        "sigma_nat",
+        "sigma_lambda_fall",
+        "sigma_lambda_rise",
+        "sigma_seat",
+        "decided_fraction",
+    }
 
 
 def _table() -> dict[str, Any]:
@@ -817,6 +833,7 @@ def minimal_report() -> dict[str, Any]:
             "exclusion_reasons": {},
             "speaker_seats": {},
         },
+        "swing_types": {"cases": [], "fall": {}, "rise": {}},
         "decided_fraction": {
             "pollsters": [],
             "exclusions": {},
@@ -824,6 +841,68 @@ def minimal_report() -> dict[str, Any]:
         },
         "config": {},
     }
+
+
+def _case(party: str, swing: float, measured: float, rule: float) -> SwingTypeCase:
+    return SwingTypeCase("2010→2015", party, swing, 600, measured, rule)
+
+
+class TestSwingTypes:
+    def test_the_rule_is_weighted_as_the_measurement_is(self) -> None:
+        # The party falls 28% in one region (fraction 0.6) and 5% in the other (0).
+        cells = [
+            _cell(p0=40.0, p1=30.0, region0=25.0, region1=18.0),
+            _cell(p0=30.0, p1=27.0, region0=20.0, region1=19.0),
+        ]
+        # Levers b - a: -7 x (1.6 - 1) = -4.2 and -1 x (1.5 - 1) = -0.5. The seats fell
+        # 3 and 2 points further than their regions.
+        total = 4.2**2 + 0.5**2
+
+        case = swing_type_case("2010→2015", "ld", -5.0, cells, CONFIG)
+
+        assert case.measured == pytest.approx((3 * 4.2 + 2 * 0.5) / total)
+        assert case.rule == pytest.approx(0.6 * 4.2**2 / total)
+        assert case.deviation == case.measured - case.rule
+        assert (case.is_fall, case.cells) == (True, 2)
+
+    def test_seats_the_party_left_are_not_measured(self) -> None:
+        stood = _cell(p0=40.0, p1=30.0, region0=25.0, region1=18.0)
+        left = _cell(p0=10.0, p1=0.0, region0=25.0, region1=18.0)
+
+        both = swing_type_case("x", "ld", -5.0, [stood, left], CONFIG)
+
+        assert both == swing_type_case("x", "ld", -5.0, [stood], CONFIG)
+        with pytest.raises(CalibrationError, match="no cells to measure ld"):
+            swing_type_case("x", "ld", -5.0, [left], CONFIG)
+
+    def test_the_spread_is_around_the_rule_not_the_cases_own_mean(self) -> None:
+        cases = [
+            _case("ld", -5.0, 0.9, 0.6),
+            _case("con", -9.0, 0.5, 0.1),
+            _case("lab", 4.0, 0.2, 0.0),
+        ]
+
+        spreads = fit_swing_type_spreads(cases)
+
+        assert spreads.fall == pytest.approx(math.sqrt((0.3**2 + 0.4**2) / 2))
+        assert spreads.rise == pytest.approx(0.2)
+
+    def test_both_directions_are_needed(self) -> None:
+        with pytest.raises(CalibrationError, match="one fall and one rise"):
+            fit_swing_type_spreads([_case("ld", -5.0, 0.9, 0.6)])
+
+    def test_cases_are_read_back_from_a_report(self, tmp_path: Path) -> None:
+        case = _case("ld", -15.5, 0.43, 1.0)
+        report = minimal_report()
+        report["swing_types"]["cases"] = [dataclasses.asdict(case)]
+        path = tmp_path / "report.json"
+        path.write_text(json.dumps(report), encoding="utf-8")
+        assert load_swing_type_cases(path) == [case]
+
+        report["swing_types"]["cases"][0]["measured"] = "big"
+        path.write_text(json.dumps(report), encoding="utf-8")
+        with pytest.raises(CalibrationError, match="case measured must be a number"):
+            load_swing_type_cases(path)
 
 
 class TestCalibrationReport:
@@ -845,6 +924,9 @@ class TestCalibrationReport:
             (lambda r: r["national"]["elections"][0].update(parties=1), "parties"),
             (lambda r: r["swing"]["pairs"][0].update(exclusions=[]), "exclusions"),
             (lambda r: r["swing"].pop("speaker_seats"), "speaker_seats"),
+            (lambda r: r.pop("swing_types"), "swing_types"),
+            (lambda r: r["swing_types"].update(cases=[3]), "cases"),
+            (lambda r: r["swing_types"].pop("rise"), "swing_types rise"),
             (lambda r: r["decided_fraction"].update(pollsters=None), "pollsters"),
             (
                 lambda r: r["national"]["elections"][0].update(source_url="http://x"),

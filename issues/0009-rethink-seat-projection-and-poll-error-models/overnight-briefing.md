@@ -180,3 +180,4 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - Phil checked the page: remove "335 seats on map" from the first line. Sent to the builder.
 - Phil: page "otherwise looks good". Paused; the review waits for Phil, over Remote Control.
 - Phil: "looks good" covers the console's Run date range page too. Manual checks for pieces 8 and 12 are done.
+- Phil pushed local `master` (up to `0e309e6b`), so `63489017` no longer rides in PR 93 as an unpushed commit. Phil has paused.

@@ -110,3 +110,4 @@
 - 2026-12-26 21:17 · rethink-seat-projection-and-poll-error-models (0009) · title = Rethink how the Westminster forecast projects seats and models polling error
 - 2026-12-27 01:09 · rethink-seat-projection-and-poll-error-models (0009) · GitHub issue #92
 - 2026-12-27 01:09 · rethink-seat-projection-and-poll-error-models (0009) · investigating → planned
+- 2026-12-27 06:48 · rethink-seat-projection-and-poll-error-models (0009) · tracking session local_e307292a-bbd5-41ad-a9c1-a17c7436eba1

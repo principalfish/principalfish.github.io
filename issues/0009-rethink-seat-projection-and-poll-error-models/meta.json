@@ -9,6 +9,14 @@
   "gh_issue": 92,
   "build_model": null,
   "created": "2026-12-26 19:43",
-  "updated": "2026-12-27 01:09",
-  "done": null
+  "updated": "2026-12-27 06:48",
+  "done": null,
+  "local": [
+    {
+      "kind": "session",
+      "name": "local_e307292a-bbd5-41ad-a9c1-a17c7436eba1",
+      "added": "2026-12-27 06:48",
+      "note": "builder: rethink-seat-projection-and-poll-error-models"
+    }
+  ]
 }

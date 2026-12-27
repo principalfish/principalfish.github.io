@@ -14,7 +14,7 @@ The Holyrood and US forecasts are separate later issues.
 
 ## Plan
 
-_2026-12-27 · 6 of 11 pieces done · now: piece 6 in progress_
+_2026-12-27 · 7 of 11 pieces done · now: piece 7 in progress_
 
 - [x] **1/11 Backtest harness and frozen baseline** · 50528748
   Score the real model on past elections, and record how today's version does.
@@ -28,9 +28,9 @@ _2026-12-27 · 6 of 11 pieces done · now: piece 6 in progress_
   Correct for polls understating how much the English regions differ.
 - [x] **11/11 Give each region its area's swing, not a copy of its figure** · 14b773a8 · added 2026-12-27: runs after piece 5, because both deal with regions looking too alike
   Where a pollster reports only a wide area such as the North, give each region the area's swing from its own starting point.
-- [ ] **6/11 A steadier, faster poll average (pass mark 2)** · in progress
+- [x] **6/11 A steadier, faster poll average (pass mark 2)** · 34dde4dd
   Limit any one pollster's share, and speed the average up near an election. Must meet the second pass mark.
-- [ ] **7/11 Fix the Westminster poll importers, with a repair script** · not started
+- [ ] **7/11 Fix the Westminster poll importers, with a repair script** · in progress
   Fix five pollsters' importers (YouGov, BMG, Opinium, Ipsos, More in Common), and write a script to repair the stored polls, including five Survation ones with missing regions.
 - [ ] **8/11 The page: map count with ranges always shown** · not started
   Lead with the map count, always show each party's range, and remove the tickbox.

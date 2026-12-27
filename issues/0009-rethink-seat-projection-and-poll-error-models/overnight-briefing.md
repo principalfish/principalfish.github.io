@@ -90,6 +90,16 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - Five Survation polls (214, 215, 1080, 1088, 1096) have zero shares for grouped regions. Added to piece 7's repairs (P17).
 - Partly overlapping areas (Survation "South" beside "East of England") are not recognised as an area. Documented, not fixed.
 
+**Piece 6 (34dde4dd), the poll average: pass mark 2 met, 15 of 15**
+
+- Campaign polls, seats out: 40 / 21 / 72 (133). Today's model 54 / 12 / 58 (124); after pieces 5 and 11, 49 / 19 / 102 (170). Without 2024: 61 against 66. Ranges held 15 of 15 at each of seeds 1 to 10. The ranges did not get wider overall; the centres moved closer.
+- The gain is the faster half-life (alone: 139 and 15 of 15; the cap alone: 157 and 12). It only applies in the six weeks before a polling day that has been set, and none is set, so the live forecast keeps the slower average for now.
+- It is the same three campaigns as every other test, so not independent evidence.
+- The stretch still wins its rule (133 against 140 as polled), but without 2024 it is now 3 seats worse. The new weights would measure it at 0.84, not 0.82; left at 0.82.
+- Setting a polling day breaks the tracker line once, 42 days out. If it is set later than that, the runs already made inside the 42 days need regenerating.
+- Automatic settings are now the default in the console, the command line and the backfill.
+- 2026-12-22 forecast: Lab 316, Con 142, LD 68, Ref 45, SNP 39, Green 5, Plaid 7.
+
 ## Log
 
 - 01:02 resumed; code mapped by two read-only subagents.
@@ -107,3 +117,4 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - Phil: do the wide-area fix (piece 11, straight after piece 5; script `analysis/copied_areas.py`), and put the seat total in the first line of the subtitle.
 - Piece 5 committed and pushed; piece 11 started.
 - Piece 11 committed and pushed; piece 6 started (pass mark 2).
+- Piece 6 committed and pushed, pass mark 2 met; piece 7 started.

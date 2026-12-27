@@ -139,6 +139,18 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - The stored figures come from the table that includes don't-knows and non-voters (44% to 52%), with the Lowe party skipped, hence sums of 44 to 49. The adjusted tables sum to 100, with the Lowe party on 9 to 10.
 - Phil's "Remove them" was given on my wrong description, so it is open again for these three. More in Common 252 is unaffected.
 
+**Piece 13 (fb72d41e), two more repairs and the removal list**
+
+- Dry run on a scratch copy: 198 to repair, 4 to remove, none unrepairable. Output: `analysis/piece13-dry-run.txt` (replaces piece 7's). `--apply` has not been run.
+- Find Out Now 289 and 951: Others 2 to 11 and 3 to 12, sums 92 to 101.
+- The removal list still holds all four (246, 248, 252, 259) until Phil answers on the three Find Out Now ones. 246 and 259 carry the pollster's own warning against comparing them with its tracker; 248 does not, and could be repaired from its adjusted sheet.
+- An id whose source address does not match stops the whole `--apply` before any download.
+- Importers refuse a national sum below 90, Lord Ashcroft excepted. The refusal goes by the sum only, so a complete 16 and 17-year-old poll would still import.
+- 200 of the 901 stored model runs used one of the four polls; they keep it until piece 9 regenerates them.
+- Find Out Now's small parties are added before rounding (951: 12.3 to 12), unlike the other importers.
+- Whole branch: 99% of changed lines are run by a test (6 of 2,003 missed, all unreachable lines or command-line wrappers).
+- The builder has stopped before piece 9 and set the issue to review.
+
 ## Log
 
 - 01:02 resumed; code mapped by two read-only subagents.
@@ -163,3 +175,4 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - Piece 8 committed and pushed; piece 12 started.
 - Piece 12 committed and pushed; piece 13 started.
 - Removal of Find Out Now 246, 259, 248 reopened with Phil after the builder's finding.
+- Piece 13 committed and pushed; builder stopped before piece 9.

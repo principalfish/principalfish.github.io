@@ -104,7 +104,7 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 **Piece 7 (eaf5392a), importer fixes and the repair dry run**
 
 - Dry run on a scratch copy: 197 polls listed, 196 repairable. YouGov 99, Opinium 42, BMG 16, More in Common 16, Survation 16, Ipsos 7. Output: `analysis/piece7-dry-run.txt`. `--apply` was never run outside tests.
-- **Ipsos national figures switch from the all-adults table to likely-to-vote** (e.g. poll 227: Reform 30 to 34, Labour 27 to 25). It matches Ipsos's published headline in all seven polls, and the regions already used that table. The headlines were read from search results, not each release. Phil can reverse this before piece 9.
+- **Ipsos national figures switch from the all-adults table to likely-to-vote** (e.g. poll 227: Reform 30 to 34, Labour 27 to 25). It matches Ipsos's published headline in all seven polls, and the regions already used that table. The headlines were read from search results, not each release. Phil confirmed it on 2026-12-27 ("Keep it").
 - Survation is 16 polls, not five: the importer missed two region header spellings and dropped Restore Britain.
 - BMG's low totals came from reading a table that includes undecided voters, not from dropped labels as the plan said.
 - The five Ipsos polls' "regions" were tenure, sector and satisfaction columns.

@@ -56,6 +56,14 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - Refactor only: the backtest reproduces the frozen baseline exactly.
 - Noticed, not changed: the page's own-prediction tool (`predict.js`) has its own flat swing, so after piece 3 it will differ from the forecast's rule. Phil's call later.
 
+**Piece 3 (17105af6), the new rule: pass mark 1 met**
+
+- Given the actual votes: 213 seats out against 256; the eight ordinary elections 104 against 106; 1997 27 against 40; 2024 82 against 110. Two elections get slightly worse (1992 24 against 22, 2017 7 against 4). The 10% and 40% thresholds were not tuned.
+- From the real campaign polls: 2017 55 (was 54), 2019 13 (12), 2024 114 (58). The 2024 polls overstated the Conservative fall and Labour's share, and flat swing's own error happened to cancel that. `direction.md` section 2 had 117 for a fully proportional rule on those polls, so this is in line. Reported, not a pass mark.
+- Ranges held: 10 of 15, against 11. The 2024 Conservative range is 16 to 133 (they won 121, so it holds); the Labour range is 412 to 542 (they won 411), a miss by one seat. Pass mark 2 needs 12 after piece 6, so it is at risk.
+- Where a party is well below its regional share in a seat, a bigger regional fall can slightly raise it there. Small; no winner changed; documented.
+- Piece 9 must also regenerate `uncertainty_validation_report.json`, which reads the live database.
+
 ## Log
 
 - 01:02 resumed; code mapped by two read-only subagents.
@@ -68,3 +76,4 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - Phil: run pieces 1 to 8 without stopping, brief on request, stop at a manual check or action.
 - Piece 1 committed and pushed; draft PR opened; piece 2 started.
 - Piece 2 committed and pushed; piece 3 started.
+- Piece 3 committed and pushed, pass mark 1 met; piece 4 started.

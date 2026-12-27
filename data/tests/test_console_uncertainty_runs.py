@@ -23,7 +23,7 @@ from console.westminster.uncertainty.explorer_data import (
     raw_run,
     seat_decomposition,
 )
-from console.westminster.uncertainty.run_data import stored_runs
+from console.westminster.uncertainty.run_data import mapping, stored_runs
 from core.db import Database
 from models.support.monte_carlo import (
     SimulationFileError,
@@ -88,6 +88,40 @@ def test_budget_applied_sd_identity(saved: dict[str, Any]) -> None:
             )
 
 
+def test_budget_shows_how_far_each_party_falls(
+    app: Flask, db: Database, saved: dict[str, Any]
+) -> None:
+    world = saved["world"]
+    london, parties = world.region_ids["London"], world.party_ids
+    # London starts with Labour on 50%, the Conservatives on 15% and Others on 5%.
+    shares = {"Labour": 42.0, "Conservative": 3.0, "Reform UK": 53.0, "Others": 2.0}
+    regional = {parties[name]: share for name, share in shares.items()}
+    _poll(db, world, pollster_identifier="falls", regional={london: regional})
+    runner.run_simulation(db, saved["config"])
+    stored = stored_runs(db)[0].stored
+    assert stored.regions is not None
+    london_budget = mapping(mapping(stored.regions[str(london)])["budget"])
+    national_budget = mapping(mapping(stored.national["budget"])["parties"])
+
+    page = f"/westminster/uncertainty/budget?region={london}"
+    body = app.test_client().get(page).get_data(as_text=True)
+
+    assert "Fall / proportional fraction" in body
+    # Labour loses 8 of 50, a fifth of the way from 10% to 40%. Others is always flat.
+    for name, fall, fraction in (
+        ("Labour", 0.16, 0.2),
+        ("Conservative", 0.8, 1.0),
+        ("Reform UK", 0.0, 0.0),
+        ("Others", 0.0, 0.0),
+    ):
+        cell = london_budget[str(parties[name])]
+        assert cell["fall_fraction"] == pytest.approx(fall), name
+        assert cell["proportional_fraction"] == pytest.approx(fraction), name
+        assert f'<td class="num">{fall:.2f} / {fraction:.2f}</td>' in body
+    # The rule works region by region.
+    assert "fall_fraction" not in national_budget[str(parties["Labour"])]
+
+
 def test_all_seats_exact_decomposition_and_routes(
     app: Flask, saved: dict[str, Any]
 ) -> None:
@@ -105,6 +139,7 @@ def test_all_seats_exact_decomposition_and_routes(
                         for key in (
                             "baseline",
                             "uniform",
+                            "fall_term",
                             "lambda_term",
                             "national",
                             "regional",
@@ -117,7 +152,13 @@ def test_all_seats_exact_decomposition_and_routes(
             )
             response = client.get(f"/westminster/uncertainty/sims/{index}/seat/{seat}")
             assert response.status_code == 200
-            assert "Exact replay verified" in response.get_data(as_text=True)
+            page = response.get_data(as_text=True)
+            assert "Exact replay verified" in page
+            for row in decomposition["rows"]:
+                assert (
+                    f'<td class="num">{row["fall_fraction"]:.2f}</td>\n          \n'
+                    f'            <td class="num">{row["proportional_fraction"]:.2f}</td>'
+                ) in page
         body = client.get(f"/westminster/uncertainty/sims/{index}").get_data(
             as_text=True
         )

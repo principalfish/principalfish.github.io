@@ -52,7 +52,11 @@ leave-one-pair-out fitted scales; they are not an end-to-end forecast
 backtest. Only four transitions and nine national final-poll elections are
 available. Any new conversion-error component must also be added to this
 conditional experiment before its historical coverage can validate that
-component. Runtime bias and Monte Carlo precision use the real model kernel.
+component. The rule that a party's large falls are lost in proportion to its
+strength is one such component: the experiment still starts every seat from the
+flat swing, so the rule is scored by the
+[backtest](models.md#backtest-the-westminster-model) instead.
+Runtime bias and Monte Carlo precision use the real model kernel.
 
 The initial report covers 12/20 seat-total cells at 90%, loses 34/396 (8.59%)
 of 2024 ≥95% favourites under held-out scales and 28/371 (7.55%) under current
@@ -61,6 +65,17 @@ config reliability uses the deployed scales, rounded to 2 dp (σ_seat 4.90,
 σ_λ 0.38); the fitted scales are 4.9029 and 0.3818 (4 dp:
 `swing.pooled.sigma_seat_raw` and `swing.pooled.sigma_lambda` in
 `data/models/westminster/uncertainty_calibration_report.json`).
+
+## Swing type in the simulation
+
+Each simulated election has its own regional swing for each party: the central swing plus
+the national and regional polling errors. The
+[rule for large falls](models.md#how-a-westminster-regional-swing-reaches-the-seats) is
+applied to that simulated swing, so the same party can fall flat in one simulation and
+proportionally in another. The random swing type λ, one draw with SD `sigma_lambda` for
+all parties and seats, is then added. It acts on the central swing only, and only for
+named parties with at least `lambda_min_share` in the region; that threshold does not
+affect the rule for large falls.
 
 ## Archived upgrade scripts and the evidence builder
 

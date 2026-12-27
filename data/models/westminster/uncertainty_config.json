@@ -8,6 +8,8 @@
   "sigma_nat": 2.94,
   "sigma_reg": 1.5,
   "sigma_seat": 4.9,
+  "proportional_fall_start": 0.1,
+  "proportional_fall_full": 0.4,
   "sigma_lambda": 0.38,
   "lambda_min_share": 1.0,
   "min_polled_share": 0.5,

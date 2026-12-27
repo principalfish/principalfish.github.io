@@ -28,6 +28,8 @@ from models.support.monte_carlo import (
 from models.support.simulation_replay import replay_simulation
 from models.support.swing import (
     FloatArray,
+    fall_fraction,
+    proportional_fraction,
     proportional_swing,
     proportional_swing_where,
     share_after_swing,
@@ -43,6 +45,12 @@ from models.westminster.westminster_validation import (
 from tests.test_monte_carlo import WORLD, world_config
 
 FRACTION = 0.6
+START, FULL = 0.1, 0.4
+
+# Every fall is lost evenly across a region's seats, whatever its size.
+FALL_RULE_OFF = UncertaintyConfig(
+    proportional_fall_start=1.0, proportional_fall_full=2.0
+)
 
 # A party on 40% in a seat and 25% in its region, falling 10 points there: flat, it
 # falls 10 to 30; in proportion, 16 to 24; at 0.6, 13.6 to 26.4.
@@ -112,41 +120,109 @@ def test_a_party_the_rule_does_not_apply_to_stays_flat() -> None:
     assert swing.tolist() == [-16.0, SWING, SWING]
 
 
+@pytest.mark.parametrize(
+    ("fall", "fraction"), [(0.0, 0.0), (0.1, 0.0), (0.25, 0.5), (0.4, 1.0), (0.6, 1.0)]
+)
+def test_fraction_grows_with_the_size_of_the_fall(fall: float, fraction: float) -> None:
+    baseline = np.array([REGION])
+    lost = fall_fraction(np.array([True]), baseline, -fall * baseline)
+
+    assert lost == pytest.approx(fall)
+    assert proportional_fraction(lost, START, FULL) == pytest.approx(fraction)
+    assert proportional_fraction(lost, 1.0, 2.0) == 0.0
+
+
+def test_a_rise_is_flat_and_a_fall_cannot_pass_the_whole_share() -> None:
+    # The last two cells are outside the rule; one has no regional baseline.
+    applies = np.array([True, True, True, False, False])
+    baseline = np.array([10.0, 10.0, 10.0, 10.0, 0.0])
+    swing = np.array([20.0, 0.0, -30.0, -5.0, -5.0])
+
+    fall = fall_fraction(applies, baseline, swing)
+
+    assert fall.tolist() == [0.0, 0.0, 1.0, 0.0, 0.0]
+    assert proportional_fraction(fall, START, FULL).tolist() == [0, 0, 1, 0, 0]
+
+
+@pytest.mark.parametrize("fall", [0.0, START, FULL])
+def test_the_share_has_no_jump(fall: float) -> None:
+    """Either side of no swing, and of both thresholds, the shares meet."""
+    step = 1e-9
+    swing = -REGION * np.array([fall - step, fall + step])
+    seat, region = np.full(2, SEAT), np.full(2, REGION)
+    fraction = proportional_fraction(
+        fall_fraction(np.array([True, True]), region, swing), START, FULL
+    )
+
+    before, after = share_after_swing(
+        seat, swing, proportional_swing(seat, region, swing), fraction
+    )
+
+    assert abs(after - before) < 1e-6
+
+
 # ── Every caller ──────────────────────────────────────────────────────────────
 
 
-def test_central_projection(monkeypatch: pytest.MonkeyPatch) -> None:
-    # The projection is flat today, so replace the fraction it passes and check that
-    # its votes follow the shared rule.
-    def blended(
-        seat_baseline: float,
-        regional_swing: float,
-        proportional: float,
-        fraction: float,
-    ) -> float:
-        assert fraction == 0.0
-        return share_after_swing(
-            seat_baseline,
-            regional_swing,
-            proportional_swing(seat_baseline, REGION, regional_swing),
-            FRACTION,
-        )
-
-    monkeypatch.setattr(run_uns_model, "share_after_swing", blended)
+def test_central_projection() -> None:
     votes = {1: {1: 40_000_000.0, 2: 60_000_000.0}}
 
     projected, _ = run_uns_model.project_seat_votes(
-        votes, {1: 9}, {1, 2}, {9: {1: SWING, 2: 5.0}}, {}
+        votes,
+        {1: 9},
+        {1, 2},
+        {9: {1: -7.0, 2: 5.0}},
+        {},
+        baseline_region_shares={9: {1: REGION, 2: 75.0}},
+        config=UncertaintyConfig(),
     )
 
-    # 26.4 as above; 60 + 5 + 0.6 x (12 - 5) = 69.2.
+    # Party 1 loses 28% of its regional share, so the fraction is 0.6 and it falls
+    # 7 + 0.6 x (11.2 - 7) = 9.52 to 30.48. Party 2 rises flat to 65.
     assert {row["party_id"]: row["vote_total"] for row in projected} == {
-        1: round(26.4 / 95.6 * 1e8),
-        2: round(69.2 / 95.6 * 1e8),
+        1: round(30.48 / 95.48 * 1e8),
+        2: round(65 / 95.48 * 1e8),
     }
 
 
 def test_simulation() -> None:
+    inputs = WORLD.inputs()
+    config = UncertaintyConfig()
+    region = inputs.seat_region
+    # Errors that send every party in turn down by half its regional share.
+    national = np.stack(
+        [
+            np.where(np.arange(inputs.party_count) == k, -0.5, 0.1)
+            * inputs.region_baseline
+            for k in range(inputs.party_count)
+        ]
+    )
+    errors = dataclasses.replace(
+        ErrorDraws.zeros(inputs, inputs.party_count), national_by_region=national
+    )
+    swing = (inputs.region_swing + national)[:, region]
+    seat_region_baseline = inputs.region_baseline[region]
+    raw = share_after_swing(
+        inputs.seat_baseline,
+        swing,
+        proportional_swing_where(
+            seat_region_baseline > 0, inputs.seat_baseline, seat_region_baseline, swing
+        ),
+        proportional_fraction(
+            fall_fraction(seat_region_baseline > 0, seat_region_baseline, swing),
+            START,
+            FULL,
+        ),
+    )
+
+    share = project_seats_vectorised(inputs, errors, config).share
+
+    assert share == pytest.approx(_to_percent(raw), abs=1e-10)
+    flat = project_seats_vectorised(inputs, errors, FALL_RULE_OFF).share
+    assert abs(share - flat).max() > 0.5
+
+
+def test_simulation_swing_type() -> None:
     inputs = WORLD.inputs()
     errors = dataclasses.replace(
         ErrorDraws.zeros(inputs), swing_type=np.array([FRACTION])
@@ -164,7 +240,7 @@ def test_simulation() -> None:
         FRACTION,
     )
 
-    share = project_seats_vectorised(inputs, errors).share[0]
+    share = project_seats_vectorised(inputs, errors, FALL_RULE_OFF).share[0]
 
     assert share == pytest.approx(_to_percent(raw), abs=1e-10)
     flat = _to_percent(inputs.seat_baseline + inputs.region_swing[region])
@@ -277,29 +353,45 @@ def test_console_seat_breakdown() -> None:
     assert draws is not None
     index = int(np.argmax(np.abs(draws.lam)))
     result = replay_simulation(draws, index)
-    fraction = float(result.errors.swing_type[0])
-    assert abs(fraction) > 0.5
+    lam = float(result.errors.swing_type[0])
+    assert abs(lam) > 0.5
+    fractions: list[float] = []
 
     for n, seat_id in enumerate(inputs.seat_ids):
         r = int(inputs.seat_region[n])
-        swing = inputs.region_swing[r]
-        proportional = proportional_swing_where(
-            inputs.region_proportional[r],
-            inputs.seat_baseline[n],
-            inputs.region_baseline[r],
-            swing,
-        )
-        errors = (
-            result.errors.national_by_region[0, r]
+        seat, baseline = inputs.seat_baseline[n], inputs.region_baseline[r]
+        central = inputs.region_swing[r]
+        swing = (
+            central
+            + result.errors.national_by_region[0, r]
             + result.errors.regional[0, r]
-            + result.errors.seat[0, n]
         )
-        x = share_after_swing(inputs.seat_baseline[n], swing, proportional, fraction)
+        fall = fall_fraction(baseline > 0, baseline, swing)
+        fraction = proportional_fraction(fall, START, FULL)
+        fractions += fraction.tolist()
+        proportional = proportional_swing_where(baseline > 0, seat, baseline, swing)
+        lambda_term = swing_beyond_flat(
+            central,
+            proportional_swing_where(
+                inputs.region_proportional[r], seat, baseline, central
+            ),
+            lam,
+        )
+        x = share_after_swing(seat, swing, proportional, fraction)
+        x += lambda_term + result.errors.seat[0, n]
 
         rows = seat_decomposition(draws, result, seat_id)["rows"]
 
-        assert [row["proportional"] for row in rows] == proportional.tolist()
-        assert [row["lambda_term"] for row in rows] == pytest.approx(
-            swing_beyond_flat(swing, proportional, fraction).tolist()
-        )
-        assert [row["x"] for row in rows] == pytest.approx((x + errors).tolist())
+        expected = {
+            "uniform": central,
+            "region_swing": swing,
+            "fall_fraction": fall,
+            "proportional_fraction": fraction,
+            "proportional": proportional,
+            "fall_term": swing_beyond_flat(swing, proportional, fraction),
+            "lambda_term": lambda_term,
+            "x": x,
+        }
+        for name, values in expected.items():
+            assert [row[name] for row in rows] == pytest.approx(values.tolist()), name
+    assert any(0 < fraction < 1 for fraction in fractions)

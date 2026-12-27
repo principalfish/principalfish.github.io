@@ -17,6 +17,7 @@ from typing import Any
 import numpy as np
 
 from models.support.monte_carlo import SimulationFileError, SimulationInputs
+from models.westminster.calibrate_uncertainty import PARTY_ID_ALIASES
 
 INPUTS_PATH = (
     Path(__file__).resolve().parents[2]
@@ -192,6 +193,12 @@ def load_validation_inputs(path: Path = INPUTS_PATH) -> FrozenValidationInputs:
             array = array.astype(dtype)
             array.setflags(write=False)
             values[name] = array
+        # The archive predates this field. Its Northern Ireland swings are all zero, so
+        # leaving that region in changes nothing.
+        named = ~np.isin(values["party_ids"], list(PARTY_ID_ALIASES.values()))
+        region_fall_rule = named & (values["region_baseline"] > 0)
+        region_fall_rule.setflags(write=False)
+        values["region_fall_rule"] = region_fall_rule
         inputs = SimulationInputs(**values)
         digest = hashlib.sha256()
         for field in fields(inputs):

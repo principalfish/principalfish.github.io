@@ -29,7 +29,7 @@ import pytest
 from core.db import Database
 from core.schema import ElectionType, Poll
 from models.support.io import OutputPublicationError
-from models.support.uncertainty import load_uncertainty_config
+from models.support.uncertainty import UncertaintyConfig, load_uncertainty_config
 from models.westminster import run_uns_model
 from models.westminster.run_uns_model import (
     PARTY_ID_ALIASES,
@@ -375,6 +375,30 @@ class TestComputeRegionDiffs:
 # ── project_seat_votes ────────────────────────────────────────────────────────
 
 
+def _project(
+    seat_votes: dict[int, dict[int, float]],
+    region_by_seat: dict[int, int | None],
+    party_universe: set[int],
+    region_swings: dict[int, dict[int, float]],
+    party_names: dict[int, str],
+) -> tuple[list[dict[str, Any]], Counter[str]]:
+    """Project with every seat in one region, whose baseline is the seats' own total."""
+    totals: Counter[int] = Counter()
+    for votes in seat_votes.values():
+        totals.update(votes)
+    turnout = sum(totals.values()) or 1.0
+    shares = {party: value / turnout * 100 for party, value in totals.items()}
+    return project_seat_votes(
+        seat_votes,
+        region_by_seat,
+        party_universe,
+        region_swings,
+        party_names,
+        baseline_region_shares=dict.fromkeys(region_swings, shares),
+        config=UncertaintyConfig(),
+    )
+
+
 class TestProjectSeatVotes:
     """Tests for project_seat_votes — UNS seat-level vote projection."""
 
@@ -385,7 +409,7 @@ class TestProjectSeatVotes:
         region_swings = {99: {10: 0.0, 20: 0.0}}
         party_names = {10: "Labour", 20: "Conservative"}
 
-        projected, winners = project_seat_votes(
+        projected, winners = _project(
             seat_votes, region_by_seat, party_universe, region_swings, party_names
         )
         elected = [r for r in projected if r["elected"]]
@@ -405,7 +429,7 @@ class TestProjectSeatVotes:
         region_swings = {99: {10: 25.0, 20: -25.0}}
         party_names = {10: "Labour", 20: "Conservative"}
 
-        _, winners = project_seat_votes(
+        _, winners = _project(
             seat_votes, region_by_seat, party_universe, region_swings, party_names
         )
         assert winners["Labour"] == 1
@@ -419,7 +443,7 @@ class TestProjectSeatVotes:
         region_swings = {99: {10: -20.0, 20: 0.0}}
         party_names = {10: "Labour", 20: "Conservative"}
 
-        projected, _ = project_seat_votes(
+        projected, _ = _project(
             seat_votes, region_by_seat, party_universe, region_swings, party_names
         )
         for row in projected:
@@ -432,7 +456,7 @@ class TestProjectSeatVotes:
         region_swings: dict[int, dict[int, float]] = {}
         party_names = {10: "Labour", 20: "Conservative"}
 
-        projected, winners = project_seat_votes(
+        projected, winners = _project(
             seat_votes, region_by_seat, party_universe, region_swings, party_names
         )
         assert projected == []
@@ -448,7 +472,7 @@ class TestProjectSeatVotes:
         region_swings = {99: {10: 0.0, 20: 0.0}}
         party_names = {10: "Labour", 20: "Conservative"}
 
-        _, winners = project_seat_votes(
+        _, winners = _project(
             seat_votes, region_by_seat, party_universe, region_swings, party_names
         )
         assert winners["Labour"] == 1
@@ -458,7 +482,7 @@ class TestProjectSeatVotes:
         seat_votes = {1: {10: 6000.0, 20: 4000.0}}
         region_swings = {99: {10: -70.0, 20: -50.0}}
 
-        projected, winners = project_seat_votes(
+        projected, winners = _project(
             seat_votes, {1: 99}, {10, 20}, region_swings, {10: "Labour"}
         )
 
@@ -472,12 +496,35 @@ class TestProjectSeatVotes:
     def test_seat_with_no_share_in_the_universe_is_skipped(self) -> None:
         # The seat's only party is outside the universe, so even the baseline
         # fallback sums to zero.
-        projected, winners = project_seat_votes(
+        projected, winners = _project(
             {1: {10: 6000.0}}, {1: 99}, {30}, {99: {30: -5.0}}, {30: "Green"}
         )
 
         assert projected == []
         assert sum(winners.values()) == 0
+
+    def test_only_a_named_party_loses_a_large_fall_in_proportion(self) -> None:
+        # Both parties average 20% of the region and lose half of it. The named one
+        # halves in each seat; "Others" loses ten points in each.
+        others = 15
+        seat_votes = {
+            1: {10: 3000.0, 20: 4000.0, others: 3000.0},
+            2: {10: 1000.0, 20: 8000.0, others: 1000.0},
+        }
+        swings = {99: {10: -10.0, 20: 20.0, others: -10.0}}
+
+        projected, _ = _project(
+            seat_votes, {1: 99, 2: 99}, {10, 20, others}, swings, {}
+        )
+
+        votes = {
+            (row["seat_id"], row["party_id"]): row["vote_total"] for row in projected
+        }
+        # Seat 1: 15 / 60 / 20 of 95. Seat 2: 5 / 100 / 0 of 105.
+        assert votes[(1, 10)] == round(15 / 95 * 10000)
+        assert votes[(1, others)] == round(20 / 95 * 10000)
+        assert votes[(2, 10)] == round(5 / 105 * 10000)
+        assert votes[(2, others)] == 0
 
 
 # ── Database helpers: shared seeding ──────────────────────────────────────────

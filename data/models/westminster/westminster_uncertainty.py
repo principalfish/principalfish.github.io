@@ -14,6 +14,7 @@ from models.support.monte_carlo import (
     SimulationRun,
     centring_sd_ratio,
     deterministic_projection,
+    region_fall,
     share_scale_array,
 )
 from models.support.persistence import UncertaintyPayload
@@ -166,6 +167,7 @@ def exclude_polling_regions(
         region_variance=np.where(mask, inputs.region_variance, 0.0),
         region_polled=inputs.region_polled & mask,
         region_fallback=inputs.region_fallback & mask,
+        region_fall_rule=inputs.region_fall_rule & mask,
         region_proportional=inputs.region_proportional & mask,
     )
 
@@ -201,14 +203,17 @@ def uncertainty_payload(
     ``*_sd`` describes the errors actually applied. Combined SD and swing
     bands concern shared polling error, before seat noise, lambda, clamping
     and renormalisation; the simulation's outcome intervals include all of
-    those. National shared SDs aggregate regional errors using baseline
-    turnout, retaining the correlation of the single national draw.
+    those. ``fall_fraction`` and ``proportional_fraction`` say how the central
+    swing is spread over a region's seats; each simulation works out its own.
+    They are absent nationally, as the rule works region by region. National
+    shared SDs aggregate regional errors using baseline turnout, retaining the
+    correlation of the single national draw.
     """
     scales = run.scales
     averages = aggregation.averages
     national = run.summary.national_json()
     region_blocks = run.summary.regions_json()
-    projected = deterministic_projection(inputs).share[0]
+    projected = deterministic_projection(inputs, config).share[0]
     regional_systematic = _centred_sd(
         scales.regional_systematic_sd, scales.regional_weight
     )
@@ -341,6 +346,7 @@ def uncertainty_payload(
         "shared_error_scope": "turnout-weighted regional errors before seat projection",
         "sampling_assumption": "independent regions; national fallback remains regional",
     }
+    fall, fraction = region_fall(inputs, config, inputs.region_swing)
     regions: dict[str, object] = {}
     for r, region in enumerate(inputs.region_ids):
         existing = region_blocks[str(region)]
@@ -373,6 +379,8 @@ def uncertainty_payload(
             )
             entry.update(
                 {
+                    "fall_fraction": float(fall[r, k]),
+                    "proportional_fraction": float(fraction[r, k]),
                     "national_centring_weight": float(
                         scales.national_region_weight[r, k]
                     ),

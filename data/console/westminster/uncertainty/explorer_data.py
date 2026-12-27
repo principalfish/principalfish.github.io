@@ -16,9 +16,9 @@ from models.support.monte_carlo import (
     DrawsMeta,
     SimulationDraws,
     SimulationFileError,
-    _proportional_swing,
     deterministic_projection,
     load_draws,
+    swing_terms,
 )
 from models.support.simulation_replay import (
     ReplayedSimulation,
@@ -290,31 +290,37 @@ def seat_decomposition(
         raise SimulationFileError("Seat is not in this simulation run") from err
     r = int(inputs.seat_region[s])
     base = inputs.seat_baseline[s]
-    swing = inputs.region_swing[r]
-    proportional = _proportional_swing(inputs)[s]
-    lam = float(result.errors.swing_type[0])
-    lambda_term = swing_beyond_flat(swing, proportional, lam)
+    config = draws.replay.config
+    terms = swing_terms(inputs, result.errors, config)
+    region_swing, fraction = terms.region_swing[0, r], terms.fraction[0, r]
+    proportional = terms.fall_proportional[0, s]
+    lambda_term = terms.lambda_term[0, s]
     national = result.errors.national_by_region[0, r]
     regional = result.errors.regional[0, r]
     noise = result.errors.seat[0, s]
-    x = share_after_swing(base, swing, proportional, lam)
-    x += national + regional
+    fall_term = swing_beyond_flat(region_swing, proportional, fraction)
+    x = share_after_swing(base, region_swing, proportional, fraction)
+    x += lambda_term
     x += noise
     clamped = np.maximum(x, 0)
     scales = result.scales
     q = scales.seat_weight[s]
     raw = scales.seat_sd[s]
     applied = np.sqrt(np.maximum(0, raw**2 * (1 - 2 * q) + q**2 * (raw**2).sum()))
-    central = deterministic_projection(inputs).share[0, s]
+    central = deterministic_projection(inputs, config).share[0, s]
     rows = [
         {
             "party": str(party),
             "baseline": float(base[k]),
-            "uniform": float(swing[k]),
-            "proportional": float(proportional[k]),
-            "lambda_term": float(lambda_term[k]),
+            "uniform": float(inputs.region_swing[r, k]),
             "national": float(national[k]),
             "regional": float(regional[k]),
+            "region_swing": float(region_swing[k]),
+            "fall_fraction": float(terms.fall[0, r, k]),
+            "proportional_fraction": float(fraction[k]),
+            "proportional": float(proportional[k]),
+            "fall_term": float(fall_term[k]),
+            "lambda_term": float(lambda_term[k]),
             "seat": float(noise[k]),
             "seat_raw_sd": float(raw[k]),
             "seat_sd": float(applied[k]),
@@ -327,7 +333,7 @@ def seat_decomposition(
     ]
     return {
         "rows": rows,
-        "lambda": lam,
+        "lambda": float(result.errors.swing_type[0]),
         "region": str(inputs.region_ids[r]),
         "fallback": bool(clamped.sum() <= 0),
         "winner": str(inputs.party_ids[int(result.projection.winner[0, s])]),

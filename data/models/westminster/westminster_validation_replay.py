@@ -33,14 +33,14 @@ def _simulate(
     seed: int,
 ) -> tuple[NDArray[np.int64], NDArray[np.float64]]:
     streams = ErrorStreams.from_seed(seed)
-    central = deterministic_projection(inputs)
+    central = deterministic_projection(inputs, config)
     scales = error_scales(inputs, config, central.share[0])
     seats = np.zeros((count, inputs.party_count), dtype=np.int64)
     votes = np.zeros((count, inputs.party_count), dtype=np.float64)
     for start in range(0, count, config.chunk_size):
         stop = min(start + config.chunk_size, count)
         projection = project_seats_vectorised(
-            inputs, draw_errors(streams, scales, stop - start)
+            inputs, draw_errors(streams, scales, stop - start), config
         )
         seats[start:stop] = np.stack(
             [
@@ -62,7 +62,7 @@ def _summary(
     votes: NDArray[np.float64],
     names: dict[int, str],
 ) -> dict[str, Any]:
-    central = deterministic_projection(inputs)
+    central = deterministic_projection(inputs, config)
     central_seats = np.bincount(central.winner[0], minlength=inputs.party_count)
     central_votes = np.average(central.share[0], axis=0, weights=inputs.seat_turnout)
     largest = seats == seats.max(axis=1, keepdims=True)

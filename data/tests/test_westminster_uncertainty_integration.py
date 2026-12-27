@@ -600,26 +600,37 @@ def test_cli_rejects_nonpositive_simulation_counts(
         )
 
 
-def test_disabling_uncertainty_does_not_load_invalid_config(
-    db: Database,
-    westminster_world: WestminsterWorld,
-    monkeypatch: pytest.MonkeyPatch,
+def test_disabling_uncertainty_leaves_the_central_projection_alone(
+    db: Database, westminster_world: WestminsterWorld, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def fail() -> UncertaintyConfig:
-        raise AssertionError("Uncertainty settings must not be loaded")
+    """Both kinds of run take the rule for large falls from the settings file."""
+    world = westminster_world
+    labour, conservative = world.party_ids["Labour"], world.party_ids["Conservative"]
+    london = world.region_ids["London"]
+    # A second London seat, so that the party's strength varies within the region.
+    weak = db.add_seat(world.map_id, "Weak Labour seat", region_id=london).id
+    for party, votes in ((labour, 5000.0), (conservative, 35000.0)):
+        db.add_vote(
+            world.baseline_election_id,
+            weak,
+            party_id=party,
+            vote_total=votes,
+            elected=party == conservative,
+        )
+    _poll(db, world, regional={london: {labour: 15.0, conservative: 85.0}})
 
-    monkeypatch.setattr(runner, "load_uncertainty_config", fail)
-    _main(
-        db,
-        westminster_world,
-        monkeypatch,
-        "--as-of-date",
-        DAY.isoformat(),
-        "--since-date",
-        DAY.isoformat(),
-        "--no-uncertainty",
-        "--dry-run",
-    )
+    def projection(
+        rule: UncertaintyConfig, uncertainty: UncertaintyConfig | None
+    ) -> list[dict[str, Any]]:
+        monkeypatch.setattr(runner, "load_uncertainty_config", lambda: rule)
+        cfg = _cfg(world, dry_run=True, uncertainty=uncertainty)
+        projected: list[dict[str, Any]] = runner.run_simulation(db, cfg)[1]
+        return projected
+
+    without = projection(SETTINGS, None)
+    assert without == projection(SETTINGS, SETTINGS)
+    off = replace(SETTINGS, proportional_fall_start=1.0, proportional_fall_full=2.0)
+    assert without != projection(off, None)
 
 
 @pytest.mark.parametrize("has_ni_column", [False, True])
@@ -697,6 +708,7 @@ def test_northern_ireland_keeps_baseline_and_only_seat_noise(
     r, s = inputs.region_ids.index(ni), inputs.seat_ids.index(seat.id)
     assert not inputs.region_polled[r].any()
     assert not inputs.region_fallback[r].any()
+    assert not inputs.region_fall_rule[r].any()
     assert not inputs.region_proportional[r].any()
     assert np.all(inputs.region_swing[r] == 0)
     assert np.all(simulation.scales.regional_sampling_sd[r] == 0)

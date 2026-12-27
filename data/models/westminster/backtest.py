@@ -383,13 +383,20 @@ def _score(
     pair: ElectionPair,
     region_swings: dict[int, dict[int, float]],
     party_universe: set[int],
+    region_baseline: dict[int, Shares],
     inputs: SimulationInputs,
     config: UncertaintyConfig,
     seed: int,
 ) -> Score:
     """Project and simulate one election, and set both beside the result."""
     votes, _winners = project_seat_votes(
-        pair.base_votes, pair.region_by_seat, party_universe, region_swings, PARTY_KEYS
+        pair.base_votes,
+        pair.region_by_seat,
+        party_universe,
+        region_swings,
+        PARTY_KEYS,
+        baseline_region_shares=region_baseline,
+        config=config,
     )
     projected = _count(int(row["party_id"]) for row in votes if row["elected"])
     actual = pair.actual_seats
@@ -447,7 +454,9 @@ def score_given_votes(pair: ElectionPair, settings: BacktestSettings) -> Score:
         national_variances=dict.fromkeys(national, 0.0),
         additive_party_ids=set(PARTY_ID_ALIASES.values()),
     )
-    return _score(pair.label, pair, swings, parties, inputs, config, settings.seed)
+    return _score(
+        pair.label, pair, swings, parties, before, inputs, config, settings.seed
+    )
 
 
 # ── Campaign polls ────────────────────────────────────────────────────────────
@@ -738,7 +747,14 @@ def score_end_to_end(
         baseline,
     )
     return _score(
-        str(year), pair, swings, parties, inputs, settings.uncertainty, settings.seed
+        str(year),
+        pair,
+        swings,
+        parties,
+        baseline,
+        inputs,
+        settings.uncertainty,
+        settings.seed,
     )
 
 

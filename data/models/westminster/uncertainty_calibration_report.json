@@ -80,11 +80,27 @@
       "derivation": "4.9 pt (raw, engine units): the seat noise drawn for a party on 30%. Realised 4.41 = 1.4826 × MAD of 11304 residuals u (seat change left after the fitted swing type, scaled by s(predicted share)) pooled over 4 pairs (per pair: 2010→2015 4.32, 2015→2017 4.18, 2017→2019 3.65, 2019n→2024 5.71); the raw value takes each u first divided by its own cell's share of a raw error kept after the engine's centring (median 0.822 for a seat's two leading parties, 0.962 for the rest)."
     },
     {
+      "name": "proportional_fall_start",
+      "value": 0.1,
+      "unit": "fraction of the regional share",
+      "source": "setting",
+      "meaning": "Largest fall with every seat still losing the same points; beyond it a party loses more where it was strong. 1 switches the rule off.",
+      "derivation": "0.1 fraction of the regional share: Largest fall with every seat still losing the same points; beyond it a party loses more where it was strong. 1 switches the rule off. (setting; not fitted here)."
+    },
+    {
+      "name": "proportional_fall_full",
+      "value": 0.4,
+      "unit": "fraction of the regional share",
+      "source": "setting",
+      "meaning": "Fall from which a party's losses are fully proportional to its strength in each seat.",
+      "derivation": "0.4 fraction of the regional share: Fall from which a party's losses are fully proportional to its strength in each seat. (setting; not fitted here)."
+    },
+    {
       "name": "sigma_lambda",
       "value": 0.38,
       "unit": "λ (0 uniform, 1 proportional)",
       "source": "calibrated",
-      "meaning": "SD of the swing-type factor shared by all seats in a simulation.",
+      "meaning": "SD of the random swing-type factor shared by all seats in a simulation, added to the proportional fraction a large fall gives.",
       "derivation": "0.38: how far the swing type (0 uniform, 1 proportional) moves between elections. RMS of λ̂ over 4 same-boundary pairs (2010→2015 +0.24, 2015→2017 +0.44, 2017→2019 +0.12, 2019n→2024 +0.57); their mean +0.34 is reported, not applied."
     },
     {
@@ -92,8 +108,8 @@
       "value": 1.0,
       "unit": "points",
       "source": "setting",
-      "meaning": "Smallest regional baseline at which a party's swing can be proportional (Others always additive).",
-      "derivation": "1.0 points: Smallest regional baseline at which a party's swing can be proportional (Others always additive). (setting; not fitted here)."
+      "meaning": "Smallest regional baseline at which λ applies to a party (never to Others). Large falls are proportional whatever the baseline.",
+      "derivation": "1.0 points: Smallest regional baseline at which λ applies to a party (never to Others). Large falls are proportional whatever the baseline. (setting; not fitted here)."
     },
     {
       "name": "min_polled_share",
@@ -1815,6 +1831,8 @@
     "sigma_nat": 2.94,
     "sigma_reg": 1.5,
     "sigma_seat": 4.9,
+    "proportional_fall_start": 0.1,
+    "proportional_fall_full": 0.4,
     "sigma_lambda": 0.38,
     "lambda_min_share": 1.0,
     "min_polled_share": 0.5,

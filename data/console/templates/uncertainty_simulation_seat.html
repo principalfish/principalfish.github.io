@@ -10,9 +10,14 @@
                       election_id=run.election_id) }}">Whole simulation</a> ·
   <a href="{{ url_for('uncertainty_explorer.seat', seat_id=seat_id,
                       election_id=run.election_id) }}">Seat across all simulations</a></p>
-<p>Pre-clamp x = baseline + uniform Δ + λ × (proportional Δ − uniform Δ) + applied national +
-  regional + seat error. The λ term is zero where proportional swing is disabled. Values below are
-  rounded for display; the calculation uses the full saved inputs and regenerated draws.</p>
+<p>Simulated swing D = central Δ + applied national + regional error, the same for every seat in
+  the region. The fall fraction is how much of its regional share the party loses at D. The
+  proportional fraction it gives runs from 0 (every seat moves by D) to 1 (each seat moves by the
+  proportional D, scaled to the party's strength there).</p>
+<p>Pre-clamp x = baseline + D + proportional fraction × (proportional D − D) + λ adjustment + seat
+  error. The λ adjustment is λ × (central Δ scaled to the seat's strength − central Δ), and is zero
+  for Others and very small parties. Values below are rounded for display; the calculation uses the
+  full saved inputs and regenerated draws.</p>
 {% if decomposition.fallback %}<p>Every party clamped to zero; the model restored the baseline before renormalising.</p>{% endif %}
 <div class="table-wrap">
   <table>
@@ -20,11 +25,15 @@
       <tr>
         <th scope="col">Party</th>
         <th class="num" scope="col">Baseline</th>
-        <th class="num" scope="col">Uniform Δ</th>
-        <th class="num" scope="col">Proportional Δ</th>
-        <th class="num" scope="col">λ adjustment</th>
+        <th class="num" scope="col">Central Δ</th>
         <th class="num" scope="col">Applied national</th>
         <th class="num" scope="col">Regional</th>
+        <th class="num" scope="col">Simulated swing D</th>
+        <th class="num" scope="col">Fall fraction</th>
+        <th class="num" scope="col">Proportional fraction</th>
+        <th class="num" scope="col">Proportional D</th>
+        <th class="num" scope="col">Fall adjustment</th>
+        <th class="num" scope="col">λ adjustment</th>
         <th class="num" scope="col">Seat error</th>
         <th class="num" scope="col">Seat raw / applied SD</th>
         <th class="num" scope="col">Pre-clamp x</th>
@@ -37,7 +46,8 @@
       {% for row in decomposition.rows %}
         <tr>
           <td>{{ labels.parties.get(row.party, row.party) }}</td>
-          {% for field in ['baseline','uniform','proportional','lambda_term','national','regional','seat'] %}
+          {% for field in ['baseline','uniform','national','regional','region_swing','fall_fraction',
+                          'proportional_fraction','proportional','fall_term','lambda_term','seat'] %}
             <td class="num">{{ fmt(row[field], '.2f') }}</td>
           {% endfor %}
           <td class="num">{{ fmt(row.seat_raw_sd, '.2f') }} / {{ fmt(row.seat_sd, '.2f') }}</td>

@@ -13,6 +13,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 from sqlalchemy import text
 
 DATA_DIR = Path(__file__).resolve().parents[2]
@@ -68,7 +69,12 @@ from models.support.polling import (
     effective_pollster_weight,
     select_poll_endpoint,
 )
-from models.support.swing import share_after_swing
+from models.support.swing import (
+    fall_fraction,
+    proportional_fraction,
+    proportional_swing,
+    share_after_swing,
+)
 from models.support.trends import (
     default_trend_path,
     publish_trends,
@@ -1227,20 +1233,46 @@ def compute_region_diffs(
     return party_universe, region_swings, region_diff_rows
 
 
+def _proportional_fractions(
+    swings: Mapping[int, float],
+    baseline_shares: Mapping[int, float],
+    config: UncertaintyConfig,
+) -> dict[int, float]:
+    """Each party's proportional fraction for its swing in one region."""
+    baseline = np.array([baseline_shares.get(party, 0.0) for party in swings])
+    named = np.array(
+        [party not in PARTY_ID_ALIASES.values() for party in swings], dtype=np.bool_
+    )
+    fall = fall_fraction(
+        named & (baseline > 0), baseline, np.array(list(swings.values()))
+    )
+    fractions: list[float] = proportional_fraction(
+        fall, config.proportional_fall_start, config.proportional_fall_full
+    ).tolist()
+    return dict(zip(swings, fractions, strict=True))
+
+
 def project_seat_votes(
     seat_party_vote_totals: dict[int, dict[int, float]],
     region_by_seat_id: dict[int, int | None],
     party_universe: set[int],
     region_swings: dict[int, dict[int, float]],
     party_name_by_id: dict[int, str],
+    *,
+    baseline_region_shares: Mapping[int, Mapping[int, float]],
+    config: UncertaintyConfig,
 ) -> tuple[list[dict[str, Any]], Counter[str]]:
     """Apply regional swings to baseline seat vote-shares and project a winner per seat.
 
-    For each seat, converts baseline raw vote totals to shares, adds the
-    region-level swing for every party (clamped to zero), normalises the result
-    to sum to 100 %, scales it back to vote counts at the seat's baseline
-    turnout, and records the party with the highest projected share as the
-    winner.
+    For each seat, converts baseline raw vote totals to shares, applies each
+    party's regional swing (clamped to zero), normalises the result to sum to
+    100 %, scales it back to vote counts at the seat's baseline turnout, and
+    records the party with the highest projected share as the winner.
+
+    A swing adds the same points in every seat, except that a party losing a
+    large part of its regional share loses more where it was strong
+    (``models.support.swing``). "Others" and a party with no regional baseline
+    always move flat, and Northern Ireland has no swing.
 
     Seats with a zero or negative baseline total are skipped.
 
@@ -1253,6 +1285,10 @@ def project_seat_votes(
         region_swings: Swing in percentage points keyed by region ID then party
             ID.
         party_name_by_id: Party display names keyed by party ID.
+        baseline_region_shares: Baseline regional shares in percent, keyed by
+            region ID then party ID.
+        config: The settings that say how large a fall must be to be shared out
+            in proportion (the two ``proportional_fall_*`` fields).
 
     Returns:
         A 2-tuple containing:
@@ -1268,6 +1304,12 @@ def project_seat_votes(
     """
     projected_votes: list[dict[str, Any]] = []
     winners_by_party: Counter[str] = Counter()
+    fractions = {
+        region_id: _proportional_fractions(
+            swings, baseline_region_shares.get(region_id, {}), config
+        )
+        for region_id, swings in region_swings.items()
+    }
 
     for seat_id, base_vote_totals in seat_party_vote_totals.items():
         seat_total = sum(base_vote_totals.values())
@@ -1283,17 +1325,22 @@ def project_seat_votes(
         swing_for_region = (
             region_swings.get(region_id, {}) if region_id is not None else {}
         )
+        fraction_by_party = (
+            fractions.get(region_id, {}) if region_id is not None else {}
+        )
 
         projection_raw: dict[int, float] = {}
         for party_id in party_universe:
             baseline_share = base_share_by_party.get(party_id, 0.0)
             swing = swing_for_region.get(party_id, 0.0)
-            # A fraction of 0 is flat, whatever the proportional swing would be.
+            fraction = fraction_by_party.get(party_id, 0.0)
+            proportional = swing
+            if region_id is not None and fraction > 0:
+                proportional = proportional_swing(
+                    baseline_share, baseline_region_shares[region_id][party_id], swing
+                )
             projection_raw[party_id] = max(
-                0.0,
-                share_after_swing(
-                    baseline_share, swing, proportional=swing, fraction=0.0
-                ),
+                0.0, share_after_swing(baseline_share, swing, proportional, fraction)
             )
 
         projection_sum = sum(projection_raw.values())
@@ -1607,8 +1654,9 @@ def run_simulation(
     Args:
         db: The active database connection wrapper.
         cfg: Simulation configuration for a single ``as_of_date``.
-            ``cfg.uncertainty=None`` preserves the deterministic programmatic
-            API; the CLI enables calibrated uncertainty unless disabled.
+            ``cfg.uncertainty=None`` runs only the central projection, which
+            still takes its rule for large falls from the settings file; the
+            CLI enables calibrated uncertainty unless disabled.
 
     Returns:
         A 5-tuple containing:
@@ -1706,6 +1754,9 @@ def run_simulation(
         party_universe,
         region_swings,
         party_name_by_id,
+        baseline_region_shares=baseline_region_shares,
+        # The central projection is the same with uncertainty switched off.
+        config=cfg.uncertainty or load_uncertainty_config(),
     )
 
     simulation: SimulationRun | None = None

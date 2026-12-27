@@ -2,7 +2,8 @@
 
 Historical checks deliberately reproduce the Gaussian model that
 ``models/westminster/calibrate_uncertainty.py`` fits the seat and lambda scales with:
-shared election lambda, independent centred seat errors, and no polling error.
+shared election lambda around a flat swing, independent centred seat errors, and no
+polling error. That model has no rule for large falls, so these checks do not test it.
 These are conditional conversion checks, not a full forecast backtest. Runtime
 checks use saved inputs with the requested current config and the real kernel.
 """

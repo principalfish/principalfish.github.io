@@ -13,7 +13,8 @@ the three calibrated error sizes and the decided fraction:
   mean square of the per-pair λ̂ (:func:`fit_pair`, :func:`pool_pairs`).
 - **σ_seat**, the robust SD (1.4826 × median absolute deviation) of what is
   left, ``u = (y − a − λ̂(b − a)) / s(p̂)``, with p̂ the seat's predicted
-  share (:func:`predicted_shares`, the engine's projection at λ̂).
+  share (:func:`predicted_shares`, the engine's projection at λ̂ with large
+  falls kept flat).
 - **decided_fraction**, the share of a total sample who name a party, from
   polls that print both (:func:`decided_fraction_fit`).
 
@@ -147,16 +148,29 @@ PARAMETER_NOTES: Mapping[str, ParameterNote] = {
         "calibrated",
         "SD of a seat's departure from its region's swing.",
     ),
+    "proportional_fall_start": ParameterNote(
+        "fraction of the regional share",
+        "setting",
+        "Largest fall with every seat still losing the same points; beyond it "
+        "a party loses more where it was strong. 1 switches the rule off.",
+    ),
+    "proportional_fall_full": ParameterNote(
+        "fraction of the regional share",
+        "setting",
+        "Fall from which a party's losses are fully proportional to its "
+        "strength in each seat.",
+    ),
     "sigma_lambda": ParameterNote(
         "λ (0 uniform, 1 proportional)",
         "calibrated",
-        "SD of the swing-type factor shared by all seats in a simulation.",
+        "SD of the random swing-type factor shared by all seats in a "
+        "simulation, added to the proportional fraction a large fall gives.",
     ),
     "lambda_min_share": ParameterNote(
         "points",
         "setting",
-        "Smallest regional baseline at which a party's swing can be "
-        "proportional (Others always additive).",
+        "Smallest regional baseline at which λ applies to a party (never to "
+        "Others). Large falls are proportional whatever the baseline.",
     ),
     "min_polled_share": ParameterNote(
         "points",
@@ -539,7 +553,7 @@ EXCLUSION_REASONS: Mapping[str, str] = {
 
 @dataclass(frozen=True, slots=True, eq=False)
 class SeatSwing:
-    """Every party of one seat, to predict its later shares as the engine does.
+    """Every party of one seat, to predict its later shares at a given λ.
 
     Attributes:
         seat_id: The seat.
@@ -558,11 +572,12 @@ class SeatSwing:
 
 
 def predicted_shares(seat: SeatSwing, lam: float) -> FloatArray:
-    """Return the seat's predicted later shares p̂, like the engine's projection.
+    """Return the seat's predicted later shares p̂ at a single fitted λ̂.
 
     ``max(0, p⁰ + a + λ(b − a))`` renormalised to 100 (the baseline when
-    everything clamps to 0), i.e. ``project_seats_vectorised`` with every
-    error 0 and the fitted λ̂.
+    everything clamps to 0). That is ``project_seats_vectorised`` with every
+    error 0, λ = λ̂ and large falls kept flat: the fit measures how
+    proportional each election was, so it starts from the flat swing.
 
     Args:
         seat: The seat.
@@ -820,7 +835,7 @@ def fit_lambda(cells: Iterable[SwingCell]) -> float | None:
 
 @dataclass(frozen=True, slots=True)
 class CellPrediction:
-    """What the engine would do with one seat × party cell at λ̂.
+    """The prediction for one seat × party cell at λ̂, and its share of seat noise.
 
     Attributes:
         share: Predicted later share p̂, percent (:func:`predicted_shares`).

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import shutil
+from collections.abc import Mapping
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
@@ -21,6 +22,7 @@ from models.westminster.backtest import (
     EXTRA_PAIRS,
     EXTRA_PAIRS_PATH,
     FIXTURE_DIR,
+    LANDSLIDES,
     PAIRS_PATH,
     PARTY_IDS,
     POLL_HEADER,
@@ -43,6 +45,21 @@ BASELINE: dict[str, Any] = json.loads(BASELINE_PATH.read_text(encoding="utf-8"))
 # The settings the scores were frozen with, so that a later change to the production
 # configuration does not move them.
 SETTINGS = BacktestSettings.from_json(BASELINE["settings"])
+# What the production model scores now. After a deliberate change to it, rewrite this
+# with run_backtest.py --json.
+CURRENT: dict[str, Any] = json.loads(
+    (FIXTURE_DIR / "current.json").read_text(encoding="utf-8")
+)
+
+
+def local_pairs() -> dict[str, ElectionPair]:
+    """The four pairs that are not committed; skips the test when they are absent."""
+    if not EXTRA_PAIRS_PATH.exists():
+        pytest.skip(
+            f"{EXTRA_PAIRS_PATH} is absent: it is not committed because its source "
+            "gives no terms for reuse"
+        )
+    return load_pairs(EXTRA_PAIRS_PATH)
 
 
 @pytest.fixture(scope="module")
@@ -168,12 +185,7 @@ def test_committed_pairs_reproduce_the_baseline(
 
 @pytest.mark.parametrize("label", EXTRA_PAIRS)
 def test_local_pairs_reproduce_the_baseline(label: str) -> None:
-    if not EXTRA_PAIRS_PATH.exists():
-        pytest.skip(
-            f"{EXTRA_PAIRS_PATH} is absent: it is not committed because its source "
-            "gives no terms for reuse"
-        )
-    score = score_given_votes(load_pairs(EXTRA_PAIRS_PATH)[label], SETTINGS)
+    score = score_given_votes(local_pairs()[label], SETTINGS)
     assert score.to_json() == BASELINE["given_votes"]["elections"][label]
 
 
@@ -191,6 +203,82 @@ def test_campaign_polls_reproduce_the_baseline(
         year, pairs[CAMPAIGNS[year][1]], load_campaign_polls(year), SETTINGS
     )
     assert score.to_json() == BASELINE["end_to_end"]["elections"][str(year)]
+
+
+# ── The production model ──────────────────────────────────────────────────────
+
+
+def test_the_current_scores_use_the_production_settings() -> None:
+    assert CURRENT["settings"] == BacktestSettings.current().to_json()
+    # The baseline keeps the rule for large falls switched off.
+    frozen = BASELINE["settings"]["uncertainty"]
+    assert frozen["proportional_fall_start"] == 1.0
+    assert CURRENT["settings"]["uncertainty"]["proportional_fall_start"] < 1.0
+
+
+@pytest.mark.parametrize("label", COMMITTED_PAIRS)
+def test_committed_pairs_reproduce_the_current_scores(
+    pairs: dict[str, ElectionPair], label: str
+) -> None:
+    score = score_given_votes(pairs[label], BacktestSettings.current())
+    assert score.to_json() == CURRENT["given_votes"]["elections"][label]
+
+
+@pytest.mark.parametrize("label", EXTRA_PAIRS)
+def test_local_pairs_reproduce_the_current_scores(label: str) -> None:
+    score = score_given_votes(local_pairs()[label], BacktestSettings.current())
+    assert score.to_json() == CURRENT["given_votes"]["elections"][label]
+
+
+@pytest.mark.parametrize("year", CAMPAIGNS)
+def test_campaign_polls_reproduce_the_current_scores(
+    pairs: dict[str, ElectionPair], year: int
+) -> None:
+    score = score_end_to_end(
+        year,
+        pairs[CAMPAIGNS[year][1]],
+        load_campaign_polls(year),
+        BacktestSettings.current(),
+    )
+    assert score.to_json() == CURRENT["end_to_end"]["elections"][str(year)]
+
+
+def misallocated(pairs: Mapping[str, ElectionPair], *, is_baseline: bool) -> int:
+    """Seats misallocated over *pairs* by the frozen or the production model."""
+    settings = SETTINGS if is_baseline else BacktestSettings.current()
+    # The central projection is scored, so the simulations are kept to a token few.
+    quick = replace(settings, uncertainty=replace(settings.uncertainty, simulations=2))
+    return sum(score_given_votes(pair, quick).misallocated for pair in pairs.values())
+
+
+def assert_fewer_seats_misallocated(pairs: dict[str, ElectionPair]) -> None:
+    """The model beats the baseline overall, and is no worse outside landslides."""
+    ordinary = {label: pair for label, pair in pairs.items() if label not in LANDSLIDES}
+    assert len(ordinary) < len(pairs)
+    assert misallocated(pairs, is_baseline=False) < misallocated(
+        pairs, is_baseline=True
+    )
+    assert misallocated(ordinary, is_baseline=False) <= misallocated(
+        ordinary, is_baseline=True
+    )
+
+
+def test_fewer_seats_are_misallocated_over_the_committed_pairs(
+    pairs: dict[str, ElectionPair],
+) -> None:
+    assert pairs.keys() == set(COMMITTED_PAIRS)
+    assert_fewer_seats_misallocated(pairs)
+
+
+def test_fewer_seats_are_misallocated_over_all_ten_pairs(
+    pairs: dict[str, ElectionPair],
+) -> None:
+    everything = pairs | local_pairs()
+    assert everything.keys() == set(ALL_PAIRS)
+    assert_fewer_seats_misallocated(everything)
+
+
+# ── The report ────────────────────────────────────────────────────────────────
 
 
 def test_the_report_totals_match_the_baseline() -> None:

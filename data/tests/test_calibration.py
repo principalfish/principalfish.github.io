@@ -629,7 +629,7 @@ class TestEngineUnits:
             national_average_shares={},
             national_variances={},
         )
-        projected = deterministic_projection(inputs).share[0]
+        projected = deterministic_projection(inputs, base).share[0]
         # History, as the calibration sees it: u per cell with the size the
         # engine's centred noise would have at some raw σ (here 5).
         ratios = np.array([cell_centring_ratios(row, CONFIG) for row in projected])

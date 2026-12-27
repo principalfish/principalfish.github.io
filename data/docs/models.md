@@ -198,6 +198,50 @@ Automatic US rebuild prunes out-of-scope history only after all required
 replacements succeed. Retry failed refreshes or the supplied cache repair command
 before exporting. Historical per-era EV modelling remains separate work.
 
+## How a Westminster regional swing reaches the seats
+
+A party that rises, or loses a tenth or less of its regional baseline share, moves by
+the same number of points in every seat of the region. A party that loses more loses
+more where it was strong:
+
+- **Fall fraction:** the regional fall divided by the regional baseline share.
+- **Proportional fraction:** 0 up to a fall of 10%, 1 from 40%, a straight line between.
+  At 0 every seat loses the same points; at 1 each seat loses the same fraction of what
+  the party had there.
+
+For example, a party on 25% in the region and 40% in a seat falls seven points
+regionally. That is 28% of its share, so the proportional fraction is 0.6. The flat loss
+is 7 points and the fully proportional one 11.2, so the seat loses 9.52.
+
+**The rule has an odd side effect where a party is weak.** If its share in a seat is
+under four sevenths of its regional share, a bigger regional fall can raise its projected
+share there, because the move towards proportional losses spares weak seats faster than
+the fall costs them. Take a party on 20% in the region and 5% in a seat. Regional falls
+of 10%, 25% and 40% of its share leave it on 3.00%, 1.88% and 3.00% in that seat, before
+the shares are scaled to sum to 100. Past 40% a bigger fall always lowers the share.
+
+"Others", Northern Ireland and any party with no baseline share in the region always
+move flat. The two limits are `proportional_fall_start` and `proportional_fall_full` in
+`models/westminster/uncertainty_config.json`, and `--no-uncertainty` runs use them too.
+The rule itself is in `models/support/swing.py`. The console shows both fractions, for
+each region and party, in the uncertainty budget and in a simulated seat's breakdown.
+
+Given the actual votes (see the backtest below), net seats misallocated:
+
+| Rule | All ten | 1997 and 2024 | Other eight | Without 2024 | Six committed |
+|-|-|-|-|-|-|
+| Flat (the baseline) | 256 | 150 | 106 | 146 | 171 |
+| **10% to 40% (used)** | **213** | **109** | **104** | **131** | **141** |
+| 15% to 45% | 219 | 114 | 105 | 136 | 141 |
+| 20% to 50% | 224 | 121 | 103 | 139 | 143 |
+| Every fall 0.6 proportional | 226 | 121 | 105 | 134 | 150 |
+
+From campaign polls the rule does worse in 2024: 114 seats misallocated against 58, with
+2017 and 2019 one worse each (55 and 13). The poll average had the Conservatives
+on 20.3% when they won 24.4%, and Labour on 41.5% against 34.7%. The rule turns the
+overstated fall into more lost seats: it projects 33 for the Conservatives, against 92
+flat and 121 won. 10 of 15 ranges hold, against 11.
+
 ## Backtest the Westminster model
 
 From `data/`:
@@ -224,7 +268,10 @@ The other four are derived from Electoral Calculus files, which state no terms f
 reuse, so **they must not be committed**: they are read from
 `~/dbs/westminster-backtest/historical-pairs.json` (`--extra-pairs`), and left out with
 a message when it is absent. `baseline.json` holds the frozen scores with the settings,
-simulation count and seed behind them; `--baseline-settings` reruns with those settings.
+simulation count and seed behind them, including the rule for large falls switched off;
+`--baseline-settings` reruns with those settings. `current.json` holds the production
+model's scores, which the tests check. After a deliberate model change, rewrite it with
+`--json tests/fixtures/westminster_backtest/current.json` and all ten pairs present.
 
 The poll files need three assumptions the live importers do not:
 

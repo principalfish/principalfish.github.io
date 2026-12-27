@@ -64,6 +64,16 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - Where a party is well below its regional share in a seat, a bigger regional fall can slightly raise it there. Small; no winner changed; documented.
 - Piece 9 must also regenerate `uncertainty_validation_report.json`, which reads the live database.
 
+**Piece 4 (a5b434d2), a swing-type draw per party**
+
+- Central scores unchanged from piece 3 (213; campaign polls 55 / 13 / 114). Ranges held from campaign polls: 11 of 15 (10 after piece 3, target 12). Given the actual votes, six committed pairs: 22 of 30 (18 before this work).
+- Fitted spreads: 0.59 for a falling party (11 cases), 0.28 for a rising one (9). Labour's 2.4-point fall in 2001 supplies 57% of the falling spread; without it, about 0.41. Kept, because dropping a case after seeing its effect is tuning.
+- The agreed limits on a draw (-0.25 to 1.5) shift its average slightly: +0.13 for a party the rule treats as flat. Kept and documented.
+- Refitting the other error sizes would suggest seat 4.05 to 4.44 (in use 4.9) and regional 2.52 (1.5). Reported, not applied, as agreed.
+- Calibration now needs the local pairs file and fails without it.
+- The console's Explore simulations cannot open the saved simulation file until the next model run.
+- Labour 2024 now holds (range from 409, won 411). The nearest miss is the Conservatives in 2017, by two seats (range from 319, won 317).
+
 ## Log
 
 - 01:02 resumed; code mapped by two read-only subagents.
@@ -77,3 +87,4 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - Piece 1 committed and pushed; draft PR opened; piece 2 started.
 - Piece 2 committed and pushed; piece 3 started.
 - Piece 3 committed and pushed, pass mark 1 met; piece 4 started.
+- Piece 4 committed and pushed; piece 5 started. Open with Phil: an extra piece to stop copying wide-area poll figures into every region, and the page subtitle wording.

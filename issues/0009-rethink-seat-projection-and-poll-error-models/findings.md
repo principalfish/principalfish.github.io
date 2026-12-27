@@ -65,3 +65,18 @@
 | round | coverage | low | test | verified | fixed | `data/console/templates/uncertainty_validation.html:29` | Spread sentences unasserted |
 | round | docs | low | docs | verified | fixed | `data/docs/models.md:304` | Present tense for ranges that can no longer be run |
 | re-check | correctness | low | test | - | fixed | `data/tests/test_westminster_validation.py` | Overwrite refusal for the calibration report untested (optional; added inline) |
+
+## piece 5 · 2026-12-27 · Undo the flattening of regional crossbreaks
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | coverage | medium | test | verified | fixed | `data/models/westminster/backtest.py:806` | Copied-areas variant never run through scoring |
+| round | coverage | low | test | verified | fixed | `data/tests/test_westminster_uncertainty_integration.py:636` | A hard-coded 0.82 would have passed |
+| round | correctness | low | defect | verified | fixed | `data/models/support/monte_carlo.py:461` | A party could be stretched below the polled threshold and lose its polling error |
+| round | docs | low | docs | verified | fixed | `data/models/support/monte_carlo.py:180` | Corrected average still called the crossbreak average |
+| round | docs | low | docs | verified | fixed | `data/docs/models.md:355` | "The live importers" read as all of them |
+| round | docs | low | docs | verified | fixed | `data/docs/models.md:270` | Did not say --no-uncertainty runs are corrected |
+| round | correctness | low | cleanup | dropped | - | `data/models/westminster/run_uns_model.py:1737` | Unstretched parties passed twice — dropped: existing idiom with one source |
+| re-check | docs | low | docs | - | fixed | `data/models/support/uncertainty.py:102` | `min_polled_share` did not say the as-polled share decides (fixed inline) |
+| re-check | correctness | low | cleanup | - | fixed | `data/models/support/monte_carlo.py:343` | Overlong docstring lines (fixed inline) |
+| re-check | correctness | low | test | - | fixed | `data/tests/test_westminster_uncertainty_integration.py` | Only one direction of the threshold tested (added inline) |

@@ -174,7 +174,7 @@ Alternatives rejected:
 - [x] 2. One swing rule in one place, no change in results
 - [x] 3. Falling parties lose in proportion to the size of their fall (pass mark 1)
 - [x] 4. A swing-type draw for each party
-- [ ] 5. Undo the flattening of regional crossbreaks
+- [x] 5. Undo the flattening of regional crossbreaks
 - [ ] 11. Give each region its area's swing, not a copy of its figure (runs after 5)
 - [ ] 6. A steadier, faster poll average (pass mark 2)
 - [ ] 7. Fix the Westminster poll importers, with a repair script
@@ -278,4 +278,23 @@ Campaign polls, seats out and ranges held: 2017 55, 2 of 5; 2019 13, 5 of 5; 202
 - The calibration report's swing-type parts were rebuilt from repo functions without reading the database.
 - The clamp limits are code constants, not settings. `--baseline-settings` is gone: with the shared draw removed, the baseline's ranges cannot be re-run, so `baseline.json` is now a frozen record (its central scores are still reproduced with the rule off).
 - The raw simulation file format is v2: the console's Explore simulations cannot open the saved file until the next model run.
+
+### Piece 5 (builder, 2026-12-27)
+
+**The fixed selection rule picks stretched; adopted.** Net seats misallocated from campaign polls:
+
+| Version | 2017 | 2019 | 2024 | Total | Without 2024 | Ranges held |
+|-|-|-|-|-|-|-|
+| As polled | 55 | 13 | 114 | 182 | 68 | 11 of 15 |
+| Stretched (built) | 49 | 19 | 102 | 170 | 68 | 12 of 15 |
+| Half-way to England | 65 | 14 | 131 | 210 | 79 | 10 of 15 |
+
+Sensitivity, area percentages copied into every region (not used to choose): as polled 70 / 12 / 120 (202, 10 of 15), stretched 64 / 17 / 111 (192, 12), half-way 67 / 21 / 130 (218, 10). Given-the-votes scores unchanged.
+
+- **Tell Phil:** there is no gain without 2024 (2017 six seats better, 2019 six worse), and the 0.82 was measured on these same campaigns, so this is not an independent test.
+- **Tell Phil:** sampling error is not stretched with the shares (the other error terms stay). Stretching it too gave 13 of 15 instead of 12 at seed 1, one 2017 Conservative range ending on the boundary. His call.
+- Stretching the harness rows overshot the true spread inside an area in 6 of the 8 party-year cases read (piece 11 examines this).
+- The factor is an `UncertaintyConfig` field, `regional_spread_kept` = 0.82 (1 off, 2 half-way), so it changes the config hash. Alternative: a separate poll-average config.
+- Which parties count as polled, and each cell's sampling variance, come from the share as polled, so the correction cannot stretch a party out of its error (found in review).
+- Renormalising rescales only the stretched parties, so Others stays as polled. A region with no crossbreak for a party keeps national swing and is left out of that party's England figure. A party new since the baseline is stretched; one with no baseline share in a region is not.
 

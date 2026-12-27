@@ -1,0 +1,1600 @@
+Database: scratch copy of the live database, 2026-12-27 (opened read-only)
+poll 3 yougov 2026-02-08 to 2026-02-09
+    fault: no national row
+    National: Labour no row -> 19; Reform UK no row -> 27; Plaid Cymru no row -> 2; Conservative no row -> 18; Liberal Democrats no row -> 14; Green no row -> 16; Other no row -> 2; Scottish National Party no row -> 3 (sum 101)
+poll 4 yougov 2026-02-01 to 2026-02-02
+    fault: no national row
+    National: Labour no row -> 19; Reform UK no row -> 26; Plaid Cymru no row -> 2; Conservative no row -> 18; Liberal Democrats no row -> 14; Green no row -> 17; Other no row -> 2; Scottish National Party no row -> 3 (sum 101)
+poll 5 yougov 2026-01-25 to 2026-01-26
+    fault: no national row
+    National: Labour no row -> 21; Reform UK no row -> 25; Plaid Cymru no row -> 1; Conservative no row -> 17; Liberal Democrats no row -> 14; Green no row -> 16; Other no row -> 2; Scottish National Party no row -> 3 (sum 99)
+poll 6 yougov 2026-01-11 to 2026-01-12
+    fault: no national row
+    National: Labour no row -> 19; Reform UK no row -> 24; Plaid Cymru no row -> 1; Conservative no row -> 20; Liberal Democrats no row -> 16; Green no row -> 14; Other no row -> 2; Scottish National Party no row -> 4 (sum 100)
+poll 7 yougov 2026-01-04 to 2026-01-05
+    fault: no national row
+    National: Labour no row -> 17; Reform UK no row -> 26; Plaid Cymru no row -> 1; Conservative no row -> 19; Liberal Democrats no row -> 16; Green no row -> 15; Other no row -> 2; Scottish National Party no row -> 4 (sum 100)
+poll 8 yougov 2025-12-21 to 2025-12-22
+    fault: no national row
+    National: Labour no row -> 20; Reform UK no row -> 25; Plaid Cymru no row -> 1; Conservative no row -> 19; Liberal Democrats no row -> 15; Green no row -> 15; Other no row -> 2; Scottish National Party no row -> 3 (sum 100)
+poll 9 yougov 2025-12-14 to 2025-12-15
+    fault: no national row
+    National: Labour no row -> 18; Reform UK no row -> 28; Plaid Cymru no row -> 1; Conservative no row -> 17; Liberal Democrats no row -> 14; Green no row -> 17; Other no row -> 2; Scottish National Party no row -> 4 (sum 101)
+poll 10 yougov 2025-12-07 to 2025-12-08
+    fault: no national row
+    National: Labour no row -> 19; Reform UK no row -> 27; Plaid Cymru no row -> 2; Conservative no row -> 18; Liberal Democrats no row -> 14; Green no row -> 15; Other no row -> 2; Scottish National Party no row -> 3 (sum 100)
+poll 11 yougov 2025-11-23 to 2025-11-24
+    fault: no national row
+    National: Labour no row -> 19; Reform UK no row -> 25; Plaid Cymru no row -> 1; Conservative no row -> 18; Liberal Democrats no row -> 15; Green no row -> 16; Other no row -> 3; Scottish National Party no row -> 3 (sum 100)
+poll 12 yougov 2025-11-16 to 2025-11-17
+    fault: no national row
+    National: Labour no row -> 19; Reform UK no row -> 27; Plaid Cymru no row -> 2; Conservative no row -> 17; Liberal Democrats no row -> 13; Green no row -> 17; Other no row -> 2; Scottish National Party no row -> 3 (sum 100)
+poll 13 yougov 2025-11-09 to 2025-11-10
+    fault: no national row
+    National: Labour no row -> 19; Reform UK no row -> 26; Plaid Cymru no row -> 2; Conservative no row -> 18; Liberal Democrats no row -> 14; Green no row -> 15; Other no row -> 3; Scottish National Party no row -> 3 (sum 100)
+poll 14 yougov 2025-11-02 to 2025-11-03
+    fault: no national row
+    National: Labour no row -> 20; Reform UK no row -> 27; Plaid Cymru no row -> 1; Conservative no row -> 16; Liberal Democrats no row -> 15; Green no row -> 16; Other no row -> 2; Scottish National Party no row -> 3 (sum 100)
+poll 15 yougov 2025-10-26 to 2025-10-27
+    fault: no national row
+    National: Labour no row -> 17; Reform UK no row -> 27; Plaid Cymru no row -> 1; Conservative no row -> 17; Liberal Democrats no row -> 15; Green no row -> 16; Other no row -> 3; Scottish National Party no row -> 3 (sum 99)
+poll 16 yougov 2025-10-19 to 2025-10-20
+    fault: no national row
+    National: Labour no row -> 20; Reform UK no row -> 26; Plaid Cymru no row -> 1; Conservative no row -> 17; Liberal Democrats no row -> 15; Green no row -> 15; Other no row -> 2; Scottish National Party no row -> 4 (sum 100)
+poll 17 yougov 2025-10-12 to 2025-10-13
+    fault: no national row
+    National: Labour no row -> 20; Reform UK no row -> 27; Plaid Cymru no row -> 1; Conservative no row -> 17; Liberal Democrats no row -> 16; Green no row -> 13; Other no row -> 3; Scottish National Party no row -> 3 (sum 100)
+poll 18 yougov 2025-10-05 to 2025-10-06
+    fault: no national row
+    National: Labour no row -> 20; Reform UK no row -> 27; Plaid Cymru no row -> 1; Conservative no row -> 17; Liberal Democrats no row -> 17; Green no row -> 12; Other no row -> 3; Scottish National Party no row -> 4 (sum 101)
+poll 19 yougov 2025-09-28 to 2025-09-29
+    fault: no national row
+    National: Labour no row -> 22; Reform UK no row -> 29; Plaid Cymru no row -> 1; Conservative no row -> 16; Liberal Democrats no row -> 15; Green no row -> 11; Other no row -> 3; Scottish National Party no row -> 3 (sum 100)
+poll 20 yougov 2025-09-21 to 2025-09-22
+    fault: no national row
+    National: Labour no row -> 21; Reform UK no row -> 29; Plaid Cymru no row -> 1; Conservative no row -> 16; Liberal Democrats no row -> 14; Green no row -> 12; Other no row -> 3; Scottish National Party no row -> 3 (sum 99)
+poll 21 yougov 2025-09-14 to 2025-09-15
+    fault: no national row
+    National: Labour no row -> 20; Reform UK no row -> 29; Plaid Cymru no row -> 1; Conservative no row -> 17; Liberal Democrats no row -> 15; Green no row -> 10; Other no row -> 4; Scottish National Party no row -> 3 (sum 99)
+poll 22 yougov 2025-09-07 to 2025-09-08
+    fault: no national row
+    National: Labour no row -> 22; Reform UK no row -> 27; Plaid Cymru no row -> 1; Conservative no row -> 17; Liberal Democrats no row -> 15; Green no row -> 12; Other no row -> 3; Scottish National Party no row -> 3 (sum 100)
+poll 23 yougov 2025-08-25 to 2025-08-26
+    fault: no national row
+    National: Labour no row -> 20; Reform UK no row -> 28; Plaid Cymru no row -> 1; Conservative no row -> 17; Liberal Democrats no row -> 16; Green no row -> 11; Other no row -> 4; Scottish National Party no row -> 3 (sum 100)
+poll 24 yougov 2025-08-17 to 2025-08-18
+    fault: no national row
+    National: Labour no row -> 21; Reform UK no row -> 28; Plaid Cymru no row -> 1; Conservative no row -> 18; Liberal Democrats no row -> 15; Green no row -> 10; Other no row -> 4; Scottish National Party no row -> 3 (sum 100)
+poll 25 yougov 2025-08-10 to 2025-08-11
+    fault: no national row
+    National: Labour no row -> 21; Reform UK no row -> 28; Plaid Cymru no row -> 1; Conservative no row -> 17; Liberal Democrats no row -> 16; Green no row -> 10; Other no row -> 5; Scottish National Party no row -> 3 (sum 101)
+poll 26 yougov 2025-08-03 to 2025-08-04
+    fault: no national row
+    National: Labour no row -> 21; Reform UK no row -> 27; Plaid Cymru no row -> 1; Conservative no row -> 17; Liberal Democrats no row -> 15; Green no row -> 11; Other no row -> 4; Scottish National Party no row -> 3 (sum 99)
+poll 27 yougov 2025-07-27 to 2025-07-28
+    fault: no national row
+    National: Labour no row -> 22; Reform UK no row -> 29; Plaid Cymru no row -> 1; Conservative no row -> 17; Liberal Democrats no row -> 14; Green no row -> 11; Other no row -> 4; Scottish National Party no row -> 3 (sum 101)
+poll 28 yougov 2025-07-20 to 2025-07-21
+    fault: no national row
+    National: Labour no row -> 23; Reform UK no row -> 27; Plaid Cymru no row -> 1; Conservative no row -> 17; Liberal Democrats no row -> 15; Green no row -> 11; Other no row -> 3; Scottish National Party no row -> 3 (sum 100)
+poll 29 yougov 2025-07-13 to 2025-07-14
+    fault: no national row
+    National: Labour no row -> 22; Reform UK no row -> 28; Plaid Cymru no row -> 1; Conservative no row -> 17; Liberal Democrats no row -> 16; Green no row -> 12; Other no row -> 3; Scottish National Party no row -> 3 (sum 102)
+poll 30 yougov 2025-07-06 to 2025-07-07
+    fault: no national row
+    National: Labour no row -> 24; Reform UK no row -> 26; Plaid Cymru no row -> 1; Conservative no row -> 16; Liberal Democrats no row -> 15; Green no row -> 11; Other no row -> 3; Scottish National Party no row -> 3 (sum 99)
+poll 31 yougov 2025-06-29 to 2025-06-30
+    fault: no national row
+    National: Labour no row -> 24; Reform UK no row -> 26; Plaid Cymru no row -> 1; Conservative no row -> 17; Liberal Democrats no row -> 16; Green no row -> 10; Other no row -> 2; Scottish National Party no row -> 3 (sum 99)
+poll 32 yougov 2025-06-22 to 2025-06-23
+    fault: no national row
+    National: Labour no row -> 23; Reform UK no row -> 27; Plaid Cymru no row -> 1; Conservative no row -> 17; Liberal Democrats no row -> 16; Green no row -> 10; Other no row -> 3; Scottish National Party no row -> 3 (sum 100)
+poll 33 yougov 2025-06-15 to 2025-06-16
+    fault: no national row
+    National: Labour no row -> 24; Reform UK no row -> 27; Plaid Cymru no row -> 1; Conservative no row -> 17; Liberal Democrats no row -> 15; Green no row -> 10; Other no row -> 2; Scottish National Party no row -> 4 (sum 100)
+poll 34 yougov 2025-06-08 to 2025-06-09
+    fault: no national row
+    National: Labour no row -> 23; Reform UK no row -> 29; Plaid Cymru no row -> 2; Conservative no row -> 17; Liberal Democrats no row -> 15; Green no row -> 10; Other no row -> 1; Scottish National Party no row -> 3 (sum 100)
+poll 35 yougov 2025-06-01 to 2025-06-02
+    fault: no national row
+    National: Labour no row -> 22; Reform UK no row -> 28; Plaid Cymru no row -> 1; Conservative no row -> 18; Liberal Democrats no row -> 17; Green no row -> 9; Other no row -> 2; Scottish National Party no row -> 3 (sum 100)
+poll 36 yougov 2025-05-26 to 2025-05-27
+    fault: no national row
+    National: Labour no row -> 21; Reform UK no row -> 29; Plaid Cymru no row -> 1; Conservative no row -> 19; Liberal Democrats no row -> 15; Green no row -> 11; Other no row -> 2; Scottish National Party no row -> 2 (sum 100)
+poll 37 yougov 2025-05-11 to 2025-05-12
+    fault: no national row
+    National: Labour no row -> 23; Reform UK no row -> 28; Plaid Cymru no row -> 1; Conservative no row -> 18; Liberal Democrats no row -> 16; Green no row -> 9; Other no row -> 3; Scottish National Party no row -> 3 (sum 101)
+poll 38 yougov 2025-05-05 to 2025-05-06
+    fault: no national row
+    National: Labour no row -> 22; Reform UK no row -> 29; Plaid Cymru no row -> 1; Conservative no row -> 17; Liberal Democrats no row -> 16; Green no row -> 10; Other no row -> 1; Scottish National Party no row -> 3 (sum 99)
+poll 39 yougov 2025-04-27 to 2025-04-28
+    fault: no national row
+    National: Labour no row -> 23; Reform UK no row -> 26; Plaid Cymru no row -> 1; Conservative no row -> 20; Liberal Democrats no row -> 15; Green no row -> 9; Other no row -> 2; Scottish National Party no row -> 3 (sum 99)
+poll 40 yougov 2025-04-21 to 2025-04-22
+    fault: no national row
+    National: Labour no row -> 23; Reform UK no row -> 25; Plaid Cymru no row -> 1; Conservative no row -> 20; Liberal Democrats no row -> 16; Green no row -> 10; Other no row -> 2; Scottish National Party no row -> 3 (sum 100)
+poll 41 yougov 2025-04-13 to 2025-04-14
+    fault: no national row
+    National: Labour no row -> 24; Reform UK no row -> 23; Plaid Cymru no row -> 1; Conservative no row -> 21; Liberal Democrats no row -> 14; Green no row -> 11; Other no row -> 2; Scottish National Party no row -> 3 (sum 99)
+poll 42 yougov 2025-04-06 to 2025-04-07
+    fault: no national row
+    National: Labour no row -> 24; Reform UK no row -> 23; Plaid Cymru no row -> 1; Conservative no row -> 22; Liberal Democrats no row -> 17; Green no row -> 9; Other no row -> 2; Scottish National Party no row -> 3 (sum 101)
+poll 43 yougov 2025-03-30 to 2025-03-31
+    fault: no national row
+    National: Labour no row -> 24; Reform UK no row -> 23; Plaid Cymru no row -> 1; Conservative no row -> 21; Liberal Democrats no row -> 14; Green no row -> 11; Other no row -> 3; Scottish National Party no row -> 3 (sum 100)
+poll 44 yougov 2025-03-23 to 2025-03-24
+    fault: no national row
+    National: Labour no row -> 23; Reform UK no row -> 22; Plaid Cymru no row -> 1; Conservative no row -> 22; Liberal Democrats no row -> 16; Green no row -> 10; Other no row -> 3; Scottish National Party no row -> 3 (sum 100)
+poll 45 yougov 2025-03-16 to 2025-03-17
+    fault: no national row
+    National: Labour no row -> 26; Reform UK no row -> 24; Plaid Cymru no row -> 1; Conservative no row -> 22; Liberal Democrats no row -> 14; Green no row -> 9; Other no row -> 2; Scottish National Party no row -> 3 (sum 101)
+poll 46 yougov 2025-03-09 to 2025-03-10
+    fault: no national row
+    National: Labour no row -> 24; Reform UK no row -> 23; Plaid Cymru no row -> 1; Conservative no row -> 22; Liberal Democrats no row -> 15; Green no row -> 9; Other no row -> 3; Scottish National Party no row -> 3 (sum 100)
+poll 47 yougov 2025-03-02 to 2025-03-03
+    fault: no national row
+    National: Labour no row -> 26; Reform UK no row -> 25; Plaid Cymru no row -> 1; Conservative no row -> 21; Liberal Democrats no row -> 14; Green no row -> 9; Other no row -> 2; Scottish National Party no row -> 3 (sum 101)
+poll 48 yougov 2025-02-23 to 2025-02-24
+    fault: no national row
+    National: Labour no row -> 24; Reform UK no row -> 25; Plaid Cymru no row -> 1; Conservative no row -> 22; Liberal Democrats no row -> 16; Green no row -> 8; Other no row -> 2; Scottish National Party no row -> 3 (sum 101)
+poll 49 yougov 2025-02-16 to 2025-02-17
+    fault: no national row
+    National: Labour no row -> 25; Reform UK no row -> 27; Plaid Cymru no row -> 1; Conservative no row -> 21; Liberal Democrats no row -> 14; Green no row -> 9; Other no row -> 1; Scottish National Party no row -> 3 (sum 101)
+poll 50 yougov 2025-02-09 to 2025-02-10
+    fault: no national row
+    National: Labour no row -> 25; Reform UK no row -> 26; Plaid Cymru no row -> 1; Conservative no row -> 21; Liberal Democrats no row -> 14; Green no row -> 9; Other no row -> 1; Scottish National Party no row -> 3 (sum 100)
+poll 51 yougov 2025-02-02 to 2025-02-03
+    fault: no national row
+    National: Labour no row -> 24; Reform UK no row -> 25; Plaid Cymru no row -> 1; Conservative no row -> 21; Liberal Democrats no row -> 14; Green no row -> 9; Other no row -> 2; Scottish National Party no row -> 3 (sum 99)
+poll 52 yougov 2025-01-26 to 2025-01-27
+    fault: no national row
+    National: Labour no row -> 27; Reform UK no row -> 23; Plaid Cymru no row -> 1; Conservative no row -> 22; Liberal Democrats no row -> 14; Green no row -> 9; Other no row -> 2; Scottish National Party no row -> 3 (sum 101)
+poll 53 yougov 2025-01-12 to 2025-01-13
+    fault: no national row
+    National: Labour no row -> 26; Reform UK no row -> 25; Plaid Cymru no row -> 1; Conservative no row -> 22; Liberal Democrats no row -> 14; Green no row -> 8; Other no row -> 2; Scottish National Party no row -> 3 (sum 101)
+poll 54 yougov 2025-11-30 to 2025-12-01
+    fault: no national row
+    National: Labour no row -> 19; Reform UK no row -> 26; Plaid Cymru no row -> 1; Conservative no row -> 19; Liberal Democrats no row -> 14; Green no row -> 16; Other no row -> 2; Scottish National Party no row -> 3 (sum 100)
+poll 55 yougov 2025-08-31 to 2025-09-01
+    fault: no national row
+    National: Labour no row -> 20; Reform UK no row -> 29; Plaid Cymru no row -> 1; Conservative no row -> 17; Liberal Democrats no row -> 15; Green no row -> 10; Other no row -> 5; Scottish National Party no row -> 3 (sum 100)
+poll 56 yougov 2025-05-29 to 2025-06-18
+    fault: no national row
+    National: Labour no row -> 23; Reform UK no row -> 27; Plaid Cymru no row -> 1; Conservative no row -> 17; Liberal Democrats no row -> 15; Green no row -> 11; Other no row -> 2; Scottish National Party no row -> 3 (sum 99)
+    bases: 0 rows -> 1, 1 of them new or changed
+poll 57 yougov 2025-01-19 to 2025-01-20
+    fault: no national row
+    National: Labour no row -> 26; Reform UK no row -> 24; Plaid Cymru no row -> 1; Conservative no row -> 22; Liberal Democrats no row -> 14; Green no row -> 9; Other no row -> 2; Scottish National Party no row -> 3 (sum 101)
+poll 175 opinium 2026-02-04 to 2026-02-06
+    fault: national row sums to 96; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> no row; Scottish National Party 0 -> no row (sum 96)
+    South East England: Plaid Cymru 0 -> no row; Scottish National Party 0 -> no row (sum 101)
+    West Midlands: Plaid Cymru 0 -> no row; Scottish National Party 0 -> no row (sum 101)
+    North West England: Plaid Cymru 0 -> no row; Scottish National Party 0 -> no row (sum 100)
+    East Midlands: Plaid Cymru 0 -> no row; Scottish National Party 0 -> no row (sum 101)
+    London: Plaid Cymru 0 -> no row; Scottish National Party 0 -> no row (sum 101)
+    Yorkshire and The Humber: Plaid Cymru 0 -> no row; Scottish National Party 0 -> no row (sum 100)
+    East of England: Plaid Cymru 0 -> no row; Scottish National Party 0 -> no row (sum 101)
+    South West England: Plaid Cymru 0 -> no row; Scottish National Party 0 -> no row (sum 101)
+    North East England: Plaid Cymru 0 -> no row; Scottish National Party 0 -> no row (sum 100)
+    Scotland: Plaid Cymru 0 -> no row; Scottish National Party 0 -> no row (sum 70)
+    Wales: Plaid Cymru 0 -> no row; Scottish National Party 0 -> no row (sum 80)
+    Northern Ireland: Plaid Cymru 0 -> no row; Scottish National Party 0 -> no row (sum 0)
+poll 176 opinium 2026-01-21 to 2026-01-23
+    fault: Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 101)
+    Scotland: Scottish National Party 0 -> 31 (sum 100)
+    Wales: Plaid Cymru 0 -> 15 (sum 100)
+poll 177 opinium 2026-01-07 to 2026-01-09
+    fault: Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 2 (sum 100)
+    Scotland: Scottish National Party 0 -> 27 (sum 101)
+    Wales: Plaid Cymru 0 -> 16 (sum 100)
+poll 178 opinium 2025-12-10 to 2025-12-12
+    fault: national row sums to 96; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 100)
+    Scotland: Scottish National Party 0 -> 32 (sum 101)
+    Wales: Plaid Cymru 0 -> 23 (sum 100)
+poll 179 opinium 2025-11-26 to 2025-11-28
+    fault: national row sums to 96; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 100)
+    Scotland: Scottish National Party 0 -> 32 (sum 100)
+    Wales: Plaid Cymru 0 -> 24 (sum 100)
+poll 180 opinium 2025-11-19 to 2025-11-21
+    fault: national row sums to 96; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 100)
+    Scotland: Scottish National Party 0 -> 31 (sum 101)
+    Wales: Plaid Cymru 0 -> 19 (sum 101)
+poll 181 opinium 2025-11-05 to 2025-11-07
+    fault: national row sums to 96; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 100)
+    Scotland: Scottish National Party 0 -> 32 (sum 99)
+    Wales: Plaid Cymru 0 -> 21 (sum 100)
+poll 182 opinium 2025-10-22 to 2025-10-24
+    fault: national row sums to 96; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 100)
+    Scotland: Scottish National Party 0 -> 38 (sum 100)
+    Wales: Plaid Cymru 0 -> 25 (sum 100)
+poll 183 opinium 2025-10-08 to 2025-10-10
+    fault: national row sums to 96; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 100)
+    Scotland: Scottish National Party 0 -> 35 (sum 100)
+    Wales: Plaid Cymru 0 -> 15 (sum 99)
+poll 184 opinium 2025-10-01 to 2025-10-03
+    fault: Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 2 (sum 100)
+    Scotland: Scottish National Party 0 -> 28 (sum 99)
+    Wales: Plaid Cymru 0 -> 15 (sum 100)
+poll 185 opinium 2025-09-24 to 2025-09-26
+    fault: national row sums to 96; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 100)
+    Scotland: Scottish National Party 0 -> 34 (sum 101)
+    Wales: Plaid Cymru 0 -> 12 (sum 99)
+poll 186 opinium 2025-09-17 to 2025-09-19
+    fault: national row sums to 96; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 100)
+    Scotland: Scottish National Party 0 -> 32 (sum 100)
+    Wales: Plaid Cymru 0 -> 23 (sum 101)
+poll 187 opinium 2025-09-03 to 2025-09-05
+    fault: Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 2 (sum 100)
+    Scotland: Scottish National Party 0 -> 25 (sum 99)
+    Wales: Plaid Cymru 0 -> 17 (sum 99)
+poll 188 opinium 2025-08-20 to 2025-08-22
+    fault: Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 101)
+    Scotland: Scottish National Party 0 -> 30 (sum 100)
+    Wales: Plaid Cymru 0 -> 22 (sum 100)
+poll 189 opinium 2025-01-22 to 2025-01-24
+    fault: Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 101)
+    Scotland: Scottish National Party 0 -> 29 (sum 100)
+    Wales: Plaid Cymru 0 -> 12 (sum 101)
+poll 190 opinium 2024-10-02 to 2024-10-04
+    fault: national row sums to 96; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 100)
+    Scotland: Scottish National Party 0 -> 32 (sum 102)
+    Wales: Plaid Cymru 0 -> 17 (sum 100)
+poll 197 bmg_research 2026-01-28 to 2026-01-29
+    fault: national row sums to 86
+    National: Labour 18 -> 20; Reform UK 27 -> 32; Conservative 13 -> 17; Liberal Democrats 10 -> 11; Green 12 -> 13; Scottish National Party 2 -> 3 (sum 100)
+    bases: 0 rows -> 12, 12 of them new or changed
+poll 198 bmg_research 2025-11-26 to 2025-11-27
+    fault: national row sums to 80
+    National: Labour 18 -> 22; Reform UK 24 -> 30; Conservative 15 -> 20; Liberal Democrats 9 -> 12; Green 11 -> 12; Other 1 -> 2; Scottish National Party 1 -> 2 (sum 101)
+    bases: 0 rows -> 12, 12 of them new or changed
+poll 199 bmg_research 2025-07-29 to 2025-07-31
+    fault: national row sums to 82
+    National: Labour 19 -> 23; Reform UK 27 -> 32; Plaid Cymru 0 -> 1; Conservative 14 -> 18; Liberal Democrats 11 -> 13; Green 7 -> 8; Other 2 -> 3 (sum 100)
+    South East England: Labour 15 -> 17; Reform UK 29 -> 31; Conservative 31 -> 29; Liberal Democrats 15 -> 17; Other 1 -> 2 (sum 101)
+    West Midlands: Labour 16 -> 17; Reform UK 43 -> 45; Green 9 -> 10; Other 4 -> 7 (sum 100)
+    North West England: Labour 25 -> 26; Reform UK 39 -> 38; Conservative 8 -> 10; Liberal Democrats 12 -> 11; Green 9 -> 11; Other 2 -> 4 (sum 100)
+    East Midlands: Labour 17 -> 22; Reform UK 34 -> 33; Conservative 26 -> 27; Liberal Democrats 7 -> 5; Green 11 -> 10; Other 0 -> 2 (sum 99)
+    London: Labour 37 -> 42; Reform UK 13 -> 16; Conservative 21 -> 18; Liberal Democrats 17 -> 15; Green 8 -> 7; Other 0 -> 2 (sum 100)
+    Yorkshire and The Humber: Labour 24 -> 22; Reform UK 33 -> 35; Liberal Democrats 13 -> 15; Green 9 -> 12; Other 0 -> 6 (sum 100)
+    East of England: Labour 19 -> 25; Reform UK 32 -> 33; Other 3 -> 2 (sum 99)
+    South West England: Labour 7 -> 11; Conservative 20 -> 18; Liberal Democrats 22 -> 25; Green 4 -> 2 (sum 100)
+    North East England: Labour 26 -> 33; Reform UK 34 -> 37; Conservative 9 -> 8; Liberal Democrats 10 -> 11; Green 11 -> 9; Other 4 -> 3 (sum 101)
+    Scotland: Labour 14 -> 15; Reform UK 14 -> 18; Liberal Democrats 16 -> 12; Green 2 -> 8; Other 4 -> 2; Scottish National Party 27 -> 29 (sum 101)
+    Wales: Labour 17 -> 16; Reform UK 34 -> 40; Plaid Cymru 13 -> 11; Conservative 17 -> 15; Liberal Democrats 11 -> 10; Green 2 -> 7; Other 3 -> 1 (sum 100)
+    bases: 0 rows -> 12, 12 of them new or changed
+poll 200 bmg_research 2025-06-24 to 2025-06-25
+    fault: national row sums to 81
+    National: Labour 22 -> 27; Reform UK 24 -> 30; Conservative 14 -> 19; Liberal Democrats 9 -> 12 (sum 100)
+    bases: 0 rows -> 12, 12 of them new or changed
+poll 201 bmg_research 2025-05-28 to 2025-05-29
+    fault: national row sums to 81
+    National: Labour 20 -> 24; Reform UK 26 -> 31; Conservative 13 -> 18; Liberal Democrats 10 -> 13; Green 8 -> 9; Scottish National Party 2 -> 3 (sum 100)
+    bases: 0 rows -> 12, 12 of them new or changed
+poll 202 bmg_research 2025-05-06 to 2025-05-08
+    fault: national row sums to 83
+    National: Labour 19 -> 22; Reform UK 26 -> 32; Plaid Cymru 1 -> 0; Conservative 15 -> 19; Liberal Democrats 9 -> 13; Green 8 -> 9 (sum 100)
+    bases: 0 rows -> 12, 12 of them new or changed
+poll 203 bmg_research 2025-03-26 to 2025-03-27
+    fault: national row sums to 79
+    National: Labour 21 -> 26; Reform UK 18 -> 23; Plaid Cymru 0 -> 1; Conservative 17 -> 24; Liberal Democrats 11 -> 14 (sum 100)
+    bases: 0 rows -> 12, 12 of them new or changed
+poll 204 bmg_research 2025-02-25 to 2025-02-26
+    fault: national row sums to 81
+    National: Labour 22 -> 26; Reform UK 22 -> 27; Plaid Cymru 0 -> 1; Conservative 17 -> 22; Liberal Democrats 9 -> 12; Green 7 -> 8; Other 2 -> 1; Scottish National Party 2 -> 3 (sum 100)
+    bases: 0 rows -> 12, 12 of them new or changed
+poll 205 bmg_research 2024-08-05 to 2024-08-07
+    fault: national row sums to 85
+    National: Labour 30 -> 33; Reform UK 16 -> 18; Conservative 18 -> 24; Liberal Democrats 10 -> 12; Green 7 -> 8 (sum 99)
+    bases: 0 rows -> 12, 12 of them new or changed
+poll 206 bmg_research 2024-10-02 to 2024-10-03
+    fault: national row sums to 82
+    National: Labour 26 -> 30; Reform UK 17 -> 20; Conservative 20 -> 25; Liberal Democrats 10 -> 13; Green 6 -> 7; Scottish National Party 2 -> 3 (sum 99)
+    bases: 0 rows -> 12, 12 of them new or changed
+poll 207 bmg_research 2024-08-29 to 2024-08-29
+    fault: national row sums to 86
+    National: Labour 27 -> 30; Reform UK 16 -> 19; Conservative 21 -> 26; Liberal Democrats 9 -> 12; Scottish National Party 2 -> 3 (sum 101)
+    bases: 0 rows -> 12, 12 of them new or changed
+poll 214 survation 2026-01-10 to 2026-01-14
+    fault: no shares in East Midlands, East of England, North East England, North West England, South East England, South West England, West Midlands, Yorkshire and The Humber
+    South East England: Labour 0 -> 16; Reform UK 0 -> 37; Conservative 0 -> 19; Liberal Democrats 0 -> 17; Green 0 -> 11; Other 0 -> 1 (sum 101)
+    West Midlands: Labour 0 -> 26; Reform UK 0 -> 30; Conservative 0 -> 20; Liberal Democrats 0 -> 8; Green 0 -> 15; Other 0 -> 1 (sum 100)
+    North West England: Labour 0 -> 26; Reform UK 0 -> 32; Conservative 0 -> 19; Liberal Democrats 0 -> 9; Green 0 -> 11; Other 0 -> 2 (sum 99)
+    East Midlands: Labour 0 -> 26; Reform UK 0 -> 30; Conservative 0 -> 20; Liberal Democrats 0 -> 8; Green 0 -> 15; Other 0 -> 1 (sum 100)
+    Yorkshire and The Humber: Labour 0 -> 26; Reform UK 0 -> 32; Conservative 0 -> 19; Liberal Democrats 0 -> 9; Green 0 -> 11; Other 0 -> 2 (sum 99)
+    East of England: Labour 0 -> 16; Reform UK 0 -> 37; Conservative 0 -> 19; Liberal Democrats 0 -> 17; Green 0 -> 11; Other 0 -> 1 (sum 101)
+    South West England: Labour 0 -> 16; Reform UK 0 -> 37; Conservative 0 -> 19; Liberal Democrats 0 -> 17; Green 0 -> 11; Other 0 -> 1 (sum 101)
+    North East England: Labour 0 -> 26; Reform UK 0 -> 32; Conservative 0 -> 19; Liberal Democrats 0 -> 9; Green 0 -> 11; Other 0 -> 2 (sum 99)
+poll 215 survation 2025-11-16 to 2025-11-20
+    fault: no shares in East Midlands, East of England, North East England, North West England, South East England, South West England, West Midlands, Yorkshire and The Humber
+    South East England: Labour 0 -> 18; Reform UK 0 -> 37; Conservative 0 -> 20; Liberal Democrats 0 -> 17; Green 0 -> 6; Other 0 -> 1 (sum 99)
+    West Midlands: Labour 0 -> 26; Reform UK 0 -> 32; Conservative 0 -> 15; Liberal Democrats 0 -> 12; Green 0 -> 13; Other 0 -> 2 (sum 100)
+    North West England: Labour 0 -> 26; Reform UK 0 -> 32; Conservative 0 -> 18; Liberal Democrats 0 -> 10; Green 0 -> 14 (sum 100)
+    East Midlands: Labour 0 -> 26; Reform UK 0 -> 32; Conservative 0 -> 15; Liberal Democrats 0 -> 12; Green 0 -> 13; Other 0 -> 2 (sum 100)
+    Yorkshire and The Humber: Labour 0 -> 26; Reform UK 0 -> 32; Conservative 0 -> 18; Liberal Democrats 0 -> 10; Green 0 -> 14 (sum 100)
+    East of England: Labour 0 -> 18; Reform UK 0 -> 37; Conservative 0 -> 20; Liberal Democrats 0 -> 17; Green 0 -> 6; Other 0 -> 1 (sum 99)
+    South West England: Labour 0 -> 18; Reform UK 0 -> 37; Conservative 0 -> 20; Liberal Democrats 0 -> 17; Green 0 -> 6; Other 0 -> 1 (sum 99)
+    North East England: Labour 0 -> 26; Reform UK 0 -> 32; Conservative 0 -> 18; Liberal Democrats 0 -> 10; Green 0 -> 14 (sum 100)
+poll 216 survation 2025-08-21 to 2025-09-01
+    fault: no shares in East of England, Yorkshire and The Humber
+    Yorkshire and The Humber: Labour 0 -> 20; Reform UK 0 -> 36; Conservative 0 -> 20; Liberal Democrats 0 -> 15; Green 0 -> 7; Other 0 -> 2 (sum 100)
+    East of England: Labour 0 -> 18; Reform UK 0 -> 30; Conservative 0 -> 28; Liberal Democrats 0 -> 14; Green 0 -> 9; Other 0 -> 1 (sum 100)
+    bases: 11 rows -> 13, 2 of them new or changed
+poll 221 survation 2025-08-28 to 2025-09-02
+    fault: no shares in East of England, Yorkshire and The Humber
+    Yorkshire and The Humber: Labour 0 -> 18; Reform UK 0 -> 41; Conservative 0 -> 20; Liberal Democrats 0 -> 12; Green 0 -> 8; Other 0 -> 1 (sum 100)
+    East of England: Labour 0 -> 14; Reform UK 0 -> 38; Conservative 0 -> 25; Liberal Democrats 0 -> 5; Green 0 -> 17; Other 0 -> 1 (sum 100)
+    bases: 11 rows -> 13, 2 of them new or changed
+poll 223 survation 2025-09-24 to 2025-09-25
+    fault: no shares in East of England, Yorkshire and The Humber
+    Yorkshire and The Humber: Labour 0 -> 21; Reform UK 0 -> 51; Conservative 0 -> 7; Liberal Democrats 0 -> 14; Green 0 -> 7; Other 0 -> 1 (sum 101)
+    East of England: Labour 0 -> 15; Reform UK 0 -> 33; Conservative 0 -> 25; Liberal Democrats 0 -> 10; Green 0 -> 13; Other 0 -> 3 (sum 99)
+    bases: 11 rows -> 13, 2 of them new or changed
+poll 224 ipsos 2026-01-22 to 2026-01-27
+    fault: Scottish National Party 4% in South East England: regional columns look misaligned
+    National: Reform UK 27 -> 30; Plaid Cymru 1 -> 2; Liberal Democrats 13 -> 12; Green 14 -> 12 (sum 100)
+    South East England: Labour 26 -> 13; Reform UK 24 -> 37; Conservative 19 -> 28; Liberal Democrats 11 -> 14; Green 14 -> 8; Scottish National Party 4 -> 0 (sum 100)
+    West Midlands: Labour 13 -> 17; Reform UK 37 -> 31; Conservative 21 -> 20; Liberal Democrats 10 -> 15; Green 12 -> 14; Other 0 -> 2; Scottish National Party 2 -> 0 (sum 99)
+    North West England: Labour 69 -> 34; Reform UK 1 -> 29; Conservative 7 -> 13; Liberal Democrats 13 -> 12; Green 8 -> 11; Other 0 -> 2; Scottish National Party 2 -> 0 (sum 101)
+    East Midlands: Labour 13 -> 17; Reform UK 37 -> 31; Conservative 21 -> 20; Liberal Democrats 10 -> 15; Green 12 -> 14; Other 0 -> 2; Scottish National Party 2 -> 0 (sum 99)
+    London: Labour 22 -> 32; Reform UK 31 -> 20; Conservative 19 -> 16; Liberal Democrats 12 -> 11; Green 11 -> 21; Scottish National Party 1 -> 0 (sum 100)
+    Yorkshire and The Humber: Labour 69 -> 34; Reform UK 1 -> 29; Conservative 7 -> 13; Liberal Democrats 13 -> 12; Green 8 -> 11; Other 0 -> 2; Scottish National Party 2 -> 0 (sum 101)
+    East of England: Labour 13 -> 17; Reform UK 37 -> 31; Conservative 21 -> 20; Liberal Democrats 10 -> 15; Green 12 -> 14; Other 0 -> 2; Scottish National Party 2 -> 0 (sum 99)
+    South West England: Labour 26 -> 13; Reform UK 24 -> 37; Conservative 19 -> 28; Liberal Democrats 11 -> 14; Green 14 -> 8; Scottish National Party 4 -> 0 (sum 100)
+    North East England: Labour 69 -> 34; Reform UK 1 -> 29; Conservative 7 -> 13; Liberal Democrats 13 -> 12; Green 8 -> 11; Other 0 -> 2; Scottish National Party 2 -> 0 (sum 101)
+    Scotland: Labour 26 -> 18; Reform UK 25 -> 30; Plaid Cymru 1 -> 0; Conservative 18 -> 17; Liberal Democrats 12 -> 5; Green 17 -> 7; Other 0 -> 2; Scottish National Party 1 -> 21 (sum 100)
+    Wales: Labour 16 -> 10; Reform UK 32 -> 27; Plaid Cymru 0 -> 41; Conservative 27 -> 11; Liberal Democrats 16 -> 0; Green 4 -> 8; Other 0 -> 3; Scottish National Party 2 -> 0 (sum 100)
+    bases: 0 rows -> 12, 12 of them new or changed
+poll 225 ipsos 2025-10-30 to 2025-11-05
+    fault: Scottish National Party 4% in London: regional columns look misaligned
+    National: Labour 20 -> 18; Reform UK 32 -> 33; Conservative 17 -> 16; Liberal Democrats 11 -> 12; Green 14 -> 15; Scottish National Party 3 -> 4 (sum 100)
+    South East England: Labour 15 -> 12; Reform UK 41 -> 26; Plaid Cymru 1 -> 0; Conservative 19 -> 22; Liberal Democrats 12 -> 25; Green 8 -> 14; Other 2 -> 1; Scottish National Party 3 -> 0 (sum 100)
+    West Midlands: Labour 16 -> 20; Reform UK 37 -> 39; Plaid Cymru 1 -> 0; Conservative 24 -> 15; Liberal Democrats 13 -> 8; Green 5 -> 16; Other 1 -> 0; Scottish National Party 3 -> 0 (sum 98)
+    North West England: Labour 21 -> 17; Reform UK 22 -> 42; Plaid Cymru 1 -> 0; Conservative 18 -> 13; Liberal Democrats 16 -> 6; Other 2 -> 3; Scottish National Party 2 -> 0 (sum 99)
+    East Midlands: Labour 16 -> 20; Reform UK 37 -> 39; Plaid Cymru 1 -> 0; Conservative 24 -> 15; Liberal Democrats 13 -> 8; Green 5 -> 16; Other 1 -> 0; Scottish National Party 3 -> 0 (sum 98)
+    London: Labour 17 -> 35; Reform UK 31 -> 18; Plaid Cymru 2 -> 0; Conservative 17 -> 25; Liberal Democrats 13 -> 6; Green 14 -> 17; Other 2 -> 0; Scottish National Party 4 -> 0 (sum 101)
+    Yorkshire and The Humber: Labour 21 -> 17; Reform UK 22 -> 42; Plaid Cymru 1 -> 0; Conservative 18 -> 13; Liberal Democrats 16 -> 6; Other 2 -> 3; Scottish National Party 2 -> 0 (sum 99)
+    East of England: Labour 16 -> 20; Reform UK 37 -> 39; Plaid Cymru 1 -> 0; Conservative 24 -> 15; Liberal Democrats 13 -> 8; Green 5 -> 16; Other 1 -> 0; Scottish National Party 3 -> 0 (sum 98)
+    South West England: Labour 15 -> 12; Reform UK 41 -> 26; Plaid Cymru 1 -> 0; Conservative 19 -> 22; Liberal Democrats 12 -> 25; Green 8 -> 14; Other 2 -> 1; Scottish National Party 3 -> 0 (sum 100)
+    North East England: Labour 21 -> 17; Reform UK 22 -> 42; Plaid Cymru 1 -> 0; Conservative 18 -> 13; Liberal Democrats 16 -> 6; Other 2 -> 3; Scottish National Party 2 -> 0 (sum 99)
+    Scotland: Labour 24 -> 7; Reform UK 20 -> 23; Plaid Cymru 1 -> 0; Liberal Democrats 8 -> 10; Green 36 -> 11; Other 1 -> 2; Scottish National Party 5 -> 43 (sum 100)
+    Wales: Labour 22 -> 15; Reform UK 29 -> 44; Plaid Cymru 1 -> 29; Conservative 19 -> 0; Liberal Democrats 11 -> 5; Green 14 -> 7; Other 2 -> 0; Scottish National Party 2 -> 0 (sum 100)
+    bases: 0 rows -> 12, 12 of them new or changed
+poll 226 ipsos 2025-09-11 to 2025-09-17
+    fault: Scottish National Party only 3% in Scotland: regional columns look misaligned
+    National: Labour 23 -> 22; Reform UK 32 -> 34; Conservative 15 -> 14; Green 13 -> 12 (sum 100)
+    South East England: Labour 21 -> 17; Reform UK 46 -> 37; Conservative 12 -> 14; Liberal Democrats 10 -> 18; Green 8 -> 12; Scottish National Party 1 -> 0 (sum 99)
+    West Midlands: Labour 15 -> 20; Reform UK 42 -> 40; Conservative 26 -> 15; Liberal Democrats 7 -> 12; Green 4 -> 9; Other 3 -> 5; Scottish National Party 1 -> 0 (sum 101)
+    North West England: Labour 29 -> 24; Reform UK 20 -> 37; Conservative 12 -> 16; Liberal Democrats 18 -> 8; Green 16 -> 9; Other 3 -> 6; Scottish National Party 1 -> 0 (sum 100)
+    East Midlands: Labour 15 -> 20; Reform UK 42 -> 40; Conservative 26 -> 15; Liberal Democrats 7 -> 12; Green 4 -> 9; Other 3 -> 5; Scottish National Party 1 -> 0 (sum 101)
+    London: Labour 23 -> 29; Reform UK 29 -> 17; Conservative 12 -> 14; Liberal Democrats 15 -> 14; Green 14 -> 23; Other 4 -> 3; Scottish National Party 2 -> 0 (sum 100)
+    Yorkshire and The Humber: Labour 29 -> 24; Reform UK 20 -> 37; Conservative 12 -> 16; Liberal Democrats 18 -> 8; Green 16 -> 9; Other 3 -> 6; Scottish National Party 1 -> 0 (sum 100)
+    East of England: Labour 15 -> 20; Reform UK 42 -> 40; Conservative 26 -> 15; Liberal Democrats 7 -> 12; Green 4 -> 9; Other 3 -> 5; Scottish National Party 1 -> 0 (sum 101)
+    South West England: Labour 21 -> 17; Reform UK 46 -> 37; Conservative 12 -> 14; Liberal Democrats 10 -> 18; Green 8 -> 12; Scottish National Party 1 -> 0 (sum 99)
+    North East England: Labour 29 -> 24; Reform UK 20 -> 37; Conservative 12 -> 16; Liberal Democrats 18 -> 8; Green 16 -> 9; Other 3 -> 6; Scottish National Party 1 -> 0 (sum 100)
+    Scotland: Labour 29 -> 24; Reform UK 17 -> 25; Conservative 3 -> 7; Liberal Democrats 17 -> 9; Green 26 -> 18; Other 5 -> 1; Scottish National Party 3 -> 15 (sum 99)
+    Wales: Labour 20 -> 17; Reform UK 32 -> 40; Plaid Cymru 0 -> 15; Conservative 17 -> 6; Liberal Democrats 14 -> 7; Green 11 -> 10; Other 4 -> 5; Scottish National Party 1 -> 0 (sum 100)
+    bases: 0 rows -> 12, 12 of them new or changed
+poll 227 ipsos 2025-05-30 to 2025-06-04
+    fault: Scottish National Party 5% in South East England: regional columns look misaligned
+    National: Labour 27 -> 25; Reform UK 30 -> 34; Conservative 17 -> 15; Liberal Democrats 13 -> 11; Scottish National Party 3 -> 4 (sum 100)
+    South East England: Labour 67 -> 23; Reform UK 3 -> 34; Conservative 4 -> 16; Liberal Democrats 18 -> 17; Green 2 -> 9; Other 1 -> 2; Scottish National Party 5 -> 0 (sum 101)
+    West Midlands: Labour 19 -> 17; Reform UK 34 -> 38; Conservative 19 -> 20; Liberal Democrats 11 -> 13; Green 8 -> 10; Other 2 -> 1; Scottish National Party 5 -> 0 (sum 99)
+    North West England: Labour 33 -> 32; Reform UK 33 -> 36; Conservative 10 -> 15; Liberal Democrats 12 -> 11; Green 9 -> 6; Scottish National Party 3 -> 0 (sum 101)
+    East Midlands: Labour 19 -> 17; Reform UK 34 -> 38; Conservative 19 -> 20; Liberal Democrats 11 -> 13; Green 8 -> 10; Other 2 -> 1; Scottish National Party 5 -> 0 (sum 99)
+    London: Labour 11 -> 40; Reform UK 45 -> 24; Conservative 18 -> 15; Liberal Democrats 9 -> 3; Green 10 -> 17; Other 2 -> 0; Scottish National Party 4 -> 0 (sum 99)
+    Yorkshire and The Humber: Labour 33 -> 32; Reform UK 33 -> 36; Conservative 10 -> 15; Liberal Democrats 12 -> 11; Green 9 -> 6; Scottish National Party 3 -> 0 (sum 101)
+    East of England: Labour 19 -> 17; Reform UK 34 -> 38; Conservative 19 -> 20; Liberal Democrats 11 -> 13; Green 8 -> 10; Other 2 -> 1; Scottish National Party 5 -> 0 (sum 99)
+    South West England: Labour 67 -> 23; Reform UK 3 -> 34; Conservative 4 -> 16; Liberal Democrats 18 -> 17; Green 2 -> 9; Other 1 -> 2; Scottish National Party 5 -> 0 (sum 101)
+    North East England: Labour 33 -> 32; Reform UK 33 -> 36; Conservative 10 -> 15; Liberal Democrats 12 -> 11; Green 9 -> 6; Scottish National Party 3 -> 0 (sum 101)
+    Scotland: Labour 32 -> 15; Reform UK 22 -> 30; Conservative 14 -> 3; Liberal Democrats 15 -> 7; Green 10 -> 3; Other 1 -> 2; Scottish National Party 4 -> 41 (sum 101)
+    Wales: Labour 22 -> 23; Reform UK 40 -> 38; Plaid Cymru 0 -> 22; Conservative 14 -> 11; Liberal Democrats 9 -> 3; Green 8 -> 4; Other 1 -> 0; Scottish National Party 4 -> 0 (sum 101)
+    bases: 0 rows -> 12, 12 of them new or changed
+poll 241 yougov 2026-01-09 to 2026-01-14
+    fault: no national row
+    National: Labour no row -> 18; Reform UK no row -> 26; Plaid Cymru no row -> 1; Conservative no row -> 19; Liberal Democrats no row -> 14; Green no row -> 15; Other no row -> 2; Scottish National Party no row -> 3 (sum 98)
+    bases: 0 rows -> 1, 1 of them new or changed
+poll 244 yougov 2026-02-15 to 2026-02-16
+    fault: no national row
+    National: Labour no row -> 19; Reform UK no row -> 24; Plaid Cymru no row -> 1; Conservative no row -> 18; Liberal Democrats no row -> 13; Green no row -> 17; Other no row -> 4; Scottish National Party no row -> 3 (sum 99)
+poll 262 yougov 2026-02-22 to 2026-02-23
+    fault: no national row
+    National: Labour no row -> 18; Reform UK no row -> 24; Plaid Cymru no row -> 1; Conservative no row -> 18; Liberal Democrats no row -> 14; Green no row -> 17; Other no row -> 4; Scottish National Party no row -> 3 (sum 99)
+poll 264 opinium 2026-02-25 to 2026-02-27
+    fault: Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> no row; Scottish National Party 0 -> no row (sum 97)
+    South East England: Plaid Cymru 0 -> no row; Scottish National Party 0 -> no row (sum 101)
+    West Midlands: Plaid Cymru 0 -> no row; Scottish National Party 0 -> no row (sum 100)
+    North West England: Plaid Cymru 0 -> no row; Scottish National Party 0 -> no row (sum 101)
+    East Midlands: Plaid Cymru 0 -> no row; Scottish National Party 0 -> no row (sum 100)
+    London: Plaid Cymru 0 -> no row; Scottish National Party 0 -> no row (sum 99)
+    Yorkshire and The Humber: Plaid Cymru 0 -> no row; Scottish National Party 0 -> no row (sum 101)
+    East of England: Plaid Cymru 0 -> no row; Scottish National Party 0 -> no row (sum 101)
+    South West England: Plaid Cymru 0 -> no row; Scottish National Party 0 -> no row (sum 101)
+    North East England: Plaid Cymru 0 -> no row; Scottish National Party 0 -> no row (sum 101)
+    Scotland: Plaid Cymru 0 -> no row; Scottish National Party 0 -> no row (sum 69)
+    Wales: Plaid Cymru 0 -> no row; Scottish National Party 0 -> no row (sum 89)
+    Northern Ireland: Plaid Cymru 0 -> no row; Scottish National Party 0 -> no row (sum 0)
+poll 265 yougov 2026-03-01 to 2026-03-02
+    fault: no national row
+    National: Labour no row -> 16; Reform UK no row -> 23; Plaid Cymru no row -> 1; Conservative no row -> 16; Liberal Democrats no row -> 14; Green no row -> 21; Other no row -> 5; Scottish National Party no row -> 3 (sum 99)
+poll 267 bmg_research 2026-03-03 to 2026-03-04
+    fault: national row sums to 79
+    National: Labour 17 -> 20; Reform UK 21 -> 27; Conservative 14 -> 18; Liberal Democrats 9 -> 12; Green 11 -> 14; Other 5 -> 6 (sum 99)
+    bases: 0 rows -> 12, 12 of them new or changed
+poll 269 opinium 2026-03-04 to 2026-03-06
+    fault: national row sums to 95; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 99)
+    Scotland: Scottish National Party 0 -> 30 (sum 100)
+    Wales: Plaid Cymru 0 -> 28 (sum 100)
+poll 270 yougov 2026-03-09 to 2026-03-10
+    fault: no national row
+    National: Labour no row -> 17; Reform UK no row -> 23; Plaid Cymru no row -> 2; Conservative no row -> 19; Liberal Democrats no row -> 14; Green no row -> 19; Other no row -> 4; Scottish National Party no row -> 2 (sum 100)
+poll 271 ipsos 2026-03-05 to 2026-03-11
+    fault: Plaid Cymru 10% in Scotland: regional columns look misaligned
+    National: Labour 23 -> 21; Reform UK 26 -> 28; Plaid Cymru 1 -> 0; Liberal Democrats 10 -> 9; Green 16 -> 17; Other 3 -> 4 (sum 100)
+    Scotland: Plaid Cymru 10 -> 0 (sum 100)
+    Wales: Plaid Cymru 0 -> 10 (sum 99)
+    bases: 0 rows -> 11, 11 of them new or changed
+poll 278 yougov 2026-03-15 to 2026-03-16
+    fault: no national row
+    National: Labour no row -> 17; Reform UK no row -> 25; Plaid Cymru no row -> 1; Conservative no row -> 17; Liberal Democrats no row -> 14; Green no row -> 19; Other no row -> 4; Scottish National Party no row -> 2 (sum 99)
+poll 281 opinium 2026-03-18 to 2026-03-20
+    fault: Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 101)
+    Scotland: Scottish National Party 0 -> 28 (sum 99)
+    Wales: Plaid Cymru 0 -> 23 (sum 101)
+poll 283 yougov 2026-03-22 to 2026-03-23
+    fault: no national row
+    National: Labour no row -> 19; Reform UK no row -> 23; Plaid Cymru no row -> 1; Conservative no row -> 17; Liberal Democrats no row -> 13; Green no row -> 18; Other no row -> 4; Scottish National Party no row -> 4 (sum 99)
+poll 289 find_out_now 2026-03-25 to 2026-03-25
+    fault: national row sums to 92
+    National: Other 2 -> 11 (sum 101)
+    South East England: Other 1 -> 11 (sum 100)
+    West Midlands: Other 3 -> 12 (sum 101)
+    North West England: Other 3 -> 10 (sum 101)
+    East Midlands: Other 4 -> 15 (sum 100)
+    London: Other 1 -> 5 (sum 100)
+    Yorkshire and The Humber: Other 4 -> 15 (sum 101)
+    East of England: Other 3 -> 16 (sum 100)
+    South West England: Other 0 -> 10 (sum 100)
+    North East England: Other 0 -> 5 (sum 100)
+    Scotland: Other 1 -> 7 (sum 101)
+    Wales: Other 1 -> 15 (sum 100)
+poll 291 yougov 2026-03-29 to 2026-03-30
+    fault: no national row
+    National: Labour no row -> 18; Reform UK no row -> 23; Plaid Cymru no row -> 1; Conservative no row -> 19; Liberal Democrats no row -> 12; Green no row -> 19; Other no row -> 5; Scottish National Party no row -> 3 (sum 100)
+poll 931 yougov 2026-04-06 to 2026-04-07
+    fault: no national row
+    National: Labour no row -> 16; Reform UK no row -> 24; Plaid Cymru no row -> 1; Conservative no row -> 19; Liberal Democrats no row -> 13; Green no row -> 16; Other no row -> 7; Scottish National Party no row -> 3 (sum 99)
+    South East England: Other 2 -> 7 (sum 100)
+    West Midlands: Other 2 -> 6 (sum 101)
+    North West England: Other 2 -> 8 (sum 100)
+    East Midlands: Other 2 -> 6 (sum 101)
+    London: Other 2 -> 7 (sum 100)
+    Yorkshire and The Humber: Other 2 -> 8 (sum 100)
+    East of England: Other 2 -> 7 (sum 100)
+    South West England: Other 2 -> 7 (sum 100)
+    North East England: Other 2 -> 8 (sum 100)
+    Scotland: Other 4 -> 7 (sum 100)
+    Wales: Other 1 -> 6 (sum 100)
+poll 934 yougov 2026-04-12 to 2026-04-13
+    fault: no national row
+    National: Labour no row -> 17; Reform UK no row -> 24; Plaid Cymru no row -> 1; Conservative no row -> 19; Liberal Democrats no row -> 13; Green no row -> 18; Other no row -> 6; Scottish National Party no row -> 3 (sum 101)
+    South East England: Other 2 -> 5 (sum 101)
+    West Midlands: Other 2 -> 8 (sum 100)
+    North West England: Other 2 -> 8 (sum 102)
+    East Midlands: Other 2 -> 8 (sum 100)
+    London: Other 3 -> 6 (sum 101)
+    Yorkshire and The Humber: Other 2 -> 8 (sum 102)
+    East of England: Other 2 -> 5 (sum 101)
+    South West England: Other 2 -> 5 (sum 101)
+    North East England: Other 2 -> 8 (sum 102)
+    Scotland: Other 1 -> 4 (sum 100)
+    Wales: Other 2 -> 4 (sum 101)
+poll 951 find_out_now 2026-04-16 to 2026-04-16
+    fault: national row sums to 92
+    National: Other 3 -> 12 (sum 101)
+    South East England: Other 2 -> 13 (sum 99)
+    West Midlands: Other 1 -> 11 (sum 101)
+    North West England: Other 3 -> 15 (sum 101)
+    East Midlands: Other 4 -> 14 (sum 99)
+    London: Other 5 -> 9 (sum 99)
+    Yorkshire and The Humber: Other 0 -> 12 (sum 100)
+    East of England: Other 1 -> 9 (sum 100)
+    South West England: Other 4 -> 13 (sum 101)
+    North East England: Other 2 -> 15 (sum 100)
+    Scotland: Other 2 -> 10 (sum 100)
+    Wales: Other 5 -> 22 (sum 101)
+poll 952 opinium 2026-04-15 to 2026-04-17
+    fault: national row sums to 96; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 100)
+    Scotland: Scottish National Party 0 -> 27 (sum 100)
+    Wales: Plaid Cymru 0 -> 28 (sum 100)
+poll 954 yougov 2026-04-19 to 2026-04-20
+    fault: no national row
+    National: Labour no row -> 16; Reform UK no row -> 27; Plaid Cymru no row -> 1; Conservative no row -> 17; Liberal Democrats no row -> 14; Green no row -> 17; Other no row -> 5; Scottish National Party no row -> 3 (sum 100)
+    South East England: Other 1 -> 5 (sum 100)
+    West Midlands: Other 2 -> 7 (sum 101)
+    North West England: Other 1 -> 5 (sum 99)
+    East Midlands: Other 2 -> 7 (sum 101)
+    London: Other 4 -> 7 (sum 102)
+    Yorkshire and The Humber: Other 1 -> 5 (sum 99)
+    East of England: Other 1 -> 5 (sum 100)
+    South West England: Other 1 -> 5 (sum 100)
+    North East England: Other 1 -> 5 (sum 99)
+    Scotland: Other 0 -> 1 (sum 100)
+    Wales: Other 0 -> 3 (sum 100)
+poll 956 opinium 2026-04-22 to 2026-04-24
+    fault: national row sums to 96; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 2 (sum 99)
+    Scotland: Scottish National Party 0 -> 29 (sum 100)
+    Wales: Plaid Cymru 0 -> 30 (sum 101)
+poll 958 yougov 2026-04-26 to 2026-04-27
+    fault: no national row
+    National: Labour no row -> 18; Reform UK no row -> 26; Plaid Cymru no row -> 1; Conservative no row -> 19; Liberal Democrats no row -> 13; Green no row -> 15; Other no row -> 6; Scottish National Party no row -> 2 (sum 100)
+    South East England: Other 2 -> 5 (sum 100)
+    West Midlands: Other 1 -> 5 (sum 99)
+    North West England: Other 2 -> 8 (sum 101)
+    East Midlands: Other 1 -> 5 (sum 99)
+    London: Other 2 -> 5 (sum 101)
+    Yorkshire and The Humber: Other 2 -> 8 (sum 101)
+    East of England: Other 2 -> 5 (sum 100)
+    South West England: Other 2 -> 5 (sum 100)
+    North East England: Other 2 -> 8 (sum 101)
+    Scotland: Other 2 -> 6 (sum 100)
+poll 964 bmg_research 2026-04-29 to 2026-04-30
+    fault: national row sums to 86
+    National: Labour 17 -> 19; Reform UK 23 -> 28; Conservative 14 -> 17; Liberal Democrats 10 -> 12; Green 15 -> 16; Other 4 -> 5; Scottish National Party 2 -> 3 (sum 101)
+    bases: 0 rows -> 12, 12 of them new or changed
+poll 966 yougov 2026-05-04 to 2026-05-05
+    fault: no national row
+    National: Labour no row -> 18; Reform UK no row -> 25; Plaid Cymru no row -> 1; Conservative no row -> 17; Liberal Democrats no row -> 14; Green no row -> 15; Other no row -> 6; Scottish National Party no row -> 3 (sum 99)
+    South East England: Other 1 -> 5 (sum 99)
+    West Midlands: Other 2 -> 8 (sum 100)
+    North West England: Other 5 -> 10 (sum 100)
+    East Midlands: Other 2 -> 8 (sum 100)
+    London: Other 4 -> 5 (sum 101)
+    Yorkshire and The Humber: Other 5 -> 10 (sum 100)
+    East of England: Other 1 -> 5 (sum 99)
+    South West England: Other 1 -> 5 (sum 99)
+    North East England: Other 5 -> 10 (sum 100)
+    Scotland: Other 1 -> 6 (sum 100)
+    Wales: Other 1 -> 2 (sum 99)
+poll 970 opinium 2026-05-06 to 2026-05-08
+    fault: national row sums to 96; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 100)
+    Scotland: Scottish National Party 0 -> 37 (sum 99)
+    Wales: Plaid Cymru 0 -> 28 (sum 100)
+poll 971 yougov 2026-05-10 to 2026-05-11
+    fault: no national row
+    National: Labour no row -> 16; Reform UK no row -> 28; Plaid Cymru no row -> 2; Conservative no row -> 17; Liberal Democrats no row -> 13; Green no row -> 16; Other no row -> 5; Scottish National Party no row -> 3 (sum 100)
+    South East England: Other 1 -> 4 (sum 98)
+    West Midlands: Other 3 -> 8 (sum 100)
+    North West England: Other 1 -> 5 (sum 99)
+    East Midlands: Other 3 -> 8 (sum 100)
+    London: Other 3 -> 4 (sum 100)
+    Yorkshire and The Humber: Other 1 -> 5 (sum 99)
+    East of England: Other 1 -> 4 (sum 98)
+    South West England: Other 1 -> 4 (sum 98)
+    North East England: Other 1 -> 5 (sum 99)
+    Scotland: Other 2 -> 3 (sum 101)
+    Wales: Other 3 -> 5 (sum 100)
+poll 973 yougov 2026-05-17 to 2026-05-18
+    fault: no national row
+    National: Labour no row -> 17; Reform UK no row -> 25; Plaid Cymru no row -> 1; Conservative no row -> 18; Liberal Democrats no row -> 14; Green no row -> 15; Other no row -> 6; Scottish National Party no row -> 3 (sum 99)
+    South East England: Other 2 -> 7 (sum 99)
+    West Midlands: Other 1 -> 6 (sum 99)
+    North West England: Other 2 -> 5 (sum 100)
+    East Midlands: Other 1 -> 6 (sum 99)
+    London: Other 2 -> 4 (sum 99)
+    Yorkshire and The Humber: Other 2 -> 5 (sum 100)
+    East of England: Other 2 -> 7 (sum 99)
+    South West England: Other 2 -> 7 (sum 99)
+    North East England: Other 2 -> 5 (sum 100)
+    Scotland: Other 0 -> 3 (sum 101)
+    Wales: Other 3 -> 4 (sum 100)
+poll 975 opinium 2026-05-20 to 2026-05-22
+    fault: national row sums to 96; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 100)
+    Scotland: Scottish National Party 0 -> 36 (sum 102)
+    Wales: Plaid Cymru 0 -> 25 (sum 102)
+poll 978 yougov 2026-05-25 to 2026-05-26
+    fault: no national row
+    National: Labour no row -> 17; Reform UK no row -> 24; Plaid Cymru no row -> 2; Conservative no row -> 19; Liberal Democrats no row -> 14; Green no row -> 16; Other no row -> 5; Scottish National Party no row -> 3 (sum 100)
+    South East England: Other 2 -> 5 (sum 99)
+    West Midlands: Other 3 -> 9 (sum 100)
+    North West England: Other 1 -> 4 (sum 100)
+    East Midlands: Other 3 -> 9 (sum 100)
+    London: Other 0 -> 1 (sum 99)
+    Yorkshire and The Humber: Other 1 -> 4 (sum 100)
+    East of England: Other 2 -> 5 (sum 99)
+    South West England: Other 2 -> 5 (sum 99)
+    North East England: Other 1 -> 4 (sum 100)
+    Scotland: Other 1 -> 6 (sum 99)
+    Wales: Other 2 -> 3 (sum 100)
+poll 980 opinium 2025-05-28 to 2025-05-30
+    fault: national row sums to 96; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 100)
+    Scotland: Scottish National Party 0 -> 33 (sum 100)
+    Wales: Plaid Cymru 0 -> 19 (sum 100)
+poll 981 yougov 2026-05-31 to 2026-06-01
+    fault: no national row
+    National: Labour no row -> 18; Reform UK no row -> 27; Plaid Cymru no row -> 1; Conservative no row -> 18; Liberal Democrats no row -> 13; Green no row -> 15; Other no row -> 4; Scottish National Party no row -> 3 (sum 99)
+    South East England: Other 1 -> 4 (sum 101)
+    West Midlands: Other 2 -> 7 (sum 102)
+    North West England: Other 1 -> 3 (sum 99)
+    East Midlands: Other 2 -> 7 (sum 102)
+    London: Other 0 -> 1 (sum 100)
+    Yorkshire and The Humber: Other 1 -> 3 (sum 99)
+    East of England: Other 1 -> 4 (sum 101)
+    South West England: Other 1 -> 4 (sum 101)
+    North East England: Other 1 -> 3 (sum 99)
+    Scotland: Other 0 -> 2 (sum 98)
+    Wales: Other 2 -> 5 (sum 100)
+poll 983 opinium 2026-06-03 to 2026-06-05
+    fault: national row sums to 96; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 100)
+    Scotland: Scottish National Party 0 -> 34 (sum 99)
+    Wales: Plaid Cymru 0 -> 19 (sum 100)
+poll 984 yougov 2026-06-07 to 2026-06-08
+    fault: no national row
+    National: Labour no row -> 19; Reform UK no row -> 25; Plaid Cymru no row -> 2; Conservative no row -> 19; Liberal Democrats no row -> 12; Green no row -> 14; Other no row -> 6; Scottish National Party no row -> 3 (sum 100)
+    South East England: Other 1 -> 5 (sum 100)
+    West Midlands: Other 3 -> 7 (sum 102)
+    North West England: Other 2 -> 6 (sum 98)
+    East Midlands: Other 3 -> 7 (sum 102)
+    London: Other 1 -> 6 (sum 101)
+    Yorkshire and The Humber: Other 2 -> 6 (sum 98)
+    East of England: Other 1 -> 5 (sum 100)
+    South West England: Other 1 -> 5 (sum 100)
+    North East England: Other 2 -> 6 (sum 98)
+    Wales: Other 0 -> 3 (sum 100)
+poll 987 yougov 2026-06-14 to 2026-06-15
+    fault: no national row
+    National: Labour no row -> 19; Reform UK no row -> 24; Plaid Cymru no row -> 1; Conservative no row -> 19; Liberal Democrats no row -> 13; Green no row -> 15; Other no row -> 6; Scottish National Party no row -> 2 (sum 99)
+    South East England: Other 3 -> 5 (sum 101)
+    West Midlands: Other 2 -> 9 (sum 100)
+    North West England: Other 2 -> 5 (sum 100)
+    East Midlands: Other 2 -> 9 (sum 100)
+    London: Other 1 -> 5 (sum 100)
+    Yorkshire and The Humber: Other 2 -> 5 (sum 100)
+    East of England: Other 3 -> 5 (sum 101)
+    South West England: Other 3 -> 5 (sum 101)
+    North East England: Other 2 -> 5 (sum 100)
+    Scotland: Other 1 -> 5 (sum 100)
+    Wales: Other 1 -> 8 (sum 99)
+poll 990 yougov 2026-06-21 to 2026-06-22
+    fault: no national row
+    National: Labour no row -> 18; Reform UK no row -> 25; Plaid Cymru no row -> 1; Conservative no row -> 20; Liberal Democrats no row -> 14; Green no row -> 15; Other no row -> 4; Scottish National Party no row -> 3 (sum 100)
+    South East England: Other 1 -> 5 (sum 100)
+    West Midlands: Other 1 -> 6 (sum 100)
+    North West England: Other 1 -> 4 (sum 100)
+    East Midlands: Other 1 -> 6 (sum 100)
+    Yorkshire and The Humber: Other 1 -> 4 (sum 100)
+    East of England: Other 1 -> 5 (sum 100)
+    South West England: Other 1 -> 5 (sum 100)
+    North East England: Other 1 -> 4 (sum 100)
+    Scotland: Other 1 -> 6 (sum 100)
+    Wales: Other 3 -> 6 (sum 99)
+poll 1010 opinium 2026-06-24 to 2026-06-26
+    fault: national row sums to 90; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Other 2 -> 8; Scottish National Party 0 -> 3 (sum 100)
+    South East England: Other 1 -> 8 (sum 99)
+    West Midlands: Other 3 -> 11 (sum 101)
+    North West England: Other 1 -> 5 (sum 99)
+    East Midlands: Other 3 -> 11 (sum 101)
+    London: Other 6 -> 10 (sum 99)
+    Yorkshire and The Humber: Other 1 -> 5 (sum 99)
+    East of England: Other 1 -> 8 (sum 99)
+    South West England: Other 1 -> 8 (sum 99)
+    North East England: Other 1 -> 5 (sum 99)
+    Scotland: Other 2 -> 7; Scottish National Party 0 -> 32 (sum 98)
+    Wales: Plaid Cymru 0 -> 23; Other 1 -> 8 (sum 99)
+poll 1011 yougov 2026-06-28 to 2026-06-29
+    fault: no national row
+    National: Labour no row -> 20; Reform UK no row -> 24; Plaid Cymru no row -> 1; Conservative no row -> 20; Liberal Democrats no row -> 13; Green no row -> 13; Other no row -> 6; Scottish National Party no row -> 3 (sum 100)
+    South East England: Other 2 -> 6 (sum 100)
+    West Midlands: Other 2 -> 6 (sum 100)
+    North West England: Other 2 -> 5 (sum 99)
+    East Midlands: Other 2 -> 6 (sum 100)
+    London: Other 1 -> 5 (sum 100)
+    Yorkshire and The Humber: Other 2 -> 5 (sum 99)
+    East of England: Other 2 -> 6 (sum 100)
+    South West England: Other 2 -> 6 (sum 100)
+    North East England: Other 2 -> 5 (sum 99)
+    Scotland: Other 1 -> 4 (sum 101)
+    Wales: Other 0 -> 7 (sum 100)
+poll 1058 yougov 2026-07-05 to 2026-07-06
+    fault: no national row
+    National: Labour no row -> 20; Reform UK no row -> 25; Plaid Cymru no row -> 2; Conservative no row -> 21; Liberal Democrats no row -> 12; Green no row -> 13; Other no row -> 5; Scottish National Party no row -> 3 (sum 101)
+    South East England: Other 1 -> 4 (sum 101)
+    West Midlands: Other 4 -> 6 (sum 100)
+    North West England: Other 3 -> 6 (sum 98)
+    East Midlands: Other 4 -> 6 (sum 100)
+    London: Other 2 -> 3 (sum 101)
+    Yorkshire and The Humber: Other 3 -> 6 (sum 98)
+    East of England: Other 1 -> 4 (sum 101)
+    South West England: Other 1 -> 4 (sum 101)
+    North East England: Other 3 -> 6 (sum 98)
+    Scotland: Other 1 -> 7 (sum 99)
+    Wales: Other 1 -> 6 (sum 100)
+poll 1060 opinium 2026-07-07 to 2026-07-10
+    fault: national row sums to 96; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 100)
+    Scotland: Scottish National Party 0 -> 32 (sum 101)
+    Wales: Plaid Cymru 0 -> 27 (sum 99)
+poll 1062 yougov 2026-07-12 to 2026-07-13
+    fault: no national row
+    National: Labour no row -> 19; Reform UK no row -> 24; Plaid Cymru no row -> 2; Conservative no row -> 19; Liberal Democrats no row -> 13; Green no row -> 15; Other no row -> 4; Scottish National Party no row -> 3 (sum 99)
+    South East England: Other 1 -> 5 (sum 100)
+    West Midlands: Other 1 -> 4 (sum 99)
+    North West England: Other 2 -> 7 (sum 100)
+    East Midlands: Other 1 -> 4 (sum 99)
+    London: Other 0 -> 2 (sum 101)
+    Yorkshire and The Humber: Other 2 -> 7 (sum 100)
+    East of England: Other 1 -> 5 (sum 100)
+    South West England: Other 1 -> 5 (sum 100)
+    North East England: Other 2 -> 7 (sum 100)
+    Scotland: Other 3 -> 4 (sum 101)
+    Wales: Other 3 -> 10 (sum 100)
+poll 1064 opinium 2026-07-15 to 2026-07-17
+    fault: national row sums to 95; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 99)
+    Scotland: Scottish National Party 0 -> 32 (sum 99)
+    Wales: Plaid Cymru 0 -> 23 (sum 100)
+poll 1067 yougov 2026-07-22 to 2026-07-23
+    fault: no national row
+    National: Labour no row -> 21; Reform UK no row -> 23; Plaid Cymru no row -> 1; Conservative no row -> 20; Liberal Democrats no row -> 14; Green no row -> 13; Other no row -> 5; Scottish National Party no row -> 3 (sum 100)
+    South East England: Other 1 -> 6 (sum 99)
+    West Midlands: Other 2 -> 3 (sum 100)
+    North West England: Other 1 -> 5 (sum 100)
+    East Midlands: Other 2 -> 3 (sum 100)
+    London: Other 1 -> 3 (sum 99)
+    Yorkshire and The Humber: Other 1 -> 5 (sum 100)
+    East of England: Other 1 -> 6 (sum 99)
+    South West England: Other 1 -> 6 (sum 99)
+    North East England: Other 1 -> 5 (sum 100)
+    Scotland: Other 0 -> 7 (sum 100)
+    Wales: Other 1 -> 6 (sum 100)
+poll 1069 yougov 2026-07-26 to 2026-07-27
+    fault: no national row
+    National: Labour no row -> 22; Reform UK no row -> 22; Plaid Cymru no row -> 1; Conservative no row -> 21; Liberal Democrats no row -> 11; Green no row -> 13; Other no row -> 7; Scottish National Party no row -> 2 (sum 99)
+    South East England: Other 2 -> 6 (sum 100)
+    West Midlands: Other 3 -> 5 (sum 100)
+    North West England: Other 2 -> 8 (sum 100)
+    East Midlands: Other 3 -> 5 (sum 100)
+    London: Other 1 -> 5 (sum 100)
+    Yorkshire and The Humber: Other 2 -> 8 (sum 100)
+    East of England: Other 2 -> 6 (sum 100)
+    South West England: Other 2 -> 6 (sum 100)
+    North East England: Other 2 -> 8 (sum 100)
+    Scotland: Other 1 -> 5 (sum 101)
+    Wales: Other 1 -> 10 (sum 99)
+poll 1071 opinium 2026-07-29 to 2026-07-31
+    fault: national row sums to 96; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 100)
+    Scotland: Scottish National Party 0 -> 35 (sum 101)
+    Wales: Plaid Cymru 0 -> 21 (sum 100)
+poll 1073 yougov 2026-08-02 to 2026-08-03
+    fault: no national row
+    National: Labour no row -> 22; Reform UK no row -> 23; Plaid Cymru no row -> 1; Conservative no row -> 19; Liberal Democrats no row -> 12; Green no row -> 13; Other no row -> 5; Scottish National Party no row -> 3 (sum 98)
+    South East England: Other 1 -> 5 (sum 100)
+    West Midlands: Other 1 -> 4 (sum 100)
+    North West England: Other 3 -> 9 (sum 100)
+    East Midlands: Other 1 -> 4 (sum 100)
+    London: Other 0 -> 4 (sum 101)
+    Yorkshire and The Humber: Other 3 -> 9 (sum 100)
+    East of England: Other 1 -> 5 (sum 100)
+    South West England: Other 1 -> 5 (sum 100)
+    North East England: Other 3 -> 9 (sum 100)
+    Scotland: Other 1 -> 3 (sum 101)
+    Wales: Other 0 -> 8 (sum 100)
+poll 1074 ipsos 2026-07-30 to 2026-08-04
+    fault: Scottish National Party 5% in North East England: regional columns look misaligned
+    National: Labour 30 -> 28; Reform UK 22 -> 25; Conservative 19 -> 18; Green 13 -> 12; Other 1 -> 5 (sum 101)
+    South East England: Labour 45 -> 25; Reform UK 17 -> 25; Plaid Cymru 1 -> 0; Conservative 13 -> 23; Liberal Democrats 10 -> 14; Green 10 -> 11; Other 0 -> 3; Scottish National Party 4 -> 0 (sum 101)
+    West Midlands: Labour 11 -> 27; Reform UK 34 -> 31; Plaid Cymru 1 -> 0; Conservative 23 -> 16; Liberal Democrats 7 -> 5; Green 14 -> 12; Other 0 -> 9; Scottish National Party 3 -> 0 (sum 100)
+    North West England: Labour 74 -> 33; Reform UK 1 -> 30; Plaid Cymru 1 -> 0; Conservative 3 -> 18; Liberal Democrats 9 -> 5; Green 6 -> 13; Other 0 -> 1; Scottish National Party 5 -> 0 (sum 100)
+    East Midlands: Labour 11 -> 27; Reform UK 34 -> 31; Plaid Cymru 1 -> 0; Conservative 23 -> 16; Liberal Democrats 7 -> 5; Green 14 -> 12; Other 0 -> 9; Scottish National Party 3 -> 0 (sum 100)
+    London: Labour 22 -> 34; Reform UK 26 -> 15; Plaid Cymru 1 -> 0; Conservative 19 -> 20; Liberal Democrats 9 -> 10; Green 13 -> 16; Other 0 -> 4; Scottish National Party 3 -> 0 (sum 99)
+    Yorkshire and The Humber: Labour 74 -> 33; Reform UK 1 -> 30; Plaid Cymru 1 -> 0; Conservative 3 -> 18; Liberal Democrats 9 -> 5; Green 6 -> 13; Other 0 -> 1; Scottish National Party 5 -> 0 (sum 100)
+    East of England: Labour 11 -> 27; Reform UK 34 -> 31; Plaid Cymru 1 -> 0; Conservative 23 -> 16; Liberal Democrats 7 -> 5; Green 14 -> 12; Other 0 -> 9; Scottish National Party 3 -> 0 (sum 100)
+    South West England: Labour 45 -> 25; Reform UK 17 -> 25; Plaid Cymru 1 -> 0; Conservative 13 -> 23; Liberal Democrats 10 -> 14; Green 10 -> 11; Other 0 -> 3; Scottish National Party 4 -> 0 (sum 101)
+    North East England: Labour 74 -> 33; Reform UK 1 -> 30; Plaid Cymru 1 -> 0; Conservative 3 -> 18; Liberal Democrats 9 -> 5; Green 6 -> 13; Other 0 -> 1; Scottish National Party 5 -> 0 (sum 100)
+    Scotland: Labour 33 -> 16; Reform UK 17 -> 6; Plaid Cymru 1 -> 0; Conservative 13 -> 12; Liberal Democrats 11 -> 12; Other 0 -> 4; Scottish National Party 4 -> 35 (sum 100)
+    Wales: Labour 24 -> 26; Plaid Cymru 1 -> 16; Conservative 28 -> 6; Liberal Democrats 8 -> 6; Green 6 -> 4; Other 0 -> 14; Scottish National Party 3 -> 0 (sum 100)
+    bases: 0 rows -> 12, 12 of them new or changed
+poll 1076 opinium 2026-08-05 to 2026-08-07
+    fault: Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 2 (sum 101)
+    Scotland: Scottish National Party 0 -> 31 (sum 99)
+    Wales: Plaid Cymru 0 -> 25 (sum 100)
+poll 1078 yougov 2026-08-09 to 2026-08-10
+    fault: no national row
+    National: Labour no row -> 24; Reform UK no row -> 22; Plaid Cymru no row -> 2; Conservative no row -> 21; Liberal Democrats no row -> 11; Green no row -> 12; Other no row -> 6; Scottish National Party no row -> 3 (sum 101)
+    South East England: Other 2 -> 6 (sum 100)
+    West Midlands: Other 2 -> 6 (sum 100)
+    North West England: Other 2 -> 6 (sum 99)
+    East Midlands: Other 2 -> 6 (sum 100)
+    London: Other 0 -> 4 (sum 100)
+    Yorkshire and The Humber: Other 2 -> 6 (sum 99)
+    East of England: Other 2 -> 6 (sum 100)
+    South West England: Other 2 -> 6 (sum 100)
+    North East England: Other 2 -> 6 (sum 99)
+    Scotland: Other 0 -> 3 (sum 100)
+    Wales: Other 3 -> 11 (sum 100)
+poll 1080 survation 2026-08-10 to 2026-08-13
+    fault: no shares in East Midlands, East of England, North East England, North West England, South East England, South West England, West Midlands, Yorkshire and The Humber
+    National: Other 4 -> 6 (sum 100)
+    South East England: Labour 0 -> 20; Reform UK 0 -> 31; Conservative 0 -> 24; Liberal Democrats 0 -> 14; Green 0 -> 9; Other 0 -> 3 (sum 101)
+    West Midlands: Labour 0 -> 27; Reform UK 0 -> 25; Conservative 0 -> 22; Liberal Democrats 0 -> 13; Green 0 -> 10; Other 0 -> 3 (sum 100)
+    North West England: Labour 0 -> 36; Reform UK 0 -> 31; Conservative 0 -> 13; Liberal Democrats 0 -> 7; Green 0 -> 12 (sum 99)
+    East Midlands: Labour 0 -> 27; Reform UK 0 -> 25; Conservative 0 -> 22; Liberal Democrats 0 -> 13; Green 0 -> 10; Other 0 -> 3 (sum 100)
+    London: Other 1 -> 5 (sum 100)
+    Yorkshire and The Humber: Labour 0 -> 36; Reform UK 0 -> 31; Conservative 0 -> 13; Liberal Democrats 0 -> 7; Green 0 -> 12 (sum 99)
+    East of England: Labour 0 -> 20; Reform UK 0 -> 31; Conservative 0 -> 24; Liberal Democrats 0 -> 14; Green 0 -> 9; Other 0 -> 3 (sum 101)
+    South West England: Labour 0 -> 20; Reform UK 0 -> 31; Conservative 0 -> 24; Liberal Democrats 0 -> 14; Green 0 -> 9; Other 0 -> 3 (sum 101)
+    North East England: Labour 0 -> 36; Reform UK 0 -> 31; Conservative 0 -> 13; Liberal Democrats 0 -> 7; Green 0 -> 12 (sum 99)
+    Scotland: Other 0 -> 4 (sum 99)
+    Wales: Other 2 -> 5 (sum 99)
+poll 1081 opinium 2026-08-12 to 2026-08-14
+    fault: national row sums to 96; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 100)
+    Scotland: Scottish National Party 0 -> 30 (sum 100)
+    Wales: Plaid Cymru 0 -> 18 (sum 100)
+poll 1084 more_in_common 2026-08-21 to 2026-08-23
+    fault: national row sums to 96
+    National: Other 2 -> 6 (sum 100)
+    South East England: Other 2 -> 6 (sum 100)
+    West Midlands: Other 6 -> 9 (sum 99)
+    North West England: Other 3 -> 5 (sum 101)
+    East Midlands: Other 7 -> 9 (sum 100)
+    London: Other 1 -> 2 (sum 100)
+    Yorkshire and The Humber: Other 0 -> 6 (sum 99)
+    East of England: Other 0 -> 6 (sum 101)
+    South West England: Other 0 -> 10 (sum 101)
+    North East England: Other 0 -> 2 (sum 99)
+    Scotland: Other 0 -> 3 (sum 99)
+    Wales: Other 0 -> 4 (sum 99)
+poll 1085 yougov 2026-08-23 to 2026-08-24
+    fault: no national row
+    National: Labour no row -> 22; Reform UK no row -> 23; Plaid Cymru no row -> 1; Conservative no row -> 20; Liberal Democrats no row -> 13; Green no row -> 13; Other no row -> 5; Scottish National Party no row -> 3 (sum 100)
+    South East England: Other 1 -> 4 (sum 99)
+    West Midlands: Other 1 -> 3 (sum 100)
+    North West England: Other 2 -> 6 (sum 100)
+    East Midlands: Other 1 -> 3 (sum 100)
+    London: Other 3 -> 4 (sum 100)
+    Yorkshire and The Humber: Other 2 -> 6 (sum 100)
+    East of England: Other 1 -> 4 (sum 99)
+    South West England: Other 1 -> 4 (sum 99)
+    North East England: Other 2 -> 6 (sum 100)
+    Scotland: Other 1 -> 6 (sum 100)
+    Wales: Other 0 -> 2 (sum 100)
+poll 1087 opinium 2026-08-26 to 2026-08-28
+    fault: Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 101)
+    Scotland: Scottish National Party 0 -> 33 (sum 100)
+    Wales: Plaid Cymru 0 -> 30 (sum 100)
+poll 1088 survation 2026-08-26 to 2026-08-28
+    fault: national row sums to 96; no shares in East Midlands, East of England, North East England, North West England, South East England, South West England, West Midlands, Yorkshire and The Humber
+    National: Other 4 -> 7 (sum 99)
+    South East England: Labour 0 -> 23; Reform UK 0 -> 29; Conservative 0 -> 24; Liberal Democrats 0 -> 12; Green 0 -> 9; Other 0 -> 4 (sum 101)
+    West Midlands: Labour 0 -> 26; Reform UK 0 -> 27; Conservative 0 -> 21; Liberal Democrats 0 -> 7; Green 0 -> 14; Other 0 -> 5 (sum 100)
+    North West England: Labour 0 -> 35; Reform UK 0 -> 28; Conservative 0 -> 15; Liberal Democrats 0 -> 8; Green 0 -> 10; Other 0 -> 5 (sum 101)
+    East Midlands: Labour 0 -> 26; Reform UK 0 -> 27; Conservative 0 -> 21; Liberal Democrats 0 -> 7; Green 0 -> 14; Other 0 -> 5 (sum 100)
+    Yorkshire and The Humber: Labour 0 -> 35; Reform UK 0 -> 28; Conservative 0 -> 15; Liberal Democrats 0 -> 8; Green 0 -> 10; Other 0 -> 5 (sum 101)
+    East of England: Labour 0 -> 23; Reform UK 0 -> 29; Conservative 0 -> 24; Liberal Democrats 0 -> 12; Green 0 -> 9; Other 0 -> 4 (sum 101)
+    South West England: Labour 0 -> 23; Reform UK 0 -> 29; Conservative 0 -> 24; Liberal Democrats 0 -> 12; Green 0 -> 9; Other 0 -> 4 (sum 101)
+    North East England: Labour 0 -> 35; Reform UK 0 -> 28; Conservative 0 -> 15; Liberal Democrats 0 -> 8; Green 0 -> 10; Other 0 -> 5 (sum 101)
+    Scotland: Other 2 -> 3 (sum 99)
+    Wales: Other 0 -> 3 (sum 98)
+poll 1089 more_in_common 2026-08-28 to 2026-08-31
+    fault: national row sums to 96
+    National: Other 1 -> 5 (sum 100)
+    South East England: Other 2 -> 5 (sum 101)
+    West Midlands: Other 1 -> 5 (sum 99)
+    North West England: Other 1 -> 5 (sum 101)
+    East Midlands: Other 0 -> 4 (sum 100)
+    London: Other 1 -> 2 (sum 101)
+    Yorkshire and The Humber: Other 4 -> 8 (sum 100)
+    East of England: Other 3 -> 6 (sum 100)
+    South West England: Other 0 -> 6 (sum 100)
+    North East England: Other 0 -> 6 (sum 100)
+    Scotland: Other 0 -> 4 (sum 99)
+    Wales: Other 0 -> 7 (sum 101)
+poll 1091 opinium 2026-09-02 to 2026-09-04
+    fault: national row sums to 96; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 100)
+    Scotland: Scottish National Party 0 -> 32 (sum 100)
+    Wales: Plaid Cymru 0 -> 22 (sum 99)
+poll 1094 more_in_common 2026-09-04 to 2026-09-06
+    fault: national row sums to 94
+    National: Other 1 -> 7 (sum 100)
+    South East England: Other 3 -> 6 (sum 100)
+    West Midlands: Other 0 -> 4 (sum 101)
+    North West England: Other 1 -> 5 (sum 101)
+    East Midlands: Other 0 -> 12 (sum 101)
+    London: Other 0 -> 5 (sum 101)
+    Yorkshire and The Humber: Other 1 -> 13 (sum 100)
+    East of England: Other 0 -> 4 (sum 101)
+    South West England: Other 0 -> 8 (sum 100)
+    North East England: Other 0 -> 4 (sum 100)
+    Scotland: Other 1 -> 10 (sum 100)
+    Wales: Other 0 -> 3 (sum 99)
+poll 1096 survation 2026-09-09 to 2026-09-10
+    fault: no shares in East Midlands, East of England, North East England, North West England, South East England, South West England, West Midlands, Yorkshire and The Humber
+    National: Other 4 -> 6 (sum 100)
+    South East England: Labour 0 -> 23; Reform UK 0 -> 25; Conservative 0 -> 25; Liberal Democrats 0 -> 16; Green 0 -> 9; Other 0 -> 2 (sum 100)
+    West Midlands: Labour 0 -> 33; Reform UK 0 -> 31; Conservative 0 -> 23; Liberal Democrats 0 -> 5; Green 0 -> 6; Other 0 -> 2 (sum 100)
+    North West England: Labour 0 -> 41; Reform UK 0 -> 23; Conservative 0 -> 18; Liberal Democrats 0 -> 8; Green 0 -> 9; Other 0 -> 2 (sum 101)
+    East Midlands: Labour 0 -> 33; Reform UK 0 -> 31; Conservative 0 -> 23; Liberal Democrats 0 -> 5; Green 0 -> 6; Other 0 -> 2 (sum 100)
+    London: Other 1 -> 2 (sum 100)
+    Yorkshire and The Humber: Labour 0 -> 41; Reform UK 0 -> 23; Conservative 0 -> 18; Liberal Democrats 0 -> 8; Green 0 -> 9; Other 0 -> 2 (sum 101)
+    East of England: Labour 0 -> 23; Reform UK 0 -> 25; Conservative 0 -> 25; Liberal Democrats 0 -> 16; Green 0 -> 9; Other 0 -> 2 (sum 100)
+    South West England: Labour 0 -> 23; Reform UK 0 -> 25; Conservative 0 -> 25; Liberal Democrats 0 -> 16; Green 0 -> 9; Other 0 -> 2 (sum 100)
+    North East England: Labour 0 -> 41; Reform UK 0 -> 23; Conservative 0 -> 18; Liberal Democrats 0 -> 8; Green 0 -> 9; Other 0 -> 2 (sum 101)
+    Scotland: Other 1 -> 2 (sum 100)
+    Wales: Other 0 -> 1 (sum 100)
+poll 1097 opinium 2026-09-09 to 2026-09-11
+    fault: Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 101)
+    Scotland: Scottish National Party 0 -> 31 (sum 100)
+    Wales: Plaid Cymru 0 -> 16 (sum 101)
+poll 1098 more_in_common 2026-09-11 to 2026-09-15
+    fault: national row sums to 94
+    National: Other 2 -> 8 (sum 100)
+    South East England: Other 8 -> 11 (sum 100)
+    West Midlands: Other 4 -> 12 (sum 100)
+    North West England: Other 2 -> 8 (sum 100)
+    East Midlands: Other 2 -> 4 (sum 99)
+    London: Other 0 -> 4 (sum 100)
+    Yorkshire and The Humber: Other 2 -> 11 (sum 101)
+    East of England: Other 1 -> 8 (sum 100)
+    South West England: Other 0 -> 4 (sum 100)
+    North East England: Other 0 -> 8 (sum 99)
+    Scotland: Other 0 -> 9 (sum 100)
+    Wales: Other 0 -> 3 (sum 100)
+poll 1099 yougov 2026-08-16 to 2026-08-17
+    fault: no national row
+    National: Labour no row -> 22; Reform UK no row -> 24; Plaid Cymru no row -> 1; Conservative no row -> 19; Liberal Democrats no row -> 12; Green no row -> 13; Other no row -> 6; Scottish National Party no row -> 3 (sum 100)
+    South East England: Other 2 -> 6 (sum 99)
+    West Midlands: Other 1 -> 6 (sum 101)
+    North West England: Other 3 -> 7 (sum 100)
+    East Midlands: Other 1 -> 6 (sum 101)
+    London: Other 1 -> 5 (sum 101)
+    Yorkshire and The Humber: Other 3 -> 7 (sum 100)
+    East of England: Other 2 -> 6 (sum 99)
+    South West England: Other 2 -> 6 (sum 99)
+    North East England: Other 3 -> 7 (sum 100)
+    Scotland: Other 0 -> 2 (sum 100)
+    Wales: Other 0 -> 5 (sum 100)
+poll 1100 yougov 2026-08-31 to 2026-09-01
+    fault: no national row
+    National: Labour no row -> 23; Reform UK no row -> 23; Plaid Cymru no row -> 1; Conservative no row -> 20; Liberal Democrats no row -> 12; Green no row -> 13; Other no row -> 4; Scottish National Party no row -> 3 (sum 99)
+    South East England: Other 1 -> 5 (sum 100)
+    West Midlands: Other 0 -> 3 (sum 100)
+    North West England: Other 2 -> 5 (sum 99)
+    East Midlands: Other 0 -> 3 (sum 100)
+    Yorkshire and The Humber: Other 2 -> 5 (sum 99)
+    East of England: Other 1 -> 5 (sum 100)
+    South West England: Other 1 -> 5 (sum 100)
+    North East England: Other 2 -> 5 (sum 99)
+    Scotland: Other 3 -> 4 (sum 101)
+    Wales: Other 2 -> 4 (sum 99)
+poll 1101 yougov 2026-09-06 to 2026-09-07
+    fault: no national row
+    National: Labour no row -> 23; Reform UK no row -> 23; Plaid Cymru no row -> 1; Conservative no row -> 20; Liberal Democrats no row -> 11; Green no row -> 12; Other no row -> 6; Scottish National Party no row -> 3 (sum 99)
+    South East England: Other 2 -> 5 (sum 101)
+    West Midlands: Other 1 -> 7 (sum 101)
+    North West England: Other 4 -> 10 (sum 100)
+    East Midlands: Other 1 -> 7 (sum 101)
+    London: Other 0 -> 7 (sum 101)
+    Yorkshire and The Humber: Other 4 -> 10 (sum 100)
+    East of England: Other 2 -> 5 (sum 101)
+    South West England: Other 2 -> 5 (sum 101)
+    North East England: Other 4 -> 10 (sum 100)
+    Scotland: Other 1 -> 2 (sum 99)
+    Wales: Other 1 -> 4 (sum 100)
+poll 1102 yougov 2026-09-13 to 2026-09-14
+    fault: no national row
+    National: Labour no row -> 23; Reform UK no row -> 23; Plaid Cymru no row -> 1; Conservative no row -> 20; Liberal Democrats no row -> 13; Green no row -> 11; Other no row -> 4; Scottish National Party no row -> 3 (sum 98)
+    South East England: Other 1 -> 4 (sum 100)
+    West Midlands: Other 1 -> 5 (sum 101)
+    North West England: Other 2 -> 5 (sum 99)
+    East Midlands: Other 1 -> 5 (sum 101)
+    London: Other 2 -> 3 (sum 100)
+    Yorkshire and The Humber: Other 2 -> 5 (sum 99)
+    East of England: Other 1 -> 4 (sum 100)
+    South West England: Other 1 -> 4 (sum 100)
+    North East England: Other 2 -> 5 (sum 99)
+    Scotland: Other 1 -> 4 (sum 100)
+    Wales: Other 0 -> 7 (sum 100)
+poll 1623 opinium 2026-09-16 to 2026-09-18
+    fault: national row sums to 95; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 99)
+    Scotland: Scottish National Party 0 -> 34 (sum 100)
+    Wales: Plaid Cymru 0 -> 20 (sum 101)
+poll 1643 opinium 2026-09-23 to 2026-09-25
+    fault: national row sums to 95; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 99)
+    Scotland: Scottish National Party 0 -> 34 (sum 100)
+    Wales: Plaid Cymru 0 -> 24 (sum 100)
+poll 1644 more_in_common 2026-09-25 to 2026-09-29
+    fault: national row sums to 95
+    National: Other 1 -> 7 (sum 101)
+    South East England: Other 1 -> 5 (sum 101)
+    West Midlands: Other 5 -> 10 (sum 99)
+    North West England: Other 3 -> 6 (sum 100)
+    East Midlands: Other 0 -> 6 (sum 101)
+    London: Other 0 -> 7 (sum 100)
+    Yorkshire and The Humber: Other 0 -> 8 (sum 99)
+    East of England: Other 0 -> 8 (sum 100)
+    South West England: Other 0 -> 9 (sum 100)
+    North East England: Other 0 -> 8 (sum 100)
+    Scotland: Other 0 -> 4 (sum 101)
+    Wales: Other 0 -> 1 (sum 99)
+poll 1789 yougov 2026-10-04 to 2026-10-05
+    fault: no national row
+    National: Labour no row -> 27; Reform UK no row -> 22; Plaid Cymru no row -> 1; Conservative no row -> 20; Liberal Democrats no row -> 11; Green no row -> 11; Other no row -> 5; Scottish National Party no row -> 3 (sum 100)
+    South East England: Other 0 -> 4 (sum 99)
+    West Midlands: Other 4 -> 7 (sum 99)
+    North West England: Other 3 -> 6 (sum 100)
+    East Midlands: Other 4 -> 7 (sum 99)
+    London: Other 2 -> 3 (sum 100)
+    Yorkshire and The Humber: Other 3 -> 6 (sum 100)
+    East of England: Other 0 -> 4 (sum 99)
+    South West England: Other 0 -> 4 (sum 99)
+    North East England: Other 3 -> 6 (sum 100)
+    Scotland: Other 1 -> 4 (sum 99)
+    Wales: Other 0 -> 5 (sum 101)
+poll 1790 opinium 2026-09-30 to 2026-10-02
+    fault: Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 2 (sum 100)
+    Scotland: Scottish National Party 0 -> 26 (sum 99)
+    Wales: Plaid Cymru 0 -> 26 (sum 101)
+poll 1791 ipsos 2026-09-10 to 2026-09-15
+    fault: national row sums to 96
+    National: Labour 29 -> 27; Conservative 19 -> 21; Green 12 -> 13; Other 0 -> 3 (sum 100)
+    South East England: Other 0 -> 3 (sum 101)
+    West Midlands: Other 0 -> 5 (sum 100)
+    North West England: Other 1 -> 3 (sum 100)
+    East Midlands: Other 0 -> 5 (sum 100)
+    London: Other 0 -> 2 (sum 99)
+    Yorkshire and The Humber: Other 1 -> 3 (sum 100)
+    East of England: Other 0 -> 5 (sum 100)
+    South West England: Other 0 -> 3 (sum 101)
+    North East England: Other 1 -> 3 (sum 100)
+    Wales: Other 0 -> 3 (sum 100)
+    bases: 12 rows -> 12, 1 of them new or changed
+poll 1792 more_in_common 2026-09-18 to 2026-09-21
+    fault: national row sums to 94
+    National: Other 1 -> 7 (sum 100)
+    South East England: Other 1 -> 7 (sum 100)
+    West Midlands: Other 5 -> 8 (sum 100)
+    North West England: Other 0 -> 4 (sum 100)
+    East Midlands: Other 0 -> 16 (sum 99)
+    London: Other 3 -> 6 (sum 100)
+    Yorkshire and The Humber: Other 0 -> 8 (sum 100)
+    East of England: Other 2 -> 7 (sum 100)
+    South West England: Other 0 -> 7 (sum 99)
+    North East England: Other 1 -> 4 (sum 99)
+    Scotland: Other 1 -> 10 (sum 100)
+    Wales: Other 0 -> 3 (sum 99)
+poll 1793 yougov 2026-09-20 to 2026-09-21
+    fault: no national row
+    National: Labour no row -> 23; Reform UK no row -> 21; Plaid Cymru no row -> 1; Conservative no row -> 21; Liberal Democrats no row -> 12; Green no row -> 14; Other no row -> 5; Scottish National Party no row -> 2 (sum 99)
+    South East England: Other 0 -> 6 (sum 99)
+    West Midlands: Other 3 -> 8 (sum 101)
+    North West England: Other 1 -> 4 (sum 100)
+    East Midlands: Other 3 -> 8 (sum 101)
+    London: Other 2 -> 4 (sum 100)
+    Yorkshire and The Humber: Other 1 -> 4 (sum 100)
+    East of England: Other 0 -> 6 (sum 99)
+    South West England: Other 0 -> 6 (sum 99)
+    North East England: Other 1 -> 4 (sum 100)
+    Scotland: Other 2 -> 6 (sum 100)
+    Wales: Other 2 -> 3 (sum 101)
+poll 1794 bmg_research 2026-09-23 to 2026-09-24
+    fault: national row sums to 94
+    National: Other 2 -> 9 (sum 101)
+    South East England: Other 2 -> 10 (sum 101)
+    West Midlands: Other 4 -> 12 (sum 100)
+    North West England: Other 5 -> 15 (sum 100)
+    East Midlands: Other 0 -> 5 (sum 100)
+    London: Other 0 -> 1 (sum 100)
+    Yorkshire and The Humber: Other 0 -> 6 (sum 100)
+    East of England: Other 0 -> 14 (sum 99)
+    South West England: Other 3 -> 11 (sum 100)
+    North East England: Other 2 -> 7 (sum 100)
+    Scotland: Other 2 -> 15 (sum 99)
+    Wales: Other 0 -> 3 (sum 100)
+poll 1796 yougov 2026-09-27 to 2026-09-28
+    fault: no national row
+    National: Labour no row -> 24; Reform UK no row -> 25; Plaid Cymru no row -> 1; Conservative no row -> 19; Liberal Democrats no row -> 12; Green no row -> 11; Other no row -> 5; Scottish National Party no row -> 2 (sum 99)
+    South East England: Other 2 -> 6 (sum 100)
+    West Midlands: Other 1 -> 5 (sum 100)
+    North West England: Other 2 -> 4 (sum 100)
+    East Midlands: Other 1 -> 5 (sum 100)
+    London: Other 2 -> 6 (sum 101)
+    Yorkshire and The Humber: Other 2 -> 4 (sum 100)
+    East of England: Other 2 -> 6 (sum 100)
+    South West England: Other 2 -> 6 (sum 100)
+    North East England: Other 2 -> 4 (sum 100)
+    Scotland: Other 2 -> 3 (sum 101)
+    Wales: Other 1 -> 5 (sum 100)
+poll 1797 survation 2026-09-22 to 2026-09-23
+    fault: known to leave Restore Britain out of Other
+    National: Other 4 -> 6 (sum 101)
+    South East England: Other 1 -> 2 (sum 99)
+    West Midlands: Other 0 -> 1 (sum 100)
+    North West England: Other 0 -> 2 (sum 99)
+    East Midlands: Other 0 -> 1 (sum 100)
+    London: Other 1 -> 4 (sum 100)
+    Yorkshire and The Humber: Other 0 -> 2 (sum 99)
+    East of England: Other 1 -> 2 (sum 99)
+    South West England: Other 1 -> 2 (sum 99)
+    North East England: Other 0 -> 2 (sum 99)
+    Scotland: Other 0 -> 4 (sum 100)
+    Northern Ireland: Other 99 -> 100 (sum 100)
+poll 1798 survation 2026-09-29 to 2026-09-29
+    fault: known to leave Restore Britain out of Other
+    National: Other 4 -> 6 (sum 99)
+    South East England: Other 1 -> 4 (sum 100)
+    West Midlands: Other 2 -> 6 (sum 100)
+    North West England: Other 1 -> 4 (sum 101)
+    East Midlands: Other 2 -> 6 (sum 100)
+    London: Other 3 -> 4 (sum 100)
+    Yorkshire and The Humber: Other 1 -> 4 (sum 101)
+    East of England: Other 1 -> 4 (sum 100)
+    South West England: Other 1 -> 4 (sum 100)
+    North East England: Other 1 -> 4 (sum 101)
+    Scotland: Other 3 -> 6 (sum 100)
+    Wales: Other 5 -> 6 (sum 99)
+poll 1800 survation 2026-10-02 to 2026-10-05
+    fault: known to leave Restore Britain out of Other
+    National: Other 3 -> 5 (sum 99)
+    South East England: Other 1 -> 2 (sum 100)
+    West Midlands: Other 0 -> 4 (sum 99)
+    North West England: Other 0 -> 2 (sum 99)
+    East Midlands: Other 0 -> 4 (sum 99)
+    Yorkshire and The Humber: Other 0 -> 2 (sum 99)
+    East of England: Other 1 -> 2 (sum 100)
+    South West England: Other 1 -> 2 (sum 100)
+    North East England: Other 0 -> 2 (sum 99)
+    Scotland: Other 1 -> 5 (sum 100)
+    Wales: Other 0 -> 1 (sum 100)
+    Northern Ireland: Other 99 -> 100 (sum 100)
+poll 1801 more_in_common 2026-10-03 to 2026-10-05
+    fault: national row sums to 96
+    National: Other 2 -> 6 (sum 100)
+    South East England: Other 1 -> 3 (sum 99)
+    West Midlands: Other 6 -> 13 (sum 99)
+    North West England: Other 4 -> 10 (sum 100)
+    East Midlands: Other 3 -> 11 (sum 101)
+    Yorkshire and The Humber: Other 0 -> 4 (sum 101)
+    East of England: Other 0 -> 5 (sum 100)
+    North East England: Other 1 -> 8 (sum 100)
+    Scotland: Other 2 -> 7 (sum 102)
+    Wales: Other 0 -> 5 (sum 101)
+poll 1803 opinium 2026-10-07 to 2026-10-09
+    fault: national row sums to 95; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 2 (sum 98)
+    Scotland: Scottish National Party 0 -> 26 (sum 100)
+    Wales: Plaid Cymru 0 -> 25 (sum 99)
+poll 1804 yougov 2026-10-11 to 2026-10-12
+    fault: no national row
+    National: Labour no row -> 24; Reform UK no row -> 21; Plaid Cymru no row -> 1; Conservative no row -> 23; Liberal Democrats no row -> 12; Green no row -> 11; Other no row -> 3; Scottish National Party no row -> 3 (sum 98)
+    South East England: Other 2 -> 5 (sum 100)
+    West Midlands: Other 1 -> 3 (sum 101)
+    North West England: Other 2 -> 6 (sum 100)
+    East Midlands: Other 1 -> 3 (sum 101)
+    London: Other 1 -> 4 (sum 101)
+    Yorkshire and The Humber: Other 2 -> 6 (sum 100)
+    East of England: Other 2 -> 5 (sum 100)
+    South West England: Other 2 -> 5 (sum 100)
+    North East England: Other 2 -> 6 (sum 100)
+    Scotland: Other 0 -> 2 (sum 100)
+    Wales: Other 1 -> 3 (sum 100)
+poll 1857 more_in_common 2026-10-09 to 2026-10-12
+    fault: national row sums to 94
+    National: Other 1 -> 6 (sum 99)
+    South East England: Other 0 -> 6 (sum 99)
+    West Midlands: Other 7 -> 10 (sum 101)
+    North West England: Other 5 -> 9 (sum 100)
+    East Midlands: Other 0 -> 5 (sum 99)
+    London: Other 1 -> 4 (sum 101)
+    Yorkshire and The Humber: Other 0 -> 6 (sum 100)
+    East of England: Other 0 -> 5 (sum 99)
+    South West England: Other 0 -> 11 (sum 101)
+    North East England: Other 0 -> 5 (sum 100)
+    Scotland: Other 1 -> 4 (sum 100)
+    Wales: Other 0 -> 10 (sum 100)
+poll 1883 yougov 2026-10-18 to 2026-10-19
+    fault: no national row
+    National: Labour no row -> 27; Reform UK no row -> 22; Plaid Cymru no row -> 1; Conservative no row -> 23; Liberal Democrats no row -> 11; Green no row -> 10; Other no row -> 4; Scottish National Party no row -> 2 (sum 100)
+    South East England: Other 1 -> 4 (sum 100)
+    West Midlands: Other 2 -> 7 (sum 101)
+    North West England: Other 2 -> 6 (sum 100)
+    East Midlands: Other 2 -> 7 (sum 101)
+    London: Other 1 -> 2 (sum 101)
+    Yorkshire and The Humber: Other 2 -> 6 (sum 100)
+    East of England: Other 1 -> 4 (sum 100)
+    South West England: Other 1 -> 4 (sum 100)
+    North East England: Other 2 -> 6 (sum 100)
+    Scotland: Other 0 -> 2 (sum 99)
+    Wales: Other 0 -> 2 (sum 100)
+poll 2025 more_in_common 2026-10-16 to 2026-10-19
+    fault: national row sums to 96
+    National: Other 1 -> 6 (sum 101)
+    South East England: Other 1 -> 4 (sum 100)
+    West Midlands: Other 4 -> 10 (sum 100)
+    North West England: Other 4 -> 9 (sum 99)
+    East Midlands: Other 0 -> 3 (sum 100)
+    London: Other 1 -> 6 (sum 100)
+    Yorkshire and The Humber: Other 3 -> 8 (sum 100)
+    East of England: Other 0 -> 9 (sum 101)
+    South West England: Other 0 -> 5 (sum 101)
+    North East England: Other 0 -> 2 (sum 100)
+    Scotland: Other 0 -> 9 (sum 99)
+    Wales: Other 0 -> 2 (sum 100)
+    bases: 0 rows -> 12, 12 of them new or changed
+poll 2027 opinium 2026-10-21 to 2026-10-23
+    fault: national row sums to 96; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 100)
+    Scotland: Scottish National Party 0 -> 32 (sum 100)
+    Wales: Plaid Cymru 0 -> 27 (sum 100)
+    bases: 0 rows -> 12, 12 of them new or changed
+poll 2029 yougov 2026-10-25 to 2026-10-26
+    fault: no national row
+    National: Labour no row -> 27; Reform UK no row -> 20; Plaid Cymru no row -> 1; Conservative no row -> 22; Liberal Democrats no row -> 11; Green no row -> 10; Other no row -> 6; Scottish National Party no row -> 2 (sum 99)
+    South East England: Other 2 -> 6 (sum 100)
+    West Midlands: Other 2 -> 7 (sum 99)
+    North West England: Other 1 -> 4 (sum 101)
+    East Midlands: Other 2 -> 7 (sum 99)
+    London: Other 2 -> 3 (sum 99)
+    Yorkshire and The Humber: Other 1 -> 4 (sum 101)
+    East of England: Other 2 -> 6 (sum 100)
+    South West England: Other 2 -> 6 (sum 100)
+    North East England: Other 1 -> 4 (sum 101)
+    Scotland: Other 0 -> 4 (sum 101)
+    Wales: Other 0 -> 7 (sum 99)
+    bases: 0 rows -> 12, 12 of them new or changed
+poll 2155 bmg_research 2026-10-28 to 2026-10-29
+    fault: national row sums to 94
+    National: Other 1 -> 6 (sum 99)
+    South East England: Other 1 -> 5 (sum 101)
+    West Midlands: Other 2 -> 9 (sum 100)
+    North West England: Other 1 -> 4 (sum 98)
+    East Midlands: Other 1 -> 8 (sum 100)
+    London: Other 0 -> 4 (sum 100)
+    Yorkshire and The Humber: Other 0 -> 7 (sum 101)
+    East of England: Other 2 -> 9 (sum 101)
+    South West England: Other 1 -> 6 (sum 100)
+    North East England: Other 0 -> 2 (sum 100)
+    Scotland: Other 2 -> 14 (sum 99)
+    Wales: Other 2 -> 3 (sum 100)
+    bases: 0 rows -> 12, 12 of them new or changed
+poll 2157 opinium 2026-10-28 to 2026-10-30
+    fault: national row sums to 95; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 99)
+    Scotland: Scottish National Party 0 -> 33 (sum 100)
+    Wales: Plaid Cymru 0 -> 27 (sum 99)
+    bases: 0 rows -> 12, 12 of them new or changed
+poll 2256 more_in_common 2026-10-31 to 2026-11-01
+    fault: national row sums to 95
+    National: Other 1 -> 6 (sum 100)
+    South East England: Other 2 -> 4 (sum 100)
+    West Midlands: Other 4 -> 8 (sum 100)
+    North West England: Other 3 -> 9 (sum 100)
+    East Midlands: Other 0 -> 3 (sum 100)
+    London: Other 0 -> 2 (sum 100)
+    Yorkshire and The Humber: Other 5 -> 13 (sum 100)
+    East of England: Other 0 -> 5 (sum 100)
+    South West England: Other 0 -> 3 (sum 100)
+    North East England: Other 0 -> 5 (sum 101)
+    Scotland: Other 0 -> 11 (sum 100)
+    Wales: Other 0 -> 5 (sum 100)
+poll 2258 yougov 2026-11-01 to 2026-11-02
+    fault: no national row
+    National: Labour no row -> 26; Reform UK no row -> 21; Plaid Cymru no row -> 2; Conservative no row -> 24; Liberal Democrats no row -> 11; Green no row -> 10; Other no row -> 4; Scottish National Party no row -> 3 (sum 101)
+    South East England: Other 1 -> 4 (sum 100)
+    West Midlands: Other 1 -> 4 (sum 100)
+    North West England: Other 3 -> 6 (sum 101)
+    East Midlands: Other 1 -> 4 (sum 100)
+    London: Other 2 -> 3 (sum 101)
+    Yorkshire and The Humber: Other 3 -> 6 (sum 101)
+    East of England: Other 1 -> 4 (sum 100)
+    South West England: Other 1 -> 4 (sum 100)
+    North East England: Other 3 -> 6 (sum 101)
+    Scotland: Other 0 -> 5 (sum 99)
+    Wales: Other 0 -> 2 (sum 99)
+poll 2260 opinium 2026-11-04 to 2026-11-06
+    fault: national row sums to 95; Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 99)
+    Scotland: Scottish National Party 0 -> 32 (sum 100)
+    Wales: Plaid Cymru 0 -> 25 (sum 99)
+poll 2261 yougov 2026-11-08 to 2026-11-09
+    fault: no national row
+    National: Labour no row -> 27; Reform UK no row -> 20; Plaid Cymru no row -> 1; Conservative no row -> 21; Liberal Democrats no row -> 12; Green no row -> 10; Other no row -> 5; Scottish National Party no row -> 3 (sum 99)
+    South East England: Other 2 -> 5 (sum 101)
+    West Midlands: Other 2 -> 3 (sum 99)
+    North West England: Other 2 -> 7 (sum 99)
+    East Midlands: Other 2 -> 3 (sum 99)
+    London: Other 1 -> 4 (sum 100)
+    Yorkshire and The Humber: Other 2 -> 7 (sum 99)
+    East of England: Other 2 -> 5 (sum 101)
+    South West England: Other 2 -> 5 (sum 101)
+    North East England: Other 2 -> 7 (sum 99)
+    Scotland: Other 2 -> 5 (sum 99)
+    Wales: Other 1 -> 5 (sum 100)
+poll 2262 more_in_common 2026-11-06 to 2026-11-09
+    fault: national row sums to 94
+    National: Other 1 -> 7 (sum 100)
+    South East England: Other 5 -> 8 (sum 100)
+    West Midlands: Other 2 -> 8 (sum 99)
+    North West England: Other 0 -> 9 (sum 101)
+    East Midlands: Other 0 -> 4 (sum 100)
+    London: Other 2 -> 5 (sum 100)
+    Yorkshire and The Humber: Other 0 -> 11 (sum 100)
+    East of England: Other 0 -> 8 (sum 100)
+    South West England: Other 0 -> 4 (sum 100)
+    North East England: Other 0 -> 4 (sum 101)
+    Scotland: Other 0 -> 13 (sum 100)
+    Wales: Other 0 -> 3 (sum 99)
+poll 2263 survation 2026-11-11 to 2026-11-12
+    fault: no shares in Yorkshire and The Humber; known to leave Restore Britain out of Other
+    National: Other 4 -> 6 (sum 100)
+    South East England: Other 0 -> 2 (sum 98)
+    West Midlands: Other 0 -> 1 (sum 100)
+    North West England: Other 0 -> 1 (sum 101)
+    East Midlands: Other 1 -> 7 (sum 99)
+    London: Other 1 -> 3 (sum 102)
+    Yorkshire and The Humber: Labour 0 -> 30; Reform UK 0 -> 21; Conservative 0 -> 32; Liberal Democrats 0 -> 7; Green 0 -> 9; Other 0 -> 1 (sum 100)
+    East of England: Other 1 -> 3 (sum 99)
+    Wales: Other 0 -> 6 (sum 99)
+    bases: 12 rows -> 13, 1 of them new or changed
+poll 2264 more_in_common 2026-11-13 to 2026-11-15
+    fault: national row sums to 95
+    National: Other 1 -> 6 (sum 100)
+    South East England: Other 2 -> 6 (sum 100)
+    West Midlands: Other 5 -> 7 (sum 101)
+    North West England: Other 2 -> 6 (sum 100)
+    East Midlands: Other 2 -> 9 (sum 101)
+    London: Other 0 -> 3 (sum 101)
+    Yorkshire and The Humber: Other 1 -> 16 (sum 100)
+    East of England: Other 0 -> 5 (sum 100)
+    South West England: Other 0 -> 3 (sum 100)
+    North East England: Other 0 -> 5 (sum 100)
+    Scotland: Other 0 -> 12 (sum 100)
+    Wales: Other 0 -> 1 (sum 100)
+poll 2265 opinium 2026-11-18 to 2026-11-20
+    fault: Scottish National Party only 0% in Scotland: regional columns look misaligned
+    National: Plaid Cymru 0 -> 1; Scottish National Party 0 -> 3 (sum 101)
+    Scotland: Scottish National Party 0 -> 32 (sum 100)
+    Wales: Plaid Cymru 0 -> 19 (sum 100)
+poll 2267 survation 2026-11-18 to 2026-11-21
+    fault: no shares in Yorkshire and The Humber; known to leave Restore Britain out of Other
+    National: Other 4 -> 6 (sum 101)
+    South East England: Other 0 -> 1 (sum 100)
+    West Midlands: Other 0 -> 1 (sum 100)
+    North West England: Other 1 -> 3 (sum 99)
+    East Midlands: Other 0 -> 4 (sum 101)
+    London: Other 0 -> 2 (sum 99)
+    Yorkshire and The Humber: Labour 0 -> 29; Reform UK 0 -> 29; Conservative 0 -> 19; Liberal Democrats 0 -> 6; Green 0 -> 9; Other 0 -> 8 (sum 100)
+    East of England: Other 3 -> 5 (sum 101)
+    North East England: Other 0 -> 1 (sum 100)
+    Wales: Other 0 -> 4 (sum 101)
+    bases: 12 rows -> 13, 1 of them new or changed
+poll 2269 more_in_common 2026-11-20 to 2026-11-23
+    fault: national row sums to 96
+    National: Other 2 -> 7 (sum 101)
+    South East England: Other 2 -> 4 (sum 101)
+    West Midlands: Other 0 -> 7 (sum 100)
+    North West England: Other 8 -> 12 (sum 99)
+    East Midlands: Other 0 -> 3 (sum 101)
+    London: Other 0 -> 3 (sum 100)
+    Yorkshire and The Humber: Other 4 -> 16 (sum 99)
+    East of England: Other 0 -> 5 (sum 100)
+    South West England: Other 0 -> 8 (sum 101)
+    North East England: Other 0 -> 4 (sum 99)
+    Scotland: Other 0 -> 7 (sum 100)
+    Wales: Other 0 -> 6 (sum 100)
+poll 2270 yougov 2026-11-22 to 2026-11-23
+    fault: no national row
+    National: Labour no row -> 25; Reform UK no row -> 22; Plaid Cymru no row -> 1; Conservative no row -> 22; Liberal Democrats no row -> 12; Green no row -> 10; Other no row -> 6; Scottish National Party no row -> 2 (sum 100)
+    South East England: Other 1 -> 5 (sum 100)
+    West Midlands: Other 2 -> 7 (sum 101)
+    North West England: Other 2 -> 6 (sum 100)
+    East Midlands: Other 2 -> 7 (sum 101)
+    Yorkshire and The Humber: Other 2 -> 6 (sum 100)
+    East of England: Other 1 -> 5 (sum 100)
+    South West England: Other 1 -> 5 (sum 100)
+    North East England: Other 2 -> 6 (sum 100)
+    Scotland: Other 0 -> 4 (sum 100)
+    Wales: Other 1 -> 5 (sum 101)
+poll 2271 bmg_research 2026-11-24 to 2026-11-26
+    fault: national row sums to 96
+    National: Other 2 -> 6 (sum 100)
+    South East England: Other 3 -> 8 (sum 99)
+    West Midlands: Other 4 -> 13 (sum 100)
+    North West England: Other 3 -> 4 (sum 99)
+    East Midlands: Other 4 -> 8 (sum 100)
+    Yorkshire and The Humber: Other 7 -> 11 (sum 99)
+    East of England: Other 0 -> 6 (sum 101)
+    South West England: Other 2 -> 8 (sum 99)
+    North East England: Other 1 -> 8 (sum 101)
+    Scotland: Other 1 -> 5 (sum 100)
+    Wales: Other 1 -> 6 (sum 101)
+poll 2273 survation 2026-11-26 to 2026-11-27
+    fault: no shares in Yorkshire and The Humber; known to leave Restore Britain out of Other
+    National: Other 4 -> 6 (sum 101)
+    South East England: Other 0 -> 2 (sum 100)
+    North West England: Other 1 -> 3 (sum 100)
+    East Midlands: Other 4 -> 7 (sum 99)
+    London: Other 2 -> 4 (sum 101)
+    Yorkshire and The Humber: Labour 0 -> 28; Reform UK 0 -> 25; Conservative 0 -> 20; Liberal Democrats 0 -> 13; Green 0 -> 10; Other 0 -> 4 (sum 100)
+    East of England: Other 0 -> 5 (sum 99)
+    Scotland: Other 2 -> 4 (sum 100)
+    Wales: Other 0 -> 3 (sum 99)
+    bases: 12 rows -> 13, 1 of them new or changed
+poll 2274 yougov 2026-11-29 to 2026-11-30
+    fault: no national row
+    National: Labour no row -> 25; Reform UK no row -> 22; Plaid Cymru no row -> 1; Conservative no row -> 23; Liberal Democrats no row -> 11; Green no row -> 10; Other no row -> 5; Scottish National Party no row -> 3 (sum 100)
+    South East England: Other 1 -> 5 (sum 100)
+    West Midlands: Other 3 -> 6 (sum 100)
+    North West England: Other 2 -> 5 (sum 100)
+    East Midlands: Other 3 -> 6 (sum 100)
+    London: Other 1 -> 2 (sum 99)
+    Yorkshire and The Humber: Other 2 -> 5 (sum 100)
+    East of England: Other 1 -> 5 (sum 100)
+    South West England: Other 1 -> 5 (sum 100)
+    North East England: Other 2 -> 5 (sum 100)
+    Scotland: Other 4 -> 7 (sum 101)
+    Wales: Other 2 -> 6 (sum 99)
+poll 2275 more_in_common 2026-11-27 to 2026-12-01
+    fault: national row sums to 96
+    National: Other 1 -> 6 (sum 101)
+    South East England: Other 0 -> 4 (sum 100)
+    West Midlands: Other 0 -> 7 (sum 100)
+    North West England: Other 2 -> 5 (sum 100)
+    East Midlands: Other 0 -> 6 (sum 101)
+    London: Other 1 -> 2 (sum 100)
+    Yorkshire and The Humber: Other 2 -> 7 (sum 99)
+    East of England: Other 0 -> 4 (sum 99)
+    South West England: Other 3 -> 11 (sum 101)
+    North East England: Other 0 -> 5 (sum 100)
+    Scotland: Other 0 -> 6 (sum 101)
+    Wales: Other 0 -> 6 (sum 99)
+poll 2277 more_in_common 2026-12-04 to 2026-12-08
+    fault: national row sums to 94
+    National: Other 1 -> 7 (sum 100)
+    South East England: Other 1 -> 10 (sum 101)
+    West Midlands: Other 7 -> 13 (sum 99)
+    North West England: Other 3 -> 4 (sum 100)
+    East Midlands: Other 0 -> 10 (sum 100)
+    London: Other 0 -> 5 (sum 100)
+    Yorkshire and The Humber: Other 0 -> 6 (sum 100)
+    East of England: Other 0 -> 9 (sum 101)
+    South West England: Other 1 -> 9 (sum 101)
+    North East England: Other 0 -> 6 (sum 100)
+    Scotland: Other 0 -> 6 (sum 100)
+    Wales: Other 0 -> 3 (sum 100)
+poll 2278 survation 2026-12-08 to 2026-12-10
+    fault: no shares in Yorkshire and The Humber; known to leave Restore Britain out of Other
+    National: Other 5 -> 8 (sum 101)
+    South East England: Other 3 -> 5 (sum 100)
+    West Midlands: Other 0 -> 5 (sum 101)
+    North West England: Other 2 -> 5 (sum 100)
+    East Midlands: Other 1 -> 8 (sum 101)
+    London: Other 1 -> 4 (sum 101)
+    Yorkshire and The Humber: Labour 0 -> 36; Reform UK 0 -> 22; Conservative 0 -> 15; Liberal Democrats 0 -> 8; Green 0 -> 11; Other 0 -> 8 (sum 100)
+    East of England: Other 0 -> 2 (sum 99)
+    South West England: Other 0 -> 1 (sum 100)
+    North East England: Other 1 -> 9 (sum 99)
+    Scotland: Other 0 -> 1 (sum 100)
+    Wales: Other 0 -> 5 (sum 99)
+    bases: 12 rows -> 13, 1 of them new or changed
+poll 2280 yougov 2026-12-13 to 2026-12-14
+    fault: no national row
+    National: Labour no row -> 27; Reform UK no row -> 21; Plaid Cymru no row -> 1; Conservative no row -> 21; Liberal Democrats no row -> 12; Green no row -> 10; Other no row -> 5; Scottish National Party no row -> 3 (sum 100)
+    South East England: Other 1 -> 4 (sum 100)
+    West Midlands: Other 2 -> 5 (sum 101)
+    North West England: Other 2 -> 7 (sum 99)
+    East Midlands: Other 2 -> 5 (sum 101)
+    Yorkshire and The Humber: Other 2 -> 7 (sum 99)
+    East of England: Other 1 -> 4 (sum 100)
+    South West England: Other 1 -> 4 (sum 100)
+    North East England: Other 2 -> 7 (sum 99)
+    Scotland: Other 2 -> 4 (sum 101)
+    Wales: Other 0 -> 3 (sum 100)
+poll 2281 more_in_common 2026-12-11 to 2026-12-15
+    fault: national row sums to 93
+    National: Other 1 -> 7 (sum 99)
+    South East England: Other 1 -> 7 (sum 100)
+    West Midlands: Other 5 -> 17 (sum 100)
+    North West England: Other 3 -> 4 (sum 100)
+    East Midlands: Other 0 -> 1 (sum 99)
+    London: Other 0 -> 4 (sum 101)
+    Yorkshire and The Humber: Other 1 -> 6 (sum 100)
+    East of England: Other 0 -> 8 (sum 102)
+    South West England: Other 0 -> 11 (sum 99)
+    North East England: Other 0 -> 5 (sum 100)
+    Scotland: Other 1 -> 10 (sum 99)
+    Wales: Other 6 -> 10 (sum 101)
+poll 2283 yougov 2026-12-20 to 2026-12-21
+    fault: no national row
+    National: Labour no row -> 27; Reform UK no row -> 22; Plaid Cymru no row -> 1; Conservative no row -> 22; Liberal Democrats no row -> 12; Green no row -> 10; Other no row -> 6; Scottish National Party no row -> 2 (sum 102)
+    South East England: Other 2 -> 7 (sum 101)
+    West Midlands: Other 0 -> 7 (sum 100)
+    North West England: Other 1 -> 6 (sum 101)
+    East Midlands: Other 0 -> 7 (sum 100)
+    London: Other 0 -> 2 (sum 101)
+    Yorkshire and The Humber: Other 1 -> 6 (sum 101)
+    East of England: Other 2 -> 7 (sum 101)
+    South West England: Other 2 -> 7 (sum 101)
+    North East England: Other 1 -> 6 (sum 101)
+    Scotland: Other 0 -> 3 (sum 100)
+    Wales: Other 5 -> 7 (sum 100)
+poll 2284 survation 2026-12-18 to 2026-12-22
+    fault: no shares in Yorkshire and The Humber; known to leave Restore Britain out of Other
+    National: Other 4 -> 6 (sum 100)
+    South East England: Other 0 -> 1 (sum 99)
+    West Midlands: Other 0 -> 3 (sum 100)
+    North West England: Other 2 -> 5 (sum 100)
+    East Midlands: Other 0 -> 3 (sum 101)
+    London: Other 0 -> 1 (sum 100)
+    Yorkshire and The Humber: Labour 0 -> 28; Reform UK 0 -> 32; Conservative 0 -> 16; Liberal Democrats 0 -> 8; Green 0 -> 12; Other 0 -> 4 (sum 100)
+    East of England: Other 0 -> 2 (sum 100)
+    South West England: Other 0 -> 2 (sum 100)
+    North East England: Other 5 -> 8 (sum 99)
+    Wales: Other 0 -> 3 (sum 100)
+    bases: 12 rows -> 13, 1 of them new or changed
+poll 246 find_out_now 2025-11-28 to 2025-11-28
+    REMOVE: client poll for Restore Britain, asking how people would vote if there was a party led by Rupert Lowe MP. The pollster says not to compare it directly with its standard tracker. The stored figures include don't-knows and leave out that party's share (https://cms.findoutnow.co.uk/app/uploads/2025/11/Lowe-party-polling.xlsx)
+    National: Conservative 6; Labour 8; Liberal Democrats 6; Reform UK 12; Green 9; Plaid Cymru 1; Scottish National Party 1; Other 1 (sum 44)
+    only zeros in East Midlands, East of England, London, North East England, North West England, Northern Ireland, Scotland, South East England, South West England, Wales, West Midlands, Yorkshire and The Humber
+    deletes 104 rows and 0 bases
+poll 248 find_out_now 2026-02-14 to 2026-02-14
+    REMOVE: client poll for Restore Britain, asking how people would vote the day after that party's launch. The stored figures include don't-knows and leave out that party's share. The file's adjusted sheet is usable, and the file has no warning about comparing it with the standard tracker (https://cms.findoutnow.co.uk/app/uploads/2026/02/Restore-Britain-Feb-2026.xlsx)
+    National: Conservative 7; Labour 8; Liberal Democrats 5; Reform UK 14; Green 11; Plaid Cymru 1; Scottish National Party 2; Other 1 (sum 49)
+    only zeros in East Midlands, East of England, London, North East England, North West England, Northern Ireland, Scotland, South East England, South West England, Wales, West Midlands, Yorkshire and The Humber
+    deletes 104 rows and 0 bases
+poll 252 more_in_common 2025-08-07 to 2025-08-28
+    REMOVE: poll of 16 and 17-year-olds only (https://www.moreincommon.org.uk/media/liypeb5n/sunday-times-polling-of-16-17.xlsx)
+    National: Conservative 13; Labour 24; Liberal Democrats 12; Reform UK 23; Green 6; Scottish National Party 1; Plaid Cymru 0; Other 0 (sum 79)
+    only zeros in East Midlands, East of England, London, North East England, North West England, Northern Ireland, Scotland, South East England, South West England, Wales, West Midlands, Yorkshire and The Humber
+    deletes 104 rows and 0 bases
+poll 259 find_out_now 2026-01-15 to 2026-01-15
+    REMOVE: client poll for Restore Britain, asking how people would vote if there was a party led by Rupert Lowe MP. The pollster says not to compare it directly with its standard tracker. The stored figures include don't-knows and leave out that party's share (https://cms.findoutnow.co.uk/app/uploads/2026/01/Lowe-party-polling-Jan-2026.xlsx)
+    National: Conservative 7; Labour 7; Liberal Democrats 5; Reform UK 13; Green 9; Plaid Cymru 1; Scottish National Party 2; Other 1 (sum 45)
+    only zeros in East Midlands, East of England, London, North East England, North West England, Northern Ireland, Scotland, South East England, South West England, Wales, West Midlands, Yorkshire and The Humber
+    deletes 104 rows and 0 bases
+
+Summary
+    bmg_research: 16 to repair: [197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 267, 964, 1794, 2155, 2271]
+    find_out_now: 2 to repair: [289, 951]
+    ipsos: 7 to repair: [224, 225, 226, 227, 271, 1074, 1791]
+    more_in_common: 16 to repair: [1084, 1089, 1094, 1098, 1644, 1792, 1801, 1857, 2025, 2256, 2262, 2264, 2269, 2275, 2277, 2281]
+    opinium: 42 to repair: [175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 264, 269, 281, 952, 956, 970, 975, 980, 983, 1010, 1060, 1064, 1071, 1076, 1081, 1087, 1091, 1097, 1623, 1643, 1790, 1803, 2027, 2157, 2260, 2265]
+    survation: 16 to repair: [214, 215, 216, 221, 223, 1080, 1088, 1096, 1797, 1798, 1800, 2263, 2267, 2273, 2278, 2284]
+    yougov: 99 to repair: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 241, 244, 262, 265, 270, 278, 283, 291, 931, 934, 954, 958, 966, 971, 973, 978, 981, 984, 987, 990, 1011, 1058, 1062, 1067, 1069, 1073, 1078, 1085, 1099, 1100, 1101, 1102, 1789, 1793, 1796, 1804, 1883, 2029, 2258, 2261, 2270, 2274, 2280, 2283]
+    4 to remove: [246, 248, 252, 259]
+Dry run: nothing written
+exit 0
+/tmp/claude-1000/-home-philiph-workspace-principalfish-github-io--claude-worktrees-hopeful-hofstadter-a3a35d/b1c6b644-5502-40eb-a5b3-4567f0e6ac1e/scratchpad/p13/db/copy.db: OK

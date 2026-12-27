@@ -175,3 +175,17 @@
 | re-check | correctness | low | docs | - | fixed | `data/docs/console.md` | Unwrapped line (fixed inline) |
 | re-check | coverage | low | test | - | accepted | `data/console/westminster/range_run.py:400` | Nothing pins that a dry run skips the re-check — harmless either way |
 
+----
+## piece 13 · 2026-12-27 · Repair two Find Out Now polls and list four to remove
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | docs | medium | docs | verified | fixed | `data/scripts/repair_westminster_polls.py:4`, `data/docs/database.md:89` | "Aren't voting-intention polls" was false for three |
+| round | docs | medium | docs | verified | fixed | `data/scripts/repair_westminster_polls.py:75` | Printed removal reasons omitted what is wrong |
+| round | correctness | low | test | verified | fixed | `data/tests/test_lord_ashcroft_import.py:2037` | New test took another test's asserts |
+| round | correctness | low | docs | verified | fixed | `data/importers/polls/sanity.py:131` | Comment on the floor overclaimed |
+| round | correctness | low | cleanup | verified | fixed | `data/scripts/repair_westminster_polls.py:787` | A mismatch stopped `--apply` only after every download |
+| round | correctness | low | docs | verified | fixed | `bmg_research_import.py:848`, `survation_import.py:667` | `Raises:` omitted the refusal |
+| round | coverage | low | test | verified | fixed | `data/scripts/repair_westminster_polls.py:701` | Changed-URL safeguard untested |
+| re-check | correctness | low | docs | - | fixed | `more_in_common_import.py`, `opinium_import.py` | Same `Raises:` gap (fixed inline) |
+

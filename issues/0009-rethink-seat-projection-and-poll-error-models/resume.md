@@ -1,8 +1,8 @@
 # Resume point — read this first
 
 ## Where we are
-`plan.md` is written (10 pieces), GitHub issue 92 is filed, and Phil started the builder from its card on 2026-12-27 at 06:48: session local_e307292a-bbd5-41ad-a9c1-a17c7436eba1, pieces 1 to 8, one-shot. Progress and every decision are in [overnight-briefing.md](overnight-briefing.md).
-State checks: `python3 ~/.claude/lib/planner.py meta 0009` shows `planned` or `building` and `gh_issue` 92; `git log --oneline master..<meta.branch>` lists the pieces done.
+Pieces 1 to 8, 11, 12 and 13 are built, reviewed, committed and pushed on `claude/hopeful-hofstadter-a3a35d` (last commit `fb72d41e`, 2026-12-27). The builder has stopped before piece 9 (live) and piece 10 (optional); both need Phil. Nothing has been written to the live database.
+State checks: `python3 ~/.claude/lib/planner.py meta 0009` shows `review`; `git log --oneline master..claude/hopeful-hofstadter-a3a35d` lists the pieces.
 If anything differs, stop and tell the user.
 
 ## How it got here — decisions already answered, in order
@@ -19,13 +19,13 @@ If anything differs, stop and tell the user.
 11. 2026-12-26 — Is the ledger complete? → "Go ahead" (Phil). He added: regenerate every stored modelled prediction, overwriting the existing ones, as a live step.
 
 ## The pending decision (exact)
-None: the builder is running. Later decisions for Phil are in `overnight-briefing.md` under "Needs Phil".
+Phil approved removing polls 246, 248 and 259 on a wrong description (see plan.md Notes, piece 13). Ask him again before piece 9: remove all four as listed, or keep 248 and repair it from its adjusted sheet? The other questions for him are marked "Tell Phil" or "Ask Phil" in plan.md Notes.
 
 ## What the next session does
-1. Check the builder's state (`list_sessions`, linked); its session is already tracked.
-2. Relay for it through piece 8, logging each implementation decision in `overnight-briefing.md`.
-3. Stop before piece 9 (live) and piece 10 (optional): both need Phil.
-4. Brief Phil in full from `overnight-briefing.md` when he asks.
+1. Brief Phil and get the removal decision.
+2. Phil checks the page (`./server.sh`) and the console's Run date range page in a browser.
+3. `/review self` on the branch.
+4. Piece 9, step by step, each on Phil's go-ahead: back up, fresh dry run, `--apply`, rerun every date, export.
 
 ## Don't
 - Don't write to the live database, run importers, models or exports, or commit to `master`. Open the database read-only only.

@@ -205,7 +205,7 @@ Alternatives rejected:
 - [x] 7. Fix the Westminster poll importers, with a repair script
 - [x] 8. The page: map count with ranges always shown
 - [x] 12. Rerun the model over a date range from the console (runs after 8)
-- [ ] 13. Repair two Find Out Now polls and remove four that are not voting-intention polls (runs after 12)
+- [x] 13. Repair two Find Out Now polls and remove four that are not voting-intention polls (runs after 12)
 - [ ] 9. LIVE: repair the stored polls and regenerate every prediction
 - [ ] 10. OPTIONAL: shade the map by how sure each seat is
 
@@ -471,3 +471,31 @@ Decisions:
 - The runner now flushes its progress lines, so the job page moves and a run whose console has gone stops after the date in hand. Alternative: `python -u`, which changes the documented command.
 - A stored prediction without uncertainty ranges counts as breaking the line; one with no polls behind it does not, as in the tracker.
 - The page is its own module and blueprint. The preview is a GET, so it can be reloaded.
+
+### Piece 13 (builder, 2026-12-27)
+
+**Ask Phil again before any removal: the plan's description of 246, 248 and 259 was wrong.** It says the February file (248) has no voting-intention table. All three have one (checked in the files). All are client polls for Restore Britain:
+
+| Poll | Question | Pollster's warning against comparing it with its tracker | Adjusted sheet |
+|-|-|-|-|
+| 246, 259 | "In a General Election, if there was a party led by Rupert Lowe MP, how would you vote" | Yes | Yes |
+| 248 | How people would vote "tomorrow", asked the day after the party's launch | No | Yes, usable |
+
+Our stored figures are wrong for all three: they include don't-knows and leave out that party's share, so they sum to 44 to 49. 248 could be repaired from its adjusted sheet (Con 12.6, Lab 15.1, LD 9.7, Reform 25.4, Green 20.1, Lowe's party 9.9, SNP 3.6, Plaid 2.0, Others 1.6) instead of removed. 252 is 16 and 17-year-olds only; its file is a 404. The list still holds all four.
+
+**Dry run: 198 to repair, 4 to remove, 0 not repairable**, on a scratch copy (since deleted). Full output: `analysis/piece13-dry-run.txt`; it replaces piece 7's. Per pollster as piece 7, plus Find Out Now 289 (Others 2 → 11, sum 92 → 101) and 951 (3 → 12, 92 → 101), regions too.
+
+- **Catch-up import:** it matches stored polls on pollster and fieldwork dates. None of the four is on the Wikipedia page today, so it would not queue them. If listed again, the three Find Out Now files would be refused (44, 45, 49) and 252 would fail to download.
+- **Gap:** the refusal goes by the sum only, and the More in Common importer accepts 16 and 17-year-old polls, so a complete one would still import.
+- **Stored model runs:** 200 of 901 used one of the four, and keep its id and weight until piece 9 regenerates them.
+- **No sound stored poll is under 90.** The only others are 13 old BMG misreads (79 to 86, repaired to 99 to 101) and Lord Ashcroft's ten. No Restore Britain row is being dropped in the newest stored Techne, Deltapoll and Focaldata files.
+
+Decisions:
+- An id whose URL does not match stops the whole `--apply`, repairs included, before any download. Alternative: skip that poll.
+- Find Out Now's small parties are added before rounding (951: 12.3 → 12). Alternative: add rounded shares, as the other importers do, giving 13.
+- Stray SNP or Plaid shares in Find Out Now's English regions are not treated as faults: the files print them (82, 243, 986, 1075).
+- Importers that do not collect unknown labels (Techne, Deltapoll, older Ipsos) say so in the refusal message.
+
+Left alone: Find Out Now 2026 and 2156 have no stored respondent counts, though their files do; `--poll 2026 --poll 2156` would add them.
+
+**Whole branch:** changed-lines coverage 99% (2,003 lines, 6 missed): `range_run.py:131` (unreachable return), `cli.py:74` (unreachable raise), `run_uns_model.py:2319` (error wrapper), and the `main()` lines of `fit_swing_types.py`, `run_backtest.py` and `repair_westminster_polls.py`.

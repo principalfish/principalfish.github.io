@@ -19,10 +19,10 @@ If anything differs, stop and tell the user.
 11. 2026-12-26 — Is the ledger complete? → "Go ahead" (Phil). He added: regenerate every stored modelled prediction, overwriting the existing ones, as a live step.
 
 ## The pending decision (exact)
-Phil approved removing polls 246, 248 and 259 on a wrong description (see plan.md Notes, piece 13). Ask him again before piece 9: remove all four as listed, or keep 248 and repair it from its adjusted sheet? The other questions for him are marked "Tell Phil" or "Ask Phil" in plan.md Notes.
+None on the removals: Phil answered "Still remove them" with the corrected description, so all four (246, 248, 252, 259) stay on the list. This is not a go-ahead for piece 9 or `--apply`. The other questions for him are marked "Tell Phil" or "Ask Phil" in plan.md Notes.
 
 ## What the next session does
-1. Brief Phil and get the removal decision.
+1. Brief Phil on the remaining questions.
 2. Phil checks the page (`./server.sh`) and the console's Run date range page in a browser.
 3. `/review self` on the branch.
 4. Piece 9, step by step, each on Phil's go-ahead: back up, fresh dry run, `--apply`, rerun every date, export.

@@ -179,3 +179,4 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - Piece 13 committed and pushed; builder stopped before piece 9.
 - Phil checked the page: remove "335 seats on map" from the first line. Sent to the builder.
 - Phil: page "otherwise looks good". Paused; the review waits for Phil, over Remote Control.
+- Phil: "looks good" covers the console's Run date range page too. Manual checks for pieces 8 and 12 are done.

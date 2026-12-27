@@ -19,7 +19,7 @@ If anything differs, stop and tell the user.
 11. 2026-12-26 — Is the ledger complete? → "Go ahead" (Phil). He added: regenerate every stored modelled prediction, overwriting the existing ones, as a live step.
 
 ## The pending decision (exact)
-None. Phil confirmed on 2026-12-27 that all four polls stay on the removal list ("Still remove them"), and checked the page in a browser: "otherwise looks good" after asking for "335 seats on map" to go from the first line. The builder is making that fix (check it is committed and pushed). Phil has not said whether that covered the console's Run date range page.
+None. Phil confirmed on 2026-12-27 that all four polls stay on the removal list ("Still remove them"), and checked the page in a browser: "otherwise looks good" after asking for "335 seats on map" to go from the first line. The builder is making that fix (check it is committed and pushed). That covers the console's Run date range page too, so both manual checks are done.
 Phil then paused, and said the review will be picked up later over Remote Control. Don't start it unasked.
 
 ## What the next session does

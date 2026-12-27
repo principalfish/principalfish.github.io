@@ -132,6 +132,13 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - A real run rebuilds the preview and asks again if it changed. The first allowed date is 2024-07-05.
 - If the time limit ends a run, the saved dates stay but the trends file is not rewritten until the next model run.
 
+**Correction (2026-12-27): the three Find Out Now polls on the removal list do ask a voting question**
+
+- I told Phil the February file "isn't a voting-intention poll". Wrong: I read only its first question. Its second asks how people would vote, naming Rupert Lowe's party (checked in all three files). The builder found this in piece 13.
+- 246 (2025-11-28) and 259 (2026-01-15) ask it hypothetically: "if there was a party led by Rupert Lowe MP". 248 (2026-02-14) asks it the day after Restore Britain launched, with the launch in the question.
+- The stored figures come from the table that includes don't-knows and non-voters (44% to 52%), with the Lowe party skipped, hence sums of 44 to 49. The adjusted tables sum to 100, with the Lowe party on 9 to 10.
+- Phil's "Remove them" was given on my wrong description, so it is open again for these three. More in Common 252 is unaffected.
+
 ## Log
 
 - 01:02 resumed; code mapped by two read-only subagents.
@@ -155,3 +162,4 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - Phil: remove the four non-voting-intention polls. Piece 13 added, after piece 12.
 - Piece 8 committed and pushed; piece 12 started.
 - Piece 12 committed and pushed; piece 13 started.
+- Removal of Find Out Now 246, 259, 248 reopened with Phil after the builder's finding.

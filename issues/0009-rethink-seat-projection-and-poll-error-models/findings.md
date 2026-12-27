@@ -48,3 +48,20 @@
 | round | docs | low | docs | noticed | open | `plan.md` piece 9 | No piece regenerates the validation report |
 | re-check | correctness | low | docs | - | fixed | `data/docs/models.md:220` | Rounding slip, 1.87 for 1.875 (fixed inline) |
 
+## piece 4 · 2026-12-27 · A swing-type draw for each party
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | coverage | medium | test | verified | fixed | `data/models/westminster/westminster_validation.py:177` | Large-fall rule untested in historical validation |
+| round | correctness | low | defect | verified | fixed | `data/models/westminster/validate_westminster_uncertainty.py:112` | Report identity did not hash the swing-type cases it reads |
+| round | correctness | low | docs | verified | fixed | `data/docs/westminster-uncertainty.md:88` | "Centred on the rule" untrue after the clamp |
+| round | docs | low | docs | verified | fixed | `data/console/templates/uncertainty_simulation.html` | Page showed a lambda for parties that get none |
+| round | correctness | low | docs | verified | fixed | `data/docs/westminster-uncertainty.md` | Two case values rounded twice |
+| round | correctness | low | defect | verified | fixed | `data/models/westminster/fit_swing_types.py` | Refit suggestion did not apply the engine's clamp |
+| round | coverage | low | test | verified | fixed | `data/models/westminster/fit_swing_types.py:211` | National-miss removal untested |
+| round | coverage | low | test | verified | fixed | `data/tests/test_calibrate_uncertainty.py` | Committed cases never checked without the local file |
+| round | coverage | low | test | verified | fixed | `data/console/westminster/uncertainty/explorer_data.py:242` | Per-party swing-type means unasserted |
+| round | coverage | low | test | verified | fixed | `data/console/templates/uncertainty_simulation.html:39` | Draw and lambda cells unasserted |
+| round | coverage | low | test | verified | fixed | `data/console/templates/uncertainty_validation.html:29` | Spread sentences unasserted |
+| round | docs | low | docs | verified | fixed | `data/docs/models.md:304` | Present tense for ranges that can no longer be run |
+| re-check | correctness | low | test | - | fixed | `data/tests/test_westminster_validation.py` | Overwrite refusal for the calibration report untested (optional; added inline) |

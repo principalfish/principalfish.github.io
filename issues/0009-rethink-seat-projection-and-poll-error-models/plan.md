@@ -163,7 +163,7 @@ Alternatives rejected:
 - [x] 1. Backtest harness and frozen baseline
 - [x] 2. One swing rule in one place, no change in results
 - [x] 3. Falling parties lose in proportion to the size of their fall (pass mark 1)
-- [ ] 4. A swing-type draw for each party
+- [x] 4. A swing-type draw for each party
 - [ ] 5. Undo the flattening of regional crossbreaks
 - [ ] 6. A steadier, faster poll average (pass mark 2)
 - [ ] 7. Fix the Westminster poll importers, with a repair script
@@ -245,4 +245,26 @@ Implementation decisions:
 - The committed calibration report had only its parameter entries updated. It was produced by running the calibration script to a scratch folder, which reads the live database read-only (file unchanged). A real recalibration would now move `decided_fraction` 0.80 to 0.79 from newer polls; not adopted.
 - `uncertainty_validation_report.json` is **not** regenerated, so the console's Validation page flags it as stale. Regenerating reads the live database and no piece does it: add to piece 9, with Phil's go-ahead.
 - Cost: a 10,000-simulation run takes 24 to 33 s against about 18 s, and 670 MB against 440 MB. Piece 9's estimate grows with it.
+
+### Piece 4 (builder, 2026-12-27)
+
+Acceptance met. Fitted spreads (RMS of measured swing type less the rule, untuned): **fall 0.59** (11 cases), **rise 0.28** (9 cases). Per-case values are in `data/docs/westminster-uncertainty.md` and the console.
+
+| 90% ranges held | Frozen baseline | Piece 3 | Piece 4 |
+|-|-|-|-|
+| Given the votes, six committed (floor 18) | 18 of 30 | 21 | 22 |
+| Given the votes, all ten | 32 of 50 | 35 | 36 |
+| Campaign polls | 11 of 15 | 10 | 11 |
+
+Campaign polls, seats out and ranges held: 2017 55, 2 of 5; 2019 13, 5 of 5; 2024 114, 4 of 5. Central scores unchanged from piece 3.
+
+- **Tell Phil:** Labour's 2.4-point fall in 2001 supplies 57% of the fall spread's sum of squares; without it the spread would be about 0.41.
+- **Tell Phil:** the agreed clamp of [-0.25, 1.5] changes what a draw does: with spread 0.59, a party on a rule of 0 gets a mean of +0.13 and RMS 0.44; on a rule of 1, -0.06 and 0.49. Documented; clamp kept.
+- Refit of the other scales, reported and not applied: `sigma_seat` 4.05 on ten pairs, 4.44 on the committed six (in use 4.9); `sigma_reg` 2.52 (in use 1.5), partly from the old polls' coarse areas.
+- Falling or rising is decided region by region, from the simulated swing; one draw per party per simulation. Alternative: decide on the central swing.
+- The spread is the RMS about the rule, because the engine centres there. Alternative: SD about the cases' own mean (0.62 / 0.28).
+- `calibrate_uncertainty.py` now needs the local pairs file and fails without it. Alternative: fit on the six, which silently changes the values.
+- The calibration report's swing-type parts were rebuilt from repo functions without reading the database.
+- The clamp limits are code constants, not settings. `--baseline-settings` is gone: with the shared draw removed, the baseline's ranges cannot be re-run, so `baseline.json` is now a frozen record (its central scores are still reproduced with the rule off).
+- The raw simulation file format is v2: the console's Explore simulations cannot open the saved file until the next model run.
 

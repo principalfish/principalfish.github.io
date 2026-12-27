@@ -177,7 +177,7 @@ Alternatives rejected:
 - [x] 4. A swing-type draw for each party
 - [x] 5. Undo the flattening of regional crossbreaks
 - [x] 11. Give each region its area's swing, not a copy of its figure (runs after 5)
-- [ ] 6. A steadier, faster poll average (pass mark 2)
+- [x] 6. A steadier, faster poll average (pass mark 2)
 - [ ] 7. Fix the Westminster poll importers, with a repair script
 - [ ] 8. The page: map count with ranges always shown
 - [ ] 9. LIVE: repair the stored polls and regenerate every prediction
@@ -330,3 +330,42 @@ Stretching between areas only, in place of stretched, would still beat as polled
 - The between-areas variant stays in the harness through an optional `distances_in` argument.
 - The console shows the published, area-swung and corrected averages; older runs show "-" or the previous sentence. This piece does not change the config hash.
 - One Vitest load test timed out once in `./check.sh` with the machine at load about 30; the rerun passed all 1,667.
+
+### Piece 6 (builder, 2026-12-27)
+
+**Pass mark 2 is met: the 90% ranges hold 15 of 15** (baseline 11, floor 12), at each of seeds 1 to 10. Nothing was tuned; every value is the plan's. Net seats misallocated from campaign polls:
+
+| | 2017 | 2019 | 2024 | Total | Without 2024 | Ranges held |
+|-|-|-|-|-|-|-|
+| Frozen baseline | 54 | 12 | 58 | 124 | 66 | 11 of 15 |
+| Pieces 5 and 11 | 49 | 19 | 102 | 170 | 68 | 12 of 15 |
+| Piece 6 | 40 | 21 | 72 | 133 | 61 | 15 of 15 |
+
+- **Tell Phil:** central accuracy is still worse than the baseline in total (133 against 124), better without 2024 (61 against 66).
+- Given-the-votes scores unchanged.
+- Cap only: 157, 12 of 15. Faster half-life only: 139, 15 of 15. The gain in ranges is the faster half-life.
+
+**Spread versions (piece 5's rule) still pick stretched, by less:**
+
+| Version | 2017 | 2019 | 2024 | Total | Without 2024 | Ranges held |
+|-|-|-|-|-|-|-|
+| As polled | 43 | 15 | 82 | 140 | 58 | 15 |
+| Stretched (in use) | 40 | 21 | 72 | 133 | 61 | 15 |
+| Stretched between areas only | 42 | 20 | 74 | 136 | 62 | 15 |
+| Half-way to England | 53 | 7 | 114 | 174 | 60 | 14 |
+
+- **Tell Phil:** without 2024, stretching is now 3 seats worse than as polled (level before).
+- **Tell Phil:** the 0.82 was measured with the old weights; the new polling-day weights give 0.84. Left at 0.82 and noted in the docs.
+- **Tell Phil:** 15 of 15 is tested on the same three campaigns as everything else, so it is not independent evidence.
+- **2026-12-22 forecast** (read-only scratch copy, since deleted), before → after: Lab 315 → 316, Con 142, LD 68, Ref 46 → 45, SNP 39, Green 5, Plaid 7, Others 12; ranges unchanged. The cap bites nationally (three pollsters at 27 to 28%) and in Yorkshire and The Humber.
+
+Decisions:
+- The cap applies per region and party, since polls do not all cover the same parties. Alternative: one cap per region, which could leave an average over the limit.
+- Capped weights replace the poll weights everywhere (averages, sampling variance, Kish counts); each stored poll keeps `uncapped_weight`.
+- Runs are told apart by a separate averaging identity added to the tracker's segment id; `config_hash`, kernel and replay versions unchanged. Alternative: settings in `UncertaintyConfig`, but the plan asked for a separate file.
+- **Tell Phil:** setting a polling day breaks the tracker line once, 42 days out; if it is set later than that, runs already made inside the 42 days need regenerating. An explicit half-life avoids the break.
+- An explicit half-life with no window still gets four half-lives (so 30 gives 120 days). Alternative: keep 60.
+- Fractional windows round up. The config file must hold every setting (no code fallbacks). The 1.25 is a setting too.
+- The backtest ignores a live polling day. `--no-uncertainty` runs are capped too.
+- Automatic values are now the default in the console form, command line and date-range backfill, which all passed 60 and 15 before.
+- A huge explicit `--since-days-back` still raises a raw error, as before (code shared with Holyrood and the US).

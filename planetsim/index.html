@@ -3,11 +3,49 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
     <title>earth_sim</title>
-    <script type="module" crossorigin src="./assets/index-CJ9E35pI.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CW1QEE8v.css">
+    <!-- The loading screen's own styles, here so that it shows before any
+         other file arrives. Its colours are the page's (styles.css). The
+         stripe moves by its transform alone, which a browser can go on
+         drawing while the page's code holds everything else up. -->
+    <style>.loading{z-index:2;color:#d7dce5;text-align:center;background:#0b0e14;place-content:center;justify-items:center;gap:1rem;padding:1rem;font-family:system-ui,sans-serif;line-height:1.5;display:grid;position:fixed;inset:0}.loading__text{max-width:32rem;margin:0}.loading__bar{background:#262d3a;border-radius:.375rem;width:12rem;height:.25rem;overflow:hidden}.loading__bar:before{content:"";background:linear-gradient(90deg,#0000,#5aa9e6 25% 75%,#0000);width:40%;height:100%;animation:1.4s linear infinite loading-slide;display:block}@keyframes loading-slide{0%{transform:translate(-100%)}to{transform:translate(250%)}}@media (prefers-reduced-motion:reduce){.loading__bar:before{background:repeating-linear-gradient(45deg,#5aa9e6 0 .25rem,#262d3a .25rem .5rem);width:100%;animation:none}}.loading--failed .loading__bar{display:none}</style>
+    <script>
+    // Says so when the page's code cannot be fetched, or fails before the
+    // page has started (main.ts marks when it has), rather than loading for
+    // ever. A file that fails to load is heard of only on the way down to it.
+    window.addEventListener(
+      'error',
+      (event) => {
+        const loading = document.getElementById('loading');
+        if (loading === null) {
+          return;
+        }
+        const unfetched = event.target instanceof HTMLScriptElement;
+        if (unfetched || (event.error && !('started' in loading.dataset))) {
+          loading.classList.add('loading--failed');
+          loading.querySelector('.loading__text').textContent = unfetched
+            ? 'The page could not be loaded. Check your connection, then reload it.'
+            : 'Something went wrong as the page started. Reload it to try again.';
+        }
+      },
+      true,
+    );
+    </script>
+    <script type="module" crossorigin src="./assets/index-BBg7EJQC.js"></script>
   </head>
   <body>
+    <div id="loading" class="loading" role="status">
+      <p class="loading__text">Loading earth_sim</p>
+      <div class="loading__bar"></div>
+      <noscript>
+        <style>.loading__text,.loading__bar{display:none}</style>
+        This page needs JavaScript, which is turned off.
+      </noscript>
+    </div>
+    <!-- The build puts the stylesheet's link at the mark below
+         (scripts/page/lateStyles.ts). -->
+    <link rel="stylesheet" crossorigin href="./assets/index-wfyTLtTN.css">
     <main class="viewport">
       <canvas id="globe" class="globe"></canvas>
     </main>

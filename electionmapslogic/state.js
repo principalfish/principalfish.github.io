@@ -37,8 +37,8 @@ export function activeMapMode() {
 
 /**
  * Whether the current view is a saved model run in a parliament with stored simulations: its
- * subtitle then says that the seats it counts are the map's. Judged on the manifest rather than
- * on the summary file, which loads later, so the line never changes under the reader.
+ * hung-parliament subtitle then uses its own wording. Judged on the manifest rather than on the
+ * summary file, which loads later, so the line never changes under the reader.
  * @returns {boolean}
  */
 function leadsWithMapCount() {
@@ -1121,11 +1121,9 @@ export class ElectionSummary {
    * render as their human display names. A missing winner falls back to the `'others'`
    * label rather than throwing or producing an empty string.
    *
-   * A saved model run of a parliament with stored simulations (Westminster) shows each party's
-   * range beside its map count, so its line says which of the two it is reading:
-   *   - With majority:  `"<electionName> · <Party> majority: <N> · <M> seats on map"`
-   *   - Hung parliament: `"<electionName> · Hung parliament · <Party> largest party: <M> seats on map"`,
-   *     naming every party level on the most seats.
+   * A saved model run of a parliament with stored simulations (Westminster) words a hung
+   * parliament as `"<electionName> · Hung parliament · <Party> largest party: <M> seats"`,
+   * naming every party level on the most seats.
    *
    * While seats are still uncalled (`data.uncalled > 0`) the line gains a trailing
    * `· N uncalled` and no longer claims a hung parliament when the uncalled seats could still
@@ -1169,19 +1167,16 @@ export class ElectionSummary {
     const hasMajority = leadSeats > majorityThreshold;
     const majority = hasMajority ? Math.round(2 * (leadSeats - majorityThreshold)) : 0;
 
-    if (leadsWithMapCount() && !uncalled) {
-      const seatsOnMap = `${formatInt(leadSeats)} ${leadSeats === 1 ? "seat" : "seats"}`;
-      if (hasMajority) {
-        return `${electionName} · ${topLabel} majority: ${majority} · ${seatsOnMap} on map`;
-      }
+    if (leadsWithMapCount() && !uncalled && !hasMajority) {
+      const seats = `${formatInt(leadSeats)} ${leadSeats === 1 ? "seat" : "seats"}`;
       const level = data.parties
         .filter((party) => party.seats === leadSeats)
         .map((party) => manifest.labelParty(party.party));
       const largest =
         level.length > 1
-          ? `${new Intl.ListFormat("en-GB").format(level)} level as largest party: ${seatsOnMap} each`
-          : `${topLabel} largest party: ${seatsOnMap}`;
-      return `${electionName} · Hung parliament · ${largest} on map`;
+          ? `${new Intl.ListFormat("en-GB").format(level)} level as largest party: ${seats} each`
+          : `${topLabel} largest party: ${seats}`;
+      return `${electionName} · Hung parliament · ${largest}`;
     }
 
     if (hasMajority) return `${electionName} · ${topLabel} majority: ${majority}${uncalledSuffix}`;

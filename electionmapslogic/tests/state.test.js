@@ -609,21 +609,19 @@ describe("ElectionSummary subtitle text", () => {
       [state.view, state.currentParliament, state.currentElection] = saved;
     });
 
-    it("adds the leader's seats on the map to a majority", () => {
-      expect(line(["labour", 335], ["conservative", 315])).toBe(
-        "Test · labour majority: 20 · 335 seats on map",
-      );
+    it("gives a majority without a seat total", () => {
+      expect(line(["labour", 335], ["conservative", 315])).toBe("Test · labour majority: 20");
     });
 
-    it("names the largest party and its seats on the map without a majority", () => {
+    it("names the largest party and its seats without a majority", () => {
       expect(line(["labour", 310], ["conservative", 200], ["reform", 140])).toBe(
-        "Test · Hung parliament · labour largest party: 310 seats on map",
+        "Test · Hung parliament · labour largest party: 310 seats",
       );
     });
 
     it("names every party level on the most seats", () => {
       expect(line(["labour", 325], ["conservative", 325])).toBe(
-        "Test · Hung parliament · labour and conservative level as largest party: 325 seats each on map",
+        "Test · Hung parliament · labour and conservative level as largest party: 325 seats each",
       );
     });
 

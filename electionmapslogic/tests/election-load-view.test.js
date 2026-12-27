@@ -54,7 +54,7 @@ const BASIS =
 const BETA = "Beta: this model is new and may change significantly.";
 const LATEST = "Latest poll used: Opinium (2026-10-28 to 2026-10-30)";
 // The one-seat map's own result, which leads whether or not the simulations have loaded.
-const MAP_RESULT = "Current prediction · Labour majority: 1 · 1 seat on map";
+const MAP_RESULT = "Current prediction · Labour majority: 1";
 
 function mapModes() {
   return {
@@ -491,9 +491,7 @@ describe.skipIf(!JSDOM)("actual election load", () => {
       serve({ "data/map-modes.json": modes });
       await boot();
       await startApp();
-      expect(mainLine().textContent).toBe(
-        "Current prediction · <b>Labour</b> & co majority: 1 · 1 seat on map",
-      );
+      expect(mainLine().textContent).toBe("Current prediction · <b>Labour</b> & co majority: 1");
       expect(mainLine().children).toHaveLength(0);
       expect(chances().textContent).toContain("<b>Labour</b> & co largest party 94%");
       expect(chances().children).toHaveLength(0);

@@ -192,7 +192,7 @@ Alternatives rejected:
 - [x] 5. Undo the flattening of regional crossbreaks
 - [x] 11. Give each region its area's swing, not a copy of its figure (runs after 5)
 - [x] 6. A steadier, faster poll average (pass mark 2)
-- [ ] 7. Fix the Westminster poll importers, with a repair script
+- [x] 7. Fix the Westminster poll importers, with a repair script
 - [ ] 8. The page: map count with ranges always shown
 - [ ] 12. Rerun the model over a date range from the console (runs after 8)
 - [ ] 9. LIVE: repair the stored polls and regenerate every prediction
@@ -384,3 +384,38 @@ Decisions:
 - The backtest ignores a live polling day. `--no-uncertainty` runs are capped too.
 - Automatic values are now the default in the console form, command line and date-range backfill, which all passed 60 and 15 before.
 - A huge explicit `--since-days-back` still raises a raw error, as before (code shared with Holyrood and the US).
+
+### Piece 7 (builder, 2026-12-27)
+
+**Dry run: 197 polls listed, 196 repairable.** Run on a scratch copy (since deleted); `--apply` was never run outside pytest. Full output: `analysis/piece7-dry-run.txt`. For piece 9, run a fresh dry run and show Phil that one.
+
+| Pollster | Polls | Change |
+|-|-|-|
+| YouGov | 99 (all) | National row none → complete, sums 98 to 102; regional Others rise where small parties are printed. 56 and 241 are MRP releases, national only |
+| Opinium | 42 (all) | SNP Scotland 0 → 25 to 38, Plaid Wales 0 → 12 to 30, in 40 polls. 175 and 264 print neither party, so only the false zeros go |
+| BMG | 16 (all) | National sums 79 to 96 → 99 to 101; 199 regions too |
+| More in Common | 16 | Restore Britain added to Others (national 1 to 2 → 5 to 8) |
+| Survation | 16: 214 to 216, 221, 223, 1080, 1088, 1096, 1797, 1798, 1800, 2263, 2267, 2273, 2278, 2284 | Empty regions filled; Restore Britain added to Others |
+| Ipsos | 224 to 227, 271, 1074, 1791 | Regions replaced in 224 to 227 and 1074; 271's Plaid 10 moves from Scotland to Wales; national rows from the likely-to-vote table |
+
+- **Not repairable:** 252 (More in Common, 16 and 17-year-olds, sums to 79): its file is a 404.
+- **Files that no longer download:** 58 More in Common files, all its polls before 977 (56 are 404s; 152 and 290 return a web page). Only 252 shows a fault.
+- After a repair, 175 stays listed (sums to 96) as "nothing left to do".
+
+Where the plan was wrong:
+- BMG's old 79 to 86 sums came from reading the first table, which includes undecided voters, not from dropped labels; today's code already read the final table. Dropped Restore Britain rows explain only 1794, 2155 and 2271. Poll 199's workbook asks the question twice, once hypothetically; the importer mixed them.
+- The five Ipsos polls' "regions" were really tenure, sector and satisfaction columns.
+- Survation is 16 polls, not five. The importer missed the headers "Yorkshire and the Humber" and "East England", so those regions were stored as zeros in 216, 221, 223, 2263, 2267, 2273, 2278 and 2284. The importer was changed.
+
+Decisions:
+- **Tell Phil: Ipsos national figures switch from the ALL table to likely-to-vote**, for the importer and all seven stored polls (e.g. 227 Reform 30 → 34, Labour 27 → 25). All seven match Ipsos's published headline, and the regions already came from that table. The published figures were read from search results for Ipsos's site, not by opening each release; August is inferred from September's changes. Alternative: keep ALL.
+- `--database` is required, with no fallback to `.env`, so the live file cannot be opened by accident.
+- `--apply` is one transaction and rolls back if a planned poll changed. It downloads again, so its output must be compared with the reviewed dry run.
+- A file is trusted only if its dates, sample and totals match and its columns look aligned. More in Common skips the column check: its columns are found by name and its sheets do print stray shares.
+- Stored respondent counts are replaced along with shares.
+- A repeated label now raises; two labels mapped to Others are added.
+
+Left alone:
+- Ipsos 271 has no national base, so the model uses its full sample of 1,062, though only 750 were likely voters.
+- The new sum warnings go to the log, not the console's import preview.
+- Find Out Now (44, 45, 49, 92), Focaldata (94, 95) and Lord Ashcroft (61 to 73) also have low national sums; outside this piece.

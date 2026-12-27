@@ -14,7 +14,7 @@ The Holyrood and US forecasts are separate later issues.
 
 ## Plan
 
-_2026-12-27 · 7 of 12 pieces done · now: piece 7 in progress_
+_2026-12-27 · 8 of 12 pieces done · now: piece 8 in progress_
 
 - [x] **1/12 Backtest harness and frozen baseline** · 50528748
   Score the real model on past elections, and record how today's version does.
@@ -30,9 +30,9 @@ _2026-12-27 · 7 of 12 pieces done · now: piece 7 in progress_
   Where a pollster reports only a wide area such as the North, give each region the area's swing from its own starting point.
 - [x] **6/12 A steadier, faster poll average (pass mark 2)** · 34dde4dd
   Limit any one pollster's share, and speed the average up near an election. Must meet the second pass mark.
-- [ ] **7/12 Fix the Westminster poll importers, with a repair script** · in progress
-  Fix five pollsters' importers (YouGov, BMG, Opinium, Ipsos, More in Common), and write a script to repair the stored polls, including five Survation ones with missing regions.
-- [ ] **8/12 The page: map count with ranges always shown** · not started
+- [x] **7/12 Fix the Westminster poll importers, with a repair script** · eaf5392a
+  Fix five pollsters' importers (YouGov, BMG, Opinium, Ipsos, More in Common, Survation), and write a script to repair the stored polls.
+- [ ] **8/12 The page: map count with ranges always shown** · in progress
   Lead with the map count, always show each party's range, and remove the tickbox.
 - [ ] **12/12 Rerun the model over a date range from the console** · not started · added 2026-12-27: runs after piece 8; so a rerun does not need the terminal
   A console page with start and end dates, a preview, and a clear warning before anything is overwritten.

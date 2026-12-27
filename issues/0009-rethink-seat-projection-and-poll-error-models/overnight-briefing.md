@@ -101,6 +101,17 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - Automatic settings are now the default in the console, the command line and the backfill.
 - 2026-12-22 forecast: Lab 316, Con 142, LD 68, Ref 45, SNP 39, Green 5, Plaid 7.
 
+**Piece 7 (eaf5392a), importer fixes and the repair dry run**
+
+- Dry run on a scratch copy: 197 polls listed, 196 repairable. YouGov 99, Opinium 42, BMG 16, More in Common 16, Survation 16, Ipsos 7. Output: `analysis/piece7-dry-run.txt`. `--apply` was never run outside tests.
+- **Ipsos national figures switch from the all-adults table to likely-to-vote** (e.g. poll 227: Reform 30 to 34, Labour 27 to 25). It matches Ipsos's published headline in all seven polls, and the regions already used that table. The headlines were read from search results, not each release. Phil can reverse this before piece 9.
+- Survation is 16 polls, not five: the importer missed two region header spellings and dropped Restore Britain.
+- BMG's low totals came from reading a table that includes undecided voters, not from dropped labels as the plan said.
+- The five Ipsos polls' "regions" were tenure, sector and satisfaction columns.
+- Poll 252 (More in Common, 16 and 17-year-olds, sums to 79) cannot be repaired: its file is gone. 58 older More in Common files no longer download; only 252 has a fault.
+- Left alone: low national sums at Find Out Now (four special-question polls), Focaldata (two) and Lord Ashcroft (by design, rescaled in the model). The new sum warnings go to the log, not the console's import preview.
+- For piece 9: `--apply` downloads the files again, so its output must be compared with a fresh dry run Phil has seen.
+
 ## Log
 
 - 01:02 resumed; code mapped by two read-only subagents.
@@ -120,3 +131,4 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - Piece 11 committed and pushed; piece 6 started (pass mark 2).
 - Piece 6 committed and pushed, pass mark 2 met; piece 7 started.
 - Phil, through the Orchestrator: add a console page to rerun the model over a date range (piece 12, after piece 8).
+- Piece 7 committed and pushed; piece 8 started.

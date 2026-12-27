@@ -82,6 +82,7 @@ def _aggregate(db: Database, world: WestminsterWorld) -> Any:
         10.0,
         {},
         {},
+        baseline=None,
         uncertainty=SETTINGS,
     )
 
@@ -220,6 +221,7 @@ def test_ashcroft_normalises_before_averaging_and_uses_actual_decided_n(
         10,
         {},
         {},
+        baseline=None,
     )
     assert deterministic.averages == aggregation.averages
 
@@ -689,11 +691,109 @@ def test_central_projection_and_simulation_use_the_corrected_averages(
     assert scotland["crossbreak_average"] is None
 
 
+def add_midlands_seats(db: Database, world: WestminsterWorld) -> tuple[int, int]:
+    """Give the East and West Midlands a seat each: Labour on 40% and 60%.
+
+    Both cast 10,000 votes, so together they are 50% Labour. Returns the region ids.
+    """
+    labour, conservative = world.party_ids["Labour"], world.party_ids["Conservative"]
+    east, west = (world.region_ids[f"{side} Midlands"] for side in ("East", "West"))
+    for region, votes in ((east, 4000.0), (west, 6000.0)):
+        seat = db.add_seat(world.map_id, f"Seat {region}", region_id=region).id
+        for party, count in ((labour, votes), (conservative, 10_000 - votes)):
+            db.add_vote(
+                world.baseline_election_id,
+                seat,
+                party_id=party,
+                vote_total=count,
+                elected=count > 5000,
+            )
+    return east, west
+
+
+@pytest.mark.parametrize("from_command_line", [False, True])
+def test_a_wide_areas_regions_take_its_swing(
+    db: Database,
+    westminster_world: WestminsterWorld,
+    monkeypatch: pytest.MonkeyPatch,
+    from_command_line: bool,
+) -> None:
+    """The command averages the polls itself, before it starts the simulation."""
+    world = westminster_world
+    labour, conservative = world.party_ids["Labour"], world.party_ids["Conservative"]
+    east, west = add_midlands_seats(db, world)
+    unpublished = [
+        world.region_ids[name]
+        for name in (
+            "North East England",
+            "North West England",
+            "Yorkshire and The Humber",
+        )
+    ]
+    midlands = {region: {labour: 45.0, conservative: 55.0} for region in (east, west)}
+    zeros = {region: {labour: 0.0, conservative: 0.0} for region in unpublished}
+    _poll(db, world, regional=midlands | zeros)
+    # Six seats now, and no other correction.
+    settings = replace(SETTINGS, majority_threshold=4, regional_spread_kept=1.0)
+    monkeypatch.setattr(runner, "load_uncertainty_config", lambda: settings)
+    if from_command_line:
+        window = ["--as-of-date", DAY.isoformat(), "--since-date", DAY.isoformat()]
+        _main(db, world, monkeypatch, *window)
+    else:
+        runner.run_simulation(db, _cfg(world, uncertainty=settings))
+    regions = _stored(db).regions
+    for region, share in ((east, 35.0), (west, 55.0)):
+        cell = regions[str(region)]["budget"][str(labour)]
+        assert cell["swing"] == pytest.approx(-5.0)
+        assert cell["poll_average"] == pytest.approx(share)
+        assert cell["published_average"] == 45.0
+    empty = regions[str(unpublished[0])]["budget"][str(labour)]
+    assert empty["published_average"] is None
+    assert empty["crossbreak_average"] is None
+    assert empty["sampling_source"] == "national_fallback"
+
+
+def test_published_averages_weight_area_figures_with_regional_ones(
+    db: Database, westminster_world: WestminsterWorld
+) -> None:
+    """One poll of the whole Midlands, and one of the East Midlands at half weight."""
+    world = westminster_world
+    labour, conservative = world.party_ids["Labour"], world.party_ids["Conservative"]
+    east, west = add_midlands_seats(db, world)
+    area = {labour: 45.0, conservative: 55.0}
+    _poll(db, world, regional={east: area, west: area})
+    _poll(
+        db,
+        world,
+        pollster_identifier="separate",
+        fieldwork_end=DAY - timedelta(days=10),  # One half-life.
+        regional={east: {labour: 30.0, conservative: 70.0}},
+    )
+    aggregation = runner.collect_poll_shares(
+        db,
+        world.map_id,
+        DAY - timedelta(days=30),
+        DAY,
+        10.0,
+        {},
+        {},
+        baseline=runner.load_region_baseline(
+            db, world.map_id, world.baseline_election_id
+        ),
+        uncertainty=SETTINGS,
+    )
+    published = aggregation.published_averages
+    assert published[east, labour] == pytest.approx((45.0 * 2 + 30.0) / 3)
+    assert published[west, labour] == pytest.approx(45.0)
+    # The area's five-point fall takes the East Midlands from 40% to 35%.
+    assert aggregation.averages[east, labour] == pytest.approx((35.0 * 2 + 30.0) / 3)
+
+
 @pytest.mark.parametrize("has_third_party", [False, True])
 def test_a_party_clamped_to_zero_still_counts_as_polled(
     db: Database, westminster_world: WestminsterWorld, has_third_party: bool
 ) -> None:
-    """Being polled, and the sampling variance, come from the share as polled."""
+    """Being polled, and the sampling variance, come from the average before the correction."""
     world = westminster_world
     labour, conservative, green = (
         world.party_ids[name] for name in ("Labour", "Conservative", "Green")

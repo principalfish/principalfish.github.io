@@ -39,6 +39,7 @@ from models.support.monte_carlo import (
     run_simulations,
 )
 from models.support.uncertainty import UncertaintyConfig, load_uncertainty_config
+from models.westminster.poll_areas import KNOWN_AREAS, RegionBaseline
 from models.westminster.regional_correction import correct_regional_averages
 from models.westminster.run_uns_model import (
     PARTY_ID_ALIASES,
@@ -103,7 +104,14 @@ CAMPAIGNS = {
 # Ways of treating the English regions' differences in the polls, as values of
 # ``regional_spread_kept``: 2 puts each region half-way to the England figure.
 STRETCHED = "stretched"
-SPREAD_VERSIONS = {"as polled": 1.0, STRETCHED: 0.82, "half-way to England": 2.0}
+# Stretched too, but only between the areas a poll published, not inside them.
+BETWEEN_AREAS = "between areas only"
+SPREAD_VERSIONS = {
+    "as polled": 1.0,
+    STRETCHED: 0.82,
+    BETWEEN_AREAS: 0.82,
+    "half-way to England": 2.0,
+}
 # Seats by which another version must beat the stretched one to be chosen.
 SPREAD_MARGIN = 5
 
@@ -587,49 +595,39 @@ def _subtract(whole: dict[str, int], part: Mapping[str, int]) -> None:
         whole[column] -= count
 
 
-def _poll_rows(
-    poll: CampaignPoll,
-    pair: ElectionPair,
-    baseline: Mapping[int, Shares],
-    *,
-    copy_areas: bool = False,
-) -> dict[int | None, Shares]:
+def _poll_rows(poll: CampaignPoll, pair: ElectionPair) -> dict[int | None, Shares]:
     """A poll's percentages by region id, with its Great Britain figure under None.
 
-    An area covering several regions is entered in each of them as that region's
-    baseline plus the area's swing. Entering the area's own percentage instead would
-    turn the known differences between its regions into swings. Several live importers
-    do that, so *copy_areas* does it here to measure what it costs.
+    An area covering several regions is entered as the live importers store it, with
+    its own percentages in each of them. The averaging code then finds the area and
+    gives each region the area's swing.
 
     The files hold no national figure, so one is made from the areas, weighted by
     their votes at the baseline election.
+
+    Raises:
+        BacktestError: The poll misses a region, or has an area the averaging code
+            would not recognise.
     """
     region_ids = {name: region for region, name in pair.region_names.items()}
     rows: dict[int | None, Shares] = {}
     national: dict[int, float] = defaultdict(float)
     turnout = 0.0
     for names, percentages in poll.areas:
+        if len(names) > 1 and frozenset(names) not in KNOWN_AREAS:
+            raise BacktestError(f"{poll.pollster} {poll.day}: unknown area {names}")
         regions = {region_ids[name] for name in names}
-        seats = [seat for seat, home in pair.region_by_seat.items() if home in regions]
-        area_baseline = vote_shares(pair.base_votes, seats)
-        area_turnout = sum(sum(pair.base_votes[seat].values()) for seat in seats)
+        area_turnout = sum(
+            sum(pair.base_votes[seat].values())
+            for seat, home in pair.region_by_seat.items()
+            if home in regions
+        )
         turnout += area_turnout
         shares = {PARTY_IDS[key]: value for key, value in percentages.items()}
         for party, share in shares.items():
             national[party] += share * area_turnout
         for region in regions:
-            if copy_areas:
-                rows[region] = dict(shares)
-                continue
-            rows[region] = {
-                party: max(
-                    0.0,
-                    baseline[region].get(party, 0.0)
-                    + share
-                    - area_baseline.get(party, 0.0),
-                )
-                for party, share in shares.items()
-            }
+            rows[region] = dict(shares)
     if rows.keys() != pair.region_names.keys():
         raise BacktestError(f"{poll.pollster} {poll.day} does not cover every region")
     rows[None] = {party: total / turnout for party, total in national.items()}
@@ -637,11 +635,7 @@ def _poll_rows(
 
 
 def _poll_database(
-    polls: Iterable[CampaignPoll],
-    pair: ElectionPair,
-    baseline: Mapping[int, Shares],
-    *,
-    copy_areas: bool,
+    polls: Iterable[CampaignPoll], pair: ElectionPair
 ) -> tuple[Database, int]:
     """Put the polls in a new in-memory database, for the averaging code to read."""
     # model_construct skips the environment, where the live database's path is set.
@@ -687,9 +681,7 @@ def _poll_database(
                 PollRow(
                     poll_id=poll_id, region_id=region, party_id=party, percentage=share
                 )
-                for region, shares in _poll_rows(
-                    poll, pair, baseline, copy_areas=copy_areas
-                ).items()
+                for region, shares in _poll_rows(poll, pair).items()
                 for party, share in shares.items()
             )
     return db, map_id
@@ -722,15 +714,18 @@ def campaign_projection(
     settings: BacktestSettings,
     *,
     copy_areas: bool = False,
+    between_areas: bool = False,
 ) -> CampaignProjection:
     """Average one campaign's polls into regional swings, as run on polling day.
 
-    *copy_areas* gives every region of a poll's area the area's own percentages.
+    *copy_areas* gives every region of a poll's area the area's own percentages, to
+    measure what giving it the area's swing is worth. *between_areas* restores the
+    regional spread between the areas polls published, not inside them.
     """
     polling_day, _label = CAMPAIGNS[year]
     since = polling_day - timedelta(days=settings.lookback_days)
     baseline = region_shares(pair, pair.base_votes)
-    db, map_id = _poll_database(polls, pair, baseline, copy_areas=copy_areas)
+    db, map_id = _poll_database(polls, pair)
     try:
         aggregation = collect_poll_shares(
             db,
@@ -740,6 +735,11 @@ def campaign_projection(
             settings.half_life_days,
             {},
             {},
+            baseline=None
+            if copy_areas
+            else RegionBaseline.from_votes(
+                pair.region_names, pair.base_votes, pair.region_by_seat, baseline
+            ),
             uncertainty=settings.uncertainty,
         )
         regions = {region.id: region for region in db.get_regions_for_map(map_id)}
@@ -753,6 +753,7 @@ def campaign_projection(
         baseline,
         unstretched_parties=set(PARTY_ID_ALIASES.values()),
         spread_kept=settings.uncertainty.regional_spread_kept,
+        distances_in=aggregation.published_averages if between_areas else None,
     )
     national_votes: dict[int, float] = defaultdict(float)
     for votes in pair.base_votes.values():
@@ -789,9 +790,20 @@ def score_end_to_end(
     settings: BacktestSettings,
     *,
     copy_areas: bool = False,
+    between_areas: bool = False,
 ) -> Score:
-    """Score the whole model on one campaign's polls, as run on polling day."""
-    campaign = campaign_projection(year, pair, polls, settings, copy_areas=copy_areas)
+    """Score the whole model on one campaign's polls, as run on polling day.
+
+    The two options are those of :func:`campaign_projection`.
+    """
+    campaign = campaign_projection(
+        year,
+        pair,
+        polls,
+        settings,
+        copy_areas=copy_areas,
+        between_areas=between_areas,
+    )
     return _score(
         str(year),
         pair,
@@ -810,7 +822,11 @@ def score_spread_versions(
     *,
     copy_areas: bool = False,
 ) -> dict[str, list[Score]]:
-    """Score every campaign under each of :data:`SPREAD_VERSIONS`."""
+    """Score every campaign under each of :data:`SPREAD_VERSIONS`.
+
+    With *copy_areas* the regions of an area do not differ, so the version that
+    stretches between areas only is the stretched one, and is left out.
+    """
     return {
         version: [
             score_end_to_end(
@@ -824,10 +840,12 @@ def score_spread_versions(
                     ),
                 ),
                 copy_areas=copy_areas,
+                between_areas=version == BETWEEN_AREAS,
             )
             for year, (_day, label) in CAMPAIGNS.items()
         ]
         for version, spread_kept in SPREAD_VERSIONS.items()
+        if not (copy_areas and version == BETWEEN_AREAS)
     }
 
 

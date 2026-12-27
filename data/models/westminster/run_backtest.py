@@ -104,7 +104,7 @@ def run(extra_pairs: Path, settings: BacktestSettings) -> dict[str, Any]:
 
 
 def compare_spread_versions(settings: BacktestSettings) -> str:
-    """The versions' campaign scores, and the one the harness's own rows choose."""
+    """The versions' campaign scores, and the one the production averaging chooses."""
     pairs = load_pairs()
     scores = score_spread_versions(pairs, settings)
     chosen = choose_spread_version(
@@ -115,11 +115,11 @@ def compare_spread_versions(settings: BacktestSettings) -> str:
     )
     return "\n".join(
         [
-            *_spread_table("Areas enter as each region's baseline plus swing", scores),
+            *_spread_table("Each region of an area given the area's swing", scores),
             f"Chosen: {chosen}",
             "",
             *_spread_table(
-                "Areas copied into every region, as several live importers do",
+                "Each region of an area given the area's own percentages",
                 score_spread_versions(pairs, settings, copy_areas=True),
             ),
         ]

@@ -245,6 +245,35 @@ on 20.3% when they won 24.4%, and Labour on 41.5% against 34.7%. The rule turns 
 overstated fall into more lost seats: it projects 33 for the Conservatives, against 92
 flat and 121 won.
 
+## How a poll of wide areas is read
+
+Many polls publish one figure for several regions, such as "North". Their importers
+store that figure in each region. Averaged as they stand, the copies would turn known
+differences between the regions into swings: the party looks to be falling where it was
+strong and rising where it was weak.
+
+So before a poll enters the average, `models/westminster/poll_areas.py` gives each
+region of the area its own baseline share plus the area's swing, which is the area's
+figure less its own baseline share (weighted by votes cast). A share below zero becomes
+zero. For example, a party polled on 30% in an area where it had 25% gains five points
+in every region there: a region that gave it 40% enters as 45%, not 30%.
+
+An area is a known grouping (`KNOWN_AREAS`) whose regions all have the same shares in
+the poll. A new pollster's grouping must be added there. A partly published area is not
+recognised as such: if Survation prints both "North" and "Yorkshire", its importer uses
+the direct figure for Yorkshire, and the North East and North West keep copies of the
+North's figure. That pair must not be added as an area, because the figure covers the
+whole North. Likewise, if it prints both "South" and "East of England", the South East
+and South West are read as an area of their own, so their swing is measured from those
+two regions, not the whole South. The `split_from_macro` flag on
+respondent counts is not used, because some polls of wide areas lack it. Regions with
+only zeros count as unpublished. The console's uncertainty budget shows each regional
+average with the areas' published figures and with their swings.
+
+Net seats misallocated from campaign polls if each region took the area's figure
+instead, with the correction below in use: 64, 17 and 111 in 2017, 2019 and 2024 (192 in
+total), against 49, 19 and 102 (170).
+
 ## How regional polls are corrected
 
 Polls are weighted to national targets, so their breakdowns show the English regions
@@ -266,12 +295,12 @@ before any swing is taken, for the nine English regions and each party:
 For example, a party on 40% across England and 48.2% in one region goes to 50% there.
 
 Scotland, Wales, "Others", the national average and parties that stood only outside
-England stay as polled. So does a region with no crossbreak for a party, which takes the
-national swing. The central projection and the simulation use the same corrected figures,
+England are not changed by this correction. Nor is a region with no crossbreak for a
+party, which takes the national swing. The central projection and the simulation use the same corrected figures,
 and `--no-uncertainty` runs are corrected too. The sampling error is not stretched: it,
-and whether a party counts as polled in a region, still come from the average as polled.
-The console's uncertainty budget shows each regional average before and
-after.
+and whether a party counts as polled in a region, still come from the average before
+this correction, with area swings applied. The console's uncertainty budget shows each
+regional average before and after.
 
 Net seats misallocated from campaign polls, and how many of the 90% ranges hold:
 
@@ -286,24 +315,18 @@ came within five of the best. **Without 2024 stretching gains nothing**: it is s
 better in 2017 and six worse in 2019. The 0.82 was measured on these same campaigns, so
 this is not an independent test.
 
-**The correction cannot restore differences a poll never reported.** Many polls give one
-figure for several regions, such as "North". The backtest gives each of those regions
-its own baseline plus the area's swing, so they differ as they did last time, and
-stretching can push them further apart than the result (Conservatives in 2019: 1.60
-points as polled, 1.97 stretched, 1.90 in the result). Several live importers copy the
-area's figure into every region instead. The regions then differ far less (0.54), and
-stretching a small difference leaves it small (0.66); mostly it moves the area as a
-whole. The points are the spread of regions inside the North, the Midlands and the South.
-
-With areas copied that way in the backtest:
+**Inside an area the correction can overdo it.** The regions of an area published as one
+figure differ as they did at the last election, which no poll flattened, and stretching
+can push them further apart than the result (Conservatives in 2019: 1.60 points as
+polled, 1.97 stretched, 1.90 in the result; the points are the spread of regions inside
+the North, the Midlands and the South). Stretching those polls between areas only, and
+leaving the differences inside each area alone, scores nine seats worse in total:
 
 | Version | 2017 | 2019 | 2024 | Total | Without 2024 | Ranges held |
 |-|-|-|-|-|-|-|
-| As polled | 70 | 12 | 120 | 202 | 82 | 10 of 15 |
-| Stretched by 1/0.82 | 64 | 17 | 111 | 192 | 81 | 12 of 15 |
-| Half-way to the England figure | 67 | 21 | 130 | 218 | 88 | 10 of 15 |
+| Stretched between areas only | 55 | 20 | 104 | 179 | 75 | 12 of 15 |
 
-`run_backtest.py --regional-spread` prints both tables.
+It is not used. `run_backtest.py --regional-spread` prints every version.
 
 ## Backtest the Westminster model
 
@@ -350,12 +373,8 @@ correction off.
 deliberate model change, rewrite it with
 `--json tests/fixtures/westminster_backtest/current.json` and all ten pairs present.
 
-The poll files need three assumptions the live importers do not:
+The poll files need two assumptions the live importers do not:
 
-- An area covering several regions gives each one its baseline plus the area's swing.
-  Several live importers give every region the area's own percentage. Some of these polls
-  report all of England as one area, so for the model frozen in `baseline.json` that
-  would misallocate 69, 12 and 61 seats in 2017, 2019 and 2024 instead of 54, 12 and 58.
 - The Great Britain figure is the areas' average, weighted by their votes at the
   previous election.
 - A poll with percentages but no respondent counts is taken as 1,000 people.

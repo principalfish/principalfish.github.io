@@ -189,13 +189,13 @@ PARAMETER_NOTES: Mapping[str, ParameterNote] = {
         "setting",
         "Share of the English regions' true distance from the England figure that "
         "crossbreaks show, measured on the 2017, 2019 and 2024 campaign polls. "
-        "Averages are stretched by 1 over it; 1 leaves them as polled.",
+        "Averages are stretched by 1 over it; 1 leaves them unchanged.",
     ),
     "min_polled_share": ParameterNote(
         "points",
         "setting",
-        "Regional poll average, as polled, below which a party counts as not "
-        "polled there.",
+        "Regional poll average, before the spread correction, below which a party "
+        "counts as not polled there.",
     ),
     "simulations": ParameterNote(
         "count", "setting", "Simulated elections per model run."

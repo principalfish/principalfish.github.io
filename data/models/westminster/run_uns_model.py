@@ -87,6 +87,11 @@ from models.support.uncertainty import (
     UncertaintyError,
     load_uncertainty_config,
 )
+from models.westminster.poll_areas import (
+    RegionBaseline,
+    apply_area_swings,
+    find_areas,
+)
 from models.westminster.regional_correction import correct_regional_averages
 from models.westminster.westminster_uncertainty import (
     NI_POLLING_EXCLUSION,
@@ -821,6 +826,22 @@ def build_baseline_vote_state(
     )
 
 
+def load_region_baseline(
+    db: Database, map_id: int, baseline_election_id: int
+) -> RegionBaseline:
+    """Read what :func:`collect_poll_shares` needs from the baseline election."""
+    region_by_seat_id = {
+        seat.id: seat.region_id for seat in fetch_seat_refs(db, map_id)
+    }
+    seat_votes, _, _, region_shares = build_baseline_vote_state(
+        db, baseline_election_id, region_by_seat_id
+    )
+    names = {region.id: region.name for region in db.get_regions_for_map(map_id)}
+    return RegionBaseline.from_votes(
+        names, seat_votes, region_by_seat_id, region_shares
+    )
+
+
 def aggregate_poll_shares(
     db: Database,
     map_id: int,
@@ -835,6 +856,10 @@ def aggregate_poll_shares(
     LatestPollUsage | None,
 ]:
     """Compute time-decayed, pollster-weighted average vote shares from recent polls.
+
+    A poll of wide areas counts as stored, with the area's figure in each region. The
+    model itself uses :func:`collect_poll_shares` with a baseline, which gives each
+    region its area's swing instead.
 
     For each poll whose fieldwork end date falls in ``[since_date, as_of_date]``,
     a combined weight is computed as ``exp(-λ × days_since) × pollster_weight``
@@ -876,6 +901,7 @@ def aggregate_poll_shares(
         half_life_days,
         pollster_weight_by_id,
         pollster_name_by_id,
+        baseline=None,
     )
     latest = result.latest
     latest_usage = (
@@ -900,10 +926,16 @@ def collect_poll_shares(
     pollster_weight_by_id: dict[int, float],
     pollster_name_by_id: dict[int, str],
     *,
+    baseline: RegionBaseline | None,
     source: PollSource | None = None,
     uncertainty: UncertaintyConfig | None = None,
 ) -> WestminsterPollAggregation:
-    """Collect weighted UK observations and their admitted poll metadata."""
+    """Collect weighted UK observations and their admitted poll metadata.
+
+    With a *baseline*, a poll that published one figure for several regions gives each
+    of them its own baseline share plus the area's swing. ``None`` averages the stored
+    rows, which hold the area's figure in every region.
+    """
     polls = list(
         db.get_polls_for_map(map_id)
         if source is None
@@ -991,6 +1023,12 @@ def collect_poll_shares(
                 total = totals[key[0]]
                 if total > 0:
                     poll_shares[key] = share / total * 100.0
+        published = poll_shares
+        in_area: frozenset[int | None] = frozenset()
+        if baseline is not None:
+            areas = find_areas(published, baseline.names)
+            poll_shares = apply_area_swings(published, areas, baseline)
+            in_area = frozenset().union(*areas)
         contributors.append(
             PollContributor(
                 poll_id=int(poll.id),
@@ -1012,6 +1050,8 @@ def collect_poll_shares(
                         poll_weight,
                         n_index.resolve(poll.id, key[0]),
                         uncertainty,
+                        share=share,
+                        area_share=published[key] if key[0] in in_area else None,
                         ashcroft_party_total=totals[key[0]] if is_ashcroft else None,
                     )
                 )
@@ -1587,7 +1627,7 @@ def build_poll_simulation_inputs(
         config: The simulation settings.
         aggregation: The poll averages the swings were taken from, after
             ``correct_regional_averages``.
-        sampling: The sampling variances of the averages as polled
+        sampling: The sampling variances of the averages with area swings applied
             (``sampling()`` of the aggregation before the correction).
         seat_party_vote_totals: Baseline votes by seat id then party id.
         region_by_seat_id: Region id of each seat.
@@ -1595,9 +1635,9 @@ def build_poll_simulation_inputs(
         region_swings: Swings by region id then party id
             (``compute_region_diffs``).
         baseline_region_shares: Baseline regional shares in percent.
-        polled_averages: The averages as polled. They decide which parties
-            count as polled in a region, so the correction cannot switch a
-            party's polling errors on or off.
+        polled_averages: The averages before the correction, with area swings
+            applied. They decide which parties count as polled in a region, so
+            the correction cannot switch a party's polling errors on or off.
 
     Returns:
         The inputs, with the regions GB polling does not cover left unpolled.
@@ -1652,7 +1692,8 @@ def run_simulation(
     1. Resolves the map, baseline election, and effective since_date.
     2. Loads reference data (seats, regions, parties, pollsters).
     3. Builds baseline vote-share structures from the baseline election.
-    4. Aggregates time-decayed, pollster-weighted poll shares.
+    4. Aggregates time-decayed, pollster-weighted poll shares, giving each region
+       its area's swing where a poll published only wide areas.
     5. Undoes the flattening of the English regions in those averages, and
        computes per-region poll-vs-baseline swings.
     6. Projects seat winners by applying swings to baseline seat shares.
@@ -1722,6 +1763,9 @@ def run_simulation(
         baseline_region_shares,
     ) = build_baseline_vote_state(db, baseline.id, region_by_seat_id)
 
+    region_names = {
+        region_id: region.name for region_id, region in region_by_id.items()
+    }
     if poll_aggregation is None:
         poll_aggregation = collect_poll_shares(
             db,
@@ -1731,6 +1775,12 @@ def run_simulation(
             cfg.half_life_days,
             pollster_weight_by_id,
             pollster_name_by_id,
+            baseline=RegionBaseline.from_votes(
+                region_names,
+                seat_party_vote_totals,
+                region_by_seat_id,
+                baseline_region_shares,
+            ),
             uncertainty=cfg.uncertainty,
         )
     # The central projection is the same with uncertainty switched off.
@@ -1739,7 +1789,7 @@ def run_simulation(
     polled_averages = as_polled.averages
     poll_aggregation = correct_regional_averages(
         as_polled,
-        {region_id: region.name for region_id, region in region_by_id.items()},
+        region_names,
         seat_party_vote_totals,
         region_by_seat_id,
         baseline_region_shares,
@@ -1938,8 +1988,9 @@ def main(db_factory: Callable[[], Database] | None = None) -> None:
         validate_output_target(TREND_CACHE_META_JSON, database=database_file(db))
 
     # Choose the newest contributing endpoint in its own preserved window.
-    latest_map, _, effective_since = resolve_simulation_scope(db, cfg)
+    latest_map, baseline, effective_since = resolve_simulation_scope(db, cfg)
     cfg.since_date = effective_since
+    region_baseline = load_region_baseline(db, latest_map.id, baseline.id)
     source = PollSource.load(db, [latest_map.id], cfg.as_of_date)
     weights = {
         pollster.id: effective_pollster_weight(pollster.weight)
@@ -1958,6 +2009,7 @@ def main(db_factory: Callable[[], Database] | None = None) -> None:
             cfg.half_life_days,
             weights,
             names,
+            baseline=region_baseline,
             source=source,
             uncertainty=cfg.uncertainty,
         ),

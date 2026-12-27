@@ -98,9 +98,9 @@ class UncertaintyConfig:
         regional_spread_kept: How much of the English regions' true distance
             from the England figure poll crossbreaks show. Averaged regional
             shares are stretched by 1 over it before swings are taken. 1
-            leaves them as polled.
-        min_polled_share: Regional poll average as polled (before the spread
-            correction), in points, below which a party counts as not polled
+            leaves them unchanged.
+        min_polled_share: Regional poll average before the spread correction,
+            with area swings applied, in points, below which a party counts as not polled
             in that region and gets no national or regional error there (SNP
             and Plaid read 0 to 0.13 in English crossbreaks).
         simulations: Simulated elections per model run.

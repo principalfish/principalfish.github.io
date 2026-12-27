@@ -34,11 +34,11 @@ from models.westminster.backtest import (
     Score,
     _poll_rows,
     build_report,
+    campaign_projection,
     choose_spread_version,
     load_campaign_polls,
     load_pairs,
     net_misallocated,
-    region_shares,
     score_end_to_end,
     score_given_votes,
     score_spread_versions,
@@ -297,6 +297,7 @@ def test_the_stretched_regions_score_best_on_the_campaign_polls(
     assert missed == {
         "as polled": [55, 13, 114],
         "stretched": [49, 19, 102],
+        "between areas only": [55, 20, 104],
         "half-way to England": [65, 14, 131],
     }
     chosen = choose_spread_version({name: sum(seats) for name, seats in missed.items()})
@@ -304,20 +305,23 @@ def test_the_stretched_regions_score_best_on_the_campaign_polls(
 
 
 @pytest.mark.parametrize(
-    ("as_polled", "stretched", "half_way", "chosen"),
+    ("as_polled", "stretched", "between", "half_way", "chosen"),
     [
-        (100, 90, 110, "stretched"),
-        (100, 105, 110, "stretched"),
-        (100, 106, 110, "as polled"),
-        (100, 106, 99, "half-way to England"),
+        (100, 90, 99, 110, "stretched"),
+        (100, 105, 101, 110, "stretched"),
+        (100, 106, 101, 110, "as polled"),
+        (100, 106, 101, 99, "half-way to England"),
+        (100, 95, 90, 110, "stretched"),
+        (100, 96, 90, 110, "between areas only"),
     ],
 )
 def test_the_stretched_version_wins_unless_beaten_by_more_than_five_seats(
-    as_polled: int, stretched: int, half_way: int, chosen: str
+    as_polled: int, stretched: int, between: int, half_way: int, chosen: str
 ) -> None:
     totals = {
         "as polled": as_polled,
         "stretched": stretched,
+        "between areas only": between,
         "half-way to England": half_way,
     }
     assert choose_spread_version(totals) == chosen
@@ -587,6 +591,9 @@ def test_an_area_well_below_zero_is_rejected(
             load_campaign_polls(2017, folder)
 
 
+EAST, WEST = "East Midlands", "West Midlands"
+
+
 def three_region_pair() -> ElectionPair:
     """Regions of 100, 300 and 600 votes; Labour on 80%, 40% and 50%."""
     lab, con = PARTY_IDS["lab"], PARTY_IDS["con"]
@@ -597,7 +604,7 @@ def three_region_pair() -> ElectionPair:
     }
     return ElectionPair(
         "A→B",
-        {1: "London", 2: "Wales", 3: "Scotland"},
+        {1: EAST, 2: WEST, 3: "Scotland"},
         {1: 1, 2: 2, 3: 3},
         votes,
         votes,
@@ -605,58 +612,55 @@ def three_region_pair() -> ElectionPair:
     )
 
 
-def test_an_area_moves_each_of_its_regions_by_the_same_swing() -> None:
-    pair = three_region_pair()
-    lab, con = PARTY_IDS["lab"], PARTY_IDS["con"]
-    poll = CampaignPoll(
+def midlands_poll(*midlands: str) -> CampaignPoll:
+    """Labour on 40% in the area named, a 10-point fall for the two Midlands regions."""
+    return CampaignPoll(
         "Example",
         date(2024, 6, 1),
         1000,
         (
-            # The two regions together were 50% Labour, so this is a 10-point fall.
-            (("London", "Wales"), {"lab": 40.0, "con": 60.0}),
+            (midlands, {"lab": 40.0, "con": 60.0}),
             (("Scotland",), {"lab": 70.0, "con": 30.0}),
         ),
     )
-    rows = _poll_rows(poll, pair, region_shares(pair, pair.base_votes))
-    assert rows[1] == pytest.approx({lab: 70.0, con: 30.0})
-    assert rows[2] == pytest.approx({lab: 30.0, con: 70.0})
-    assert rows[3] == pytest.approx({lab: 70.0, con: 30.0})
+
+
+def test_an_area_is_entered_with_its_own_figure_in_each_region() -> None:
+    lab, con = PARTY_IDS["lab"], PARTY_IDS["con"]
+    rows = _poll_rows(midlands_poll(EAST, WEST), three_region_pair())
+    assert rows[1] == rows[2] == {lab: 40.0, con: 60.0}
+    assert rows[3] == {lab: 70.0, con: 30.0}
     # Great Britain: 400 votes at 40% and 600 at 70%.
     assert rows[None] == pytest.approx({lab: 58.0, con: 42.0})
-    copied = _poll_rows(
-        poll, pair, region_shares(pair, pair.base_votes), copy_areas=True
+
+
+def test_the_averaging_gives_each_region_the_areas_swing() -> None:
+    lab = PARTY_IDS["lab"]
+    pair, poll = three_region_pair(), midlands_poll(EAST, WEST)
+    settings = quick(FLAT)
+    polled = replace(poll, day=date(2024, 7, 4))
+    swings = campaign_projection(2024, pair, [polled], settings).swings
+    assert [swings[region][lab] for region in (1, 2, 3)] == pytest.approx(
+        [-10, -10, 20]
     )
-    assert copied[1] == copied[2] == {lab: 40.0, con: 60.0}
-    assert (copied[3], copied[None]) == (rows[3], rows[None])
+    copied = campaign_projection(2024, pair, [polled], settings, copy_areas=True).swings
+    assert [copied[region][lab] for region in (1, 2, 3)] == pytest.approx([-40, 0, 20])
 
 
-def test_a_swing_cannot_take_a_region_below_zero() -> None:
+def test_an_area_the_averaging_would_not_recognise_is_rejected() -> None:
     pair = three_region_pair()
-    lab, con = PARTY_IDS["lab"], PARTY_IDS["con"]
-    poll = CampaignPoll(
-        "Example",
-        date(2024, 6, 1),
-        1000,
-        (
-            # A 45-point fall on 50%, which Wales started below.
-            (("London", "Wales"), {"lab": 5.0, "con": 95.0}),
-            (("Scotland",), {"lab": 70.0, "con": 30.0}),
-        ),
-    )
-    rows = _poll_rows(poll, pair, region_shares(pair, pair.base_votes))
-    assert rows[2][lab] == 0
-    assert rows[1][lab] == pytest.approx(35.0)
-    assert rows[1][con] == pytest.approx(65.0)
+    unknown = replace(pair, region_names={1: EAST, 2: "London", 3: "Scotland"})
+    with pytest.raises(BacktestError, match="unknown area"):
+        _poll_rows(midlands_poll(EAST, "London"), unknown)
 
 
 def test_a_poll_must_cover_every_region() -> None:
     pair = three_region_pair()
     poll = CampaignPoll(
-        "Example", date(2024, 6, 1), 1000, ((("Wales",), {"lab": 40.0, "con": 60.0}),)
+        "Example", date(2024, 6, 1), 1000, (((WEST,), {"lab": 40.0, "con": 60.0}),)
     )
     with pytest.raises(BacktestError, match="does not cover every region"):
-        _poll_rows(poll, pair, region_shares(pair, pair.base_votes))
+        _poll_rows(poll, pair)
 
 
 def test_the_loader_rejects_unexpected_columns(tmp_path: Path) -> None:

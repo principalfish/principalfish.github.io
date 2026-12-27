@@ -39,10 +39,17 @@ NI_POLLING_EXCLUSION = (
 
 @dataclass(frozen=True, slots=True)
 class PollSample:
-    """One poll's weight and respondent-count derivation for an average."""
+    """One poll's share, weight and respondent-count derivation for an average.
+
+    ``share`` is the percentage averaged. ``area_share`` is the figure the poll
+    published for a wider area containing the region, which ``share`` was worked out
+    from, and None when it published the region itself.
+    """
 
     poll_id: int
     weight: float
+    share: float
+    area_share: float | None
     source: str | None
     basis: str | None
     resolved_n: int | None
@@ -62,6 +69,8 @@ def poll_sample(
     resolved: ResolvedN,
     config: UncertaintyConfig,
     *,
+    share: float,
+    area_share: float | None,
     ashcroft_party_total: float | None,
 ) -> PollSample:
     """Resolve effective n, using Ashcroft's observed decided fraction once.
@@ -81,6 +90,8 @@ def poll_sample(
     return PollSample(
         poll_id=poll_id,
         weight=weight,
+        share=share,
+        area_share=area_share,
         source=resolved.source,
         basis=resolved.basis,
         resolved_n=resolved.n,
@@ -102,6 +113,23 @@ class WestminsterPollAggregation(PollAggregation[PollKey]):
     samples: dict[PollKey, tuple[PollSample, ...]] = field(default_factory=dict)
     uncertainty_config: UncertaintyConfig | None = None
     excluded_regions: dict[int, str] = field(default_factory=dict)
+
+    @property
+    def published_averages(self) -> dict[PollKey, float]:
+        """The averages of what the polls published.
+
+        A region inside a wider area has the area's figure here. Empty for an
+        aggregation collected without uncertainty, which keeps no samples.
+        """
+        return {
+            key: sum(
+                sample.weight
+                * (sample.share if sample.area_share is None else sample.area_share)
+                for sample in samples
+            )
+            / sum(sample.weight for sample in samples)
+            for key, samples in self.samples.items()
+        }
 
     def sampling(self) -> dict[PollKey, AverageVariance]:
         """Calculate V using every weight in each average, or fail explicitly.
@@ -209,15 +237,18 @@ def uncertainty_payload(
     swing is spread over a region's seats, and ``swing_type_sd`` is the SD of
     the party's random addition to that fraction there; each simulation works
     out its own. They are absent nationally, as the rule works region by
-    region. ``crossbreak_average`` is a region's average as polled, from
-    *polled_averages*, and None where the region has no crossbreak for the
-    party; ``poll_average`` is the figure the swing is taken from, after the
-    English regions' spread is restored. National
+    region. A region's average has three stages, all but the last None where
+    the region has no crossbreak for the party: ``published_average``, with a
+    wide area's figure in each of its regions; ``crossbreak_average``, from
+    *polled_averages*, with each region given its area's swing instead; and
+    ``poll_average``, the figure the swing is taken from, after the English
+    regions' spread is restored. National
     shared SDs aggregate regional errors using baseline turnout, retaining the
     correlation of the single national draw.
     """
     scales = run.scales
     averages = aggregation.averages
+    published = aggregation.published_averages
     national = run.summary.national_json()
     region_blocks = run.summary.regions_json()
     projected = deterministic_projection(inputs, config).share[0]
@@ -386,6 +417,7 @@ def uncertainty_payload(
             )
             entry.update(
                 {
+                    "published_average": published.get((region, party)),
                     "crossbreak_average": polled_averages.get((region, party)),
                     "fall_fraction": float(central.fall[0, r, k]),
                     "proportional_fraction": float(central.fraction[0, r, k]),
@@ -403,6 +435,7 @@ def uncertainty_payload(
                 entry.update(
                     {
                         "poll_average": None,
+                        "published_average": None,
                         "crossbreak_average": None,
                         "sampling_source": "excluded",
                         "polling_exclusion": aggregation.excluded_regions[region],

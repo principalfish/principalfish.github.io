@@ -101,6 +101,23 @@ def test_a_spread_above_one_pulls_the_regions_together() -> None:
     assert corrected[SOUTH, LAB] == pytest.approx(42.5)
 
 
+def test_only_the_distances_measured_are_stretched() -> None:
+    """Regions the polls published as one area keep their own difference."""
+    published = POLLED | {(NORTH, LAB): 45.0, (SOUTH, LAB): 45.0}
+    published |= {(NORTH, CON): 45.0, (SOUTH, CON): 45.0}
+    corrected = restore_regional_spread(
+        POLLED,
+        REGIONS,
+        TURNOUT,
+        BASELINE,
+        unstretched_parties={OTHERS},
+        spread_kept=0.5,
+        distances_in=published,
+    )
+    assert corrected == pytest.approx(POLLED)
+    assert restore(POLLED)[NORTH, LAB] != pytest.approx(POLLED[NORTH, LAB])
+
+
 def test_a_factor_of_one_changes_nothing() -> None:
     assert restore(POLLED, spread_kept=1.0) == POLLED
 

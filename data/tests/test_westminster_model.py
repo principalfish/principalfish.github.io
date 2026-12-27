@@ -1177,7 +1177,7 @@ class TestAggregatePollShares:
         }
 
         result = run_uns_model.collect_poll_shares(
-            db, world.map_id, _SINCE, _AS_OF, 7.0, weights, {}
+            db, world.map_id, _SINCE, _AS_OF, 7.0, weights, {}, baseline=None
         )
         _, _, latest = _aggregate(db, world, pollster_weight_by_id=weights)
 

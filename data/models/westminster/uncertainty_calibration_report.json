@@ -124,16 +124,16 @@
       "value": 0.82,
       "unit": "fraction",
       "source": "setting",
-      "meaning": "Share of the English regions' true distance from the England figure that crossbreaks show, measured on the 2017, 2019 and 2024 campaign polls. Averages are stretched by 1 over it; 1 leaves them as polled.",
-      "derivation": "0.82 fraction: Share of the English regions' true distance from the England figure that crossbreaks show, measured on the 2017, 2019 and 2024 campaign polls. Averages are stretched by 1 over it; 1 leaves them as polled. (setting; not fitted here)."
+      "meaning": "Share of the English regions' true distance from the England figure that crossbreaks show, measured on the 2017, 2019 and 2024 campaign polls. Averages are stretched by 1 over it; 1 leaves them unchanged.",
+      "derivation": "0.82 fraction: Share of the English regions' true distance from the England figure that crossbreaks show, measured on the 2017, 2019 and 2024 campaign polls. Averages are stretched by 1 over it; 1 leaves them unchanged. (setting; not fitted here)."
     },
     {
       "name": "min_polled_share",
       "value": 0.5,
       "unit": "points",
       "source": "setting",
-      "meaning": "Regional poll average, as polled, below which a party counts as not polled there.",
-      "derivation": "0.5 points: Regional poll average, as polled, below which a party counts as not polled there. (setting; not fitted here)."
+      "meaning": "Regional poll average, before the spread correction, below which a party counts as not polled there.",
+      "derivation": "0.5 points: Regional poll average, before the spread correction, below which a party counts as not polled there. (setting; not fitted here)."
     },
     {
       "name": "simulations",

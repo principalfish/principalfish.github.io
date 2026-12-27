@@ -36,7 +36,11 @@ from models.support.persistence import OutputVote, replace_output, westminster_u
 from models.support.simulation_replay import replay_simulation
 from models.westminster import run_uns_model as runner
 from tests.export_golden import run_export
-from tests.test_westminster_uncertainty_integration import DAY, _poll
+from tests.test_westminster_uncertainty_integration import (
+    DAY,
+    _poll,
+    add_midlands_seats,
+)
 
 
 @pytest.mark.parametrize("suffix", ["budget", "results", "history", "sims"])
@@ -156,13 +160,60 @@ def test_budget_shows_regional_shares_before_and_after_the_correction(
     for name, share in polled.items():
         region = regions[name]
         budget = mapping(mapping(stored.regions[str(region)])["budget"])
-        corrected = mapping(budget[str(labour)])["poll_average"]
+        cell = mapping(budget[str(labour)])
+        corrected = cell["poll_average"]
+        (sample,) = cell["polls"]
+        assert (sample["area_share"], sample["share"]) == (None, share)
         assert (corrected == share) is (name == "Wales")
         page = f"/westminster/uncertainty/budget?region={region}&party={labour}"
         body = app.test_client().get(page).get_data(as_text=True)
-        assert "Average as polled / corrected" in body
-        assert f'<td class="num">{share:.2f} / {fmt(corrected)}</td>' in body
-        assert f"The crossbreaks averaged {share:.2f}% before correction." in body
+        assert "Average as published / with area swings / corrected" in body
+        cells = f"{share:.2f} / {share:.2f} / {fmt(corrected)}"
+        assert f'<td class="num">{cells}</td>' in body
+        assert (
+            f"With each area's swing applied, they averaged {share:.2f}% before "
+            "correction." in body
+        )
+
+
+def test_budget_shows_an_areas_figure_beside_the_share_its_swing_gives(
+    app: Flask, db: Database, saved: dict[str, Any]
+) -> None:
+    world = saved["world"]
+    labour, conservative = world.party_ids["Labour"], world.party_ids["Conservative"]
+    midlands = add_midlands_seats(db, world)
+    _poll(
+        db,
+        world,
+        pollster_identifier="areas",
+        regional={
+            region: {labour: 45.0, conservative: 55.0, world.party_ids["Green"]: 0.0}
+            for region in midlands
+        },
+    )
+    config = replace(
+        saved["config"],
+        uncertainty=replace(
+            saved["config"].uncertainty,
+            regional_spread_kept=1.0,
+            majority_threshold=4,  # Six seats now.
+        ),
+    )
+    runner.run_simulation(db, config)
+    stored = stored_runs(db)[0].stored
+    assert stored.regions is not None
+    # The area was 50% Labour, from regions on 40% and 60%.
+    for region, share in zip(midlands, (35.0, 55.0), strict=True):
+        budget = mapping(mapping(stored.regions[str(region)])["budget"])
+        cell = mapping(budget[str(labour)])
+        assert cell["published_average"] == 45.0
+        assert cell["crossbreak_average"] == pytest.approx(share)
+        (sample,) = cell["polls"]
+        assert (sample["area_share"], sample["share"]) == (45.0, pytest.approx(share))
+        page = f"/westminster/uncertainty/budget?region={region}&party={labour}"
+        body = app.test_client().get(page).get_data(as_text=True)
+        assert f'<td class="num">45.00 / {share:.2f} / {share:.2f}</td>' in body
+        assert "The polls published an average of 45.00% here" in body
 
 
 def test_all_seats_exact_decomposition_and_routes(

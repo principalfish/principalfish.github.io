@@ -154,3 +154,24 @@
 | round | correctness | low | cleanup | - | fixed | `electionmapslogic/dom.js` | Comment left badly wrapped |
 | round | correctness | low | defect | - | accepted | `electionmapslogic/features/polltracker-view.js:295` | Unsmoothed line can leave the smoothed band — smoothing is older and disclosed; put to Phil |
 
+----
+## piece 12 · 2026-12-27 · Rerun the model over a date range from the console
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | correctness | low | defect | verified | fixed | `data/console/westminster/range_run.py:350` | A run could be confirmed from an out-of-date preview |
+| round | correctness | low | defect | verified | fixed | `data/console/westminster/range_run.py:269` | A failed date may have been saved |
+| round | correctness | low | defect | verified | fixed | `data/console/westminster/range_run.py:269` | Stale trends file missing from the summary |
+| round | security | low | defect | verified | fixed | `data/console/forms.py` | No earliest start date |
+| round | coverage | low | test | verified | fixed | `data/tests/test_console_range_run.py` | A run with no identity untested |
+| round | coverage | low | test | verified | fixed | `data/tests/test_console_range_run.py` | Unreadable stored summary untested |
+| round | coverage | low | test | verified | fixed | `data/tests/test_console_range_run.py` | Overwrite warning unasserted |
+| round | coverage | low | test | verified | fixed | `data/tests/test_console_range_run.py` | Unbroken range tested only with breaks on both sides |
+| round | coverage | low | test | verified | fixed | `data/tests/test_console_range_run.py` | Infinite half-life untested |
+| round | correctness | low | docs | verified | fixed | `data/console/templates/range_run_preview.html` | Stopping the console described too strongly |
+| round | docs | low | docs | verified | fixed | `data/console/shared/model_job.py:1` | Docstring omitted the new page |
+| round | correctness | low | cleanup | verified | fixed | `data/models/westminster/poll_average.py:237` | Window logic repeated |
+| re-check | correctness | low | test | - | fixed | `data/console/forms.py:28` | First date and baseline election not tied (test added inline) |
+| re-check | correctness | low | docs | - | fixed | `data/docs/console.md` | Unwrapped line (fixed inline) |
+| re-check | coverage | low | test | - | accepted | `data/console/westminster/range_run.py:400` | Nothing pins that a dry run skips the re-check — harmless either way |
+

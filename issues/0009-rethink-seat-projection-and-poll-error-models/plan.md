@@ -204,7 +204,7 @@ Alternatives rejected:
 - [x] 6. A steadier, faster poll average (pass mark 2)
 - [x] 7. Fix the Westminster poll importers, with a repair script
 - [x] 8. The page: map count with ranges always shown
-- [ ] 12. Rerun the model over a date range from the console (runs after 8)
+- [x] 12. Rerun the model over a date range from the console (runs after 8)
 - [ ] 13. Repair two Find Out Now polls and remove four that are not voting-intention polls (runs after 12)
 - [ ] 9. LIVE: repair the stored polls and regenerate every prediction
 - [ ] 10. OPTIONAL: shade the map by how sure each seat is
@@ -454,3 +454,20 @@ Decisions:
 - The page no longer reads the simulated mean, though the export still publishes it.
 - A party with no stored range shows a dash. Equal seat counts sort by vote share. Old links with `&uncertainty=1` still load.
 - The verifier was skipped: the round's only findings were two test gaps and a comment, all fixed.
+
+### Piece 12 (builder, 2026-12-27)
+
+Westminster > **Run date range** (`/westminster/model/range`): form, then a preview that runs no model, then **Run and overwrite** (needs a tick, separate unticked export box) or **Start the dry run**. Command: `run_uns_model.py --start-date S --end-date E --continue-on-error --progress-every 1`, plus `--lookback-days`, `--half-life-days` or `--dry-run` only if chosen.
+
+- **Not checked:** the page in a real browser, and no real range run was made. For Phil: open the form and preview at desktop and phone width.
+- Range mode computes every calendar date. Unlike the ordinary run it does not stop at the newest poll, so a date after it can become the site's current prediction at the next export. The preview warns of this.
+- The live database holds 901 predictions (2024-07-05 to 2026-12-22), all with the old settings, so any partial range breaks the tracker line. The preview says so and names the range that would keep it whole.
+- If the time limit ends a run, saved dates stay but the trends file is not rewritten until the next model run.
+
+Decisions:
+- Time limit 30 minutes plus 2 minutes a date; the ordinary run keeps 30 minutes.
+- A real run rebuilds the preview first and asks again if it changed. A run finishing in the second or two before the slot is taken could still slip through.
+- The first allowed date is 2024-07-05, the day after the election the model swings from. A test ties it to the model's baseline election.
+- The runner now flushes its progress lines, so the job page moves and a run whose console has gone stops after the date in hand. Alternative: `python -u`, which changes the documented command.
+- A stored prediction without uncertainty ranges counts as breaking the line; one with no polls behind it does not, as in the tracker.
+- The page is its own module and blueprint. The preview is a GET, so it can be reloaded.

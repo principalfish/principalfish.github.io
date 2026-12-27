@@ -98,3 +98,27 @@
 | re-check | docs | low | docs | - | fixed | `data/models/westminster/regional_correction.py` | "Left as polled" after area swings (fixed inline) |
 | re-check | docs | low | docs | - | fixed | `data/tests/test_westminster_uncertainty_integration.py:796` | Docstring said "as polled" (fixed inline) |
 
+----
+## piece 6 · 2026-12-27 · A steadier, faster poll average
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | coverage | medium | test | verified | fixed | `data/tests/test_westminster_model.py:3038` | Automatic window never tested with a past as-of date |
+| round | correctness | low | defect | verified | fixed | `data/models/westminster/poll_average.py:238` | Explicit half-life broke the tracker line falsely |
+| round | correctness | low | defect | verified | fixed | `data/models/support/cli.py:67` | Huge half-life raised a raw OverflowError |
+| round | correctness | low | defect | verified | fixed | `data/console/forms.py:28` | Omitted form fields were rejected |
+| round | coverage | low | test | verified | fixed | `data/tests/test_westminster_backtest.py:345` | Totals not tied to the campaigns |
+| round | coverage | low | test | verified | fixed | `data/models/westminster/run_uns_model.py:1163` | Relative weights under the cap untested |
+| round | correctness | low | docs | verified | fixed | `data/console/westminster/model.py:123` | Help said the automatic window was 60 days |
+| round | docs | low | docs | verified | fixed | `data/docs/models.md:56` | Candidate window wrong for automatic runs |
+| round | docs | low | docs | verified | fixed | `data/models/westminster/run_uns_model.py:2109` | "Preserved window" stale |
+| round | docs | low | docs | verified | fixed | `data/models/support/trends.py:21` | Identity omitted poll averaging |
+| round | docs | low | docs | verified | fixed | `electionmapslogic/features/polltracker.js:178` | Same stale comment |
+| round | docs | low | docs | verified | fixed | `data/docs/models.md:231` | Runs without uncertainty store no settings |
+| round | docs | low | docs | verified | fixed | `data/docs/models.md:227` | 21-day minimum omitted |
+| round | coverage | low | test | dropped | - | `data/models/support/cli.py:70` | Uncovered raise — dropped: unreachable |
+| round | coverage | low | test | dropped | - | `data/models/westminster/run_uns_model.py:2289` | Error wrapper untested — dropped: thin wrapper |
+| re-check | coverage | medium | test | - | fixed | `data/models/westminster/run_uns_model.py` | Nothing tested that the command line marks values automatic |
+| re-check | coverage | low | test | - | fixed | `data/console/templates/uncertainty_budget.html` | New unshortened half-life texts not asserted |
+| re-check | docs | low | docs | - | fixed | `data/models/westminster/run_uns_model.py:181` | `is_half_life_explicit` docstring incomplete (fixed inline) |
+

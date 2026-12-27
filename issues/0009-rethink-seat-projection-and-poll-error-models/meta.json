@@ -9,7 +9,7 @@
   "gh_issue": 92,
   "build_model": null,
   "created": "2026-12-26 19:43",
-  "updated": "2026-12-27 07:38",
+  "updated": "2026-12-27 07:39",
   "done": null,
   "local": [
     {
@@ -28,5 +28,6 @@
       "name": "claude/hopeful-hofstadter-a3a35d",
       "added": "2026-12-27 07:38"
     }
-  ]
+  ],
+  "pr": 93
 }

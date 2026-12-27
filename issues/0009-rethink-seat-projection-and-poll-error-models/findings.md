@@ -27,3 +27,24 @@
 |-|-|-|-|-|-|-|-|
 | round | coverage | low | test | verified | fixed | `data/models/westminster/westminster_validation.py:299` | `residual_coverage` asserted by no test, so a dropped lambda term would pass |
 
+## piece 3 · 2026-12-27 · Falling parties lose in proportion to the size of their fall
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | coverage | medium | test | verified | fixed | `data/models/support/monte_carlo.py:1084` | Nothing pinned that the lambda threshold leaves the fall rule on |
+| round | correctness | medium | defect | verified | accepted | `data/models/support/swing.py:88` | A bigger fall can raise a weak seat's share: a property of the planned rule, documented |
+| round | docs | low | docs | verified | fixed | `data/console/templates/uncertainty_simulation.html:46` | Named only lambda as changing the seat blend |
+| round | docs | low | docs | verified | fixed | `data/console/templates/uncertainty_validation.html:113` | Column headed "Uniform swing" now includes the fall rule |
+| round | correctness | low | docs | verified | fixed | `data/models/support/swing.py:14` | Docstring said all callers share the rule |
+| round | docs | low | docs | verified | fixed | `data/models/support/calibration.py:16` | p-hat described as the engine's projection |
+| round | docs | low | docs | verified | fixed | `data/models/support/swing.py:47` | Small-party mask description applied to lambda only |
+| round | coverage | low | test | verified | fixed | `data/models/support/monte_carlo.py:275` | Overflow in a fall-rule-only cell untested |
+| round | correctness | low | cleanup | verified | fixed | `data/models/westminster/westminster_validation_inputs.py:199` | Loaded mask left writable |
+| round | correctness | low | cleanup | verified | fixed | `data/models/westminster/westminster_uncertainty.py:208` | Overlong lines |
+| round | docs | medium | docs | dropped | - | `data/models/westminster/uncertainty_validation_report.json` | Stale config hash — dropped: the page already warns, later pieces change the config, and regenerating reads the live database |
+| round | docs | low | docs | dropped | - | `data/models/support/monte_carlo.py:3` | Module summary omits the rule — dropped: still true, full rule given below |
+| round | docs | low | docs | dropped | - | `data/models/westminster/run_uns_model.py:159` | "Legacy deterministic" wording — dropped: not wrong |
+| round | docs | low | docs | dropped | - | `electionmaps/data/map-modes.md:177` | "Uniform-swing projection" — dropped: outside this piece, piece 8 rewrites it |
+| round | docs | low | docs | noticed | open | `plan.md` piece 9 | No piece regenerates the validation report |
+| re-check | correctness | low | docs | - | fixed | `data/docs/models.md:220` | Rounding slip, 1.87 for 1.875 (fixed inline) |
+

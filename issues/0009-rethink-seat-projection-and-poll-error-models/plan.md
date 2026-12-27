@@ -162,7 +162,7 @@ Alternatives rejected:
 
 - [x] 1. Backtest harness and frozen baseline
 - [x] 2. One swing rule in one place, no change in results
-- [ ] 3. Falling parties lose in proportion to the size of their fall (pass mark 1)
+- [x] 3. Falling parties lose in proportion to the size of their fall (pass mark 1)
 - [ ] 4. A swing-type draw for each party
 - [ ] 5. Undo the flattening of regional crossbreaks
 - [ ] 6. A steadier, faster poll average (pass mark 2)
@@ -209,4 +209,40 @@ Frozen baseline (2,000 simulations, seed 1, 60-day window, 15-day half-life):
 - The `lambda_min_share` gate stays separate from the fraction (an `applies` mask), so piece 3 can gate only the random part.
 - Four copies beyond the plan's list were also switched over (`SwingCell.proportional`, `lambda_sums`, `seat_residuals`, `historical_validation`).
 - **For Phil, not in this plan:** the page's "make your own prediction" tool (`electionmapslogic/features/predict.js`, `projectSeatUniformSwing`) has its own flat swing and stays flat after piece 3.
+
+### Piece 3 (builder, 2026-12-27)
+
+**Pass mark 1 passed** (real engine, thresholds 10% and 40% as specified, nothing tuned). Net seats misallocated given the actual votes:
+
+| Rule | All ten | 1997 and 2024 | Other eight | Without 2024 | Six committed |
+|-|-|-|-|-|-|
+| Today's | 256 | 150 | 106 | 146 | 171 |
+| Size of fall, 10% to 40% (built) | 213 | 109 | 104 | 131 | 141 |
+| 15% to 45% | 219 | 114 | 105 | 136 | 141 |
+| 20% to 50% | 224 | 121 | 103 | 139 | 143 |
+| Fixed 0.6 blend | 226 | 121 | 105 | 134 | 150 |
+
+With each election held out, the new rule beats today's in all ten. Given-votes ranges held, six committed pairs: 21 of 30 (was 18).
+
+**End to end the new rule is much worse on 2024 (tell Phil):**
+
+| | 2017 | 2019 | 2024 | Ranges held |
+|-|-|-|-|-|
+| Today's | 54 | 12 | 58 | 11 of 15 |
+| New | 55 | 13 | 114 | 10 of 15 |
+
+2024's polls overstated the Conservative fall and Labour's share, and the rule magnifies it: Con 33 [16-133] (121 won), Lab 514 [412-542] (411 won). `direction.md` expected a worse 2024, but by less: the scratch figure for a fixed 0.6 blend was 91. **Pass mark 2 (piece 6) needs 12 of 15, two more than this.**
+
+**A property of the agreed rule (tell Phil):** where a party's seat share is under 4/7 of its regional share, a bigger regional fall can raise its projected share there. It is common but small (106 of 5,071 such cells on the committed pairs, 14 by a point or more, largest 2.6) and changed no seat winner. Documented in `data/docs/models.md`; thresholds unchanged.
+
+Implementation decisions:
+- In the simulation the rule acts on the whole simulated regional swing; the shared swing-type draw still acts on the central swing only (so the baseline reproduces). Piece 4 can merge them.
+- Config fields `proportional_fall_start` and `proportional_fall_full`; "off" in `baseline.json` is 1.0 and 2.0.
+- A separate `region_fall_rule` mask, so `lambda_min_share` gates only the random part.
+- `--no-uncertainty` runs now read the settings file, because the central projection needs the thresholds. This replaces a test that said such runs never load it. Alternative: hard-coded defaults.
+- Calibration of the error scales and the historical validation still start from the flat swing.
+- New model scores are pinned in `current.json` (party totals only); later pieces rewrite it.
+- The committed calibration report had only its parameter entries updated. It was produced by running the calibration script to a scratch folder, which reads the live database read-only (file unchanged). A real recalibration would now move `decided_fraction` 0.80 to 0.79 from newer polls; not adopted.
+- `uncertainty_validation_report.json` is **not** regenerated, so the console's Validation page flags it as stale. Regenerating reads the live database and no piece does it: add to piece 9, with Phil's go-ahead.
+- Cost: a 10,000-simulation run takes 24 to 33 s against about 18 s, and 670 MB against 440 MB. Piece 9's estimate grows with it.
 

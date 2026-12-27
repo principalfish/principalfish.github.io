@@ -14,7 +14,7 @@ The Holyrood and US forecasts are separate later issues.
 
 ## Plan
 
-_2026-12-27 · 4 of 11 pieces done · now: piece 5 in progress_
+_2026-12-27 · 5 of 11 pieces done · now: piece 11 in progress_
 
 - [x] **1/11 Backtest harness and frozen baseline** · 50528748
   Score the real model on past elections, and record how today's version does.
@@ -24,9 +24,9 @@ _2026-12-27 · 4 of 11 pieces done · now: piece 5 in progress_
   A falling party loses more where it was strong, more so the bigger its fall. Must meet the first pass mark.
 - [x] **4/11 A swing-type draw for each party** · a5b434d2
   Replace the one shared swing-type draw with one per party, centred on the evidence.
-- [ ] **5/11 Undo the flattening of regional crossbreaks** · in progress
+- [x] **5/11 Undo the flattening of regional crossbreaks** · b7232380
   Correct for polls understating how much the English regions differ.
-- [ ] **11/11 Give each region its area's swing, not a copy of its figure** · not started · added 2026-12-27: runs after piece 5, because both deal with regions looking too alike
+- [ ] **11/11 Give each region its area's swing, not a copy of its figure** · in progress · added 2026-12-27: runs after piece 5, because both deal with regions looking too alike
   Where a pollster reports only a wide area such as the North, give each region the area's swing from its own starting point.
 - [ ] **6/11 A steadier, faster poll average (pass mark 2)** · not started
   Limit any one pollster's share, and speed the average up near an election. Must meet the second pass mark.

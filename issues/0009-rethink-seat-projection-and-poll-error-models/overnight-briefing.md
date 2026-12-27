@@ -74,6 +74,13 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - The console's Explore simulations cannot open the saved simulation file until the next model run.
 - Labour 2024 now holds (range from 409, won 411). The nearest miss is the Conservatives in 2017, by two seats (range from 319, won 317).
 
+**Piece 5 (b7232380), undoing the regional flattening: stretched version won**
+
+- Campaign polls, seats out: stretched 49 / 19 / 102 (170); as polled 55 / 13 / 114 (182); half-way to England 65 / 14 / 131 (210). Ranges held: 12, 11 and 10 of 15. Today's model: 54 / 12 / 58 and 11 of 15.
+- No gain without 2024 (68 either way), and the 0.82 was measured on the same three campaigns, so this is not an independent test.
+- Sampling error is not stretched with the shares. Stretching it is arguably right, since multiplying a figure multiplies its error, and gives 13 of 15. Left out for now so that pass mark 2 is judged on the stricter version; Phil can decide after piece 6.
+- Which parties count as polled still comes from the share as polled, so the stretch cannot drop a party.
+
 ## Log
 
 - 01:02 resumed; code mapped by two read-only subagents.
@@ -89,3 +96,4 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - Piece 3 committed and pushed, pass mark 1 met; piece 4 started.
 - Piece 4 committed and pushed; piece 5 started. Open with Phil: an extra piece to stop copying wide-area poll figures into every region, and the page subtitle wording.
 - Phil: do the wide-area fix (piece 11, straight after piece 5; script `analysis/copied_areas.py`), and put the seat total in the first line of the subtitle.
+- Piece 5 committed and pushed; piece 11 started.

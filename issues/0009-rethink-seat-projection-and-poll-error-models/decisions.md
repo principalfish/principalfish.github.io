@@ -39,6 +39,8 @@ Made by the planner chat overnight; reasons and alternatives are in [overnight-b
 - 2026-12-27, Phil, on the page's first line: "Probably want seat total in there too. Seats on map". Now "Labour majority: 20 · 335 seats on map", with the chances on the second line. The rest of the proposed layout was not objected to.
 - 2026-12-27, Phil, in the Orchestrator chat: add a page in the data console for rerunning the Westminster model over a date range. Asked "Shall I ask the planner to add a date-range rerun page to the console?", answered "Yes, add it". Added as piece 12. Building the page only: not a go-ahead for piece 9 or any live step.
 - 2026-12-27, Phil: Ipsos national figures stay on the likely-to-vote table ("Keep it"), in the importer and in the repair of the seven stored polls.
+- 2026-12-27, Phil: remove the four stored polls that are not standard voting-intention polls ("Remove them"): Find Out Now 246, 259, 248 and More in Common 252. A step in piece 9, listed in the dry run first.
+- P19 (2026-12-27): Find Out Now polls 289 and 951 are added to the repair (Restore Britain and Your Party to Others), and importers refuse a poll whose national shares sum below 90, Lord Ashcroft excepted. Piece 13.
 - P18 (2026-12-27): piece 12 runs after piece 8, before the stop. Its first step is a quick preview, because a dry run over a range takes as long as the real one.
 - P17 (2026-12-27): piece 7 also repairs five Survation polls whose grouped English regions are stored as zeros, found in piece 11.
 - P16 (2026-12-27): piece 7 widened to the Opinium, Ipsos and More in Common faults found when Phil asked which polls are wrong.

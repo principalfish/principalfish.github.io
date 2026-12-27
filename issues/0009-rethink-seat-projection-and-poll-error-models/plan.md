@@ -166,11 +166,21 @@ Alternatives rejected:
    - Tests: end before start, future and malformed dates are rejected; preview counts with some dates stored and some not; no run without the confirmation; the time limit grows with the range and the ordinary run keeps 30 minutes; a busy run slot is reported; a run with some failed dates shows them and is not marked as a success.
    - Manual review: open the page in the console and look at the preview and the warning.
 
+13. Repair two Find Out Now polls and remove four that are not voting-intention polls (added 2026-12-27; runs after piece 12, before the stop at piece 9)
+   - Files: `data/importers/polls/westminster/find_out_now_import.py`, `data/scripts/repair_westminster_polls.py`, the importers' shared sum check from piece 7, tests, `data/docs/`
+   - What:
+     - **Find Out Now:** polls 289 and 951 (2026-03-25 and 2026-04-16) sum to 92 because the importer skips "Restore Britain" and "Your Party" (9.1% and 0.5% in the April file's Headline VI sheet, checked). Add both to Others, summed, and add the two polls to the repair list. They have regional rows.
+     - **Removal:** four stored polls are not standard voting-intention polls. Find Out Now 246, 259 and 248 (2025-11-28 to 2026-02-14, sums 44 to 49): the February file asks how likely people are to consider a party led by Rupert Lowe, and has no voting-intention table. More in Common 252 (2025-08-28, sums to 79): 16 and 17-year-olds only. Phil: "Remove them". The repair script gains a fixed removal list, matched on poll id and source URL together so a wrong id cannot remove another poll. The dry run lists each with its rows; `--apply` deletes the poll with its rows and bases in the same transaction as the repairs. **Do not run `--apply`.**
+     - **Refuse next time:** an importer must not store a poll whose national shares sum below 90: raise, naming the sum and the labels read. Lord Ashcroft is excepted, since its tables include don't-knows by design and the model rescales them. Say in Notes whether the catch-up import would otherwise queue the four again.
+   - Depends on: 7
+   - Acceptance: a dry run on a scratch copy lists the two extra repairs and the four removals, and writes nothing; its output replaces `analysis/piece7-dry-run.txt` or sits beside it.
+   - Tests: a Find Out Now workbook with both labels gives one summed Others figure; the removal dry run writes nothing; `--apply` on a temporary database removes the four with their rows and bases, and a second run does nothing; an id whose URL does not match is refused; a national sum under 90 is refused and a Lord Ashcroft poll still imports.
+
 9. LIVE: repair the stored polls and regenerate every prediction
    - Files: the live database; `electionmaps/data/results/*`, `electionmaps/data/map-modes.json` if the export changes it
-   - What: **Nothing here runs without Phil's go-ahead for each step at the time.** (1) Back up: `cd data && ./election_data/bin/python scripts/backup_db.py`. (2) Repair the stored polls, national and regional rows: the piece 7 script with `--apply`, after Phil has seen its dry run. (3) Regenerate all runs, overwriting: `run_uns_model.py --start-date 2024-07-05 --end-date <latest> --continue-on-error`, then one ordinary current-date run. Expect 1.6 to 3.5 hours, up to about 7. (4) Regenerate `uncertainty_validation_report.json`, which reads the live database (its own go-ahead). (5) Export, check, commit the changed data files by name.
+   - What: **Nothing here runs without Phil's go-ahead for each step at the time.** (1) Back up: `cd data && ./election_data/bin/python scripts/backup_db.py`. (2) Repair the stored polls, national and regional rows, and remove the four polls of piece 13: the repair script with `--apply`, after Phil has seen a fresh dry run. (3) Regenerate all runs, overwriting: `run_uns_model.py --start-date 2024-07-05 --end-date <latest> --continue-on-error`, then one ordinary current-date run. Expect 1.6 to 3.5 hours, up to about 7. (4) Regenerate `uncertainty_validation_report.json`, which reads the live database (its own go-ahead). (5) Export, check, commit the changed data files by name.
      The model code must be the branch's, and no other import or model run may happen meanwhile.
-   - Depends on: 3, 4, 5, 11, 6, 7, 8
+   - Depends on: 3, 4, 5, 11, 6, 7, 8, 13
    - Acceptance: every run from 2024-07-05 carries one new config hash and kernel version; the run count is unchanged or higher; the tracker line is unbroken; a before-and-after table of the latest prediction goes to Phil before anything is committed.
    - Tests: none new; it runs tested code. The checks are the acceptance queries.
    - Manual review: the before-and-after table, and the page with the new data.
@@ -195,6 +205,7 @@ Alternatives rejected:
 - [x] 7. Fix the Westminster poll importers, with a repair script
 - [ ] 8. The page: map count with ranges always shown
 - [ ] 12. Rerun the model over a date range from the console (runs after 8)
+- [ ] 13. Repair two Find Out Now polls and remove four that are not voting-intention polls (runs after 12)
 - [ ] 9. LIVE: repair the stored polls and regenerate every prediction
 - [ ] 10. OPTIONAL: shade the map by how sure each seat is
 

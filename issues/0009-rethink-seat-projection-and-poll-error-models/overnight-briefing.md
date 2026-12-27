@@ -42,6 +42,7 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 | P16 | Piece 7 also fixes the Opinium, Ipsos and More in Common importers | Their faults are in the regional rows, so they move seats, and piece 9 regenerates everything anyway | Leave them for a separate issue |
 | P17 | Piece 7 also repairs five Survation polls with missing regions | Same kind of fault, same script, and only a dry run | Leave them unrepaired |
 | P18 | The console rerun page (piece 12) is built after piece 8, and starts with a quick preview | A dry run over a range computes every date, so it takes as long as the real run | Run the script's own dry run first |
+| P19 | Piece 13: repair two Find Out Now polls, and make importers refuse a poll summing below 90 | Same fault as More in Common's, and it stops non-voting-intention files being stored again | Leave both |
 
 ## Implementation decisions
 
@@ -132,3 +133,4 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - Piece 6 committed and pushed, pass mark 2 met; piece 7 started.
 - Phil, through the Orchestrator: add a console page to rerun the model over a date range (piece 12, after piece 8).
 - Piece 7 committed and pushed; piece 8 started.
+- Phil: remove the four non-voting-intention polls. Piece 13 added, after piece 12.

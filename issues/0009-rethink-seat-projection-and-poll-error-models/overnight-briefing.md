@@ -43,6 +43,7 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 | P17 | Piece 7 also repairs five Survation polls with missing regions | Same kind of fault, same script, and only a dry run | Leave them unrepaired |
 | P18 | The console rerun page (piece 12) is built after piece 8, and starts with a quick preview | A dry run over a range computes every date, so it takes as long as the real run | Run the script's own dry run first |
 | P19 | Piece 13: repair two Find Out Now polls, and make importers refuse a poll summing below 90 | Same fault as More in Common's, and it stops non-voting-intention files being stored again | Leave both |
+| P20 | With no majority, the first line keeps the largest party's seats, without "on map" | Other elections' lines do, and there is no majority figure to give instead | Drop the count there too |
 
 ## Implementation decisions
 
@@ -176,3 +177,4 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - Piece 12 committed and pushed; piece 13 started.
 - Removal of Find Out Now 246, 259, 248 reopened with Phil after the builder's finding.
 - Piece 13 committed and pushed; builder stopped before piece 9.
+- Phil checked the page: remove "335 seats on map" from the first line. Sent to the builder.

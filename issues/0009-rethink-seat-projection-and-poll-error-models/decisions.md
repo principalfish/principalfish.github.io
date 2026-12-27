@@ -42,6 +42,8 @@ Made by the planner chat overnight; reasons and alternatives are in [overnight-b
 - 2026-12-27, Phil: remove the four stored polls that are not standard voting-intention polls ("Remove them"): Find Out Now 246, 259, 248 and More in Common 252. A step in piece 9, listed in the dry run first.
 - 2026-12-27, Phil: with a region selected, the page's first line stays national ("Keep it national").
 - 2026-12-27, Phil: the removal of Find Out Now 246, 259 and 248 stands ("Still remove them"), asked again after their description was corrected: they do ask a voting question, naming Rupert Lowe's party.
+- 2026-12-27, Phil, after seeing the page: "ok remove - 335 seats on map". Replaces the earlier wish for a seat total in the first line. The majority line is now just "Labour majority: 20".
+- P20 (2026-12-27): with no majority the first line keeps the largest party's seat count, without "on map" ("Hung parliament · Labour largest party: 316 seats"), as other elections' lines do.
 - P19 (2026-12-27): Find Out Now polls 289 and 951 are added to the repair (Restore Britain and Your Party to Others), and importers refuse a poll whose national shares sum below 90, Lord Ashcroft excepted. Piece 13.
 - P18 (2026-12-27): piece 12 runs after piece 8, before the stop. Its first step is a quick preview, because a dry run over a range takes as long as the real one.
 - P17 (2026-12-27): piece 7 also repairs five Survation polls whose grouped English regions are stored as zeros, found in piece 11.

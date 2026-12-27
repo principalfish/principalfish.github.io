@@ -4,11 +4,10 @@ What was done and decided while Phil was away. Everything here was delegated on 
 
 ## Where it stands
 
-The plan is written and GitHub issue 92 is filed. **No building happened:** the app only starts a session on Phil's own words at that moment, and refused from the scheduled message. The builder is waiting as a card in the planner chat.
+The plan is written, GitHub issue 92 is filed, and the builder is running pieces 1 to 8 (started by Phil on 2026-12-27 at 06:48; the app had refused to start it overnight from the scheduled message).
 
 ## Needs Phil
 
-0. **Start the builder:** click its card in the planner chat, or say "start it" there. It then runs pieces 1 to 8 without stopping, unless a pass mark fails or something breaks.
 1. **Piece 9, the live step:** repair stored polls and regenerate all 901 predictions. Not run.
 2. **Piece 10, map shading:** wanted or not?
 3. **Electoral Calculus data:** may the four older election pairs go in the public repo? Kept out for now (decision P1).
@@ -18,7 +17,8 @@ The plan is written and GitHub issue 92 is filed. **No building happened:** the 
 
 - **YouGov:** it is not that 49 of 50 polls lost their national row. The importer has never built one: 99 of 99 stored YouGov polls lack it.
 - **BMG:** "sums to 85" was an average. Older polls sum to 79 to 86, and the three since September 2026 to 94 to 96.
-- **Neither fault moves the central seats today.** Seats come from the regional rows, and no region currently falls back on the national figure. The faults affect the national averages shown, and the size of the national error.
+- **Regional rows are wrong too, and that does move seats (found 2026-12-27).** All 42 Opinium polls store the SNP and Plaid Cymru as 0, because the importer does not know those labels. Leaving those zeros out moves the 2026-12-22 central count from Labour 335, SNP 24 to Labour 331, SNP 28; on other dates the SNP is up to 20 seats too low. Five Ipsos polls (224 to 227 and 1074) hold the wrong regional columns; leaving out their regions and the Opinium zeros together moves 2026-08-15 from Labour 275, SNP 12 to Labour 239, SNP 34. No Ipsos poll with this fault is in today's window. Script: `analysis/poll_faults.py`.
+- **The YouGov and BMG faults do not move the central seats today.** Seats come from the regional rows, and no region currently falls back on the national figure. The faults affect the national averages shown, and the size of the national error.
 
 ## Planning decisions
 
@@ -39,6 +39,7 @@ The plan is written and GitHub issue 92 is filed. **No building happened:** the 
 | P13 | The poll tracker's line is the map count too, inside the band | Otherwise the tracker shows 310 where the page shows 335 | Leave the tracker alone |
 | P14 | The importer repair script is written and tested but only ever run as a dry run | Applying it writes to the live database | Leave repairs to re-imports, which can create duplicates |
 | P15 | The model fix comes before the live regeneration, in one go | Changing settings changes the run fingerprint, which breaks the tracker line unless every run is redone together | Regenerate in stages |
+| P16 | Piece 7 also fixes the Opinium, Ipsos and More in Common importers | Their faults are in the regional rows, so they move seats, and piece 9 regenerates everything anyway | Leave them for a separate issue |
 
 ## Implementation decisions
 
@@ -50,3 +51,5 @@ None: nothing has been built.
 - Plan written.
 - GitHub issue 92 filed with the plan checklist.
 - 01:10 builder start refused by the app on a scheduled turn; proposal card left (task_83295f08, expires after 7 days). Stopped there.
+- 06:48 Phil started the builder from its card (session local_e307292a-bbd5-41ad-a9c1-a17c7436eba1); piece 1 in progress.
+- Phil asked which polls are wrong; the check found three more importer faults, and piece 7 was widened (P16).

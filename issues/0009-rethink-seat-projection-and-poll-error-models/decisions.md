@@ -32,6 +32,7 @@ Made by the planner chat overnight; reasons and alternatives are in [overnight-b
 - P8, P9: one pollster capped at 25%; the average speeds up only near a configured polling day.
 - P10: pass mark 2 takes the stricter of 12 and today's engine's own score.
 - P11, P12, P13: a "90% range" column; the subtitle leads with the map result; the poll tracker line is the map count.
+- P16 (2026-12-27): piece 7 widened to the Opinium, Ipsos and More in Common faults found when Phil asked which polls are wrong.
 - P14, P15: the poll repair script is only dry-run; every prediction is regenerated together, in one live step.
 
 ## Assumed

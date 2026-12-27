@@ -114,13 +114,18 @@ Alternatives rejected:
    - Acceptance: **pass mark 2** for the full model: ranges hold at least as often as `baseline.json` and at least 12 of 15. If it fails, stop and report. Central accuracy is reported beside the baseline.
    - Tests: pass mark 2 in the suite; no pollster exceeds the cap; one to four pollsters do not fail; weights still sum to the same total; half-life at 60, 42, 21 and 0 days out; a null polling day gives today's 15 and 60.
 
-7. Fix the YouGov and BMG importers, with a repair script (written, not run)
-   - Files: `data/importers/polls/westminster/yougov_import.py`, `data/importers/polls/westminster/bmg_research_import.py`, new `data/scripts/repair_westminster_national_rows.py`, their tests and fixtures, `data/docs/`
+7. Fix the Westminster poll importers, with a repair script (written, not run)
+   - Files: `data/importers/polls/westminster/yougov_import.py`, `data/importers/polls/westminster/bmg_research_import.py`, `data/importers/polls/westminster/opinium_import.py`, `data/importers/polls/westminster/more_in_common_import.py`, `data/importers/polls/westminster/ipsos_import.py`, new `data/scripts/repair_westminster_polls.py`, their tests and fixtures, `data/docs/`
    - What: YouGov: the importer has never built a national row (99 of 99 stored polls lack one). Build it from the page-1 total: the "current" column, chosen by row width because rows with no previous figure have one column fewer. BMG: national rows summed to 79 to 86 before the final-table rule of 2026-10-07 and 94 to 96 since, because labels outside `PARTY_NAME_MAP` are dropped silently (`:853-855`). Map known small parties to Others in both importers, and warn, naming the labels, when a national row sums outside 97 to 103.
-     The repair script lists stored polls whose national row is missing or short, re-parses the pollster's file and prints the proposed rows by poll id. It is a dry run unless `--apply` is given, opens the database read-only in a dry run, updates rows under the existing poll id and never adds a poll. **Do not run it with `--apply`.** A dry run is allowed.
+     Added 2026-12-27, faults in the regional rows, which do move seats:
+     - **Opinium:** `PARTY_NAME_MAP` (`opinium_import.py:50`) has no "SNP" or "Plaid Cymru", so both are stored as 0 in every row of all 42 polls. The published HeadlineVI sheet has them (checked on the poll of 2026-11-06). Add the labels, and stop filling a party with 0 when its row was not found: fail or warn instead (`:552-556`).
+     - **Ipsos:** polls 224 to 227 and 1074 (2025-06-04 to 2026-08-04) hold the wrong columns in their regional rows: SNP 1 to 5% in Scotland in all five, and Labour 69 to 74% with Reform 1% across the north in 224 and 1074. Find out which columns were read and fix it; polls 271 and 1791 have a believable SNP figure in Scotland, but 271 has Plaid on 10% in Scotland and 0% in Wales, so check it too.
+     - **More in Common:** the published table has a "Restore Britain" row (5% in the poll of 2026-12-15) that the importer skips, so 16 polls since 2026-08-23 sum to 93 to 96. Add it to Others. The parser overwrites when two labels share a party (`:651`), so the values must be summed. Check whether BMG's recent shortfall has the same cause.
+     The repair script covers these too, not only national rows.
+     The repair script lists stored polls whose national row is missing or short, or whose regional rows have one of the faults above, re-parses the pollster's file and prints the proposed rows by poll id. It is a dry run unless `--apply` is given, opens the database read-only in a dry run, updates rows under the existing poll id and never adds a poll. **Do not run it with `--apply`.** A dry run is allowed.
    - Depends on: none
    - Acceptance: the four YouGov fixtures each give one national row that sums to 97 to 103; the dry run's list and any files that no longer download are in Notes.
-   - Tests: national row from each YouGov fixture, including a row with no previous figure; the pinned 88-row test updated for the national rows; a BMG workbook with an unmapped party goes to Others; a short row warns with the label; the script's dry run writes nothing and `--apply` on a temporary database is idempotent.
+   - Tests: national row from each YouGov fixture, including a row with no previous figure; the pinned 88-row test updated for the national rows; a BMG workbook with an unmapped party goes to Others; a short row warns with the label; an Opinium workbook gives SNP and Plaid figures in Scotland and Wales, and a missing party row is never stored as 0; an Ipsos table of the 2026-08 layout gives the right regional columns; two More in Common labels mapped to Others are added together; the script's dry run writes nothing and `--apply` on a temporary database is idempotent.
 
 8. The page: map count with ranges always shown
    - Files: `EL/dom.js`, `EL/uncertainty.js`, `EL/uncertainty-view.js`, `EL/uncertainty-controller.js`, `EL/state.js`, `EL/shell.html`, `EL/maps.css`, `EL/features/polltracker-view.js`, `electionmaps/index.html`, `EL/tests/*`, `electionmaps/data/map-modes.md`, both page bundles
@@ -138,7 +143,7 @@ Alternatives rejected:
 
 9. LIVE: repair the stored polls and regenerate every prediction
    - Files: the live database; `electionmaps/data/results/*`, `electionmaps/data/map-modes.json` if the export changes it
-   - What: **Nothing here runs without Phil's go-ahead for each step at the time.** (1) Back up: `cd data && ./election_data/bin/python scripts/backup_db.py`. (2) Repair national rows: the piece 7 script with `--apply`, after Phil has seen its dry run. (3) Regenerate all runs, overwriting: `run_uns_model.py --start-date 2024-07-05 --end-date <latest> --continue-on-error`, then one ordinary current-date run. Expect 1.6 to 3.5 hours, up to about 7. (4) Export, check, commit the changed data files by name.
+   - What: **Nothing here runs without Phil's go-ahead for each step at the time.** (1) Back up: `cd data && ./election_data/bin/python scripts/backup_db.py`. (2) Repair the stored polls, national and regional rows: the piece 7 script with `--apply`, after Phil has seen its dry run. (3) Regenerate all runs, overwriting: `run_uns_model.py --start-date 2024-07-05 --end-date <latest> --continue-on-error`, then one ordinary current-date run. Expect 1.6 to 3.5 hours, up to about 7. (4) Export, check, commit the changed data files by name.
      The model code must be the branch's, and no other import or model run may happen meanwhile.
    - Depends on: 3, 4, 5, 6, 7, 8
    - Acceptance: every run from 2024-07-05 carries one new config hash and kernel version; the run count is unchanged or higher; the tracker line is unbroken; a before-and-after table of the latest prediction goes to Phil before anything is committed.
@@ -161,7 +166,7 @@ Alternatives rejected:
 - [ ] 4. A swing-type draw for each party
 - [ ] 5. Undo the flattening of regional crossbreaks
 - [ ] 6. A steadier, faster poll average (pass mark 2)
-- [ ] 7. Fix the YouGov and BMG importers, with a repair script
+- [ ] 7. Fix the Westminster poll importers, with a repair script
 - [ ] 8. The page: map count with ranges always shown
 - [ ] 9. LIVE: repair the stored polls and regenerate every prediction
 - [ ] 10. OPTIONAL: shade the map by how sure each seat is

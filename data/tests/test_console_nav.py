@@ -64,7 +64,10 @@ def test_every_parameterless_get_page_is_reachable_from_home(
         and not rule.rule.startswith("/static")
     }
 
-    assert sorted(parameterless - reached) == []
+    # Reached by submitting the date-range form, which is a GET, not by a link.
+    form_targets = {"/westminster/model/range/preview"}
+    assert form_targets <= parameterless
+    assert sorted(parameterless - reached - form_targets) == []
 
 
 def test_every_page_has_navigation(seeded_app: Flask) -> None:
@@ -138,6 +141,7 @@ def test_each_section_nav_is_built_from_its_capabilities() -> None:
         "By-elections",
         "Poll coverage",
         "Run model",
+        "Run date range",
         "Outputs",
         "Uncertainty",
     ]
@@ -367,6 +371,9 @@ def test_the_top_bar_marks_the_current_area(
         ("/westminster/by-elections", "By-elections"),
         ("/westminster/polls/coverage", "Poll coverage"),
         ("/westminster/model", "Run model"),
+        ("/westminster/model/range", "Run date range"),
+        ("/westminster/model/range/preview", "Run date range"),
+        ("POST /westminster/model/range/run/abc", "Run date range"),
         ("/westminster/outputs/4", "Outputs"),
         ("POST /westminster/outputs/4/delete", "Outputs"),
         ("/westminster/uncertainty", "Uncertainty"),

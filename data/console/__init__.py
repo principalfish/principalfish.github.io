@@ -45,6 +45,7 @@ def create_app() -> Flask:
     from console.westminster.by_elections import bp as by_elections_bp
     from console.westminster.model import bp as westminster_bp
     from console.westminster.poll_import import bp as poll_import_bp
+    from console.westminster.range_run import bp as range_run_bp
     from console.westminster.uncertainty.explorer import bp as uncertainty_explorer_bp
     from console.westminster.uncertainty.hub import bp as uncertainty_bp
     from console.westminster.uncertainty.runs import bp as uncertainty_runs_bp
@@ -58,6 +59,7 @@ def create_app() -> Flask:
         poll_import_bp,
         polls_bp,
         westminster_bp,
+        range_run_bp,
         uncertainty_bp,
         uncertainty_runs_bp,
         uncertainty_explorer_bp,

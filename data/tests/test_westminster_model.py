@@ -13,12 +13,13 @@ import argparse
 import csv
 import inspect
 import json
+import os
 import re
 import sqlite3
 import sys
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
-from contextlib import closing
+from contextlib import closing, suppress
 from dataclasses import replace
 from datetime import date, timedelta
 from pathlib import Path
@@ -2872,6 +2873,52 @@ class TestRunRetrospective:
         assert not any(line.startswith("RESET") for line in lines)
         assert not any(line.startswith("PROGRESS") for line in lines)
         assert "SUCCESS=2 FAILED=0" in lines
+
+    def test_a_run_whose_reader_has_gone_stops_after_the_date_in_hand(
+        self,
+        db: Database,
+        westminster_world: WestminsterWorld,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        only_the_test_database: Path,
+    ) -> None:
+        # The console reads a run's output through a pipe that closes with it.
+        trend_json, _ = _guard_writes(tmp_path, monkeypatch, only_the_test_database)
+        world = westminster_world
+        _seed_swing_poll(db, world, date(2026, 6, 8))
+        args = _retrospective_args(
+            monkeypatch,
+            world,
+            "--start-date",
+            "2026-06-09",
+            "--end-date",
+            "2026-06-12",
+            "--continue-on-error",
+            "--progress-every",
+            "1",
+        )
+        reader, writer = os.pipe()
+        output = os.fdopen(writer, "w")
+        real_run = run_uns_model.run_simulation
+
+        def close_reader_then_run(*call: Any, **kwargs: Any) -> Any:
+            # What was printed before the first date has already arrived.
+            assert os.read(reader, 100).startswith(b"RESET")
+            os.close(reader)
+            return real_run(*call, **kwargs)
+
+        with monkeypatch.context() as patch, pytest.raises(BrokenPipeError):
+            patch.setattr(sys, "stdout", output)
+            patch.setattr(run_uns_model, "run_simulation", close_reader_then_run)
+            run_uns_model.run_retrospective(db, args)
+        # Closing tries once more to send what the pipe refused.
+        with suppress(BrokenPipeError):
+            output.close()
+
+        assert _model_uns_elections(only_the_test_database) == [("UNS 2026-06-09", 32)]
+        assert [entry["as_of_date"] for entry in _read_json(trend_json)] == [
+            "2026-06-09"
+        ]
 
     def test_invalid_baseline_is_rejected_even_with_continue_on_error(
         self,

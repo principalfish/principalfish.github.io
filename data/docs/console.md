@@ -33,7 +33,7 @@ Beyond those:
 
 | Section | Import | Also |
 |-|-|-|
-| Westminster | **Import poll** at `/westminster/polls/import`: the single-poll import and the **Catch Up from Wikipedia** queue | **By-elections** (`/westminster/by-elections`), **Poll coverage** (`/westminster/polls/coverage`), **Uncertainty** (`/westminster/uncertainty`, see [Westminster uncertainty validation](westminster-uncertainty.md)) |
+| Westminster | **Import poll** at `/westminster/polls/import`: the single-poll import and the **Catch Up from Wikipedia** queue | **By-elections** (`/westminster/by-elections`), **Run date range** (`/westminster/model/range`, see [below](#run-the-model-over-a-date-range)), **Poll coverage** (`/westminster/polls/coverage`), **Uncertainty** (`/westminster/uncertainty`, see [Westminster uncertainty validation](westminster-uncertainty.md)) |
 | Holyrood | **Import Scottish Polls**, a one-click button on the landing page (no import page) | |
 | US House | **Auto import** at `/house/polls/import` | **Matchups** (`/house/matchups`), **Results** (`/house/results`) |
 | US Senate | **Auto import** at `/senate/polls/import` | **Matchups** (`/senate/matchups`), **Results** (`/senate/results`), and **Rebuild Current Senate** on the results page (`/senate/results/current-senate`) |
@@ -76,6 +76,33 @@ The queue lives in memory. Restarting the console, or a code reload under
 If the catch-up skips everything, check its summary's window and already-imported
 count: set an earlier cutoff to include older missing polls, and read its failed,
 no-importer and unreadable-row reports.
+
+## Run the model over a date range
+
+**Run date range** (`/westminster/model/range`) recomputes the Westminster prediction for
+every date from a first to a last, for example after a change to the model. The first can
+be no earlier than the day after the 2024 general election. The window and half-life are
+left to the model's settings unless you choose a number.
+
+1. **Preview** runs no model. It shows how many dates already have a prediction, which the
+   run would overwrite, how many are new, and a rough duration at 24 to 33 seconds a date.
+   It warns when the [poll tracker's line would break](models.md#how-polls-are-weighed),
+   because predictions outside the range were made with other settings, and when dates fall
+   after the newest poll, where an ordinary run would stop.
+2. Back up first: **Backup now** on the Admin page, or `scripts/backup_db.py`.
+3. Tick the box to confirm the overwrite, then **Run and overwrite**. It runs exactly the
+   range previewed, and asks again if the figures have changed since. **Export when
+   done** is a separate choice, unticked. **Start the dry run** instead computes every
+   date without saving, which takes as long as the real run.
+
+The run is `run_uns_model.py --start-date <first> --end-date <last> --continue-on-error
+--progress-every 1`, so the job page gains a line for each date. If some dates fail, the
+job is marked failed and names them; the others are saved, and nothing is exported.
+
+The time limit is 30 minutes plus two minutes a date (the ordinary run has 30 minutes).
+Stopping or reloading the console stops the run after the date in hand at the latest. A run
+stopped by the time limit leaves the tracker's file as it was until the next model run;
+the saved dates are in the database either way.
 
 ## Export
 

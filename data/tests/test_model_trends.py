@@ -1005,9 +1005,9 @@ DEFAULT_SEGMENT_ID = "f9fd7580b43e72e4d81987c90b04441cff95d11c35d2983d0c474d013b
 
 
 def test_segment_id_is_sha256_of_canonical_config_and_kernel() -> None:
-    assert trends._segment_id("c0ffee", "pf-westminster-mc-v1") == DEFAULT_SEGMENT_ID
+    assert trends.segment_id("c0ffee", "pf-westminster-mc-v1") == DEFAULT_SEGMENT_ID
     # Order matters: the pair is a JSON array, not a sorted set.
-    assert trends._segment_id("pf-westminster-mc-v1", "c0ffee") != DEFAULT_SEGMENT_ID
+    assert trends.segment_id("pf-westminster-mc-v1", "c0ffee") != DEFAULT_SEGMENT_ID
 
 
 def test_runs_that_weigh_polls_differently_are_in_different_segments(

@@ -1,9 +1,11 @@
 """The background work of a model run page: the model, then an optional export.
 
-The Westminster and Holyrood run pages share one flow: run the model command,
-then, when "export when done" is ticked, the run is not a dry run and the model
-exited 0, run the page's export command. They differ only in the commands, the
-section the runs are logged under and the export they run.
+The Westminster, Holyrood and Westminster date-range run pages share one flow: run
+the model command, then, when "export when done" is ticked, the run is not a dry run
+and the model exited 0, run the page's export command. They differ in the commands,
+the section the runs are logged under and the export they run. The date-range page
+also gives its own time limit, which grows with the range, and its own summary of a
+failed run, which names the dates that failed.
 """
 
 from __future__ import annotations
@@ -56,6 +58,10 @@ def model_then_export_work(
     export_when_done: bool,
     dry_run: bool,
     export_heading: str,
+    timeout: int = MODEL_TIMEOUT_SECONDS,
+    describe_failure: (
+        Callable[[subprocess.CompletedProcess[str]], str | None] | None
+    ) = None,
 ) -> Callable[[], jobs.JobOutcome]:
     """Build the job body that runs the model and, if asked, the export.
 
@@ -67,6 +73,9 @@ def model_then_export_work(
         export_when_done: Whether "export when done" was ticked.
         dry_run: Whether the run is a dry run; a dry run never exports.
         export_heading: Heading the result page shows above the export output.
+        timeout: Seconds the model may take.
+        describe_failure: Words the summary of a model run that exited non-zero;
+            None, or a None result, keeps the usual sentence.
 
     Returns:
         A function for :func:`console.shared.jobs.start_job` whose outcome is
@@ -76,7 +85,7 @@ def model_then_export_work(
 
     def work() -> jobs.JobOutcome:
         with section_context(section, "model"):
-            result = run(command, timeout=MODEL_TIMEOUT_SECONDS)
+            result = run(command, timeout=timeout)
 
         export_result = None
         export_return_code: int | None = None
@@ -100,13 +109,17 @@ def model_then_export_work(
                 }
                 export_return_code = export_proc.returncode
 
+        failure = None
+        if describe_failure is not None and result.returncode != 0:
+            failure = describe_failure(result)
         run_result = {
             "command": shlex.join(command),
             "stdout": result.stdout,
             "stderr": result.stderr,
             "return_code": result.returncode,
             "export_result": export_result,
-            "summary": run_summary(
+            "summary": failure
+            or run_summary(
                 dry_run=dry_run,
                 export=export_when_done,
                 return_code=result.returncode,

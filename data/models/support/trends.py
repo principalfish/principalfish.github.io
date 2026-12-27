@@ -49,6 +49,7 @@ from collections.abc import Collection, Iterator, Mapping
 from contextlib import closing, contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import NotRequired, TypedDict
 
@@ -68,6 +69,7 @@ from models.support.persistence import (
     UncertaintyStoreError,
     committed_dates,
     iter_national_blocks,
+    scoped_elections,
 )
 from models.support.public_uncertainty import (
     PublicUncertaintyError,
@@ -400,7 +402,7 @@ def _trend_uncertainty(
                 config = national.get("config_hash")
                 kernel = national.get("kernel_version")
                 segments[election_id] = (
-                    _segment_id(config, kernel, _averaging_identity(national))
+                    segment_id(config, kernel, _averaging_identity(national))
                     if (
                         isinstance(config, str)
                         and config.strip()
@@ -418,7 +420,51 @@ def _trend_uncertainty(
     return result, unpolled, segments
 
 
-def _segment_id(
+@dataclass(frozen=True, slots=True)
+class TrendIdentity:
+    """What decides whether the poll tracker's line runs on through a stored run.
+
+    Attributes:
+        as_of: The run's date.
+        is_polled: False for a run with no polls behind it, which never breaks the
+            line: it is left out, or belongs to the stretch before the first poll.
+        has_summary: Whether it has a stored uncertainty summary.
+        segment_id: The identity the tracker compares, or None for a run stored
+            before identities were, which continues the line.
+    """
+
+    as_of: date
+    is_polled: bool
+    has_summary: bool
+    segment_id: str | None
+
+
+def stored_identities(
+    sqlite_path: Path, scope: OutputScope
+) -> tuple[TrendIdentity, ...]:
+    """Every dated run of ``scope`` with its tracker identity, oldest first.
+
+    Opens the database read-only.
+
+    Raises:
+        ValueError: A stored summary is unreadable.
+    """
+    uri = f"{sqlite_path.resolve().as_uri()}?mode=ro"
+    with closing(sqlite3.connect(uri, uri=True)) as conn:
+        runs = dict(scoped_elections(conn, scope))
+        summaries, unpolled, segments = _trend_uncertainty(conn, scope, runs)
+    return tuple(
+        TrendIdentity(
+            as_of=as_of,
+            is_polled=election_id not in unpolled,
+            has_summary=election_id in summaries,
+            segment_id=segments.get(election_id),
+        )
+        for election_id, as_of in sorted(runs.items(), key=lambda run: (run[1], run[0]))
+    )
+
+
+def segment_id(
     config_hash: str, kernel_version: str, averaging: str | None = None
 ) -> str:
     """A run's identity: SHA-256 of ``[config, kernel]`` as canonical JSON.

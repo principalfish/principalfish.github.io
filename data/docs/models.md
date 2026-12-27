@@ -25,6 +25,9 @@ that date's previous result; successful neighbours remain committed. With
 and exits unsuccessfully. The trend cache is regenerated from stored results at
 the end, including after partial failure.
 
+The console can run the same backfill, with a preview of what it would overwrite: see
+[Run the model over a date range](console.md#run-the-model-over-a-date-range).
+
 ### Model input and output policies
 
 These rules apply to Westminster, Holyrood, US House, US Senate and US

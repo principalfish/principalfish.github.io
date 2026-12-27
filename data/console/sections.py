@@ -22,7 +22,8 @@ class Capability(StrEnum):
     ``POLL_IMPORT`` is the single-poll import form (Westminster only);
     ``QUEUE_IMPORT`` is the automatic import through the review queue (the US
     sections); ``POLL_COVERAGE`` is the poll-coverage report, which only covers
-    Westminster.
+    Westminster; ``DATE_RANGE_RUN`` is the page that reruns the model over past
+    dates.
     """
 
     UNCERTAINTY = "uncertainty"
@@ -33,6 +34,7 @@ class Capability(StrEnum):
     MATCHUPS = "matchups"
     NYT_RESULTS = "nyt_results"
     CURRENT_SENATE = "current_senate"
+    DATE_RANGE_RUN = "date_range_run"
 
 
 @dataclass(frozen=True)
@@ -68,6 +70,7 @@ SECTIONS: tuple[Section, ...] = (
                 Capability.POLL_IMPORT,
                 Capability.POLL_COVERAGE,
                 Capability.BY_ELECTIONS,
+                Capability.DATE_RANGE_RUN,
             }
         ),
     ),

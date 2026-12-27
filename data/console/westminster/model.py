@@ -48,6 +48,10 @@ from core.db import Database
 from core.schema import Election, Map
 from models.westminster.poll_average import averaging_for, load_poll_average_config
 
+# The choices the run pages offer for a number of days and for the half-life.
+DAY_WINDOWS = (0, 1, 3, 7, 14, 21, 30, 45, 60, 90, 120, 180, 365)
+HALF_LIVES = (7.0, 14.0, 15.0, 21.0, 30.0, 45.0, 60.0, 90.0)
+
 bp = Blueprint("westminster", __name__)
 register_outputs(bp)
 
@@ -72,7 +76,6 @@ def _choices_for_model_form(db: Database) -> dict[str, object]:
         ).all()
 
     today = date.today().isoformat()
-    day_window_options = [0, 1, 3, 7, 14, 21, 30, 45, 60, 90, 120, 180, 365]
 
     return {
         "map_names": [item.name for item in maps],
@@ -84,9 +87,9 @@ def _choices_for_model_form(db: Database) -> dict[str, object]:
             }
             for election, map_row in election_rows
         ],
-        "as_of_days_back": day_window_options,
-        "since_days_back": day_window_options,
-        "half_life_days": [7.0, 14.0, 15.0, 21.0, 30.0, 45.0, 60.0, 90.0],
+        "as_of_days_back": list(DAY_WINDOWS),
+        "since_days_back": list(DAY_WINDOWS),
+        "half_life_days": list(HALF_LIVES),
         "output_csv_options": [
             "",
             f"models/westminster/output/uns_{today}.csv",

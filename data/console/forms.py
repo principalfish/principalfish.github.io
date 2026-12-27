@@ -3,13 +3,29 @@
 from __future__ import annotations
 
 import re
-from datetime import date
+from datetime import date, timedelta
 
-from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 
 from console.sections import SECTIONS_BY_SLUG
 from importers.polls.us.us_wikipedia_polls import US_CONTESTS, normalise_states
-from models.support.cli import validate_half_life, validate_prior_weight
+from models.support.cli import (
+    validate_date_range,
+    validate_half_life,
+    validate_prior_weight,
+)
+from models.westminster.build_final_poll_errors import POLLING_DAYS
+
+# The first date the Westminster model can be run for: the day after the general
+# election it swings from.
+FIRST_WESTMINSTER_RUN = max(POLLING_DAYS) + timedelta(days=1)
 
 # The kinds of content the site export can be narrowed to, in the order the
 # console passes them to the script.
@@ -59,6 +75,84 @@ class ModelRunForm(BaseModel):
         ):
             raise ValueError("Since-days-back must be >= as-of-days-back")
         return self
+
+
+class DateRangeForm(BaseModel):
+    """Validated query for GET /westminster/model/range/preview.
+
+    Attributes:
+        start_date: First date to run, from :data:`FIRST_WESTMINSTER_RUN`.
+        end_date: Last date to run: on or after the first, and not in the future.
+        lookback_days: Polling window for every date; None leaves it to the
+            model's settings.
+        half_life_days: Half-life for every date; None as above.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    start_date: date
+    end_date: date
+    lookback_days: int | None = Field(default=None, ge=0, le=3650)
+    half_life_days: float | None = Field(default=None, gt=0)
+
+    @field_validator("start_date", "end_date", mode="before")
+    @classmethod
+    def check_date(cls, value: object, info: ValidationInfo) -> date:
+        """Accept only ``YYYY-MM-DD``; a bare number would otherwise be a timestamp."""
+        text = value if isinstance(value, str) else ""
+        try:
+            parsed = date.fromisoformat(text)
+        except ValueError:
+            parsed = None
+        if parsed is None or parsed.isoformat() != text:
+            name = "start" if info.field_name == "start_date" else "end"
+            raise ValueError(f"Enter the {name} date as YYYY-MM-DD")
+        return parsed
+
+    @field_validator("lookback_days", "half_life_days", mode="before")
+    @classmethod
+    def blank_is_automatic(cls, value: object) -> object:
+        """Read a blank choice as "from the model's settings"."""
+        return None if value == "" else value
+
+    @field_validator("half_life_days")
+    @classmethod
+    def check_half_life(cls, value: float | None) -> float | None:
+        """Use the same finite, positive decay parameter as the CLI."""
+        return None if value is None else validate_half_life(value)
+
+    @model_validator(mode="after")
+    def check_range(self) -> DateRangeForm:
+        """Require an ordered range between the last general election and today.
+
+        Raises:
+            ValueError: The range ends before it starts, or reaches outside that.
+        """
+        validate_date_range(self.start_date, self.end_date)
+        if self.start_date < FIRST_WESTMINSTER_RUN:
+            raise ValueError(
+                f"The start date can't be before {FIRST_WESTMINSTER_RUN}, the day "
+                "after the general election the model swings from"
+            )
+        if self.end_date > date.today():
+            raise ValueError("The end date can't be in the future")
+        return self
+
+    @property
+    def days(self) -> int:
+        """How many dates the range holds, both ends included."""
+        return (self.end_date - self.start_date).days + 1
+
+
+class DateRangeRunForm(BaseModel):
+    """Validated form data for POST /westminster/model/range/run/<token>.
+
+    The range is not here: it is the previewed one the token stands for.
+    """
+
+    dry_run: bool = True
+    confirm_overwrite: bool = False
+    export_when_done: bool = False
 
 
 class HolyroodModelRunForm(BaseModel):

@@ -16,10 +16,11 @@ import json
 import math
 from collections.abc import Hashable, Mapping
 from dataclasses import asdict, dataclass, fields
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from models.support.cli import validate_day_count, validate_half_life
+from models.support.polling import candidate_since
 
 POLL_AVERAGE_CONFIG_PATH = Path(__file__).with_name("poll_average_config.json")
 
@@ -231,6 +232,31 @@ class PollAveraging:
     half_life_days: float
     is_half_life_explicit: bool
     is_window_explicit: bool
+
+    @classmethod
+    def for_run(
+        cls,
+        as_of: date,
+        config: PollAverageConfig,
+        *,
+        half_life_days: float | None = None,
+        window_days: int | None = None,
+    ) -> PollAveraging:
+        """How a run dated *as_of* would weigh polls, given what was asked for.
+
+        None takes the settings' own half-life or window, as in :func:`averaging_for`.
+        """
+        half_life, window = averaging_for(
+            as_of, config, half_life_days=half_life_days, window_days=window_days
+        )
+        return cls(
+            config,
+            candidate_since(as_of, timedelta(days=window)),
+            as_of,
+            half_life,
+            is_half_life_explicit=half_life_days is not None,
+            is_window_explicit=window_days is not None,
+        )
 
     @property
     def identity(self) -> str:

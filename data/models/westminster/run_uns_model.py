@@ -65,7 +65,6 @@ from models.support.polling import (
     PollAggregation,
     PollContributor,
     PollSource,
-    candidate_since,
     effective_pollster_weight,
     select_poll_endpoint,
 )
@@ -207,7 +206,7 @@ class SimulationConfig:
 
         The two values are the ones asked for; None takes the settings' own.
         """
-        half_life, window = averaging_for(
+        averaging = PollAveraging.for_run(
             as_of,
             self.poll_average,
             half_life_days=half_life_days,
@@ -215,11 +214,11 @@ class SimulationConfig:
         )
         return replace(
             self,
-            as_of_date=as_of,
-            since_date=candidate_since(as_of, timedelta(days=window)),
-            half_life_days=half_life,
-            is_half_life_explicit=half_life_days is not None,
-            is_window_explicit=window_days is not None,
+            as_of_date=averaging.as_of,
+            since_date=averaging.since,
+            half_life_days=averaging.half_life_days,
+            is_half_life_explicit=averaging.is_half_life_explicit,
+            is_window_explicit=averaging.is_window_explicit,
         )
 
 
@@ -583,7 +582,8 @@ def run_retrospective(db: Database, args: argparse.Namespace) -> None:
             print(
                 "RESET skipped for dry-run mode"
                 if args.dry_run
-                else "RESET recomputing dates; previous results retained until replacement succeeds"
+                else "RESET recomputing dates; previous results retained until replacement succeeds",
+                flush=True,
             )
 
         current = start_date
@@ -605,12 +605,16 @@ def run_retrospective(db: Database, args: argparse.Namespace) -> None:
                     print(
                         f"PROGRESS success={success_count} failed={failed_count} "
                         f"as_of={current.isoformat()} election={election_name} "
-                        f"rows={len(projected_votes)}"
+                        f"rows={len(projected_votes)}",
+                        # Into a pipe, lines would otherwise wait for a full buffer:
+                        # the console would show nothing for many dates, and a run
+                        # whose console has gone would carry on without it.
+                        flush=True,
                     )
             except Exception as exc:
                 failed_count += 1
                 failures.append((current.isoformat(), str(exc)))
-                print(f"ERROR as_of={current.isoformat()} err={exc}")
+                print(f"ERROR as_of={current.isoformat()} err={exc}", flush=True)
                 if not args.continue_on_error:
                     raise
 

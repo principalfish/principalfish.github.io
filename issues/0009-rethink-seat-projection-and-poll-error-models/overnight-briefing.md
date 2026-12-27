@@ -43,7 +43,13 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 
 ## Implementation decisions
 
-None: nothing has been built.
+**Piece 1 (50528748), backtest and baseline**
+
+- Frozen scores for today's model: given the actual votes 256 / 150 / 106, exactly as planned. From campaign polls, 54 / 12 / 58 for 2017 / 2019 / 2024, against 52 / 12 / 58 in the plan. Ranges held: 11 of 15, against 12.
+- The 2019 Ipsos polls were read with the 2017 layout; fixed, and 2019 stayed at 12.
+- Ipsos poll 221 (2017) has shifted rows and is dropped, which moves 2017 from 52 to 54.
+- Pass mark 2 keeps its floor of 12 although today's model scores 11, so it is slightly stricter than the "at least as often as today's" Phil agreed. If a later piece reaches 11 only, stop and ask Phil.
+- Noticed, not changed: where a pollster reports a wide area (the North, say), the live importers copy its figure into every region, which is itself a flattening. Relevant to piece 5.
 
 ## Log
 
@@ -55,3 +61,4 @@ None: nothing has been built.
 - Phil asked which polls are wrong; the check found three more importer faults, and piece 7 was widened (P16).
 - Piece 1 review: the harness read the 2019 Ipsos polls with the 2017 area layout. `analysis/e2e.py` has the same fault, so its 2019 result, the 122 total and the 12 of 15 ranges need restating from the corrected baseline.
 - Phil: run pieces 1 to 8 without stopping, brief on request, stop at a manual check or action.
+- Piece 1 committed and pushed; draft PR opened; piece 2 started.

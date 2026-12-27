@@ -14,11 +14,11 @@ The Holyrood and US forecasts are separate later issues.
 
 ## Plan
 
-_2026-12-27 · 0 of 10 pieces done · now: piece 1 in progress_
+_2026-12-27 · 1 of 10 pieces done · now: piece 2 in progress_
 
-- [ ] **1/10 Backtest harness and frozen baseline** · in progress
+- [x] **1/10 Backtest harness and frozen baseline** · 50528748
   Score the real model on past elections, and record how today's version does.
-- [ ] **2/10 One swing rule in one place, no change in results** · not started
+- [ ] **2/10 One swing rule in one place, no change in results** · in progress
   The swing rule is written out in five places; put it in one, with no change in results.
 - [ ] **3/10 Falling parties lose in proportion to the size of their fall (pass mark 1)** · not started
   A falling party loses more where it was strong, more so the bigger its fall. Must meet the first pass mark.

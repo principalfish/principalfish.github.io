@@ -122,3 +122,25 @@
 | re-check | coverage | low | test | - | fixed | `data/console/templates/uncertainty_budget.html` | New unshortened half-life texts not asserted |
 | re-check | docs | low | docs | - | fixed | `data/models/westminster/run_uns_model.py:181` | `is_half_life_explicit` docstring incomplete (fixed inline) |
 
+----
+## piece 7 · 2026-12-27 · Fix the Westminster poll importers, with a repair script
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | correctness | medium | defect | verified | fixed | `data/scripts/repair_westminster_polls.py:384` | Eight Survation polls with the same fault not listed |
+| round | correctness | medium | defect | verified | fixed | `data/importers/polls/westminster/ipsos_import.py:722` | Ipsos national figures not the published headline |
+| round | coverage | medium | test | verified | fixed | `data/scripts/repair_westminster_polls.py:210` | Ipsos reader never run |
+| round | coverage | medium | test | verified | fixed | `data/scripts/repair_westminster_polls.py:246` | BMG and More in Common readers never run |
+| round | coverage | medium | test | verified | fixed | `data/tests/test_bmg_research_import.py` | Regional summing unasserted |
+| round | correctness | low | defect | verified | fixed | `data/importers/polls/westminster/bmg_research_import.py:910` | A repeated label doubled (four importers) |
+| round | correctness | low | docs | verified | fixed | `data/docs/database.md` | `--apply` downloads again, not stated |
+| round | correctness | low | cleanup | verified | fixed | `data/scripts/repair_westminster_polls.py:624` | "Opened read-only" printed under `--apply` |
+| round | docs | low | docs | verified | fixed | `data/importers/polls/sanity.py:1` | Header said regional only |
+| round | coverage | low | test | verified | fixed | `yougov_import.py:319`, `ipsos_import.py:643` | Two raises untested |
+| round | coverage | low | test | verified | fixed | `data/scripts/repair_westminster_polls.py:509` | Unchanged outcomes untested |
+| round | correctness | low | defect | dropped | - | `data/scripts/repair_westminster_polls.py:669` | Exit code with unrepaired polls — dropped: 252 would always fail it; failures are printed |
+| round | verifier | low | defect | verified | fixed | `data/scripts/repair_westminster_polls.py:384` | Repaired 175 read as NOT REPAIRED on a rerun |
+| round | verifier | low | defect | verified | fixed | `data/importers/polls/westminster/survation_import.py:38` | Yorkshire zeros in five polls: a missed header spelling |
+| re-check | docs | low | docs | - | fixed | `data/docs/database.md:85` | Known-faulty polls and `--poll` not described (fixed inline) |
+| re-check | coverage | low | test | - | fixed | `data/importers/polls/westminster/ipsos_import.py:734` | Regional table without counts untested (added inline) |
+

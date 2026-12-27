@@ -152,6 +152,20 @@ Alternatives rejected:
    - Tests: Seats equals the map count with and without ranges; the range column appears and hides; subtitle and second line; region filter; popup; tracker line uses the map count; the range header has an accessible name; US and Holyrood fixtures unchanged.
    - Manual review: open the Westminster page with `./server.sh` and look at the totals table at desktop and phone width.
 
+12. Rerun the model over a date range from the console (added 2026-12-27 at Phil's request; runs after piece 8, before the stop at piece 9)
+   - Files: `data/console/westminster/model.py`, `data/console/forms.py`, `data/console/shared/model_job.py`, a new template or `data/console/templates/model_run.html`, the console section links, tests, `data/docs/`
+   - What: A page in the Westminster section with a start and an end date that runs `run_uns_model.py --start-date ... --end-date ... --continue-on-error` as a console job.
+     - **Preview first:** the script's `--dry-run` works with a range, but it computes every date in full, so it takes as long as the real run (24 to 33 seconds a date). The page's first step is therefore a preview that runs no model: the number of dates, how many already have a stored prediction that would be overwritten, how many are new, and a rough duration. The full dry run stays available as a choice.
+     - **Warning:** before the real run, say plainly that it overwrites the stored predictions for those dates and rewrites the tracked trends file, and ask for a tick to confirm. Suggest a backup first (`scripts/backup_db.py`). If the range does not cover every stored prediction made with other settings, say that the tracker line will break where the settings change.
+     - **Time limit:** not the 30-minute `MODEL_TIMEOUT_SECONDS`. Scale it with the number of dates, generously, and leave the ordinary run's limit alone.
+     - **Progress:** pass a small `--progress-every` so the job page shows movement (the default is every 25 dates). Say that the run holds the console's single run slot until it ends, and that stopping or reloading the console stops it, leaving the dates already done.
+     - Window and half-life are left to the model's settings unless given. The export stays a separate, unticked choice.
+     - The poll repair script stays out of the console.
+   - Depends on: 6
+   - Acceptance: the preview's counts match a temporary database; a refused or unticked confirmation starts nothing; the command line is exactly the documented one. **Do not run it against the live database.** It does not hold up piece 9, which can run from the terminal.
+   - Tests: end before start, future and malformed dates are rejected; preview counts with some dates stored and some not; no run without the confirmation; the time limit grows with the range and the ordinary run keeps 30 minutes; a busy run slot is reported; a run with some failed dates shows them and is not marked as a success.
+   - Manual review: open the page in the console and look at the preview and the warning.
+
 9. LIVE: repair the stored polls and regenerate every prediction
    - Files: the live database; `electionmaps/data/results/*`, `electionmaps/data/map-modes.json` if the export changes it
    - What: **Nothing here runs without Phil's go-ahead for each step at the time.** (1) Back up: `cd data && ./election_data/bin/python scripts/backup_db.py`. (2) Repair the stored polls, national and regional rows: the piece 7 script with `--apply`, after Phil has seen its dry run. (3) Regenerate all runs, overwriting: `run_uns_model.py --start-date 2024-07-05 --end-date <latest> --continue-on-error`, then one ordinary current-date run. Expect 1.6 to 3.5 hours, up to about 7. (4) Regenerate `uncertainty_validation_report.json`, which reads the live database (its own go-ahead). (5) Export, check, commit the changed data files by name.
@@ -180,6 +194,7 @@ Alternatives rejected:
 - [x] 6. A steadier, faster poll average (pass mark 2)
 - [ ] 7. Fix the Westminster poll importers, with a repair script
 - [ ] 8. The page: map count with ranges always shown
+- [ ] 12. Rerun the model over a date range from the console (runs after 8)
 - [ ] 9. LIVE: repair the stored polls and regenerate every prediction
 - [ ] 10. OPTIONAL: shade the map by how sure each seat is
 

@@ -41,6 +41,7 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 | P15 | The model fix comes before the live regeneration, in one go | Changing settings changes the run fingerprint, which breaks the tracker line unless every run is redone together | Regenerate in stages |
 | P16 | Piece 7 also fixes the Opinium, Ipsos and More in Common importers | Their faults are in the regional rows, so they move seats, and piece 9 regenerates everything anyway | Leave them for a separate issue |
 | P17 | Piece 7 also repairs five Survation polls with missing regions | Same kind of fault, same script, and only a dry run | Leave them unrepaired |
+| P18 | The console rerun page (piece 12) is built after piece 8, and starts with a quick preview | A dry run over a range computes every date, so it takes as long as the real run | Run the script's own dry run first |
 
 ## Implementation decisions
 
@@ -118,3 +119,4 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - Piece 5 committed and pushed; piece 11 started.
 - Piece 11 committed and pushed; piece 6 started (pass mark 2).
 - Piece 6 committed and pushed, pass mark 2 met; piece 7 started.
+- Phil, through the Orchestrator: add a console page to rerun the model over a date range (piece 12, after piece 8).

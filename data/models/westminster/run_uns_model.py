@@ -87,6 +87,7 @@ from models.support.uncertainty import (
     UncertaintyError,
     load_uncertainty_config,
 )
+from models.westminster.regional_correction import correct_regional_averages
 from models.westminster.westminster_uncertainty import (
     NI_POLLING_EXCLUSION,
     NI_REGION_NAME,
@@ -1578,30 +1579,37 @@ def build_poll_simulation_inputs(
     party_universe: set[int],
     region_swings: dict[int, dict[int, float]],
     baseline_region_shares: dict[int, dict[int, float]],
+    polled_averages: Mapping[PollKey, float],
 ) -> SimulationInputs:
     """Turn the poll averages and the swings taken from them into engine inputs.
 
     Args:
         config: The simulation settings.
-        aggregation: The poll averages (``collect_poll_shares``).
-        sampling: Their sampling variances (``aggregation.sampling()``).
+        aggregation: The poll averages the swings were taken from, after
+            ``correct_regional_averages``.
+        sampling: The sampling variances of the averages as polled
+            (``sampling()`` of the aggregation before the correction).
         seat_party_vote_totals: Baseline votes by seat id then party id.
         region_by_seat_id: Region id of each seat.
         party_universe: The set ``project_seat_votes`` iterates.
         region_swings: Swings by region id then party id
             (``compute_region_diffs``).
         baseline_region_shares: Baseline regional shares in percent.
+        polled_averages: The averages as polled. They decide which parties
+            count as polled in a region, so the correction cannot switch a
+            party's polling errors on or off.
 
     Returns:
         The inputs, with the regions GB polling does not cover left unpolled.
     """
     national_average, regional_average = split_averages(aggregation.averages)
+    _, regional_polled = split_averages(polled_averages)
     national_variance, regional_variance = split_averages(
         {key: value.variance for key, value in sampling.items()}
     )
     # A printed zero column is still a regional observation, rather than
     # a missing crossbreak that should acquire national fallback noise.
-    for key, average in aggregation.averages.items():
+    for key, average in polled_averages.items():
         region, party = key
         if average == 0:
             if region is None:
@@ -1617,6 +1625,7 @@ def build_poll_simulation_inputs(
         region_baseline_shares=baseline_region_shares,
         region_average_shares=regional_average,
         region_variances=regional_variance,
+        region_polled_shares=regional_polled,
         national_average_shares=national_average,
         national_variances=national_variance,
         additive_party_ids=set(PARTY_ID_ALIASES.values()),
@@ -1644,7 +1653,8 @@ def run_simulation(
     2. Loads reference data (seats, regions, parties, pollsters).
     3. Builds baseline vote-share structures from the baseline election.
     4. Aggregates time-decayed, pollster-weighted poll shares.
-    5. Computes per-region poll-vs-baseline swings.
+    5. Undoes the flattening of the English regions in those averages, and
+       computes per-region poll-vs-baseline swings.
     6. Projects seat winners by applying swings to baseline seat shares.
     7. Optionally writes output CSVs (always, if ``cfg.output_csv`` is set).
     8. In non-dry-run mode: deletes any prior model_uns rows for the date,
@@ -1723,6 +1733,19 @@ def run_simulation(
             pollster_name_by_id,
             uncertainty=cfg.uncertainty,
         )
+    # The central projection is the same with uncertainty switched off.
+    config = cfg.uncertainty or load_uncertainty_config()
+    as_polled = poll_aggregation
+    polled_averages = as_polled.averages
+    poll_aggregation = correct_regional_averages(
+        as_polled,
+        {region_id: region.name for region_id, region in region_by_id.items()},
+        seat_party_vote_totals,
+        region_by_seat_id,
+        baseline_region_shares,
+        unstretched_parties=set(PARTY_ID_ALIASES.values()),
+        spread_kept=config.regional_spread_kept,
+    )
     weighted_sums = poll_aggregation.weighted_sums
     total_weights = poll_aggregation.total_weights
     latest = poll_aggregation.latest
@@ -1755,20 +1778,21 @@ def run_simulation(
         region_swings,
         party_name_by_id,
         baseline_region_shares=baseline_region_shares,
-        # The central projection is the same with uncertainty switched off.
-        config=cfg.uncertainty or load_uncertainty_config(),
+        config=config,
     )
 
     simulation: SimulationRun | None = None
     payload: UncertaintyPayload | None = None
     if cfg.uncertainty is not None:
-        if not isinstance(poll_aggregation, WestminsterPollAggregation) or (
-            poll_aggregation.uncertainty_config != cfg.uncertainty
+        if (
+            not isinstance(as_polled, WestminsterPollAggregation)
+            or not isinstance(poll_aggregation, WestminsterPollAggregation)
+            or as_polled.uncertainty_config != cfg.uncertainty
         ):
             raise UncertaintyError(
                 "Uncertainty requires aggregation with matching sampling settings"
             )
-        sampling = poll_aggregation.sampling()
+        sampling = as_polled.sampling()
         inputs = build_poll_simulation_inputs(
             cfg.uncertainty,
             poll_aggregation,
@@ -1778,6 +1802,7 @@ def run_simulation(
             party_universe,
             region_swings,
             baseline_region_shares,
+            polled_averages,
         )
         simulation = run_simulations(
             inputs,
@@ -1792,6 +1817,7 @@ def run_simulation(
             poll_aggregation,
             sampling,
             baseline_national_shares,
+            polled_averages,
         )
         if cfg.dry_run:
             print(

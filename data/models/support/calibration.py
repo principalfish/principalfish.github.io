@@ -184,10 +184,18 @@ PARAMETER_NOTES: Mapping[str, ParameterNote] = {
         "Smallest regional baseline at which a party gets a random λ (never "
         "Others). Large falls are proportional whatever the baseline.",
     ),
+    "regional_spread_kept": ParameterNote(
+        "fraction",
+        "setting",
+        "Share of the English regions' true distance from the England figure that "
+        "crossbreaks show, measured on the 2017, 2019 and 2024 campaign polls. "
+        "Averages are stretched by 1 over it; 1 leaves them as polled.",
+    ),
     "min_polled_share": ParameterNote(
         "points",
         "setting",
-        "Regional poll average below which a party counts as not polled there.",
+        "Regional poll average, as polled, below which a party counts as not "
+        "polled there.",
     ),
     "simulations": ParameterNote(
         "count", "setting", "Simulated elections per model run."

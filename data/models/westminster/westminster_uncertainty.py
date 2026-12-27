@@ -197,6 +197,7 @@ def uncertainty_payload(
     aggregation: WestminsterPollAggregation,
     sampling: Mapping[PollKey, AverageVariance],
     baseline_national: Mapping[int, float],
+    polled_averages: Mapping[PollKey, float],
 ) -> UncertaintyPayload:
     """Attach reproducible error budgets to the engine's existing JSON blocks.
 
@@ -208,7 +209,10 @@ def uncertainty_payload(
     swing is spread over a region's seats, and ``swing_type_sd`` is the SD of
     the party's random addition to that fraction there; each simulation works
     out its own. They are absent nationally, as the rule works region by
-    region. National
+    region. ``crossbreak_average`` is a region's average as polled, from
+    *polled_averages*, and None where the region has no crossbreak for the
+    party; ``poll_average`` is the figure the swing is taken from, after the
+    English regions' spread is restored. National
     shared SDs aggregate regional errors using baseline turnout, retaining the
     correlation of the single national draw.
     """
@@ -382,6 +386,7 @@ def uncertainty_payload(
             )
             entry.update(
                 {
+                    "crossbreak_average": polled_averages.get((region, party)),
                     "fall_fraction": float(central.fall[0, r, k]),
                     "proportional_fraction": float(central.fraction[0, r, k]),
                     "swing_type_sd": float(central.spread[0, r, k]),
@@ -398,6 +403,7 @@ def uncertainty_payload(
                 entry.update(
                     {
                         "poll_average": None,
+                        "crossbreak_average": None,
                         "sampling_source": "excluded",
                         "polling_exclusion": aggregation.excluded_regions[region],
                     }

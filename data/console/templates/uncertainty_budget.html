@@ -11,6 +11,11 @@
   excludes seat noise, λ, clamping and renormalisation; it is
   <strong>not the simulation outcome interval</strong>. Seat SD here is a regional/national
   reference, not a constituency's SD.</p>
+<p>Crossbreaks show the English regions closer together than elections find them. So each party's
+  average in those nine regions is moved away from its England figure before the swing is taken,
+  by 1 ÷ <code>regional_spread_kept</code> in the settings below, and each region is scaled back to
+  its old total. The two averages are the same in Scotland and Wales and for Others. The national
+  average is not corrected.</p>
 <p>The fall fraction is how much of its regional baseline share a party loses on the central swing.
   The proportional fraction it gives runs from 0 (every seat in the region moves by the same points)
   to 1 (each seat loses in proportion to the party's strength there). Each simulation works out its
@@ -34,7 +39,9 @@
 {% if selected.ineligible %}N/A: this party has no baseline presence in this region and has baseline presence elsewhere. No polling swing or error is applied.
 {% elif v.get('polling_exclusion') %}{{ v.polling_exclusion }}. Seat noise remains.
 {% else %}the poll average is {{ fmt(v.get('poll_average')) }}%, against a baseline of
-  {{ fmt(v.get('baseline_share')) }}%. The central swing is {{ fmt(v.get('swing')) }} points.
+  {{ fmt(v.get('baseline_share')) }}%.
+  {% if v.get('crossbreak_average') is not none %}The crossbreaks averaged {{ fmt(v.crossbreak_average) }}% before correction.{% endif %}
+  The central swing is {{ fmt(v.get('swing')) }} points.
   Applied sampling SD {{ fmt(v.get('sampling_sd')) }}, regional systematic SD
   {{ fmt(v.get('regional_systematic_sd')) }}, and national SD {{ fmt(v.get('national_sd')) }}
   combine to {{ fmt(v.get('combined_sd')) }} points. The polling-only normal band for that swing is
@@ -52,6 +59,7 @@
         <th scope="col">Party</th>
         <th class="num" scope="col">Polls / Kish</th>
         <th class="num" scope="col">Total n_eff</th>
+        <th class="num" scope="col">Average as polled / corrected</th>
         <th class="num" scope="col">Average / baseline / swing</th>
         <th class="num" scope="col">Fall / proportional fraction</th>
         <th class="num" scope="col">Swing-type spread</th>
@@ -70,6 +78,7 @@
   {%- if cell.ineligible %} (N/A: geographically ineligible){% endif %}
   {%- if v.get('polling_exclusion') %}<br>{{ v.polling_exclusion }}{% endif %}</td>
 <td class="num">{{ v.get('poll_count', '-') }} / {{ fmt(v.get('kish_count')) }}</td><td class="num">{{ fmt(v.get('total_n_eff'), '.0f') }}</td>
+<td class="num">{% if cell.ineligible %}N/A{% elif v.get('crossbreak_average') is none %}-{% else %}{{ fmt(v.crossbreak_average) }} / {{ fmt(v.get('poll_average')) }}{% endif %}</td>
 <td class="num">{% if cell.ineligible %}N/A{% else %}{{ fmt(v.get('poll_average')) }} / {{ fmt(v.get('baseline_share')) }} / {{ fmt(v.get('swing')) }}{% endif %}</td>
 <td class="num">{% if cell.ineligible %}N/A{% else %}{{ fmt(v.get('fall_fraction')) }} / {{ fmt(v.get('proportional_fraction')) }}{% endif %}</td>
 <td class="num">{% if cell.ineligible %}N/A{% else %}{{ fmt(v.get('swing_type_sd')) }}

@@ -13,6 +13,7 @@
   "sigma_lambda_fall": 0.59,
   "sigma_lambda_rise": 0.28,
   "lambda_min_share": 1.0,
+  "regional_spread_kept": 0.82,
   "min_polled_share": 0.5,
   "simulations": 10000,
   "chunk_size": 1000,

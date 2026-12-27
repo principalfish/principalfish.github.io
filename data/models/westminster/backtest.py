@@ -7,8 +7,8 @@ Two tests, both through the functions a live run uses:
   simulation then runs with its polling errors off, leaving the errors that belong
   to that step (seat and swing type), and its ranges are checked.
 - **End to end** (:func:`score_end_to_end`): the site's own campaign polls for 2017,
-  2019 and 2024 go through ``collect_poll_shares`` and ``compute_region_diffs``, the
-  projection and the full simulation.
+  2019 and 2024 go through ``collect_poll_shares``, ``correct_regional_averages`` and
+  ``compute_region_diffs``, the projection and the full simulation.
 
 A miss is measured in net seats misallocated: half the sum of the absolute seat
 errors by party. Everything covers Great Britain only, because Northern Ireland is
@@ -39,6 +39,7 @@ from models.support.monte_carlo import (
     run_simulations,
 )
 from models.support.uncertainty import UncertaintyConfig, load_uncertainty_config
+from models.westminster.regional_correction import correct_regional_averages
 from models.westminster.run_uns_model import (
     PARTY_ID_ALIASES,
     SeatRef,
@@ -98,6 +99,13 @@ CAMPAIGNS = {
     2019: (date(2019, 12, 12), "2017→2019"),
     2024: (date(2024, 7, 4), "2019n→2024"),
 }
+
+# Ways of treating the English regions' differences in the polls, as values of
+# ``regional_spread_kept``: 2 puts each region half-way to the England figure.
+STRETCHED = "stretched"
+SPREAD_VERSIONS = {"as polled": 1.0, STRETCHED: 0.82, "half-way to England": 2.0}
+# Seats by which another version must beat the stretched one to be chosen.
+SPREAD_MARGIN = 5
 
 # Ranges are scored for the largest parties by seats won, "Others" left out.
 RANGE_PARTIES = 5
@@ -580,13 +588,18 @@ def _subtract(whole: dict[str, int], part: Mapping[str, int]) -> None:
 
 
 def _poll_rows(
-    poll: CampaignPoll, pair: ElectionPair, baseline: Mapping[int, Shares]
+    poll: CampaignPoll,
+    pair: ElectionPair,
+    baseline: Mapping[int, Shares],
+    *,
+    copy_areas: bool = False,
 ) -> dict[int | None, Shares]:
     """A poll's percentages by region id, with its Great Britain figure under None.
 
     An area covering several regions is entered in each of them as that region's
     baseline plus the area's swing. Entering the area's own percentage instead would
-    turn the known differences between its regions into swings.
+    turn the known differences between its regions into swings. Several live importers
+    do that, so *copy_areas* does it here to measure what it costs.
 
     The files hold no national figure, so one is made from the areas, weighted by
     their votes at the baseline election.
@@ -605,6 +618,9 @@ def _poll_rows(
         for party, share in shares.items():
             national[party] += share * area_turnout
         for region in regions:
+            if copy_areas:
+                rows[region] = dict(shares)
+                continue
             rows[region] = {
                 party: max(
                     0.0,
@@ -621,7 +637,11 @@ def _poll_rows(
 
 
 def _poll_database(
-    polls: Iterable[CampaignPoll], pair: ElectionPair, baseline: Mapping[int, Shares]
+    polls: Iterable[CampaignPoll],
+    pair: ElectionPair,
+    baseline: Mapping[int, Shares],
+    *,
+    copy_areas: bool,
 ) -> tuple[Database, int]:
     """Put the polls in a new in-memory database, for the averaging code to read."""
     # model_construct skips the environment, where the live database's path is set.
@@ -667,7 +687,9 @@ def _poll_database(
                 PollRow(
                     poll_id=poll_id, region_id=region, party_id=party, percentage=share
                 )
-                for region, shares in _poll_rows(poll, pair, baseline).items()
+                for region, shares in _poll_rows(
+                    poll, pair, baseline, copy_areas=copy_areas
+                ).items()
                 for party, share in shares.items()
             )
     return db, map_id
@@ -698,12 +720,17 @@ def campaign_projection(
     pair: ElectionPair,
     polls: Iterable[CampaignPoll],
     settings: BacktestSettings,
+    *,
+    copy_areas: bool = False,
 ) -> CampaignProjection:
-    """Average one campaign's polls into regional swings, as run on polling day."""
+    """Average one campaign's polls into regional swings, as run on polling day.
+
+    *copy_areas* gives every region of a poll's area the area's own percentages.
+    """
     polling_day, _label = CAMPAIGNS[year]
     since = polling_day - timedelta(days=settings.lookback_days)
     baseline = region_shares(pair, pair.base_votes)
-    db, map_id = _poll_database(polls, pair, baseline)
+    db, map_id = _poll_database(polls, pair, baseline, copy_areas=copy_areas)
     try:
         aggregation = collect_poll_shares(
             db,
@@ -718,6 +745,15 @@ def campaign_projection(
         regions = {region.id: region for region in db.get_regions_for_map(map_id)}
     finally:
         db.engine.dispose()
+    corrected = correct_regional_averages(
+        aggregation,
+        pair.region_names,
+        pair.base_votes,
+        pair.region_by_seat,
+        baseline,
+        unstretched_parties=set(PARTY_ID_ALIASES.values()),
+        spread_kept=settings.uncertainty.regional_spread_kept,
+    )
     national_votes: dict[int, float] = defaultdict(float)
     for votes in pair.base_votes.values():
         for party, count in votes.items():
@@ -727,20 +763,21 @@ def campaign_projection(
         regions,
         PARTY_KEYS,
         national_votes,
-        aggregation.weighted_sums,
-        aggregation.total_weights,
+        corrected.weighted_sums,
+        corrected.total_weights,
         vote_shares(pair.base_votes, pair.base_votes),
         baseline,
     )
     inputs = build_poll_simulation_inputs(
         settings.uncertainty,
-        aggregation,
+        corrected,
         aggregation.sampling(),
         pair.base_votes,
         pair.region_by_seat,
         parties,
         swings,
         baseline,
+        aggregation.averages,
     )
     return CampaignProjection(parties, swings, baseline, inputs)
 
@@ -750,9 +787,11 @@ def score_end_to_end(
     pair: ElectionPair,
     polls: Iterable[CampaignPoll],
     settings: BacktestSettings,
+    *,
+    copy_areas: bool = False,
 ) -> Score:
     """Score the whole model on one campaign's polls, as run on polling day."""
-    campaign = campaign_projection(year, pair, polls, settings)
+    campaign = campaign_projection(year, pair, polls, settings, copy_areas=copy_areas)
     return _score(
         str(year),
         pair,
@@ -763,6 +802,41 @@ def score_end_to_end(
         settings.uncertainty,
         settings.seed,
     )
+
+
+def score_spread_versions(
+    pairs: Mapping[str, ElectionPair],
+    settings: BacktestSettings,
+    *,
+    copy_areas: bool = False,
+) -> dict[str, list[Score]]:
+    """Score every campaign under each of :data:`SPREAD_VERSIONS`."""
+    return {
+        version: [
+            score_end_to_end(
+                year,
+                pairs[label],
+                load_campaign_polls(year),
+                replace(
+                    settings,
+                    uncertainty=replace(
+                        settings.uncertainty, regional_spread_kept=spread_kept
+                    ),
+                ),
+                copy_areas=copy_areas,
+            )
+            for year, (_day, label) in CAMPAIGNS.items()
+        ]
+        for version, spread_kept in SPREAD_VERSIONS.items()
+    }
+
+
+def choose_spread_version(misallocated: Mapping[str, int]) -> str:
+    """Pick the version with fewest seats misallocated; stretched wins near-ties."""
+    best = min(misallocated, key=lambda version: misallocated[version])
+    if misallocated[STRETCHED] <= misallocated[best] + SPREAD_MARGIN:
+        return STRETCHED
+    return best
 
 
 # ── Report ────────────────────────────────────────────────────────────────────

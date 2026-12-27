@@ -633,6 +633,122 @@ def test_disabling_uncertainty_leaves_the_central_projection_alone(
     assert without != projection(off, None)
 
 
+def test_central_projection_and_simulation_use_the_corrected_averages(
+    db: Database, westminster_world: WestminsterWorld, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Both take the English regions' stretched shares, with uncertainty on or off."""
+    world = westminster_world
+    labour, conservative = world.party_ids["Labour"], world.party_ids["Conservative"]
+    london, north, wales = (
+        world.region_ids[name] for name in ("London", "North East England", "Wales")
+    )
+    polled = {london: 60.0, north: 40.0, wales: 50.0}
+    _poll(
+        db,
+        world,
+        regional={
+            region: {labour: share, conservative: 100.0 - share}
+            for region, share in polled.items()
+        },
+    )
+    # London cast 40,000 votes and the North East 51,000.
+    england = (60.0 * 40 + 40.0 * 51) / 91
+    kept = SETTINGS.regional_spread_kept
+    assert kept < 1
+    expected = {
+        london: england + (60.0 - england) / kept,
+        north: england + (40.0 - england) / kept,
+        wales: 50.0,
+    }
+
+    def labour_shares(uncertainty: UncertaintyConfig | None) -> dict[int, float]:
+        cfg = _cfg(world, uncertainty=uncertainty)
+        differences = runner.run_simulation(db, cfg)[2]
+        return {
+            row["region_id"]: row["weighted_share"]
+            for row in differences
+            if row["party_id"] == labour and row["region_id"] in polled
+        }
+
+    # The amount comes from the settings, on both kinds of run.
+    off = replace(SETTINGS, regional_spread_kept=1.0)
+    assert labour_shares(off) == pytest.approx(polled)
+    monkeypatch.setattr(runner, "load_uncertainty_config", lambda: off)
+    assert labour_shares(None) == pytest.approx(polled)
+    monkeypatch.setattr(runner, "load_uncertainty_config", lambda: SETTINGS)
+    assert labour_shares(None) == pytest.approx(expected)
+    assert labour_shares(SETTINGS) == pytest.approx(expected)
+    regions = _stored(db).regions
+    for region, share in expected.items():
+        cell = regions[str(region)]["budget"][str(labour)]
+        assert cell["crossbreak_average"] == pytest.approx(polled[region])
+        assert cell["poll_average"] == pytest.approx(share)
+        assert cell["swing"] == pytest.approx(share - cell["baseline_share"])
+    # Scotland had no crossbreak, so its share comes from the national swing.
+    scotland = regions[str(world.region_ids["Scotland"])]["budget"][str(labour)]
+    assert scotland["crossbreak_average"] is None
+
+
+@pytest.mark.parametrize("has_third_party", [False, True])
+def test_a_party_clamped_to_zero_still_counts_as_polled(
+    db: Database, westminster_world: WestminsterWorld, has_third_party: bool
+) -> None:
+    """Being polled, and the sampling variance, come from the share as polled."""
+    world = westminster_world
+    labour, conservative, green = (
+        world.party_ids[name] for name in ("Labour", "Conservative", "Green")
+    )
+    london, north = (
+        world.region_ids[name] for name in ("London", "North East England")
+    )
+    # Far enough below England's Conservative figure for the stretch to go negative.
+    in_london = {labour: 98.0, conservative: 2.0}
+    if has_third_party:
+        in_london = {labour: 88.0, conservative: 2.0, green: 10.0}
+    in_north = {labour: 40.0, conservative: 60.0}
+    _poll(db, world, regional={london: in_london, north: in_north})
+    cells = []
+    for kept in (1.0, SETTINGS.regional_spread_kept):
+        uncertainty = replace(SETTINGS, regional_spread_kept=kept)
+        runner.run_simulation(db, _cfg(world, uncertainty=uncertainty))
+        budget = _stored(db).regions[str(london)]["budget"]
+        cells.append(budget[str(conservative)])
+    as_polled, corrected = cells
+    assert as_polled["poll_average"] == pytest.approx(2.0)
+    assert corrected["poll_average"] == 0.0
+    assert as_polled["polled"] and corrected["polled"]
+    assert corrected["poll_sampling_variance"] == as_polled["poll_sampling_variance"]
+    assert corrected["poll_sampling_variance"] > 0
+    assert corrected["national_sd"] > 0
+    assert corrected["sampling_sd"] > 0
+
+
+def test_a_stretch_over_the_threshold_does_not_make_a_party_polled(
+    db: Database, westminster_world: WestminsterWorld
+) -> None:
+    """A share polled under the threshold stays unpolled once stretched above it."""
+    world = westminster_world
+    labour, conservative, green = (
+        world.party_ids[name] for name in ("Labour", "Conservative", "Green")
+    )
+    london, north = (
+        world.region_ids[name] for name in ("London", "North East England")
+    )
+    threshold = SETTINGS.min_polled_share
+    in_london = {
+        labour: 60.0 - threshold,
+        conservative: 40.0,
+        green: 0.98 * threshold,
+    }
+    in_north = {labour: 40.0, conservative: 60.0, green: 0.0}
+    # No Green support elsewhere, so London's sits far above England's figure.
+    _poll(db, world, regional={london: in_london, north: in_north})
+    runner.run_simulation(db, _cfg(world, uncertainty=SETTINGS))
+    cell = _stored(db).regions[str(london)]["budget"][str(green)]
+    assert cell["poll_average"] > threshold > cell["crossbreak_average"]
+    assert not cell["polled"]
+
+
 @pytest.mark.parametrize("has_ni_column", [False, True])
 def test_northern_ireland_keeps_baseline_and_only_seat_noise(
     db: Database,
@@ -719,6 +835,7 @@ def test_northern_ireland_keeps_baseline_and_only_seat_noise(
     assert errors.seat[:, s].std() > 0.1
     budget = _stored(db).regions[str(ni)]["budget"][str(dup)]
     assert budget["poll_average"] is None
+    assert budget["crossbreak_average"] is None
     assert budget["sampling_source"] == "excluded"
     assert "Northern Ireland keeps its baseline" in budget["polling_exclusion"]
     assert budget["combined_sd"] == 0.0

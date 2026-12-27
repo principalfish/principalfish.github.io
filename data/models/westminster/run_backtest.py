@@ -22,11 +22,14 @@ from models.westminster.backtest import (
     EXTRA_PAIRS_PATH,
     BacktestError,
     BacktestSettings,
+    Score,
     build_report,
+    choose_spread_version,
     load_campaign_polls,
     load_pairs,
     score_end_to_end,
     score_given_votes,
+    score_spread_versions,
 )
 
 Report = Mapping[str, Any]
@@ -44,7 +47,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--baseline", type=Path, default=BASELINE_PATH, help="Scores to compare with"
     )
     parser.add_argument("--json", type=Path, help="Also write the scores to this file")
+    parser.add_argument(
+        "--regional-spread",
+        action="store_true",
+        help="Only compare ways of treating the English regions' differences in the "
+        "campaign polls",
+    )
     args = parser.parse_args(argv)
+    if args.regional_spread:
+        if args.json:
+            parser.error("--json does not apply to --regional-spread")
+        print(compare_spread_versions(BacktestSettings.current()))
+        return 0
     try:
         baseline = json.loads(args.baseline.read_text(encoding="utf-8"))
         report = run(args.extra_pairs, BacktestSettings.current())
@@ -87,6 +101,44 @@ def run(extra_pairs: Path, settings: BacktestSettings) -> dict[str, Any]:
         },
         settings,
     )
+
+
+def compare_spread_versions(settings: BacktestSettings) -> str:
+    """The versions' campaign scores, and the one the harness's own rows choose."""
+    pairs = load_pairs()
+    scores = score_spread_versions(pairs, settings)
+    chosen = choose_spread_version(
+        {
+            version: sum(score.misallocated for score in campaigns)
+            for version, campaigns in scores.items()
+        }
+    )
+    return "\n".join(
+        [
+            *_spread_table("Areas enter as each region's baseline plus swing", scores),
+            f"Chosen: {chosen}",
+            "",
+            *_spread_table(
+                "Areas copied into every region, as several live importers do",
+                score_spread_versions(pairs, settings, copy_areas=True),
+            ),
+        ]
+    )
+
+
+def _spread_table(title: str, scores: Mapping[str, Sequence[Score]]) -> list[str]:
+    years = "".join(f"{year:>6}" for year in CAMPAIGNS)
+    lines = [title, f"{'':<22}{years}{'total':>8}{'without 2024':>14}{'ranges':>9}"]
+    for version, campaigns in scores.items():
+        missed = [score.misallocated for score in campaigns]
+        earlier = sum(s.misallocated for s in campaigns if s.label != "2024")
+        hits = sum(score.hits for score in campaigns)
+        ranges = sum(len(score.ranges) for score in campaigns)
+        lines.append(
+            f"{version:<22}{''.join(f'{count:>6}' for count in missed)}"
+            f"{sum(missed):>8}{earlier:>14}{f'{hits}/{ranges}':>9}"
+        )
+    return lines
 
 
 def render(report: Report, baseline: Report) -> str:

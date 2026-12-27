@@ -134,6 +134,37 @@ def test_budget_shows_how_far_each_party_falls(
     assert "fall_fraction" not in national_budget[str(parties["Labour"])]
 
 
+def test_budget_shows_regional_shares_before_and_after_the_correction(
+    app: Flask, db: Database, saved: dict[str, Any]
+) -> None:
+    world = saved["world"]
+    labour, conservative = world.party_ids["Labour"], world.party_ids["Conservative"]
+    regions = world.region_ids
+    polled = {"London": 60.0, "North East England": 40.0, "Wales": 50.0}
+    _poll(
+        db,
+        world,
+        pollster_identifier="spread",
+        regional={
+            regions[name]: {labour: share, conservative: 100.0 - share}
+            for name, share in polled.items()
+        },
+    )
+    runner.run_simulation(db, saved["config"])
+    stored = stored_runs(db)[0].stored
+    assert stored.regions is not None
+    for name, share in polled.items():
+        region = regions[name]
+        budget = mapping(mapping(stored.regions[str(region)])["budget"])
+        corrected = mapping(budget[str(labour)])["poll_average"]
+        assert (corrected == share) is (name == "Wales")
+        page = f"/westminster/uncertainty/budget?region={region}&party={labour}"
+        body = app.test_client().get(page).get_data(as_text=True)
+        assert "Average as polled / corrected" in body
+        assert f'<td class="num">{share:.2f} / {fmt(corrected)}</td>' in body
+        assert f"The crossbreaks averaged {share:.2f}% before correction." in body
+
+
 def test_all_seats_exact_decomposition_and_routes(
     app: Flask, saved: dict[str, Any]
 ) -> None:

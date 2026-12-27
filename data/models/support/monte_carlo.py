@@ -177,9 +177,9 @@ class SimulationInputs:
             rule, shape (R, K); only where *region_fall_rule*.
         region_swing: Regional swing Δ in points, shape (R, K).
         region_average: The poll average P̂ᵣ,ₖ in percent that scales and
-            centres the regional error, shape (R, K): the regional crossbreak
-            average, or the national average for a fallback cell; 0 where
-            not polled.
+            centres the regional error, shape (R, K): the regional poll average,
+            after any correction to the crossbreaks, or the national average
+            for a fallback cell; 0 where not polled.
         region_variance: Sampling variance V of that average in points
             squared, shape (R, K): the national average's for a fallback cell.
             Sets the size of the regional sampling error
@@ -306,6 +306,7 @@ def build_simulation_inputs(
     region_baseline_shares: Mapping[int, Mapping[int, float]],
     region_average_shares: Mapping[int, Mapping[int, float]],
     region_variances: Mapping[int, Mapping[int, float]],
+    region_polled_shares: Mapping[int, Mapping[int, float]] | None = None,
     national_average_shares: Mapping[int, float],
     national_variances: Mapping[int, float],
     additive_party_ids: Collection[int] = (),
@@ -339,15 +340,15 @@ def build_simulation_inputs(
       ``compute_region_diffs`` swings it by the national swing, and is
       flagged in ``region_fallback``.
     - It is then polled (gets the national and regional errors) when that
-      average is at least ``config.min_polled_share`` and the party has a
-      baseline share in the region. Pollsters print SNP and Plaid as 0, or a
-      stray fraction of a point (up to 0.65 in the 30-day averages since
-      2024; 0.16 today), in English crossbreaks, and the all-zero Northern
-      Ireland placeholder rows give GB parties 0 there; the baseline test
-      also keeps the national fallback from reaching SNP in England. A party
-      with no baseline anywhere (a new party) is judged on the average
-      alone. A stray average that still slips through is harmless: its
-      errors scale with s(P̂) of a share near 0.
+      average, before any correction, is at least ``config.min_polled_share``
+      and the party has a baseline share in the region. Pollsters print SNP and
+      Plaid as 0, or a stray fraction of a point (up to 0.65 in the 30-day
+      averages since 2024; 0.16 today), in English crossbreaks, and the
+      all-zero Northern Ireland placeholder rows give GB parties 0 there; the
+      baseline test also keeps the national fallback from reaching SNP in
+      England. A party with no baseline anywhere (a new party) is judged on
+      the average alone. A stray average that still slips through is harmless:
+      its errors scale with s(P̂) of a share near 0.
 
     Args:
         config: The settings (``lambda_min_share``, ``min_polled_share``).
@@ -358,13 +359,17 @@ def build_simulation_inputs(
             (``compute_region_diffs``).
         region_baseline_shares: Baseline regional shares in percent; a party
             missing from a region is 0 there (purely additive swing).
-        region_average_shares: The regional crossbreak average in percent by
-            region then party, only for cells with a regional poll average
+        region_average_shares: The regional poll average in percent, after any
+            correction to the crossbreaks, by region then party, only for cells
+            with a regional poll average
             (the model's averages keyed by region; not ``weighted_share``,
             which also holds the national-swing figure). Needed for every
             region and party in *region_variances*.
         region_variances: Sampling variance of that average in points squared,
             for the same cells. Leave a cell out to use the national fallback.
+        region_polled_shares: The same averages before any correction, which
+            decide the cells that count as polled. None when nothing was
+            corrected.
         national_average_shares: The national poll average in percent. A
             party can get the national error only when it is here (and then
             only in regions where it is polled).
@@ -432,6 +437,11 @@ def build_simulation_inputs(
         baseline_shares = region_baseline_shares.get(region_id, {})
         swings = region_swings.get(region_id, {})
         averages = region_average_shares.get(region_id, {})
+        polled_shares = (
+            averages
+            if region_polled_shares is None
+            else region_polled_shares.get(region_id, {})
+        )
         variances = region_variances.get(region_id, {})
         for k, party_id in enumerate(party_ids):
             region_baseline[r, k] = baseline_shares.get(party_id, 0.0)
@@ -450,15 +460,16 @@ def build_simulation_inputs(
                         "no average"
                     )
                 average, variance = averages[party_id], variances[party_id]
+                polled_share = polled_shares[party_id]
                 fallback = False
             elif party_id in national_average_shares and party_id in national_variances:
-                average = national_average_shares[party_id]
+                average = polled_share = national_average_shares[party_id]
                 variance = national_variances[party_id]
                 fallback = True
             else:
                 continue
             stands = region_baseline[r, k] > 0 or party_id not in with_baseline
-            if average < config.min_polled_share or not stands:
+            if polled_share < config.min_polled_share or not stands:
                 continue
             region_variance[r, k] = variance
             region_average[r, k] = average
@@ -747,7 +758,10 @@ def regional_sampling_multinomial(
             scale[r], shape[r, positive] = fit
             continue
         q = weights[r, positive]
-        q = q / q.sum() if q.sum() > 0 else np.full(count, 1 / count)
+        q = q / q.sum() if q.sum() > 0 else q
+        if not (q * (1 - q)).sum() > 0:
+            # No usable shares: a correction can put a polled party on 0.
+            q = np.full(count, 1 / count)
         scale[r] = float(values.sum()) / float((q * (1 - q)).sum())
         shape[r, positive] = q
         exact[r] = count == 2 and bool(np.isclose(values[0], values[1], rtol=1e-12))

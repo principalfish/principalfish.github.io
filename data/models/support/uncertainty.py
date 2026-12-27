@@ -95,10 +95,14 @@ class UncertaintyConfig:
             which a named party gets a random λ; below it (and always for the
             "Others" aggregate) λ is 0, so a near-zero baseline cannot blow
             the random part up.
-        min_polled_share: Regional poll average, in points, below which a
-            party counts as not polled in that region and gets no national
-            or regional error there (SNP and Plaid read 0 to 0.13 in English
-            crossbreaks).
+        regional_spread_kept: How much of the English regions' true distance
+            from the England figure poll crossbreaks show. Averaged regional
+            shares are stretched by 1 over it before swings are taken. 1
+            leaves them as polled.
+        min_polled_share: Regional poll average as polled (before the spread
+            correction), in points, below which a party counts as not polled
+            in that region and gets no national or regional error there (SNP
+            and Plaid read 0 to 0.13 in English crossbreaks).
         simulations: Simulated elections per model run.
         chunk_size: Simulations drawn at once, bounding memory.
         majority_threshold: Seats needed for a majority.
@@ -118,6 +122,7 @@ class UncertaintyConfig:
     sigma_lambda_fall: float = 0.6
     sigma_lambda_rise: float = 0.3
     lambda_min_share: float = 1.0
+    regional_spread_kept: float = 0.82
     min_polled_share: float = 0.5
     simulations: int = 10_000
     chunk_size: int = 1_000
@@ -129,7 +134,7 @@ class UncertaintyConfig:
         Raises:
             UncertaintyConfigError: A value is non-finite or out of range.
         """
-        for name in ("design_effect", "n_eff_cap"):
+        for name in ("design_effect", "n_eff_cap", "regional_spread_kept"):
             _require(self, name, lambda v: v > 0, "be positive")
         for name in ("interval", "p_ref"):
             _require(self, name, lambda v: 0 < v < 1, "be in (0, 1)")
@@ -244,6 +249,9 @@ def load_uncertainty_config(path: Path | None = None) -> UncertaintyConfig:
             data, "sigma_lambda_rise", defaults.sigma_lambda_rise
         ),
         lambda_min_share=_number(data, "lambda_min_share", defaults.lambda_min_share),
+        regional_spread_kept=_number(
+            data, "regional_spread_kept", defaults.regional_spread_kept
+        ),
         min_polled_share=_number(data, "min_polled_share", defaults.min_polled_share),
         simulations=_integer(data, "simulations", defaults.simulations),
         chunk_size=_integer(data, "chunk_size", defaults.chunk_size),

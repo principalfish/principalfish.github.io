@@ -238,11 +238,72 @@ Given the actual votes (see the backtest below), net seats misallocated:
 | 20% to 50% | 224 | 121 | 103 | 139 | 143 |
 | Every fall 0.6 proportional | 226 | 121 | 105 | 134 | 150 |
 
-From campaign polls the rule does worse in 2024: 114 seats misallocated against 58, with
-2017 and 2019 one worse each (55 and 13). The poll average had the Conservatives
+From campaign polls, before the regional correction below, the rule does worse in 2024:
+114 seats misallocated against 58, with 2017 and 2019 one worse each (55 and 13). The
+poll average had the Conservatives
 on 20.3% when they won 24.4%, and Labour on 41.5% against 34.7%. The rule turns the
 overstated fall into more lost seats: it projects 33 for the Conservatives, against 92
 flat and 121 won.
+
+## How regional polls are corrected
+
+Polls are weighted to national targets, so their breakdowns show the English regions
+closer to each other than elections find them. Over the 2017, 2019 and 2024 campaigns,
+the Conservative, Labour and Liberal Democrat averages showed 0.82 of a region's true
+distance from the England figure. Left alone, that reads as a party falling where it is
+strong and rising where it is weak.
+
+`correct_regional_averages` in `models/westminster/regional_correction.py` undoes it
+before any swing is taken, for the nine English regions and each party:
+
+1. The England figure is the mean of the regions' averages, weighted by votes cast at the
+   baseline election.
+2. Each region's distance from it is divided by 0.82 (`regional_spread_kept` in
+   `models/westminster/uncertainty_config.json`; 1 switches the correction off).
+3. A share below zero becomes zero. The region's corrected shares are then scaled to the
+   sum they had, which can move the England figure slightly.
+
+For example, a party on 40% across England and 48.2% in one region goes to 50% there.
+
+Scotland, Wales, "Others", the national average and parties that stood only outside
+England stay as polled. So does a region with no crossbreak for a party, which takes the
+national swing. The central projection and the simulation use the same corrected figures,
+and `--no-uncertainty` runs are corrected too. The sampling error is not stretched: it,
+and whether a party counts as polled in a region, still come from the average as polled.
+The console's uncertainty budget shows each regional average before and
+after.
+
+Net seats misallocated from campaign polls, and how many of the 90% ranges hold:
+
+| Version | 2017 | 2019 | 2024 | Total | Without 2024 | Ranges held |
+|-|-|-|-|-|-|-|
+| As polled | 55 | 13 | 114 | 182 | 68 | 11 of 15 |
+| **Stretched by 1/0.82 (used)** | **49** | **19** | **102** | **170** | **68** | **12 of 15** |
+| Half-way to the England figure | 65 | 14 | 131 | 210 | 79 | 10 of 15 |
+
+The choice was fixed before scoring: fewest seats in total, with stretched winning if it
+came within five of the best. **Without 2024 stretching gains nothing**: it is six seats
+better in 2017 and six worse in 2019. The 0.82 was measured on these same campaigns, so
+this is not an independent test.
+
+**The correction cannot restore differences a poll never reported.** Many polls give one
+figure for several regions, such as "North". The backtest gives each of those regions
+its own baseline plus the area's swing, so they differ as they did last time, and
+stretching can push them further apart than the result (Conservatives in 2019: 1.60
+points as polled, 1.97 stretched, 1.90 in the result). Several live importers copy the
+area's figure into every region instead. The regions then differ far less (0.54), and
+stretching a small difference leaves it small (0.66); mostly it moves the area as a
+whole. The points are the spread of regions inside the North, the Midlands and the South.
+
+With areas copied that way in the backtest:
+
+| Version | 2017 | 2019 | 2024 | Total | Without 2024 | Ranges held |
+|-|-|-|-|-|-|-|
+| As polled | 70 | 12 | 120 | 202 | 82 | 10 of 15 |
+| Stretched by 1/0.82 | 64 | 17 | 111 | 192 | 81 | 12 of 15 |
+| Half-way to the England figure | 67 | 21 | 130 | 218 | 88 | 10 of 15 |
+
+`run_backtest.py --regional-spread` prints both tables.
 
 ## Backtest the Westminster model
 
@@ -264,7 +325,7 @@ Britain only.
 |-|-|-|
 | Given the actual votes, six committed pairs | 18 of 30 | 22 of 30 |
 | Given the actual votes, all ten pairs | 32 of 50 | 36 of 50 |
-| End to end, three campaigns | 11 of 15 | 11 of 15 |
+| End to end, three campaigns | 11 of 15 | 12 of 15 |
 
 - **Given the actual votes:** ten election pairs from 1983 to 2024, with each region's
   true swing fed in. The ranges here come from the simulation with its polling errors
@@ -282,7 +343,8 @@ a message when it is absent.
 `baseline.json` is a frozen record: the scores before the rule for large falls, with the
 settings, simulation count and seed behind them. Its ranges came from one swing-type draw
 shared by all parties, which the model no longer has, so they cannot be rerun. The tests
-still reproduce its central projections by switching the rule off.
+still reproduce its central projections by switching that rule and the regional
+correction off.
 
 `current.json` holds the production model's scores, which the tests check. After a
 deliberate model change, rewrite it with
@@ -291,7 +353,7 @@ deliberate model change, rewrite it with
 The poll files need three assumptions the live importers do not:
 
 - An area covering several regions gives each one its baseline plus the area's swing.
-  The live importers give every region the area's own percentage. Some of these polls
+  Several live importers give every region the area's own percentage. Some of these polls
   report all of England as one area, so for the model frozen in `baseline.json` that
   would misallocate 69, 12 and 61 seats in 2017, 2019 and 2024 instead of 54, 12 and 58.
 - The Great Britain figure is the areas' average, weighted by their votes at the

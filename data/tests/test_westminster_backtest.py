@@ -26,6 +26,7 @@ from models.westminster.backtest import (
     PAIRS_PATH,
     PARTY_IDS,
     POLL_HEADER,
+    SPREAD_VERSIONS,
     BacktestError,
     BacktestSettings,
     CampaignPoll,
@@ -33,22 +34,27 @@ from models.westminster.backtest import (
     Score,
     _poll_rows,
     build_report,
+    choose_spread_version,
     load_campaign_polls,
     load_pairs,
     net_misallocated,
     region_shares,
     score_end_to_end,
     score_given_votes,
+    score_spread_versions,
 )
 
 BASELINE: dict[str, Any] = json.loads(BASELINE_PATH.read_text(encoding="utf-8"))
 PRODUCTION = BacktestSettings.current()
-# The baseline's central projection: every party moves flat, and polls are averaged as
-# they were then. Its ranges cannot be run again, because they came from a random swing
-# type shared by all parties, which the model no longer has.
+# The baseline's central projection: every party moves flat, and regional poll averages
+# are used as polled. Its ranges cannot be run again, because they came from a random
+# swing type shared by all parties, which the model no longer has.
 FLAT = BacktestSettings(
     uncertainty=replace(
-        PRODUCTION.uncertainty, proportional_fall_start=1.0, proportional_fall_full=2.0
+        PRODUCTION.uncertainty,
+        proportional_fall_start=1.0,
+        proportional_fall_full=2.0,
+        regional_spread_kept=1.0,
     ),
     lookback_days=BASELINE["settings"]["lookback_days"],
     half_life_days=BASELINE["settings"]["half_life_days"],
@@ -262,6 +268,59 @@ def test_campaign_polls_reproduce_the_current_scores(
         BacktestSettings.current(),
     )
     assert score.to_json() == CURRENT["end_to_end"]["elections"][str(year)]
+
+
+def spread_misses(
+    pairs: dict[str, ElectionPair], *, copy_areas: bool
+) -> dict[str, list[int]]:
+    scores = score_spread_versions(pairs, quick(PRODUCTION), copy_areas=copy_areas)
+    return {
+        version: [score.misallocated for score in campaigns]
+        for version, campaigns in scores.items()
+    }
+
+
+def test_the_regional_spread_versions_with_areas_copied_into_their_regions(
+    pairs: dict[str, ElectionPair],
+) -> None:
+    assert spread_misses(pairs, copy_areas=True) == {
+        "as polled": [70, 12, 120],
+        "stretched": [64, 17, 111],
+        "half-way to England": [67, 21, 130],
+    }
+
+
+def test_the_stretched_regions_score_best_on_the_campaign_polls(
+    pairs: dict[str, ElectionPair],
+) -> None:
+    missed = spread_misses(pairs, copy_areas=False)
+    assert missed == {
+        "as polled": [55, 13, 114],
+        "stretched": [49, 19, 102],
+        "half-way to England": [65, 14, 131],
+    }
+    chosen = choose_spread_version({name: sum(seats) for name, seats in missed.items()})
+    assert SPREAD_VERSIONS[chosen] == PRODUCTION.uncertainty.regional_spread_kept
+
+
+@pytest.mark.parametrize(
+    ("as_polled", "stretched", "half_way", "chosen"),
+    [
+        (100, 90, 110, "stretched"),
+        (100, 105, 110, "stretched"),
+        (100, 106, 110, "as polled"),
+        (100, 106, 99, "half-way to England"),
+    ],
+)
+def test_the_stretched_version_wins_unless_beaten_by_more_than_five_seats(
+    as_polled: int, stretched: int, half_way: int, chosen: str
+) -> None:
+    totals = {
+        "as polled": as_polled,
+        "stretched": stretched,
+        "half-way to England": half_way,
+    }
+    assert choose_spread_version(totals) == chosen
 
 
 def test_ranges_given_the_votes_hold_at_least_as_often_as_the_baselines() -> None:
@@ -565,6 +624,11 @@ def test_an_area_moves_each_of_its_regions_by_the_same_swing() -> None:
     assert rows[3] == pytest.approx({lab: 70.0, con: 30.0})
     # Great Britain: 400 votes at 40% and 600 at 70%.
     assert rows[None] == pytest.approx({lab: 58.0, con: 42.0})
+    copied = _poll_rows(
+        poll, pair, region_shares(pair, pair.base_votes), copy_areas=True
+    )
+    assert copied[1] == copied[2] == {lab: 40.0, con: 60.0}
+    assert (copied[3], copied[None]) == (rows[3], rows[None])
 
 
 def test_a_swing_cannot_take_a_region_below_zero() -> None:
@@ -681,7 +745,8 @@ def test_the_command_uses_the_production_settings(
     lines = capsys.readouterr().out.splitlines()
     start = lines.index("Settings changed from the baseline:")
     # The simulation count stays the backtest's own.
-    assert lines[start + 1 : start + 6] == [
+    assert lines[start + 1 : start + 7] == [
+        "  regional_spread_kept: absent -> 1.0",
         "  sigma_lambda: 0.38 -> absent",
         "  sigma_lambda_fall: absent -> 0.7",
         "  sigma_lambda_rise: absent -> 0.2",
@@ -716,3 +781,32 @@ def test_the_command_fails_cleanly_on_a_missing_baseline(
 ) -> None:
     assert run_backtest.main(["--baseline", str(tmp_path / "none.json")]) == 1
     assert "Backtest failed" in capsys.readouterr().err
+
+
+def test_the_command_compares_the_regional_spread_versions(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    campaigns = [frozen_score("end_to_end", str(year)) for year in CAMPAIGNS]
+    asked: list[bool] = []
+
+    def score(
+        _pairs: object, _settings: object, *, copy_areas: bool = False
+    ) -> dict[str, list[Score]]:
+        asked.append(copy_areas)
+        return dict.fromkeys(SPREAD_VERSIONS, campaigns)
+
+    monkeypatch.setattr(run_backtest, "score_spread_versions", score)
+    assert run_backtest.main(["--regional-spread"]) == 0
+    assert asked == [False, True]
+    lines = capsys.readouterr().out.splitlines()
+    rows = [line.split() for line in lines if line.startswith("stretched")]
+    # Each campaign, the total, the total without 2024, and the ranges held.
+    assert rows == [["stretched", "54", "12", "58", "124", "66", "11/15"]] * 2
+    assert "Chosen: stretched" in lines
+
+
+def test_the_spread_comparison_does_not_write_scores(tmp_path: Path) -> None:
+    output = tmp_path / "scores.json"
+    with pytest.raises(SystemExit):
+        run_backtest.main(["--regional-spread", "--json", str(output)])
+    assert not output.exists()

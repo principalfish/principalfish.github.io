@@ -120,12 +120,20 @@
       "derivation": "1.0 points: Smallest regional baseline at which a party gets a random λ (never Others). Large falls are proportional whatever the baseline. (setting; not fitted here)."
     },
     {
+      "name": "regional_spread_kept",
+      "value": 0.82,
+      "unit": "fraction",
+      "source": "setting",
+      "meaning": "Share of the English regions' true distance from the England figure that crossbreaks show, measured on the 2017, 2019 and 2024 campaign polls. Averages are stretched by 1 over it; 1 leaves them as polled.",
+      "derivation": "0.82 fraction: Share of the English regions' true distance from the England figure that crossbreaks show, measured on the 2017, 2019 and 2024 campaign polls. Averages are stretched by 1 over it; 1 leaves them as polled. (setting; not fitted here)."
+    },
+    {
       "name": "min_polled_share",
       "value": 0.5,
       "unit": "points",
       "source": "setting",
-      "meaning": "Regional poll average below which a party counts as not polled there.",
-      "derivation": "0.5 points: Regional poll average below which a party counts as not polled there. (setting; not fitted here)."
+      "meaning": "Regional poll average, as polled, below which a party counts as not polled there.",
+      "derivation": "0.5 points: Regional poll average, as polled, below which a party counts as not polled there. (setting; not fitted here)."
     },
     {
       "name": "simulations",
@@ -2055,6 +2063,7 @@
     "sigma_lambda_fall": 0.59,
     "sigma_lambda_rise": 0.28,
     "lambda_min_share": 1.0,
+    "regional_spread_kept": 0.82,
     "min_polled_share": 0.5,
     "simulations": 10000,
     "chunk_size": 1000,

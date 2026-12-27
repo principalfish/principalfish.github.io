@@ -15,6 +15,7 @@
    "sigma_lambda_fall": 0.59,
    "sigma_lambda_rise": 0.28,
    "lambda_min_share": 1.0,
+   "regional_spread_kept": 0.82,
    "min_polled_share": 0.5,
    "simulations": 2000,
    "chunk_size": 1000,
@@ -514,7 +515,7 @@
  "end_to_end": {
   "elections": {
    "2017": {
-    "misallocated": 55,
+    "misallocated": 49,
     "actual": {
      "con": 317,
      "lab": 262,
@@ -525,23 +526,23 @@
      "other": 1
     },
     "projected": {
-     "con": 359,
-     "lab": 213,
+     "con": 353,
+     "lab": 220,
      "snp": 48,
-     "ld": 8,
+     "ld": 7,
      "plaid": 3,
      "other": 1
     },
     "ranges": {
      "con": [
-      319,
-      363,
-      406
+      318,
+      358,
+      399
      ],
      "lab": [
-      173,
-      211,
-      253
+      180,
+      216,
+      254
      ],
      "snp": [
       37,
@@ -562,7 +563,7 @@
     "ranges_hit": 2
    },
    "2019": {
-    "misallocated": 13,
+    "misallocated": 19,
     "actual": {
      "con": 365,
      "lab": 202,
@@ -573,8 +574,8 @@
      "other": 1
     },
     "projected": {
-     "con": 357,
-     "lab": 207,
+     "con": 351,
+     "lab": 213,
      "snp": 44,
      "ld": 19,
      "plaid": 3,
@@ -583,14 +584,14 @@
     },
     "ranges": {
      "con": [
-      305,
-      353,
-      401
+      302,
+      348,
+      392
      ],
      "lab": [
-      169,
-      210,
-      252
+      176,
+      215,
+      254
      ],
      "snp": [
       38,
@@ -611,7 +612,7 @@
     "ranges_hit": 5
    },
    "2024": {
-    "misallocated": 114,
+    "misallocated": 102,
     "actual": {
      "lab": 411,
      "con": 121,
@@ -623,9 +624,9 @@
      "green": 4
     },
     "projected": {
-     "lab": 514,
-     "ld": 57,
-     "con": 33,
+     "lab": 502,
+     "ld": 60,
+     "con": 42,
      "snp": 20,
      "plaid": 4,
      "other": 3,
@@ -633,19 +634,19 @@
     },
     "ranges": {
      "lab": [
-      409,
-      486,
-      544
+      402,
+      475,
+      536
      ],
      "con": [
-      14,
-      62,
-      138
+      15,
+      67,
+      142
      ],
      "ld": [
-      30,
-      50,
-      70
+      34,
+      54,
+      75
      ],
      "snp": [
       7,
@@ -654,17 +655,17 @@
      ],
      "reform": [
       0,
-      5,
-      24
+      6,
+      26
      ]
     },
-    "ranges_hit": 4
+    "ranges_hit": 5
    }
   },
   "totals": {
-   "misallocated": 182,
+   "misallocated": 170,
    "misallocated_without_2024": 68,
-   "ranges_hit": 11,
+   "ranges_hit": 12,
    "ranges_hit_without_2024": 7,
    "ranges": 15
   }

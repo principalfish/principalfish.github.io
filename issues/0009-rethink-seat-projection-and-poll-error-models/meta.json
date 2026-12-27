@@ -3,7 +3,7 @@
   "slug": "rethink-seat-projection-and-poll-error-models",
   "title": "Rethink how the Westminster forecast projects seats and models polling error",
   "mode": "build",
-  "state": "investigating",
+  "state": "planned",
   "branch": "rethink-seat-projection-and-poll-error-models",
   "base": "master",
   "gh_issue": 92,

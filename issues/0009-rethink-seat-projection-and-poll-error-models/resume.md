@@ -1,7 +1,7 @@
 # Resume point — read this first
 
 ## Where we are
-Overnight run of 2026-12-27. `plan.md` is written (10 pieces), GitHub issue 92 is filed, and the builder is being started for pieces 1 to 8 in one-shot mode. Progress and every decision are in [overnight-briefing.md](overnight-briefing.md).
+Overnight run of 2026-12-27. `plan.md` is written (10 pieces), GitHub issue 92 is filed, and nothing is built: the app refused to start the builder from a scheduled message, so it waits as a card in the planner chat (task_83295f08, pieces 1 to 8, one-shot). Progress and every decision are in [overnight-briefing.md](overnight-briefing.md).
 State checks: `python3 ~/.claude/lib/planner.py meta 0009` shows `planned` or `building` and `gh_issue` 92; `git log --oneline master..<meta.branch>` lists the pieces done.
 If anything differs, stop and tell the user.
 
@@ -19,10 +19,10 @@ If anything differs, stop and tell the user.
 11. 2026-12-26 — Is the ledger complete? → "Go ahead" (Phil). He added: regenerate every stored modelled prediction, overwriting the existing ones, as a live step.
 
 ## The pending decision (exact)
-None. On 2026-12-26 at about 21:40 Phil delegated the rest overnight (his words are in `decisions.md`, last Settled entry). A one-shot scheduled prompt in the planner chat fires at 01:02 on 2026-12-27; it lives only in that session, so it is lost if the app closes or the machine sleeps. If it did not fire, do the steps below when Phil next says continue.
+Start the builder? Phil has already asked for it (his words are in `decisions.md`); the app needs his click on the card, or his words in the chat, then `start_session` with only the `proposal_id`. Later decisions for him are in `overnight-briefing.md` under "Needs Phil".
 
 ## What the next session does
-1. If the builder is not running, find it (`list_sessions`, linked) or start it as the planner skill describes.
+1. If the builder is not running (`list_sessions`, linked), start it on Phil's word. Once it runs, `planner.py track` its session.
 2. Relay for it through piece 8, logging each implementation decision in `overnight-briefing.md`.
 3. Stop before piece 9 (live) and piece 10 (optional): both need Phil.
 4. Brief Phil in full from `overnight-briefing.md` when he asks.

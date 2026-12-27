@@ -4,10 +4,11 @@ What was done and decided while Phil was away. Everything here was delegated on 
 
 ## Where it stands
 
-Plan written. See the log at the end for progress.
+The plan is written and GitHub issue 92 is filed. **No building happened:** the app only starts a session on Phil's own words at that moment, and refused from the scheduled message. The builder is waiting as a card in the planner chat.
 
 ## Needs Phil
 
+0. **Start the builder:** click its card in the planner chat, or say "start it" there. It then runs pieces 1 to 8 without stopping, unless a pass mark fails or something breaks.
 1. **Piece 9, the live step:** repair stored polls and regenerate all 901 predictions. Not run.
 2. **Piece 10, map shading:** wanted or not?
 3. **Electoral Calculus data:** may the four older election pairs go in the public repo? Kept out for now (decision P1).
@@ -41,10 +42,11 @@ Plan written. See the log at the end for progress.
 
 ## Implementation decisions
 
-None yet.
+None: nothing has been built.
 
 ## Log
 
 - 01:02 resumed; code mapped by two read-only subagents.
 - Plan written.
 - GitHub issue 92 filed with the plan checklist.
+- 01:10 builder start refused by the app on a scheduled turn; proposal card left (task_83295f08, expires after 7 days). Stopped there.

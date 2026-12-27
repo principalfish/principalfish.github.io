@@ -14,7 +14,7 @@ The Holyrood and US forecasts are separate later issues.
 
 ## Plan
 
-_2026-12-27 · 0 of 10 pieces done · now: starting piece 1_
+_2026-12-27 · 0 of 10 pieces done · now: ready to start piece 1_
 
 - [ ] **1/10 Backtest harness and frozen baseline** · not started
   Score the real model on past elections, and record how today's version does.

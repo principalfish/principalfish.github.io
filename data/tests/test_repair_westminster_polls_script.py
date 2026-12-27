@@ -21,6 +21,7 @@ from core.db import Database
 from importers.polls.bases import ParsedBase
 from importers.polls.westminster import (
     bmg_research_import,
+    find_out_now_import,
     ipsos_import,
     more_in_common_import,
     opinium_import,
@@ -83,6 +84,7 @@ def _add_poll(
     rows: Mapping[str | None, Mapping[str, float]],
     *,
     pollster: str = "opinium",
+    url: str = "https://example.test/2026/tables",
 ) -> int:
     """Store a poll with these shares by region name (None = national)."""
     known = db.get_pollster_by_identifier(pollster)
@@ -93,7 +95,7 @@ def _add_poll(
         fieldwork_start=_START,
         fieldwork_end=_END,
         sample_size=_SAMPLE,
-        source_url="https://example.test/2026/tables",
+        source_url=url,
     )
     for region, shares in rows.items():
         for party, share in shares.items():
@@ -128,7 +130,7 @@ class TestFindFaults:
         self, db: Database, westminster_world: WestminsterWorld
     ) -> None:
         good = _add_poll(db, westminster_world, _GOOD_ROWS)
-        _add_poll(db, westminster_world, {}, pollster="find_out_now")
+        _add_poll(db, westminster_world, {}, pollster="techne")
 
         assert _faults(db) == {good: []}
 
@@ -159,15 +161,16 @@ class TestFindFaults:
         (described,) = _faults(db)[poll_id]
         assert fault in described
 
+    @pytest.mark.parametrize("pollster", ["find_out_now", "more_in_common"])
     def test_a_stray_share_is_real_where_columns_are_found_by_name(
-        self, db: Database, westminster_world: WestminsterWorld
+        self, db: Database, westminster_world: WestminsterWorld, pollster: str
     ) -> None:
         stray = {
             **_GOOD_ROWS,
             None: {**_NATIONAL, "Other": 0.0, "Labour": 21.0},
             "London": {**_LONDON, "Plaid Cymru": 5.0},
         }
-        poll_id = _add_poll(db, westminster_world, stray, pollster="more_in_common")
+        poll_id = _add_poll(db, westminster_world, stray, pollster=pollster)
         assert _faults(db)[poll_id] == ["national row sums to 96"]
 
         source = replace(
@@ -517,6 +520,186 @@ class TestRun:
         assert "National: Labour 22 -> 21 (sum 99)" in out
 
 
+_POLL_TABLES = ("polls", "poll_rows", "poll_bases")
+
+
+class TestRemovals:
+    """The stored polls that don't belong in the average."""
+
+    @pytest.fixture
+    def listed(
+        self,
+        db: Database,
+        westminster_world: WestminsterWorld,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> dict[int, tuple[str, str]]:
+        """Four listed polls with rows and bases, stored after two ordinary polls.
+
+        The first ordinary poll is sound, the second needs a repair.
+        """
+        world = westminster_world
+        _add_poll(db, world, _GOOD_ROWS)
+        _add_poll(db, world, {"London": _LONDON})
+        short: dict[str | None, dict[str, float]] = {
+            None: {"Labour": 8.0, "Reform UK": 14.0},
+            "London": dict.fromkeys(_NATIONAL, 0.0),
+        }
+        polls: dict[int, tuple[str, str]] = {}
+        for number, pollster in enumerate(["find_out_now"] * 3 + ["more_in_common"]):
+            url = f"https://example.test/unwanted-{number}.xlsx"
+            poll_id = _add_poll(db, world, short, pollster=pollster, url=url)
+            polls[poll_id] = (url, "asks about something else")
+        with closing(repair.connect(_path(db), is_writable=True)) as connection:
+            connection.executemany(
+                "INSERT INTO poll_bases (poll_id, unweighted_n, kind)"
+                " VALUES (?, 1000, 'decided')",
+                [(poll_id,) for poll_id in [1, *polls]],
+            )
+        monkeypatch.setattr(repair, "POLLS_TO_REMOVE", polls)
+        return polls
+
+    def _read(self, poll: StoredPoll) -> SourcePoll:
+        assert poll.id == 2, "a poll to be removed must not be read for repair"
+        return _SOURCE
+
+    def test_dry_run_lists_each_poll_with_its_rows_and_writes_nothing(
+        self,
+        db: Database,
+        listed: dict[int, tuple[str, str]],
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        before = [_dump(db, table) for table in _POLL_TABLES]
+
+        assert repair.run(_path(db), read=self._read) == 0
+
+        out = capsys.readouterr().out
+        for poll_id, (url, reason) in listed.items():
+            assert f"poll {poll_id} " in out
+            assert f"    REMOVE: {reason} ({url})" in out
+        assert out.count("    National: Labour 8; Reform UK 14 (sum 22)\n") == 4
+        assert out.count("    only zeros in London\n") == 4
+        assert out.count("    deletes 10 rows and 1 bases\n") == 4
+        assert f"    4 to remove: {list(listed)}\n" in out
+        assert "opinium: 1 to repair: [2]" in out
+        assert "find_out_now:" not in out
+        assert [_dump(db, table) for table in _POLL_TABLES] == before
+
+    def test_apply_deletes_the_polls_with_their_rows_and_bases_only_once(
+        self, db: Database, listed: dict[int, tuple[str, str]]
+    ) -> None:
+        sound = [
+            [row for row in _dump(db, table) if row[column] == 1]
+            for table, column in (("polls", 0), ("poll_rows", 1), ("poll_bases", 1))
+        ]
+
+        assert repair.run(_path(db), is_apply=True, read=self._read) == 1 + len(listed)
+
+        after = [_dump(db, table) for table in _POLL_TABLES]
+        assert {row[0] for row in after[0]} == {1, 2}
+        assert {row[1] for row in after[1]} == {row[1] for row in after[2]} == {1, 2}
+        assert [
+            [row for row in after[0] if row[0] == 1],
+            [row for row in after[1] if row[1] == 1],
+            [row for row in after[2] if row[1] == 1],
+        ] == sound
+        assert _faults(db)[2] == []
+
+        assert repair.run(_path(db), is_apply=True, read=self._read) == 0
+        assert [_dump(db, table) for table in _POLL_TABLES] == after
+
+    @pytest.mark.parametrize("url", ["https://example.test/another.xlsx", None])
+    def test_an_id_whose_url_does_not_match_stops_the_whole_write(
+        self,
+        db: Database,
+        listed: dict[int, tuple[str, str]],
+        capsys: pytest.CaptureFixture[str],
+        url: str | None,
+    ) -> None:
+        other = max(listed)
+        with closing(repair.connect(_path(db), is_writable=True)) as connection:
+            connection.execute(
+                "UPDATE polls SET source_url = ? WHERE id = ?", (url, other)
+            )
+        before = [_dump(db, table) for table in _POLL_TABLES]
+
+        def read(poll: StoredPoll) -> SourcePoll:
+            assert poll.id in {2, other}
+            return _SOURCE
+
+        assert repair.run(_path(db), read=read) == 0
+        out = capsys.readouterr().out
+        assert f"NOT REMOVED: poll {other} is from {url}, not {listed[other][0]}" in out
+        assert "    3 to remove: " in out
+
+        def must_not_read(poll: StoredPoll) -> SourcePoll:
+            raise AssertionError(f"poll {poll.id} was downloaded before the refusal")
+
+        with pytest.raises(RuntimeError, match=f"nothing written: poll {other} is"):
+            repair.run(_path(db), is_apply=True, read=must_not_read)
+        assert [_dump(db, table) for table in _POLL_TABLES] == before
+
+    def test_a_poll_changed_since_the_plan_rolls_everything_back(
+        self, db: Database, listed: dict[int, tuple[str, str]]
+    ) -> None:
+        before = _dump(db, "polls"), _dump(db, "poll_bases")
+
+        def read(poll: StoredPoll) -> SourcePoll:
+            db.add_poll_row(max(listed), 1, 5.0)
+            return _SOURCE
+
+        with pytest.raises(RuntimeError, match=f"poll {max(listed)} changed"):
+            repair.run(_path(db), is_apply=True, read=read)
+
+        assert (_dump(db, "polls"), _dump(db, "poll_bases")) == before
+        assert len(db.get_rows_for_poll(2)) == len(_LONDON)
+
+    def test_a_url_changed_since_the_plan_rolls_everything_back(
+        self, db: Database, listed: dict[int, tuple[str, str]]
+    ) -> None:
+        # The last to be deleted, so the repair and the other removals come before it.
+        last = max(listed)
+        before = [_dump(db, table) for table in _POLL_TABLES[1:]]
+
+        def read(poll: StoredPoll) -> SourcePoll:
+            with closing(repair.connect(_path(db), is_writable=True)) as connection:
+                connection.execute(
+                    "UPDATE polls SET source_url = 'https://example.test/new'"
+                    " WHERE id = ?",
+                    (last,),
+                )
+            return _SOURCE
+
+        with pytest.raises(RuntimeError, match=f"poll {last} changed"):
+            repair.run(_path(db), is_apply=True, read=read)
+
+        assert {row[0] for row in _dump(db, "polls")} == {1, 2, *listed}
+        assert [_dump(db, table) for table in _POLL_TABLES[1:]] == before
+
+    def test_poll_option_limits_the_removals(
+        self, db: Database, listed: dict[int, tuple[str, str]]
+    ) -> None:
+        first, *others = listed
+
+        assert repair.run(_path(db), is_apply=True, poll_ids=[first]) == 1
+
+        assert {row[0] for row in _dump(db, "polls")} == {1, 2, *others}
+
+    def test_a_poll_something_else_refers_to_is_kept_and_nothing_is_written(
+        self, db: Database, listed: dict[int, tuple[str, str]]
+    ) -> None:
+        with closing(repair.connect(_path(db), is_writable=True)) as connection:
+            connection.execute(
+                "CREATE TABLE notes (poll_id INTEGER REFERENCES polls(id))"
+            )
+            connection.execute("INSERT INTO notes VALUES (?)", (max(listed),))
+        before = [_dump(db, table) for table in _POLL_TABLES]
+
+        with pytest.raises(sqlite3.IntegrityError):
+            repair.run(_path(db), is_apply=True, read=self._read)
+
+        assert [_dump(db, table) for table in _POLL_TABLES] == before
+
+
 class TestMain:
     """The command line."""
 
@@ -595,6 +778,7 @@ class TestReaders:
         ("pollster", "module"),
         [
             ("bmg_research", bmg_research_import),
+            ("find_out_now", find_out_now_import),
             ("more_in_common", more_in_common_import),
             ("survation", survation_import),
         ],

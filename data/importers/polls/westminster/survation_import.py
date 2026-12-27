@@ -24,7 +24,7 @@ from importers.polls.bases import (
     region_refs,
     replace_poll_bases,
 )
-from importers.polls.sanity import warn_national_total
+from importers.polls.sanity import check_national_total
 from importers.polls.types import PollImportResult
 
 DEFAULT_XLSX_URL = "https://cdn.survation.com/wp-content/uploads/2026/01/30163059/Survation_Voter_Intention_Jan_2026.xlsx"
@@ -666,7 +666,8 @@ def _parse_party_region_percentages(workbook: Any) -> dict[str, dict[str, float]
 
     Raises:
         ValueError: If any of the required party rows are missing from the
-            parsed data.
+            parsed data, or the national shares sum to less than
+            ``sanity.MIN_NATIONAL_TOTAL``.
     """
     sheet = _tables_sheet(workbook)
     start_row = _find_vi_table_start(sheet)
@@ -707,12 +708,6 @@ def _parse_party_region_percentages(workbook: Any) -> dict[str, dict[str, float]
         for region_name, share in region_values.items():
             totals[region_name] = totals.get(region_name, 0.0) + share
 
-    warn_national_total(
-        "Survation",
-        {party: shares[NATIONAL_KEY] for party, shares in parsed.items()},
-        unmapped_labels,
-    )
-
     for optional_party in ["Scottish National Party", "Plaid Cymru", "Other"]:
         parsed.setdefault(optional_party, {NATIONAL_KEY: 0.0})
         for region_name in SOURCE_REGION_TO_INTERNAL.values():
@@ -731,6 +726,11 @@ def _parse_party_region_percentages(workbook: Any) -> dict[str, dict[str, float]
     missing = sorted(required - set(parsed.keys()))
     if missing:
         raise ValueError(f"Missing expected party rows in workbook: {missing}")
+    check_national_total(
+        "Survation",
+        {party: shares[NATIONAL_KEY] for party, shares in parsed.items()},
+        unmapped_labels,
+    )
 
     return parsed
 

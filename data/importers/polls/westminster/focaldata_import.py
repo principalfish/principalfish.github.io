@@ -26,6 +26,7 @@ from importers.polls.bases import (
     region_refs,
     replace_poll_bases,
 )
+from importers.polls.sanity import check_national_total
 from importers.polls.types import PollImportResult
 
 DEFAULT_XLSX_URL = "https://3959436.fs1.hubspotusercontent-na1.net/hubfs/3959436/Marketing%20content/Focaldata_January%20VI%20tables%2c%2016-19%20Jan%202026.xlsx"
@@ -715,13 +716,15 @@ def _parse_party_macro_percentages(workbook: Any) -> dict[str, dict[str, float]]
         ValueError: If any of the required party rows
             (Conservative, Labour, Liberal Democrats, Reform UK, Green,
             Scottish National Party, Plaid Cymru, Other) are missing from the
-            parsed data.
+            parsed data, or the national shares sum to less than
+            ``sanity.MIN_NATIONAL_TOTAL``.
     """
     sheet = _find_tables_sheet(workbook)
     start_row = _find_vi_section_start(sheet)
     macro_columns = _macro_columns(sheet, start_row)
 
     parsed: dict[str, dict[str, float]] = {}
+    unmapped_labels: list[str] = []
     for row in range(start_row, min(sheet.max_row, start_row + 180)):
         label_col1 = _cell_text(sheet.cell(row, 1).value)
         label_col2 = _cell_text(sheet.cell(row, 2).value)
@@ -759,7 +762,11 @@ def _parse_party_macro_percentages(workbook: Any) -> dict[str, dict[str, float]]
                 if isinstance(candidate, (int, float)):
                     value = candidate
 
-        if canonical is None or value is None:
+        if canonical is None:
+            if any(isinstance(sheet.cell(row, c).value, (int, float)) for c in (2, 3)):
+                unmapped_labels.append(label_col1 or label_col2)
+            continue
+        if value is None:
             continue
 
         macro_values = {NATIONAL_KEY: _to_percentage(value)}
@@ -787,6 +794,11 @@ def _parse_party_macro_percentages(workbook: Any) -> dict[str, dict[str, float]]
     missing = sorted(required - set(parsed.keys()))
     if missing:
         raise ValueError(f"Missing expected party rows in workbook: {missing}")
+    check_national_total(
+        "Focaldata",
+        {party: shares[NATIONAL_KEY] for party, shares in parsed.items()},
+        unmapped_labels,
+    )
 
     return parsed
 

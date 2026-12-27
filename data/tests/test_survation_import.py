@@ -893,6 +893,14 @@ class TestParsePartyRegionPercentages:
         with pytest.raises(ValueError, match="Duplicate Survation party row"):
             _parse_party_region_percentages(workbook)
 
+    def test_a_national_total_below_90_is_refused(self) -> None:
+        conservative, _labour, *others = _DEFAULT_PARTY_FIGURES
+        figures = [conservative, ("Labour", 27, {}), ("New Party", 13, {}), *others]
+        workbook = build_workbook({"Tables": _tables_rows(figures=figures)})
+
+        with pytest.raises(ValueError, match=r"sum to 89, below 90 .*'New Party'"):
+            _parse_party_region_percentages(workbook)
+
     def test_two_labels_for_one_party_are_added_together(self) -> None:
         figures = [
             *_DEFAULT_PARTY_FIGURES,

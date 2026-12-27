@@ -27,7 +27,7 @@ from importers.polls.bases import (
     region_refs,
     replace_poll_bases,
 )
-from importers.polls.sanity import warn_national_total
+from importers.polls.sanity import check_national_total
 from importers.polls.types import PollImportResult
 
 DEFAULT_XLSX_URL = "https://bmgresearch.com/wp-content/uploads/2026/02/january-2026-omnibus-tables-for-the-i.xlsx"
@@ -848,8 +848,9 @@ def _parse_party_region_percentages(workbook: Any) -> dict[str, dict[str, float]
     Raises:
         ValueError: If the tables sheet cannot be found, if no
             ``WouldVoteTodayRevised`` header is located, if no regional columns
-            are found, or if any required party rows are missing from the
-            national table.
+            are found, if any required party rows are missing from the
+            national table, or if the national shares sum to less than
+            ``sanity.MIN_NATIONAL_TOTAL``.
     """
     sheet = _find_tables_sheet(workbook)
     starts, national_start, regional_start, final_starts = _select_vi_tables(sheet)
@@ -890,11 +891,6 @@ def _parse_party_region_percentages(workbook: Any) -> dict[str, dict[str, float]
             national_values[canonical] = (
                 national_values.get(canonical, 0.0) + percentage
             )
-    warn_national_total(
-        "BMG Research",
-        national_values,
-        [label for label in national_by_label if label not in PARTY_NAME_MAP],
-    )
 
     region_columns = _region_columns(sheet, regional_start)
     if not region_columns:
@@ -949,6 +945,11 @@ def _parse_party_region_percentages(workbook: Any) -> dict[str, dict[str, float]
     missing = sorted(required - set(national_values.keys()))
     if missing:
         raise ValueError(f"Missing expected party rows in workbook: {missing}")
+    check_national_total(
+        "BMG Research",
+        national_values,
+        [label for label in national_by_label if label not in PARTY_NAME_MAP],
+    )
 
     return parsed
 

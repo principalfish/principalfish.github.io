@@ -821,7 +821,7 @@ Liberal Democrats 10 10
 Scottish National Party 4 4
 Plaid Cymru 1 1
 Reform UK 23 23
-Green 8 8
+Green 18 18
 Other 2 2
 Total London Rest of South Midlands North Wales Scotland
 22 24 20 18 15 10 95 96
@@ -911,6 +911,14 @@ class TestParsePoll:
 
         assert parsed.party_region_percentages["Conservative"] == {NATIONAL_KEY: 19.0}
         assert parsed.party_region_percentages["Other"] == {NATIONAL_KEY: 2.0}
+
+    def test_a_national_total_below_90_is_refused(self) -> None:
+        text = _FULL_PDF_TEXT.replace("Labour 20 20", "Labour 12 12")
+
+        with pytest.raises(
+            ValueError, match=r"Rejected Deltapoll poll: .* sum to 89, below 90"
+        ):
+            parse_poll(text)
 
     def test_an_unexpected_regional_parse_error_is_not_swallowed(
         self, monkeypatch: pytest.MonkeyPatch

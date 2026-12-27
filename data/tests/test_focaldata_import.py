@@ -1056,6 +1056,13 @@ class TestParsePartyMacroPercentages:
             fd._parse_party_macro_percentages(workbook)
         assert "Green" in str(exc_info.value)
 
+    def test_a_national_total_below_90_is_refused(self) -> None:
+        national = {**_NATIONAL_FRACTIONS, "Labour": 0.21, "New Party": 0.11}
+        workbook = build_workbook({"Tables": _tables_sheet(national=national)})
+
+        with pytest.raises(ValueError, match=r"sum to 89, below 90 .*: 'New Party'\)"):
+            fd._parse_party_macro_percentages(workbook)
+
     def test_party_without_macro_cells_defaults_every_macro_to_zero(self) -> None:
         workbook = build_workbook({"Tables": _tables_sheet()})
         parsed = fd._parse_party_macro_percentages(workbook)

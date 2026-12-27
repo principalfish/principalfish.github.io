@@ -24,7 +24,7 @@ from importers.polls.bases import (
     region_refs,
     replace_poll_bases,
 )
-from importers.polls.sanity import warn_national_total
+from importers.polls.sanity import check_national_total
 from importers.polls.types import PollImportResult
 
 DEFAULT_XLSX_URL = "https://www.moreincommon.org.uk/media/dshdwjt0/voting-intention-and-trackers-10-feb.xlsx"
@@ -557,7 +557,8 @@ def parse_poll(
 
     Raises:
         ValueError: If fieldwork dates, sample size, required region columns,
-            or required party rows cannot be found.
+            or required party rows cannot be found, or if the national shares sum
+            to less than ``sanity.MIN_NATIONAL_TOTAL``.
     """
     default_year = (
         fieldwork_year_hint
@@ -675,7 +676,7 @@ def parse_poll(
     missing = sorted(required_parties - set(party_region_percentages.keys()))
     if missing:
         raise ValueError(f"Missing expected party rows in workbook: {missing}")
-    warn_national_total(
+    check_national_total(
         "More in Common",
         {
             party: shares[NATIONAL_KEY]

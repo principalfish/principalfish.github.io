@@ -754,13 +754,20 @@ class TestParseNationalShares:
     def test_a_short_row_warns_and_names_the_unmapped_label(
         self, caplog: pytest.LogCaptureFixture
     ) -> None:
-        text = OCT_2026_TEXT.replace("Lab 24 27", "New Party 24 27", 1)
+        text = OCT_2026_TEXT.replace("Reform UK 25 22", "Reform UK 25 17", 1)
+        text = text.replace("Restore Britain 3 3", "New Party 3 3", 1)
 
         national = parse_national_shares(text)
 
-        assert sum(national.values()) == 73
+        assert sum(national.values()) == 92
         assert "'New Party'" in caplog.text
-        assert "sum to 73" in caplog.text
+        assert "sum to 92" in caplog.text
+
+    def test_a_total_below_90_is_refused(self) -> None:
+        text = OCT_2026_TEXT.replace("Lab 24 27", "New Party 24 27", 1)
+
+        with pytest.raises(ValueError, match=r"sum to 73, below 90 .*'New Party'"):
+            parse_national_shares(text)
 
     def test_a_release_with_no_regional_table_gives_the_national_row(self) -> None:
         # Real: the merged MRP releases of June 2025 and January 2026.

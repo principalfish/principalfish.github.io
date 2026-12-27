@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Repair stored Westminster polls that an importer once read wrongly.
 
+It also removes the few stored polls that don't belong in the average, each with its
+reason (``POLLS_TO_REMOVE``).
+
 Finds stored polls whose national row is missing or doesn't add up, or whose
 regional rows can't be right: SNP or Plaid Cymru shares in the wrong nation, or a
 region with rows or respondents but no shares. A few polls whose fault doesn't show in their
@@ -11,6 +14,10 @@ poll id. ``--poll`` reads the named polls again whether or not a fault shows.
 A poll is left alone, with the reason, when its file can't be read, belongs to
 another poll, or still gives figures that fail the same tests. Rows are only ever
 changed under the existing poll id, and no poll is added.
+
+A poll is removed only when its id and its source URL are both the listed ones. If a
+listed id holds a poll with another URL, the database isn't the one the list was written
+for: a dry run says so, and ``--apply`` stops before downloading or writing anything.
 
 Nothing is written without ``--apply``: the database is opened read-only. The
 database is always named on the command line and never taken from ``.env``. Back it
@@ -47,6 +54,7 @@ from importers.polls.sanity import (
 )
 from importers.polls.westminster import (
     bmg_research_import,
+    find_out_now_import,
     ipsos_import,
     more_in_common_import,
     opinium_import,
@@ -58,6 +66,40 @@ from importers.polls.westminster import (
 # Other. Their totals are still 97 to 99, so nothing in the rows gives them away. The
 # ids are the live database's, so they count only for a Survation poll.
 KNOWN_FAULTY_POLLS = frozenset({1797, 1798, 1800, 2263, 2267, 2273, 2278, 2284})
+
+_LED_BY_LOWE = (
+    "client poll for Restore Britain, asking how people would vote if there was a party"
+    " led by Rupert Lowe MP. The pollster says not to compare it directly with its"
+    " standard tracker. The stored figures include don't-knows and leave out that"
+    " party's share"
+)
+_DAY_AFTER_LAUNCH = (
+    "client poll for Restore Britain, asking how people would vote the day after"
+    " that party's launch. The stored figures include don't-knows and leave out that"
+    " party's share. The file's adjusted sheet is usable, and the file has no"
+    " warning about comparing it with the standard tracker"
+)
+
+# Stored polls that don't belong in the average: id -> (source URL, why). The ids are
+# the live database's, so each counts only together with its URL.
+POLLS_TO_REMOVE: Mapping[int, tuple[str, str]] = {
+    246: (
+        "https://cms.findoutnow.co.uk/app/uploads/2025/11/Lowe-party-polling.xlsx",
+        _LED_BY_LOWE,
+    ),
+    248: (
+        "https://cms.findoutnow.co.uk/app/uploads/2026/02/Restore-Britain-Feb-2026.xlsx",
+        _DAY_AFTER_LAUNCH,
+    ),
+    252: (
+        "https://www.moreincommon.org.uk/media/liypeb5n/sunday-times-polling-of-16-17.xlsx",
+        "poll of 16 and 17-year-olds only",
+    ),
+    259: (
+        "https://cms.findoutnow.co.uk/app/uploads/2026/01/Lowe-party-polling-Jan-2026.xlsx",
+        _LED_BY_LOWE,
+    ),
+}
 
 # Every party a complete national row holds.
 _GB_PARTIES = frozenset(opinium_import.PARTY_NAME_MAP.values())
@@ -166,6 +208,19 @@ class Repair:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class Removal:
+    """A stored poll to delete.
+
+    Attributes:
+        poll: The poll as stored.
+        reason: Why it doesn't belong in the database.
+    """
+
+    poll: StoredPoll
+    reason: str
+
+
 type SourceReader = Callable[[StoredPoll], SourcePoll]
 
 
@@ -248,6 +303,7 @@ def _read_by_region(poll: StoredPoll, url: str) -> SourcePoll:
     """Read a pollster whose importer gives internal regions directly."""
     parsed: (
         bmg_research_import.ParsedPoll
+        | find_out_now_import.ParsedPoll
         | more_in_common_import.ParsedPoll
         | survation_import.ParsedPoll
     )
@@ -255,6 +311,9 @@ def _read_by_region(poll: StoredPoll, url: str) -> SourcePoll:
     if poll.pollster == "bmg_research":
         parsed = bmg_research_import.fetch_parsed_poll(url, year_hint=year)
         national_key = bmg_research_import.NATIONAL_KEY
+    elif poll.pollster == "find_out_now":
+        parsed = find_out_now_import.fetch_parsed_poll(url, year_hint=year)
+        national_key = find_out_now_import.NATIONAL_KEY
     elif poll.pollster == "more_in_common":
         parsed = more_in_common_import.fetch_parsed_poll(url, year_hint=year)
         national_key = more_in_common_import.NATIONAL_KEY
@@ -274,6 +333,7 @@ def _read_by_region(poll: StoredPoll, url: str) -> SourcePoll:
 
 READERS: Mapping[str, Callable[[StoredPoll, str], SourcePoll]] = {
     "bmg_research": _read_by_region,
+    "find_out_now": _read_by_region,
     "ipsos": _read_ipsos,
     "more_in_common": _read_by_region,
     "opinium": _read_opinium,
@@ -380,7 +440,7 @@ def stored_polls(
 
 # These importers look every region's column up by its printed name, so a stray SNP or
 # Plaid Cymru share elsewhere is what the pollster published, not a shifted column.
-_COLUMNS_FOUND_BY_NAME = frozenset({"more_in_common"})
+_COLUMNS_FOUND_BY_NAME = frozenset({"find_out_now", "more_in_common"})
 
 
 def _alignment_problem(
@@ -482,6 +542,36 @@ def plan_repair(
     return Repair(poll, faults, _repaired_shares(poll, source), bases)
 
 
+def plan_removals(
+    connection: sqlite3.Connection, poll_ids: Collection[int] = ()
+) -> tuple[list[Removal], list[str]]:
+    """Find the polls of :data:`POLLS_TO_REMOVE` that are still stored.
+
+    Args:
+        connection: The database.
+        poll_ids: Only these polls, when given.
+
+    Returns:
+        ``(removals, mismatches)``: the polls to delete, and a description of each
+        listed id that holds a poll with another source URL.
+    """
+    removals: list[Removal] = []
+    mismatches: list[str] = []
+    for poll_id, (url, reason) in POLLS_TO_REMOVE.items():
+        if poll_ids and poll_id not in poll_ids:
+            continue
+        row = connection.execute(
+            "SELECT source_url FROM polls WHERE id = ?", (poll_id,)
+        ).fetchone()
+        if row is None:
+            continue
+        if row[0] != url:
+            mismatches.append(f"poll {poll_id} is from {row[0]}, not {url}")
+            continue
+        removals += [Removal(p, reason) for p in stored_polls(connection, [poll_id])]
+    return removals, mismatches
+
+
 # ── Reporting ────────────────────────────────────────────────────────────────
 
 
@@ -527,7 +617,25 @@ def print_repair(repair: Repair) -> None:
             print(line)
 
 
-def _print_summary(repairs: Sequence[Repair]) -> None:
+def print_removal(removal: Removal) -> None:
+    """Print a poll to be removed, with every row that would go."""
+    poll = removal.poll
+    print(
+        f"poll {poll.id} {poll.pollster} {poll.fieldwork_start} to {poll.fieldwork_end}"
+    )
+    print(f"    REMOVE: {removal.reason} ({poll.source_url})")
+    regions = poll.regional()
+    for name, shares in [("National", poll.national()), *sorted(regions.items())]:
+        if any(shares.values()):
+            listed = "; ".join(f"{party} {share:g}" for party, share in shares.items())
+            print(f"    {name}: {listed} (sum {sum(shares.values()):g})")
+    empty = sorted(name for name, shares in regions.items() if not any(shares.values()))
+    if empty:
+        print(f"    only zeros in {', '.join(empty)}")
+    print(f"    deletes {len(poll.shares)} rows and {len(poll.bases)} bases")
+
+
+def _print_summary(repairs: Sequence[Repair], removals: Sequence[Removal]) -> None:
     by_pollster: dict[str, dict[str, list[int]]] = defaultdict(
         lambda: {"to repair": [], "unchanged": [], "not repaired": []}
     )
@@ -545,6 +653,8 @@ def _print_summary(repairs: Sequence[Repair]) -> None:
         for outcome, ids in outcomes.items():
             if ids:
                 print(f"    {pollster}: {len(ids)} {outcome}: {ids}")
+    if removals:
+        print(f"    {len(removals)} to remove: {[r.poll.id for r in removals]}")
 
 
 # ── Writing ──────────────────────────────────────────────────────────────────
@@ -585,37 +695,61 @@ def _write_bases(connection: sqlite3.Connection, repair: Repair) -> None:
     )
 
 
-def apply_repairs(connection: sqlite3.Connection, repairs: Sequence[Repair]) -> int:
-    """Write every changed repair in one transaction.
+def _require_unchanged(connection: sqlite3.Connection, poll: StoredPoll) -> None:
+    if (
+        _stored_shares(connection, poll.id) != poll.shares
+        or _stored_bases(connection, poll.id) != poll.bases
+    ):
+        raise RuntimeError(f"poll {poll.id} changed while it was being read")
+
+
+def _delete_poll(connection: sqlite3.Connection, poll: StoredPoll) -> None:
+    # Anything else that ever comes to refer to a poll makes the last of these fail on
+    # its foreign key, which rolls the whole write back.
+    connection.execute("DELETE FROM poll_rows WHERE poll_id = ?", (poll.id,))
+    connection.execute("DELETE FROM poll_bases WHERE poll_id = ?", (poll.id,))
+    deleted = connection.execute(
+        "DELETE FROM polls WHERE id = ? AND source_url = ?", (poll.id, poll.source_url)
+    )
+    if deleted.rowcount != 1:
+        raise RuntimeError(f"poll {poll.id} changed while it was being read")
+
+
+def apply_changes(
+    connection: sqlite3.Connection,
+    repairs: Sequence[Repair],
+    removals: Sequence[Removal] = (),
+) -> tuple[int, int]:
+    """Write every changed repair and every removal in one transaction.
 
     Args:
         connection: A writable connection from :func:`connect`.
         repairs: The planned repairs; those with nothing to change are skipped.
+        removals: The polls to delete, with their rows and bases.
 
     Returns:
-        The number of polls changed.
+        ``(repaired, removed)``: how many polls were changed and deleted.
 
     Raises:
-        RuntimeError: If a poll's rows changed since its repair was planned.
+        RuntimeError: If a poll changed since it was planned. Nothing is written.
+        sqlite3.IntegrityError: If something else refers to a poll being removed.
             Nothing is written.
     """
     changed = [repair for repair in repairs if repair.is_changed]
     connection.execute("BEGIN IMMEDIATE")
     try:
         for repair in changed:
-            poll = repair.poll
-            if (
-                _stored_shares(connection, poll.id) != poll.shares
-                or _stored_bases(connection, poll.id) != poll.bases
-            ):
-                raise RuntimeError(f"poll {poll.id} changed while it was being read")
+            _require_unchanged(connection, repair.poll)
             _write_shares(connection, repair)
             _write_bases(connection, repair)
+        for removal in removals:
+            _require_unchanged(connection, removal.poll)
+            _delete_poll(connection, removal.poll)
     except BaseException:
         connection.execute("ROLLBACK")
         raise
     connection.execute("COMMIT")
-    return len(changed)
+    return len(changed), len(removals)
 
 
 def run(
@@ -625,36 +759,53 @@ def run(
     poll_ids: Collection[int] = (),
     read: SourceReader = read_source,
 ) -> int:
-    """Find, plan and print the repairs, and write them when asked.
+    """Find, plan and print the repairs and removals, and write them when asked.
 
     Args:
         database: The database file.
-        is_apply: Write the repairs. Otherwise the file is only read.
+        is_apply: Write the changes. Otherwise the file is only read.
         poll_ids: Only look at these polls, when given, and read them again even
             when no fault shows.
         read: How to get a poll's source file; replaced in tests.
 
     Returns:
-        The number of polls written; 0 in a dry run.
+        The number of polls repaired or removed; 0 in a dry run.
+
+    Raises:
+        RuntimeError: When writing, if an id listed for removal holds another poll, or
+            a poll changed since it was planned. Nothing is written.
     """
     mode = "will be written to" if is_apply else "opened read-only"
     print(f"Database: {database.resolve()} ({mode})")
     repairs: list[Repair] = []
     with closing(connect(database, is_writable=False)) as connection:
+        removals, mismatches = plan_removals(connection, poll_ids)
+        if is_apply and mismatches:
+            raise RuntimeError(
+                f"nothing written: {'; '.join(mismatches)}, so this isn't the database"
+                " the removal list was written for"
+            )
+        removed_ids = {removal.poll.id for removal in removals}
         for poll in stored_polls(connection, poll_ids):
+            if poll.id in removed_ids:
+                continue
             faults = find_faults(poll)
             if faults or poll_ids:
                 repair = plan_repair(poll, faults or ["none found"], read)
                 print_repair(repair)
                 repairs.append(repair)
-    _print_summary(repairs)
+    for removal in removals:
+        print_removal(removal)
+    for mismatch in mismatches:
+        print(f"NOT REMOVED: {mismatch}")
+    _print_summary(repairs, removals)
     if not is_apply:
         print("Dry run: nothing written")
         return 0
     with closing(connect(database, is_writable=True)) as connection:
-        written = apply_repairs(connection, repairs)
-    print(f"Wrote {written} polls to {database.resolve()}")
-    return written
+        repaired, removed = apply_changes(connection, repairs, removals)
+    print(f"Repaired {repaired} polls and removed {removed} in {database.resolve()}")
+    return repaired + removed
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -679,7 +830,7 @@ def main(argv: list[str] | None = None) -> int:
         help="Only this poll, read again even if no fault shows; may be repeated",
     )
     parser.add_argument(
-        "--apply", action="store_true", help="Write the repairs (default: only print)"
+        "--apply", action="store_true", help="Write the changes (default: only print)"
     )
     args = parser.parse_args(argv)
     try:

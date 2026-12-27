@@ -1013,6 +1013,12 @@ class TestParsePoll:
         assert parsed.fieldwork_start == date(2026, 1, 27)
         assert parsed.fieldwork_end == date(2026, 1, 29)
 
+    def test_a_national_total_below_90_is_refused(self) -> None:
+        text = _NATIONAL_ONLY_PDF_TEXT.replace("Labour 30%", "Labour 19%")
+
+        with pytest.raises(ValueError, match="Rejected Ipsos poll: .* sum to 89"):
+            parse_poll(text)
+
     def test_national_percentages(self) -> None:
         parsed = parse_poll(_FULL_PDF_TEXT)
 
@@ -1998,6 +2004,10 @@ class TestAlignedEditions:
 
         assert "Ipsos: national shares sum to 95" in caplog.text
         assert "(unmapped labels: 'New Party')" in caplog.text
+
+        rows["Labour"] = (12, *rows["Labour"][1:])
+        with pytest.raises(ValueError, match=r"sum to 89, below 90 .*'New Party'"):
+            parse_poll(_edition_text("wrapped", party_rows=rows))
 
 
 class TestAlignedSourceBases:

@@ -922,7 +922,7 @@ class TestParsePollRegionColumns:
             "Plaid Cymru",
             "Other",
         ):
-            rows.append([raw_label, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0])
+            rows.append([raw_label, 12.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0])
         workbook = _full_workbook(headline_rows=rows)
         parsed = mic.parse_poll(workbook, source_url=_SOURCE_URL)
         assert len(parsed.party_region_percentages) == 8
@@ -939,7 +939,7 @@ class TestParsePollRegionColumns:
         rows: list[list[object]] = [
             header,
             ["Conservative", 20.0, 21.0, 22.0],
-            ["Labour", 30.0, 31.0, 32.0],
+            ["Labour", 40.0, 31.0, 32.0],
             ["Liberal Democrat", 8.0, 9.0, 10.0],
             ["Reform UK", 15.0, 16.0, 17.0],
             ["Green Party", 5.0, 6.0, 7.0],
@@ -1024,13 +1024,20 @@ class TestParsePollPartyRows:
     def test_a_short_national_row_warns_with_the_unmapped_label(
         self, caplog: pytest.LogCaptureFixture
     ) -> None:
-        rows = _headline_sheet_rows(dict.fromkeys(_HEADLINE_VALUES, (10.0,) * 12))
-        rows.insert(1, ["New Party", *([20.0] * len(_HEADLINE_COLUMNS))])
+        rows = _headline_sheet_rows(dict.fromkeys(_HEADLINE_VALUES, (12.0,) * 12))
+        rows.insert(1, ["New Party", *([4.0] * len(_HEADLINE_COLUMNS))])
 
         mic.parse_poll(_full_workbook(headline_rows=rows), source_url=_SOURCE_URL)
 
-        assert "More in Common: national shares sum to 80" in caplog.text
+        assert "More in Common: national shares sum to 96" in caplog.text
         assert "'New Party'" in caplog.text
+
+    def test_a_national_total_below_90_is_refused(self) -> None:
+        rows = _headline_sheet_rows(dict.fromkeys(_HEADLINE_VALUES, (10.0,) * 12))
+        rows.insert(1, ["New Party", *([20.0] * len(_HEADLINE_COLUMNS))])
+
+        with pytest.raises(ValueError, match=r"sum to 80, below 90 .*'New Party'"):
+            mic.parse_poll(_full_workbook(headline_rows=rows), source_url=_SOURCE_URL)
 
     def test_a_repeated_label_is_rejected(self) -> None:
         rows = _headline_sheet_rows()

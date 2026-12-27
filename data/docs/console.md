@@ -70,6 +70,11 @@ Open **Westminster**, then **Import poll** (`/westminster/polls/import`), and us
 The same page also has **Import Poll**, for a single poll: pick the pollster, give the
 poll's source URL and **Preview Import**, then **Confirm Import**.
 
+Both routes refuse a poll whose national shares sum to less than 90, naming the parties
+and labels read: the table counts undecided voters, asks something else, or has a party
+the importer doesn't know. Lord Ashcroft's polls are exempt, since their tables include
+don't-knows by design.
+
 The queue lives in memory. Restarting the console, or a code reload under
 `CONSOLE_DEBUG=1`, discards a catch-up in progress; confirmed polls remain stored.
 

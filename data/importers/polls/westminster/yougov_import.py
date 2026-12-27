@@ -32,7 +32,7 @@ from importers.polls.bases import (
     region_refs,
     replace_poll_bases,
 )
-from importers.polls.sanity import regional_alignment_problem, warn_national_total
+from importers.polls.sanity import check_national_total, regional_alignment_problem
 from importers.polls.types import PollImportResult
 
 DEFAULT_PDF_URL = (
@@ -900,7 +900,8 @@ def parse_national_shares(full_text: str) -> dict[str, float]:
 
     Raises:
         ValueError: If the headline rows or the number of current columns cannot
-            be found, or a row's width fits neither case.
+            be found, a row's width fits neither case, or the shares sum to less
+            than ``sanity.MIN_NATIONAL_TOTAL``.
     """
     page_one_header, section = _headline_section(full_text)
     lines = [line.strip() for line in section.splitlines() if line.strip()]
@@ -933,7 +934,7 @@ def parse_national_shares(full_text: str) -> dict[str, float]:
             continue
         share = float(values[previous_columns])
         result[party_name] = result.get(party_name, 0.0) + share
-    warn_national_total("YouGov", result, unmapped)
+    check_national_total("YouGov", result, unmapped)
     return result
 
 

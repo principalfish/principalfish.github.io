@@ -1150,6 +1150,23 @@ class TestParsePollNationParties:
         assert f"no row for {party}, so left out" in caplog.text
         assert "'New Party'" in caplog.text
 
+    def test_a_national_total_below_90_is_refused(self) -> None:
+        headline = _headline_sheet_rows(
+            omit_parties=("Other", "SNP", "Plaid Cymru"),
+            extra_rows=[("New Party", *([9.0] * 8))],
+        )
+        parsed = op.parse_poll(
+            _full_workbook(headline_rows=headline), source_url=_SOURCE_URL
+        )
+        national = [v[op.NATIONAL_KEY] for v in parsed.party_macro_percentages.values()]
+        assert sum(national) == 90
+
+        headline[3][1] = 9.0  # Labour's, down from 10
+        with pytest.raises(ValueError, match=r"sum to 89, below 90 .*'New Party'"):
+            op.parse_poll(
+                _full_workbook(headline_rows=headline), source_url=_SOURCE_URL
+            )
+
     @pytest.mark.parametrize("raw_label", ["Restore", "Restore Britain", "Your Party"])
     def test_small_parties_are_added_to_other(self, raw_label: str) -> None:
         headline = _headline_sheet_rows(extra_rows=[(raw_label, *([5.0] * 8))])

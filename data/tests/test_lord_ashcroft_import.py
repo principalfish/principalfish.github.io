@@ -2036,6 +2036,26 @@ class TestRegionalSharesFromPercentageSheet:
         london = next(b for b in parsed.bases if b.regions == ("London",))
         assert (london.unweighted_n, london.weighted_n) == (440, 610)
 
+    def test_a_total_well_below_90_is_still_stored(
+        self,
+        db: Database,
+        westminster_world: WestminsterWorld,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        # The tables include don't-knows, so other importers' refusal can't apply.
+        parsed = _parse_fixture("tables-2026-09-28.json", monkeypatch)
+        monkeypatch.setattr(
+            lord_ashcroft_import, "fetch_parsed_poll", lambda _url: parsed
+        )
+        plan = build_import_plan(
+            db, map_name=westminster_world.map_name, source_url="https://x.test/a.xls"
+        )
+
+        result = lord_ashcroft_import.commit_import_plan(db, plan)
+
+        rows = db.get_rows_for_poll(result.poll_id)
+        assert sum(row.percentage for row in rows if row.region_id is None) == 72.0
+
     def test_single_sheet_2025_workbook_reads_percentages_directly(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:

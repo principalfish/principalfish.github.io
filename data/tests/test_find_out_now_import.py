@@ -845,6 +845,90 @@ class TestParsePollHeadlineVi:
         assert len(parsed.party_region_percentages) == 8
 
 
+class TestParsePollNationalTotal:
+    """Small parties count as Other, and a table that isn't full is refused."""
+
+    # April 2026's unrounded national and Scottish shares, as fractions.
+    _SHARES: Mapping[str, tuple[float, float]] = MappingProxyType(
+        {
+            "Conservative": (0.1802, 0.09),
+            "Labour": (0.1717, 0.15),
+            "Liberal Democrats": (0.1082, 0.08),
+            "Reform UK": (0.2054, 0.15),
+            "Green Party": (0.1777, 0.12),
+            "Restore Britain": (0.0914, 0.054),
+            "Your Party": (0.0051, 0.004),
+            "Scottish National Party (SNP)": (0.0252, 0.33),
+            "Plaid Cymru": (0.0086, 0.0),
+            "Other": (0.0266, 0.004),
+        }
+    )
+
+    def _rows(self) -> list[list[object]]:
+        columns = [c for c in _HEADLINE_COLUMNS if c not in {"All", "Scotland"}]
+        return _headline_vi_rows(
+            {
+                party: (share, scotland, *([share] * len(columns)))
+                for party, (share, scotland) in self._SHARES.items()
+            },
+            columns=("All", "Scotland", *columns),
+        )
+
+    def test_restore_britain_and_your_party_are_added_to_other(self) -> None:
+        parsed = fon.parse_poll(_full_workbook(headline_rows=self._rows()))
+
+        other = parsed.party_region_percentages["Other"]
+        # 9.14 + 0.51 + 2.66 and 5.4 + 0.4 + 0.4, rounded once they are added.
+        assert other[fon.NATIONAL_KEY] == other["London"] == 12.0
+        assert other["Scotland"] == 6.0
+        national = [
+            shares[fon.NATIONAL_KEY]
+            for shares in parsed.party_region_percentages.values()
+        ]
+        assert sum(national) == 101
+
+    def test_a_repeated_label_is_rejected(self) -> None:
+        rows = self._rows()
+        rows.insert(2, rows[1])
+
+        with pytest.raises(ValueError, match="Duplicate Find Out Now party row"):
+            fon.parse_poll(_full_workbook(headline_rows=rows))
+
+    def test_an_empty_cell_is_rejected(self) -> None:
+        rows = self._rows()
+        rows[7][1] = None
+
+        with pytest.raises(ValueError, match="Encountered empty percentage cell"):
+            fon.parse_poll(_full_workbook(headline_rows=rows))
+
+    def test_a_question_about_a_new_party_is_refused(self) -> None:
+        # Real: the February 2026 file, whose only voting question is on a "Q2" sheet
+        # that keeps don't-knows and people who wouldn't vote.
+        shares = {
+            "Conservative": 0.07,
+            "Labour": 0.084,
+            "Liberal Democrats": 0.054,
+            "Reform UK": 0.141,
+            "Green Party": 0.112,
+            "Restore Britain (Rupert Lowe's party)": 0.055,
+            "Plaid Cymru": 0.011,
+            "Scottish National Party (SNP)": 0.02,
+            "Other": 0.009,
+            "Don't know": 0.276,
+            "Would not vote": 0.168,
+        }
+        workbook = _full_workbook(
+            include_headline=False,
+            q2_sheet_name="Q2",
+            q2_rows_override=_q2_rows(shares),
+        )
+
+        with pytest.raises(
+            ValueError, match=r"sum to 49, below 90 .*Lowe's party.*Would not vote"
+        ):
+            fon.parse_poll(workbook)
+
+
 class TestParsePollQ2Fallback:
     """parse_poll's "Q2" branch: used only when no Headline VI-like sheet exists."""
 

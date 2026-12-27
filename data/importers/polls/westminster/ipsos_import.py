@@ -24,7 +24,7 @@ from importers.polls.bases import (
     region_refs,
     replace_poll_bases,
 )
-from importers.polls.sanity import regional_alignment_problem, warn_national_total
+from importers.polls.sanity import check_national_total, regional_alignment_problem
 from importers.polls.types import PollImportResult
 
 DEFAULT_PDF_URL = "https://www.ipsos.com/sites/default/files/ct/news/documents/2026-01/politmkp_w1jan2026web1.pdf"
@@ -746,7 +746,7 @@ def _parse_layout_tables(
                     f"Missing aligned Ipsos national parties: {sorted(missing)}"
                 )
             national = {party: values[0] for party, values in rows.items()}
-            warn_national_total("Ipsos", national, unmapped)
+            check_national_total("Ipsos", national, unmapped)
         # Not every edition prints the unweighted sub-base in the first table.
         if national_base is None:
             national_base = _layout_national_base(table, lines)
@@ -854,7 +854,8 @@ def parse_poll(pdf_text: str) -> ParsedPoll:
 
     Raises:
         ValueError: If any required section or value cannot be parsed from the
-            text (propagated from the individual parse helpers), or the regional
+            text (propagated from the individual parse helpers), the national
+            shares sum to less than ``sanity.MIN_NATIONAL_TOTAL``, or the regional
             columns look misaligned.
     """
     lines = _extract_lines(pdf_text)
@@ -864,6 +865,7 @@ def parse_poll(pdf_text: str) -> ParsedPoll:
     bases: list[ParsedBase] = []
     if layout is None:
         party_percentages = _parse_party_percentages(lines)
+        check_national_total("Ipsos", party_percentages, None)
         party_region_percentages = _parse_party_region_percentages(lines)
     else:
         party_percentages, party_region_percentages, bases = layout

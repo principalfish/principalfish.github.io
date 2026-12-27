@@ -26,7 +26,7 @@ from importers.polls.bases import (
     replace_poll_bases,
     weighted_value,
 )
-from importers.polls.sanity import warn_national_total
+from importers.polls.sanity import check_national_total
 from importers.polls.types import PollImportResult
 
 logger = logging.getLogger(__name__)
@@ -483,8 +483,9 @@ def parse_poll(
 
     Raises:
         ValueError: If required sheets, headers, the weighted-base row or a
-            GB-wide party's row are missing, or if any date/number cannot be
-            parsed.
+            GB-wide party's row are missing, if any date/number cannot be parsed,
+            or if the national shares sum to less than
+            ``sanity.MIN_NATIONAL_TOTAL``.
     """
     year = _infer_year_from_url(source_url, fallback=fieldwork_year_hint)
     fieldwork_start, fieldwork_end, sample_from_front = _find_fieldwork_and_sample(
@@ -588,7 +589,7 @@ def parse_poll(
             ", ".join(absent),
             ", ".join(map(repr, unmapped_labels)) or "none found",
         )
-    warn_national_total(
+    check_national_total(
         "Opinium",
         {
             party: shares[NATIONAL_KEY]

@@ -2,15 +2,16 @@
 
 from __future__ import annotations
 
+import re
 from typing import ClassVar
 
 import pytest
 
 from importers.polls.sanity import (
+    check_national_total,
     national_total_problem,
     regional_alignment_problem,
     regional_basis_problem,
-    warn_national_total,
 )
 
 
@@ -142,8 +143,26 @@ class TestNationalTotalProblem:
     def test_warning_is_logged_only_for_a_problem(
         self, caplog: pytest.LogCaptureFixture
     ) -> None:
-        warn_national_total("Pollster", {"Labour": 100.0})
+        check_national_total("Pollster", {"Labour": 100.0})
         assert not caplog.records
-        warn_national_total("Pollster", {"Labour": 90.0}, ["New Party"])
+        # The lowest total still stored, for all that it is short.
+        check_national_total("Pollster", {"Labour": 90.0}, ["New Party"])
         assert [record.levelname for record in caplog.records] == ["WARNING"]
         assert "Pollster: national shares sum to 90" in caplog.text
+
+    def test_a_total_below_90_is_refused_naming_what_was_read(self) -> None:
+        national = {"Labour": 60.0, "Other": 29.5}
+        message = (
+            "Rejected Pollster poll: national shares sum to 89.5, below 90"
+            " (read: Labour 60, Other 29.5; unmapped labels: 'New Party')"
+        )
+        with pytest.raises(ValueError, match=f"^{re.escape(message)}$"):
+            check_national_total("Pollster", national, ["New Party"])
+
+    def test_an_empty_national_row_is_refused(self) -> None:
+        with pytest.raises(ValueError, match=r"sum to 0, below 90 \(read: nothing"):
+            check_national_total("Pollster", {})
+
+    def test_an_importer_that_collects_no_labels_says_so(self) -> None:
+        problem = national_total_problem({"Labour": 50.0}, None)
+        assert problem is not None and "(unmapped labels: not collected)" in problem

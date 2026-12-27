@@ -11,7 +11,9 @@ on another basis from the national ones (Lord Ashcroft's regions once divided
 counts by an all-adult base), whose totals drift far from the national total.
 
 :func:`national_total_problem` notices a national row that lost a party on the
-way in, usually because its label is new to the importer.
+way in, usually because its label is new to the importer. :func:`check_national_total`
+is how importers use it: they warn, and refuse a total too low to store without
+someone looking at the file.
 """
 
 from __future__ import annotations
@@ -126,16 +128,28 @@ def regional_basis_problem(
 # few points; a dropped party costs more than that.
 NATIONAL_TOTAL_RANGE = (97.0, 103.0)
 
+# A total below this is too short to store: usually the table counts undecided voters or
+# answers another question, but a party on over 10% that the importer doesn't know yet
+# also gets here, so the refusal names the labels it couldn't map.
+MIN_NATIONAL_TOTAL = 90.0
+
+
+def _unmapped_text(unmapped_labels: Collection[str] | None) -> str:
+    if unmapped_labels is None:
+        return "not collected"
+    return ", ".join(repr(label) for label in unmapped_labels) or "none found"
+
 
 def national_total_problem(
-    national: Mapping[str, float], unmapped_labels: Collection[str] = ()
+    national: Mapping[str, float], unmapped_labels: Collection[str] | None = ()
 ) -> str | None:
     """Describe a national row that doesn't add up to about 100, or return None.
 
     Args:
         national: Party -> national share.
         unmapped_labels: Labels the importer found in the table and could not
-            map to a party, named in the description.
+            map to a party, named in the description. None when the importer only
+            looks for the labels it knows.
 
     Returns:
         A description when the total is outside ``NATIONAL_TOTAL_RANGE``.
@@ -144,19 +158,39 @@ def national_total_problem(
     lowest, highest = NATIONAL_TOTAL_RANGE
     if lowest <= total <= highest:
         return None
-    labels = ", ".join(repr(label) for label in unmapped_labels) or "none found"
     return (
         f"national shares sum to {total:g}, outside {lowest:g} to {highest:g}"
-        f" (unmapped labels: {labels})"
+        f" (unmapped labels: {_unmapped_text(unmapped_labels)})"
     )
 
 
-def warn_national_total(
+def check_national_total(
     pollster: str,
     national: Mapping[str, float],
-    unmapped_labels: Collection[str] = (),
+    unmapped_labels: Collection[str] | None = (),
 ) -> None:
-    """Log a warning when :func:`national_total_problem` finds a problem."""
+    """Refuse a national row far short of 100, and warn about one that is a little off.
+
+    Every Westminster importer calls this on the national shares it read, except Lord
+    Ashcroft's: those tables include don't-knows, so their totals of 61 to 73 are right
+    and the model rescales them.
+
+    Args:
+        pollster: The pollster's name, for the message.
+        national: Party -> national share. An empty row sums to 0, so is refused.
+        unmapped_labels: As for :func:`national_total_problem`.
+
+    Raises:
+        ValueError: If the shares sum to less than ``MIN_NATIONAL_TOTAL``.
+    """
+    total = sum(national.values())
+    if total < MIN_NATIONAL_TOTAL:
+        read = ", ".join(f"{party} {share:g}" for party, share in national.items())
+        raise ValueError(
+            f"Rejected {pollster} poll: national shares sum to {total:g}, below"
+            f" {MIN_NATIONAL_TOTAL:g} (read: {read or 'nothing'}; unmapped labels:"
+            f" {_unmapped_text(unmapped_labels)})"
+        )
     problem = national_total_problem(national, unmapped_labels)
     if problem is not None:
         logger.warning("%s: %s", pollster, problem)

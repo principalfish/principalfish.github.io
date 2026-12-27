@@ -1716,13 +1716,20 @@ class TestFinalHeadlineAndSample:
     def test_a_short_national_row_warns_with_the_unmapped_label(
         self, caplog: pytest.LogCaptureFixture
     ) -> None:
-        final = dict.fromkeys(_NATIONAL_FRACTIONS, 0.11)
-        final["New Party"] = 0.12
+        final = dict.fromkeys(_NATIONAL_FRACTIONS, 0.12)
+        final["New Party"] = 0.04
 
         bmg.parse_poll(_staged_vi_workbook(final), source_url=_XLSX_URL)
 
-        assert "BMG Research: national shares sum to 88" in caplog.text
+        assert "BMG Research: national shares sum to 96" in caplog.text
         assert "(unmapped labels: 'New Party')" in caplog.text
+
+    def test_a_national_total_below_90_is_refused(self) -> None:
+        final = dict.fromkeys(_NATIONAL_FRACTIONS, 0.11)
+        final["New Party"] = 0.12
+
+        with pytest.raises(ValueError, match=r"sum to 88, below 90 .*'New Party'"):
+            bmg.parse_poll(_staged_vi_workbook(final), source_url=_XLSX_URL)
 
     def test_question_with_an_extra_party_is_passed_over(self) -> None:
         # Real: July 2025 asked the question twice, the second time with a party

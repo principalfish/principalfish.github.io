@@ -27,6 +27,7 @@ from importers.polls.bases import (
     region_refs,
     replace_poll_bases,
 )
+from importers.polls.sanity import warn_national_total
 from importers.polls.types import PollImportResult
 
 DEFAULT_XLSX_URL = "https://bmgresearch.com/wp-content/uploads/2026/02/january-2026-omnibus-tables-for-the-i.xlsx"
@@ -44,6 +45,9 @@ _MAX_NEWS_PAGES = 8
 _MAX_RELEASE_PAGES = 64
 _REQUEST_HEADERS = {"User-Agent": "Mozilla/5.0", "Referer": "https://bmgresearch.com/"}
 _FINAL_VI_BASE = "base: not sure and prefer not to say removed"
+# Some workbooks ask the question again with an extra party on the list. Those
+# answers are to a hypothetical ballot, so the standard question's tables win.
+_EXTRA_PARTY_QUESTION = "including an additional political party"
 
 SOURCE_REGION_TO_INTERNAL = {
     "East Midlands": "East Midlands",
@@ -76,6 +80,8 @@ PARTY_NAME_MAP = {
     "Another Party / An independent candidate": "Other",
     "Another Party / An Independent Candidate": "Other",
     "Another Party/An independent candidate": "Other",
+    "Restore Britain": "Other",
+    "Your Party": "Other",
     "Other": "Other",
 }
 
@@ -694,7 +700,8 @@ def _select_vi_tables(sheet: Any) -> tuple[list[int], int, int, list[int]]:
 
     National values come from the unique revised table whose base excludes
     not-sure and prefer-not-to-say respondents; without one, from the first
-    revised table. Regional values come from the last.
+    revised table. Regional values come from the last. Tables for a repeat of the
+    question with an extra party are passed over when there are others.
 
     Args:
         sheet: The tables worksheet.
@@ -707,10 +714,15 @@ def _select_vi_tables(sheet: Any) -> tuple[list[int], int, int, list[int]]:
         ValueError: If no revised table exists, or several have the final base.
     """
     starts = _find_vi_table_starts(sheet)
-    national_start = starts[0]
-    regional_start = starts[-1]
+    standard_starts = [
+        start
+        for start in starts
+        if _EXTRA_PARTY_QUESTION not in _cell_text(sheet.cell(start, 2).value).lower()
+    ] or starts
+    national_start = standard_starts[0]
+    regional_start = standard_starts[-1]
     final_starts = []
-    for start in starts:
+    for start in standard_starts:
         for row in range(start + 1, min(sheet.max_row + 1, start + 5)):
             base = _normalize_header(_cell_text(sheet.cell(row, 2).value)).lower()
             if base == _FINAL_VI_BASE:
@@ -810,7 +822,8 @@ def _parse_party_region_percentages(workbook: Any) -> dict[str, dict[str, float]
     not-sure and prefer-not-to-say respondents. When that base is absent, the
     first revised table preserves the older workbook layout's interpretation.
 
-    Party labels are normalised via :data:`PARTY_NAME_MAP`.  Regional column
+    Party labels are normalised via :data:`PARTY_NAME_MAP`, and labels that share
+    a party are added together.  Regional column
     headers are mapped to internal region names via
     :data:`SOURCE_REGION_TO_INTERNAL`.  Optional parties (SNP, Plaid Cymru,
     Other) default to ``0.0`` if absent from the workbook.
@@ -841,17 +854,16 @@ def _parse_party_region_percentages(workbook: Any) -> dict[str, dict[str, float]
     sheet = _find_tables_sheet(workbook)
     starts, national_start, regional_start, final_starts = _select_vi_tables(sheet)
 
-    national_values: dict[str, float] = {}
+    national_by_label: dict[str, float] = {}
     for row in range(national_start + 1, min(sheet.max_row + 1, national_start + 180)):
         label = _cell_text(sheet.cell(row, 2).value)
         if row in starts:
             break
         if label.lower().startswith("table ") and (
-            row > national_start + 4 or national_values or final_starts
+            row > national_start + 4 or national_by_label or final_starts
         ):
             break
-        canonical = PARTY_NAME_MAP.get(label)
-        if canonical is None:
+        if not label or label.lower().startswith("base:"):
             continue
 
         next_total = sheet.cell(row + 1, 3).value
@@ -867,13 +879,29 @@ def _parse_party_region_percentages(workbook: Any) -> dict[str, dict[str, float]
         else:
             continue
 
-        national_values[canonical] = percentage
+        if label in national_by_label and label in PARTY_NAME_MAP:
+            raise ValueError(f"Duplicate BMG national row: {label}")
+        national_by_label[label] = percentage
+
+    national_values: dict[str, float] = {}
+    for label, percentage in national_by_label.items():
+        canonical = PARTY_NAME_MAP.get(label)
+        if canonical is not None:
+            national_values[canonical] = (
+                national_values.get(canonical, 0.0) + percentage
+            )
+    warn_national_total(
+        "BMG Research",
+        national_values,
+        [label for label in national_by_label if label not in PARTY_NAME_MAP],
+    )
 
     region_columns = _region_columns(sheet, regional_start)
     if not region_columns:
         raise ValueError("Could not locate BMG regional columns in tables sheet")
 
     regional_values_by_party: dict[str, dict[str, float]] = {}
+    seen: set[str] = set()
     for row in range(regional_start + 1, min(sheet.max_row, regional_start + 220)):
         label = _cell_text(sheet.cell(row, 2).value)
         if label.lower().startswith("table ") and row > regional_start + 4:
@@ -882,12 +910,16 @@ def _parse_party_region_percentages(workbook: Any) -> dict[str, dict[str, float]
         if canonical is None:
             continue
 
-        region_percentages: dict[str, float] = {}
+        if label in seen:
+            raise ValueError(f"Duplicate BMG regional row: {label}")
+        seen.add(label)
+
+        region_percentages = regional_values_by_party.setdefault(canonical, {})
         for region_name, col in region_columns.items():
             pct_cell = sheet.cell(row + 1, col).value
-            region_percentages[region_name] = _to_percentage_or_zero(pct_cell)
-
-        regional_values_by_party[canonical] = region_percentages
+            region_percentages[region_name] = region_percentages.get(
+                region_name, 0.0
+            ) + _to_percentage_or_zero(pct_cell)
 
     parsed: dict[str, dict[str, float]] = {}
     all_region_names = set(region_columns.keys())

@@ -1007,6 +1007,38 @@ class TestParsePollPartyRows:
         assert len(parsed.party_region_percentages) == 8
         assert "Don't Know" not in parsed.party_region_percentages
 
+    def test_two_labels_for_one_party_are_added_together(self) -> None:
+        width = len(_HEADLINE_COLUMNS)
+        rows = _headline_sheet_rows()
+        rows.insert(1, ["Restore Britain", *([4.0] * width)])
+        rows.append(["Your Party", *([2.0] * width)])
+
+        parsed = mic.parse_poll(
+            _full_workbook(headline_rows=rows), source_url=_SOURCE_URL
+        )
+
+        other = parsed.party_region_percentages["Other"]
+        assert other[mic.NATIONAL_KEY] == 4 + 86 + 2
+        assert other["Yorkshire and The Humber"] == 4 + 97 + 2
+
+    def test_a_short_national_row_warns_with_the_unmapped_label(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        rows = _headline_sheet_rows(dict.fromkeys(_HEADLINE_VALUES, (10.0,) * 12))
+        rows.insert(1, ["New Party", *([20.0] * len(_HEADLINE_COLUMNS))])
+
+        mic.parse_poll(_full_workbook(headline_rows=rows), source_url=_SOURCE_URL)
+
+        assert "More in Common: national shares sum to 80" in caplog.text
+        assert "'New Party'" in caplog.text
+
+    def test_a_repeated_label_is_rejected(self) -> None:
+        rows = _headline_sheet_rows()
+        rows.append(rows[1])
+
+        with pytest.raises(ValueError, match="Duplicate More in Common party row"):
+            mic.parse_poll(_full_workbook(headline_rows=rows), source_url=_SOURCE_URL)
+
     def test_stop_label_breaks_the_scan_before_later_parties(self) -> None:
         # "Weighted n" sits after Conservative/Labour but before the rest;
         # the loop must break there instead of skipping over it, so the

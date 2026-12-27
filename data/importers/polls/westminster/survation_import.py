@@ -24,6 +24,7 @@ from importers.polls.bases import (
     region_refs,
     replace_poll_bases,
 )
+from importers.polls.sanity import warn_national_total
 from importers.polls.types import PollImportResult
 
 DEFAULT_XLSX_URL = "https://cdn.survation.com/wp-content/uploads/2026/01/30163059/Survation_Voter_Intention_Jan_2026.xlsx"
@@ -34,6 +35,7 @@ NATIONAL_KEY = "__national__"
 SOURCE_REGION_TO_INTERNAL = {
     "East Midlands": "East Midlands",
     "East of England": "East of England",
+    "East England": "East of England",
     "London": "London",
     "North East": "North East England",
     "North West": "North West England",
@@ -41,6 +43,7 @@ SOURCE_REGION_TO_INTERNAL = {
     "South West": "South West England",
     "West Midlands": "West Midlands",
     "Yorkshire and The Humber": "Yorkshire and The Humber",
+    "Yorkshire and the Humber": "Yorkshire and The Humber",
     "Scotland": "Scotland",
     "Wales": "Wales",
     "Northern Ireland": "Northern Ireland",
@@ -69,6 +72,8 @@ PARTY_NAME_MAP = {
     "SNP": "Scottish National Party",
     "Plaid Cymru": "Plaid Cymru",
     "Another party": "Other",
+    "Restore Britain": "Other",
+    "Your Party": "Other",
     "Other": "Other",
 }
 
@@ -642,7 +647,8 @@ def _parse_party_region_percentages(workbook: Any) -> dict[str, dict[str, float]
 
     Locates the voting-intention table, identifies the region column headers,
     then reads the percentage value from the row below each party label.
-    Party names are normalised via ``PARTY_NAME_MAP``; region names are
+    Party names are normalised via ``PARTY_NAME_MAP``, and labels that share a
+    party are added together; region names are
     normalised via ``SOURCE_REGION_TO_INTERNAL``. Broad North, Midlands and
     South figures are copied to their constituent regions; directly published
     regional figures take precedence over these grouped values.
@@ -667,6 +673,8 @@ def _parse_party_region_percentages(workbook: Any) -> dict[str, dict[str, float]
     region_columns = _region_columns(sheet, start_row)
 
     parsed: dict[str, dict[str, float]] = {}
+    seen: set[str] = set()
+    unmapped_labels: list[str] = []
     for row in range(start_row + 1, min(sheet.max_row, start_row + 220)):
         label = _cell_text(sheet.cell(row, 1).value)
         if not label:
@@ -678,20 +686,32 @@ def _parse_party_region_percentages(workbook: Any) -> dict[str, dict[str, float]
         if lowered.startswith("total"):
             break
 
-        canonical = PARTY_NAME_MAP.get(label.strip())
-        if canonical is None:
-            continue
-
         pct_value = sheet.cell(row + 1, 2).value
         if not isinstance(pct_value, (int, float)):
             continue
+
+        canonical = PARTY_NAME_MAP.get(label.strip())
+        if canonical is None:
+            unmapped_labels.append(label)
+            continue
+        if label in seen:
+            raise ValueError(f"Duplicate Survation party row: {label}")
+        seen.add(label)
 
         region_values = {NATIONAL_KEY: _to_percentage(pct_value)}
         for region_name, col in region_columns.items():
             region_values[region_name] = _to_percentage_or_zero(
                 sheet.cell(row + 1, col).value
             )
-        parsed[canonical] = region_values
+        totals = parsed.setdefault(canonical, {})
+        for region_name, share in region_values.items():
+            totals[region_name] = totals.get(region_name, 0.0) + share
+
+    warn_national_total(
+        "Survation",
+        {party: shares[NATIONAL_KEY] for party, shares in parsed.items()},
+        unmapped_labels,
+    )
 
     for optional_party in ["Scottish National Party", "Plaid Cymru", "Other"]:
         parsed.setdefault(optional_party, {NATIONAL_KEY: 0.0})

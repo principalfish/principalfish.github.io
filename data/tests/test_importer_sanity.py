@@ -6,7 +6,12 @@ from typing import ClassVar
 
 import pytest
 
-from importers.polls.sanity import regional_alignment_problem, regional_basis_problem
+from importers.polls.sanity import (
+    national_total_problem,
+    regional_alignment_problem,
+    regional_basis_problem,
+    warn_national_total,
+)
 
 
 class TestRegionalAlignmentProblem:
@@ -116,3 +121,29 @@ class TestRegionalBasisProblem:
     def test_nothing_to_compare_is_not_a_problem(self) -> None:
         assert regional_basis_problem({}, self._NATIONAL) is None
         assert regional_basis_problem({"London": {"Green": 9.0}}, {}) is None
+
+
+class TestNationalTotalProblem:
+    @pytest.mark.parametrize("total", [97.0, 100.0, 103.0])
+    def test_a_full_row_is_fine(self, total: float) -> None:
+        assert national_total_problem({"Labour": 60.0, "Other": total - 60}) is None
+
+    @pytest.mark.parametrize("total", [96.0, 104.0])
+    def test_a_total_off_100_names_the_unmapped_labels(self, total: float) -> None:
+        problem = national_total_problem({"Labour": total}, ["New Party"])
+        assert problem == (
+            f"national shares sum to {total:g}, outside 97 to 103"
+            " (unmapped labels: 'New Party')"
+        )
+
+    def test_no_unmapped_label_is_said_outright(self) -> None:
+        assert "none found" in (national_total_problem({"Labour": 50.0}) or "")
+
+    def test_warning_is_logged_only_for_a_problem(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        warn_national_total("Pollster", {"Labour": 100.0})
+        assert not caplog.records
+        warn_national_total("Pollster", {"Labour": 90.0}, ["New Party"])
+        assert [record.levelname for record in caplog.records] == ["WARNING"]
+        assert "Pollster: national shares sum to 90" in caplog.text

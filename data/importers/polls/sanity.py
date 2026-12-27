@@ -1,4 +1,4 @@
-"""Sanity checks on parsed regional voting-intention shares.
+"""Sanity checks on parsed national and regional voting-intention shares.
 
 The SNP stands only in Scotland and Plaid Cymru only in Wales, so a regional
 table that gives either a material share anywhere else, or next to nothing in
@@ -9,11 +9,17 @@ test to recognise broken stored rows.
 Separately, :func:`regional_basis_problem` notices regional shares computed
 on another basis from the national ones (Lord Ashcroft's regions once divided
 counts by an all-adult base), whose totals drift far from the national total.
+
+:func:`national_total_problem` notices a national row that lost a party on the
+way in, usually because its label is new to the importer.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import logging
+from collections.abc import Collection, Mapping
+
+logger = logging.getLogger(__name__)
 
 # A share above this anywhere outside the party's own nation is misalignment,
 # not a real crossbreak (both parties poll 0-1 elsewhere, from rounding).
@@ -114,3 +120,43 @@ def regional_basis_problem(
         f"regional shares average {mean_gap:+.1f} points against the national"
         " total: regional basis looks wrong"
     )
+
+
+# Published shares are rounded, so a complete national row can miss 100 by a
+# few points; a dropped party costs more than that.
+NATIONAL_TOTAL_RANGE = (97.0, 103.0)
+
+
+def national_total_problem(
+    national: Mapping[str, float], unmapped_labels: Collection[str] = ()
+) -> str | None:
+    """Describe a national row that doesn't add up to about 100, or return None.
+
+    Args:
+        national: Party -> national share.
+        unmapped_labels: Labels the importer found in the table and could not
+            map to a party, named in the description.
+
+    Returns:
+        A description when the total is outside ``NATIONAL_TOTAL_RANGE``.
+    """
+    total = sum(national.values())
+    lowest, highest = NATIONAL_TOTAL_RANGE
+    if lowest <= total <= highest:
+        return None
+    labels = ", ".join(repr(label) for label in unmapped_labels) or "none found"
+    return (
+        f"national shares sum to {total:g}, outside {lowest:g} to {highest:g}"
+        f" (unmapped labels: {labels})"
+    )
+
+
+def warn_national_total(
+    pollster: str,
+    national: Mapping[str, float],
+    unmapped_labels: Collection[str] = (),
+) -> None:
+    """Log a warning when :func:`national_total_problem` finds a problem."""
+    problem = national_total_problem(national, unmapped_labels)
+    if problem is not None:
+        logger.warning("%s: %s", pollster, problem)

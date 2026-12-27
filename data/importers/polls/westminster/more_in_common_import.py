@@ -24,6 +24,7 @@ from importers.polls.bases import (
     region_refs,
     replace_poll_bases,
 )
+from importers.polls.sanity import warn_national_total
 from importers.polls.types import PollImportResult
 
 DEFAULT_XLSX_URL = "https://www.moreincommon.org.uk/media/dshdwjt0/voting-intention-and-trackers-10-feb.xlsx"
@@ -54,6 +55,8 @@ PARTY_NAME_MAP = {
     "Another party/Independent candidate": "Other",
     "Another party/Independent Candidate": "Other",
     "Another party": "Other",
+    "Restore Britain": "Other",
+    "Your Party": "Other",
     "Other": "Other",
 }
 
@@ -549,7 +552,8 @@ def parse_poll(
 
     Returns:
         A :class:`ParsedPoll` containing sample size, fieldwork date range,
-        and a mapping of canonical party name → region name → percentage.
+        and a mapping of canonical party name → region name → percentage,
+        added together over labels that share a party.
 
     Raises:
         ValueError: If fieldwork dates, sample size, required region columns,
@@ -629,6 +633,8 @@ def parse_poll(
         )
 
     party_region_percentages: dict[str, dict[str, float]] = {}
+    seen: set[str] = set()
+    unmapped_labels: list[str] = []
     for row in range(header_row + 1, header_row + 60):
         party_label = _cell_text(sheet.cell(row, 1).value)
         if not party_label:
@@ -640,7 +646,11 @@ def parse_poll(
 
         canonical_party = PARTY_NAME_MAP.get(party_label)
         if canonical_party is None:
+            unmapped_labels.append(party_label)
             continue
+        if party_label in seen:
+            raise ValueError(f"Duplicate More in Common party row: {party_label}")
+        seen.add(party_label)
 
         region_values: dict[str, float] = {
             NATIONAL_KEY: _to_percentage(sheet.cell(row, national_column).value)
@@ -648,7 +658,9 @@ def parse_poll(
         for col, internal_region in region_columns.items():
             region_values[internal_region] = _to_percentage(sheet.cell(row, col).value)
 
-        party_region_percentages[canonical_party] = region_values
+        totals = party_region_percentages.setdefault(canonical_party, {})
+        for region, share in region_values.items():
+            totals[region] = totals.get(region, 0.0) + share
 
     required_parties = {
         "Conservative",
@@ -663,6 +675,14 @@ def parse_poll(
     missing = sorted(required_parties - set(party_region_percentages.keys()))
     if missing:
         raise ValueError(f"Missing expected party rows in workbook: {missing}")
+    warn_national_total(
+        "More in Common",
+        {
+            party: shares[NATIONAL_KEY]
+            for party, shares in party_region_percentages.items()
+        },
+        unmapped_labels,
+    )
 
     return ParsedPoll(
         sample_size=sample_size,

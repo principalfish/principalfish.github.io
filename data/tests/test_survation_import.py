@@ -61,7 +61,8 @@ _GROUPED_EXPECTED_VALUES = {
     "Green": (7, 6, 6, 11, 8, 4, 7, 0),
     "Scottish National Party": (3, 0, 0, 0, 0, 35, 0, 0),
     "Plaid Cymru": (2, 0, 0, 0, 0, 0, 38, 0),
-    "Other": (4, 1, 1, 0, 0, 0, 0, 99),
+    # The Other and Restore Britain rows together.
+    "Other": (4 + 2, 1 + 3, 1 + 1, 0 + 1, 0 + 2, 0 + 4, 0, 99 + 1),
 }
 
 
@@ -855,6 +856,59 @@ class TestParsePartyRegionPercentages:
         assert parsed["Green"]["South West England"] == 6.0
         assert "North East" not in parsed["Reform UK"]
         assert "South West" not in parsed["Green"]
+
+    @pytest.mark.parametrize(
+        ("internal", "header", "alternative"),
+        [
+            (
+                "Yorkshire and The Humber",
+                "Yorkshire and The Humber",
+                "Yorkshire and the Humber",
+            ),
+            ("East of England", "East of England", "East England"),
+        ],
+    )
+    def test_both_spellings_of_a_region_header_are_read(
+        self, internal: str, header: str, alternative: str
+    ) -> None:
+        rows = _tables_rows(
+            figures=[
+                (party, national, {**regional, header: 0.07})
+                for party, national, regional in _DEFAULT_PARTY_FIGURES
+            ]
+        )
+        respelled = [
+            [alternative if cell == header else cell for cell in row] for row in rows
+        ]
+        assert respelled != [list(row) for row in rows]
+
+        parsed = _parse_party_region_percentages(build_workbook({"Tables": respelled}))
+
+        assert parsed["Labour"][internal] == 7.0
+
+    def test_a_repeated_label_is_rejected(self) -> None:
+        figures = [*_DEFAULT_PARTY_FIGURES, _DEFAULT_PARTY_FIGURES[0]]
+        workbook = build_workbook({"Tables": _tables_rows(figures=figures)})
+
+        with pytest.raises(ValueError, match="Duplicate Survation party row"):
+            _parse_party_region_percentages(workbook)
+
+    def test_two_labels_for_one_party_are_added_together(self) -> None:
+        figures = [
+            *_DEFAULT_PARTY_FIGURES,
+            ("Restore Britain", 0.04, {"London": 0.03}),
+            ("Your Party", 0.01, {"London": 0.02}),
+        ]
+        plain = _parse_party_region_percentages(
+            build_workbook({"Tables": _tables_rows()})
+        )["Other"]
+
+        other = _parse_party_region_percentages(
+            build_workbook({"Tables": _tables_rows(figures=figures)})
+        )["Other"]
+
+        assert other[NATIONAL_KEY] == plain[NATIONAL_KEY] + 5
+        assert other["London"] == plain["London"] + 5
 
     def test_dash_cell_becomes_zero(self) -> None:
         workbook = build_workbook({"Tables": _tables_rows()})

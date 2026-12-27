@@ -440,6 +440,9 @@ class TestParseSampleSize:
             _parse_sample_size(["Unweighted total: unknown"])
 
 
+_LIKELY_HEADER = "Combined voting intention - likely to vote"
+
+
 # ── _line_percentage ─────────────────────────────────────────────────────────
 
 
@@ -467,7 +470,7 @@ class TestParsePartyPercentages:
 
     def test_all_eight_parties_parsed_when_pct_on_the_party_line(self) -> None:
         lines = [
-            "Combined voting intention - all",
+            _LIKELY_HEADER,
             "Conservative 20%",
             "Labour 30%",
             "Reform UK 18%",
@@ -492,7 +495,7 @@ class TestParsePartyPercentages:
         self,
     ) -> None:
         lines = [
-            "Combined voting intention - all",
+            _LIKELY_HEADER,
             "Conservative",
             "20%",
             "Labour",
@@ -526,7 +529,7 @@ class TestParsePartyPercentages:
             _parse_party_percentages(["Conservative 20%"])
 
     def test_missing_party_percentage_raises_with_sorted_missing_list(self) -> None:
-        lines = ["Combined voting intention - all", "Conservative 20%"]
+        lines = [_LIKELY_HEADER, "Conservative 20%"]
         expected = (
             "Missing party percentages in Ipsos PDF: "
             "['Green', 'Labour', 'Liberal Democrats', 'Other', 'Plaid Cymru', "
@@ -539,7 +542,7 @@ class TestParsePartyPercentages:
         # A ninth, later "Conservative" line must never be reached, so it
         # cannot overwrite the party's first recorded value.
         lines = [
-            "Combined voting intention - all",
+            _LIKELY_HEADER,
             "Conservative 20%",
             "Labour 30%",
             "Reform UK 18%",
@@ -556,7 +559,7 @@ class TestParsePartyPercentages:
         self,
     ) -> None:
         lines = [
-            "Combined voting intention - all",
+            _LIKELY_HEADER,
             "Conservative 20%",
             "Labour 30%",
             "Reform UK 18%",
@@ -670,8 +673,6 @@ class TestExtractRegionValues:
 
 
 # ── _parse_party_region_percentages ──────────────────────────────────────────
-
-_LIKELY_HEADER = "Combined voting intention - likely to vote"
 
 
 def _region_line(six: Sequence[float]) -> str:
@@ -952,11 +953,15 @@ class TestParsePartyRegionPercentages:
 
 # ── parse_poll ───────────────────────────────────────────────────────────────
 
+# The first table is every adult's answers, which nothing should read.
 _FULL_PDF_TEXT = f"""\
 Ipsos Political Monitor
 Fieldwork dates: Monday 27th January to Wednesday 29th January 2026
 Unweighted total: 1084 adults
 Combined voting intention - all
+Conservative 25%
+Labour 25%
+{_LIKELY_HEADER}
 Conservative 20%
 Labour 30%
 Reform UK 18%
@@ -978,13 +983,15 @@ Green Party
 {_region_line([4, 3, 3, 3, 2, 2])}
 Scottish National Party
 {_region_line([0, 30, 0, 0, 0, 0])}
+Plaid Cymru
+{_region_line([19, 0, 0, 0, 0, 0])}
 """
 
-_NATIONAL_ONLY_PDF_TEXT = """\
+_NATIONAL_ONLY_PDF_TEXT = f"""\
 Ipsos Political Monitor
 Fieldwork dates: Monday 27th January to Wednesday 29th January 2026
 Unweighted total: 1084 adults
-Combined voting intention - all
+{_LIKELY_HEADER}
 Conservative 20%
 Labour 30%
 Reform UK 18%
@@ -1041,15 +1048,25 @@ class TestParsePoll:
             "Midlands incl East of England": 0.0,
             "North excl Scotland": 0.0,
         }
-        # Plaid Cymru is genuinely absent from the PDF text, so it defaults.
+        # Other has no regional row in the text, so it defaults.
+        assert set(parsed.party_region_percentages["Other"].values()) == {0.0}
         assert parsed.party_region_percentages["Plaid Cymru"] == {
-            "Wales": 0.0,
+            "Wales": 19.0,
             "Scotland": 0.0,
             "London": 0.0,
             "South excl London": 0.0,
             "Midlands incl East of England": 0.0,
             "North excl Scotland": 0.0,
         }
+
+    def test_misaligned_regional_columns_are_rejected(self) -> None:
+        # The unaligned parser counts columns from the end of the row, which
+        # lands on work sector and tenure in some editions.
+        text = _FULL_PDF_TEXT.replace(
+            _region_line([0, 30, 0, 0, 0, 0]), _region_line([4, 3, 4, 3, 4, 3])
+        )
+        with pytest.raises(ValueError, match="Rejected Ipsos regional table"):
+            parse_poll(text)
 
     def test_no_regional_section_leaves_party_region_percentages_empty(self) -> None:
         parsed = parse_poll(_NATIONAL_ONLY_PDF_TEXT)
@@ -1750,8 +1767,20 @@ class TestAlignedSourceTables:
         text = (_IPSOS_FIXTURES / "tables-2026-09-15.txt").read_text()
         text += "\nTable 5\nOther question\nConservative 99\n99%\n"
         parsed = parse_poll(text)
-        assert parsed.party_percentages["Conservative"] == 19
+        assert parsed.party_percentages["Conservative"] == 21
         assert parsed.party_region_percentages["Conservative"]["Wales"] == 11
+
+    def test_national_shares_and_base_are_those_of_likely_voters(self) -> None:
+        text = (_IPSOS_FIXTURES / "tables-2026-09-15.txt").read_text()
+        # Ipsos published 27, 23 and 21; its table of all adults has 29, 23 and 19.
+        without_all = re.sub("VOTING INTENTION - ALL", "SOMETHING ELSE", text)
+
+        parsed = parse_poll(text)
+
+        assert without_all != text
+        assert parse_poll(without_all) == parsed
+        assert parsed.party_percentages["Labour"] == 27
+        assert parsed.party_percentages["Conservative"] == 21
 
     def test_missing_named_region_header_fails(self) -> None:
         text = (_IPSOS_FIXTURES / "tables-2026-09-15.txt").read_text()
@@ -1803,8 +1832,11 @@ class TestAlignedSourceTables:
     def test_duplicate_party_row_fails(self) -> None:
         text = (_IPSOS_FIXTURES / "tables-2026-09-15.txt").read_text()
         rows = text.splitlines()
+        likely = next(i for i, line in enumerate(rows) if "LIKELY TO VOTE" in line)
         index = next(
-            i for i, line in enumerate(rows) if line.startswith("Conservative")
+            i
+            for i, line in enumerate(rows)
+            if i > likely and line.startswith("Conservative")
         )
         rows[index:index] = rows[index : index + 2]
         with pytest.raises(ValueError, match="Duplicate aligned"):
@@ -1817,7 +1849,155 @@ class TestAlignedSourceTables:
         assert snp["Scotland"] == 38
         assert snp["Wales"] == 0
         assert parsed.party_region_percentages["Plaid Cymru"]["Wales"] == 17
-        assert parsed.party_percentages["Other"] == 0
+        # "*" for Other itself, 3 for Restore Britain.
+        assert parsed.party_percentages["Other"] == 3
+
+
+# Column text for the editions whose region header differs: the header's last
+# line, the space each column takes, and whether "Table N" is indented.
+_EDITIONS = {
+    "wrapped": ("Scot  of England)  London  London  land  Scot  Wales", 14, ""),
+    "cut_short": ("Scot  England)  London  London  land  Scot  Wales", 14, ""),
+    "one_piece": (
+        "Scot  of England)  London  Greater London  England  Scot  Wales",
+        25,
+        "        ",
+    ),
+    "full_names": (
+        "Scot  England)  London  London  England  Scotland  Wales",
+        17,
+        "",
+    ),
+}
+# Total, North, Midlands, South, London, England, Scotland, Wales, and one more
+# column, as the likely-to-vote table orders them.
+_EDITION_ROWS = {
+    "Conservative": (17, 16, 15, 25, 16, 18, 12, 5, 13),
+    "Labour": (21, 28, 15, 17, 32, 22, 14, 15, 18),
+    "Reform UK": (28, 30, 39, 26, 9, 28, 19, 49, 36),
+    "Liberal Democrats (Lib Dem)": (9, 7, 5, 17, 10, 10, 3, 0, 9),
+    "Scottish National Party": (4, 0, 0, 0, 0, 0, 47, 0, 8),
+    "Plaid Cymru": (1, 0, 0, 0, 0, 0, 0, 10, 0),
+    "Green Party": (17, 16, 20, 12, 30, 18, 1, 18, 10),
+    "Restore Britain": (2, 2, 4, 1, 3, 2, 1, 0, 2),
+    "Other": (1, 1, 3, 2, 0, 2, 3, 2, 5),
+}
+_EDITION_COUNTS = (750, 170, 200, 187, 72, 629, 81, 40, 131)
+
+
+_NATIONAL_TABLE = ("LIKELY TO VOTE", "Base: All 9/10 at likely to vote")
+_REGIONAL_TABLE = ("LIKELY TO VOTE", "ONS Regions")
+
+
+def _edition_text(
+    edition: str,
+    suffixes: Sequence[str] = ("",),
+    party_rows: Mapping[str, Sequence[int]] = _EDITION_ROWS,
+    tables: Sequence[tuple[str, str]] = (("ALL", "Base: All"), _REGIONAL_TABLE),
+) -> str:
+    """A synthetic Ipsos PDF's text in one edition's column layout.
+
+    Args:
+        edition: A key of ``_EDITIONS``.
+        suffixes: Significance marks put after the percentages, in turn.
+        party_rows: Label -> share per column.
+        tables: Each table's voters and the note under its title.
+    """
+    header_line, width, indent = _EDITIONS[edition]
+
+    def row(label: str, cells: Sequence[str]) -> str:
+        return label.ljust(40) + "".join(cell.center(width) for cell in cells)
+
+    names = re.split(r"\s{2,}", header_line)
+    header = row("", ["", *names, ""])
+    lines = ["Fieldwork dates: Thursday 5th to Wednesday 11th March 2026"]
+    for number, (title, note) in enumerate(tables, 1):
+        lines += [
+            f"{indent}Table {number}",
+            f"COMBINED VOTING INTENTION - {title}",
+            note,
+            header,
+            row("Unweighted Total", [str(count) for count in _EDITION_COUNTS]),
+            row("Weighted Total", [f"{count}*" for count in _EDITION_COUNTS]),
+        ]
+        for label, shares in party_rows.items():
+            cells = [
+                (f"{share}%" if share else "-") + suffixes[i % len(suffixes)]
+                for i, share in enumerate(shares)
+            ]
+            lines += [row(label, [str(share) for share in shares]), "", row("", cells)]
+        lines += [
+            row("Undecided", ["9"] * 9),
+            row("", ["4%"] * 9),
+        ]
+    return "\n".join(lines)
+
+
+class TestAlignedEditions:
+    """The region columns are found by header in every edition's layout."""
+
+    @pytest.mark.parametrize("edition", list(_EDITIONS))
+    @pytest.mark.parametrize("suffixes", [("",), ("s", "Zabc", "**", "")])
+    def test_every_edition_gives_the_region_columns(
+        self, edition: str, suffixes: tuple[str, ...]
+    ) -> None:
+        parsed = parse_poll(_edition_text(edition, suffixes))
+
+        regions = parsed.party_region_percentages
+        assert regions["Conservative"] == {
+            "North excl Scotland": 16.0,
+            "Midlands incl East of England": 15.0,
+            "South excl London": 25.0,
+            "London": 16.0,
+            "Scotland": 12.0,
+            "Wales": 5.0,
+        }
+        assert regions["Scottish National Party"]["Scotland"] == 47.0
+        assert regions["Plaid Cymru"]["Wales"] == 10.0
+        assert regions["Plaid Cymru"]["Scotland"] == 0.0
+        assert regions["Other"]["Midlands incl East of England"] == 4 + 3
+        assert parsed.party_percentages["Other"] == 2 + 1
+        assert sum(parsed.party_percentages.values()) == 100
+        assert {base.regions: base.unweighted_n for base in parsed.bases}[
+            ("Scotland",)
+        ] == 81
+
+    def test_a_regional_table_without_counts_is_rejected(self) -> None:
+        before, _, regional = _edition_text("wrapped").rpartition("Unweighted Total")
+        text = before + regional.partition("\n")[2]
+        with pytest.raises(ValueError, match="Missing aligned Ipsos column anchors"):
+            parse_poll(text)
+
+    def test_an_impossible_percentage_is_rejected(self) -> None:
+        rows = {**_EDITION_ROWS, "Labour": (101, *_EDITION_ROWS["Labour"][1:])}
+        with pytest.raises(ValueError, match="Invalid aligned Ipsos percentage"):
+            parse_poll(_edition_text("wrapped", party_rows=rows))
+
+    def test_a_run_together_cell_does_not_lose_the_national_figure(self) -> None:
+        # Real: "-" and "-s" printed as "--s" on the row above.
+        text = _edition_text("wrapped", tables=(_NATIONAL_TABLE, _REGIONAL_TABLE))
+        rows = text.splitlines()
+        index = next(i for i, line in enumerate(rows) if line.startswith("Green"))
+        rows[index + 2] = rows[index + 2].replace("10%", "", 1)
+
+        assert parse_poll("\n".join(rows)).party_percentages["Green"] == 17.0
+
+    def test_regional_counts_that_do_not_add_up_are_rejected(self) -> None:
+        text = _edition_text("wrapped").replace("170", "171")
+        with pytest.raises(ValueError, match="counts don't add up"):
+            parse_poll(text)
+
+    def test_a_short_national_row_warns_with_the_unmapped_label(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        rows = dict(_EDITION_ROWS)
+        rows["New Party"] = rows.pop("Restore Britain")
+        rows["Labour"] = (18, *rows["Labour"][1:])
+
+        parse_poll(_edition_text("wrapped", party_rows=rows))
+
+        assert "Ipsos: national shares sum to 95" in caplog.text
+        assert "(unmapped labels: 'New Party')" in caplog.text
 
 
 class TestAlignedSourceBases:
@@ -1842,10 +2022,10 @@ class TestAlignedSourceBases:
 
         # sample_size stays the first "Unweighted Total" (all adults), which
         # duplicate detection keys on; the national base is the decided
-        # sub-base behind Table 1's shares.
+        # sub-base of likely voters behind the national shares.
         assert parsed.sample_size == 1031
         assert self._bases(text) == {
-            (): (867, 860, "decided"),
+            (): (691, 652, "decided"),
             self._NORTH: (177, 151, "likely_voters"),
             self._MIDLANDS: (172, 174, "likely_voters"),
             self._SOUTH: (169, 167, "likely_voters"),
@@ -1859,13 +2039,13 @@ class TestAlignedSourceBases:
 
         bases = self._bases(text)
 
-        assert bases[()] == (877, 871, "decided")
+        assert bases[()] == (694, 668, "decided")
         assert bases[self._NORTH] == (148, 177, "likely_voters")
         assert bases[("Wales",)] == (40, 41, "likely_voters")
 
     def test_national_base_needs_the_unweighted_total_column(self) -> None:
         text = (_IPSOS_FIXTURES / "tables-2026-09-15.txt").read_text()
-        text = text.replace("UnWgt", "Other", 1)
+        text = text.replace("UnWgt", "Other")
 
         bases = self._bases(text)
 
@@ -1886,4 +2066,4 @@ class TestAlignedSourceBases:
         bases = self._bases(text)
 
         assert bases[("London",)] == (91, None, "likely_voters")
-        assert bases[()] == (867, 860, "decided")
+        assert bases[()] == (691, 652, "decided")

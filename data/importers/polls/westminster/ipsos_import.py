@@ -7,6 +7,7 @@ import argparse
 import re
 from datetime import date
 from io import BytesIO
+from itertools import pairwise
 from urllib.request import Request, urlopen
 
 from pydantic import BaseModel, Field
@@ -23,6 +24,7 @@ from importers.polls.bases import (
     region_refs,
     replace_poll_bases,
 )
+from importers.polls.sanity import regional_alignment_problem, warn_national_total
 from importers.polls.types import PollImportResult
 
 DEFAULT_PDF_URL = "https://www.ipsos.com/sites/default/files/ct/news/documents/2026-01/politmkp_w1jan2026web1.pdf"
@@ -42,6 +44,16 @@ PARTY_LINE_MAP = {
     "Plaid Cymru": "Plaid Cymru",
     "Other": "Other",
 }
+
+# Parties the aligned tables print beside "Other", and count apart from it.
+_LAYOUT_PARTY_LINES = {
+    **PARTY_LINE_MAP,
+    "Alba Party": "Other",
+    "Restore Britain": "Other",
+    "Your Party": "Other",
+}
+# Rows of the aligned tables that are answers but not parties.
+_LAYOUT_NON_PARTY_LINES = ("would not vote", "undecided", "prefer not to", "refused")
 
 MACRO_REGION_TO_INTERNAL = {
     "Wales": ["Wales"],
@@ -73,10 +85,13 @@ REGION_COLUMN_ORDER = [
 class ParsedPoll(BaseModel):
     """Parsed poll data extracted from source.
 
+    All the shares are those of likely voters, which is what Ipsos publishes as
+    its headline voting intention; its "ALL" tables cover every adult.
+
     ``bases`` comes from the aligned-table layout only: the national decided
-    base (Table 1's "Total voting (sub-base)" row, unweighted from its UnWgt
-    Total column) and the likely-to-vote table's "Unweighted Total"/"Weighted
-    Total" rows for each region column. Older unaligned text gives none.
+    base (the "Total voting (sub-base)" row, unweighted from the UnWgt Total
+    column) and the "Unweighted Total"/"Weighted Total" rows for each region
+    column. Older unaligned text gives none.
     """
 
     sample_size: int = Field(gt=0)
@@ -340,7 +355,7 @@ def _line_percentage(line: str) -> float | None:
 def _parse_party_percentages(lines: list[str]) -> dict[str, float]:
     """Parse national voting intention percentages for each party.
 
-    Scans from the "combined voting intention - all" section header and
+    Scans from the "combined voting intention - likely to vote" section header and
     matches lines against ``PARTY_LINE_MAP``. If a percentage is not found
     on the party name line itself, the immediately following line is also
     checked.
@@ -359,12 +374,14 @@ def _parse_party_percentages(lines: list[str]) -> dict[str, float]:
         (
             index
             for index, line in enumerate(lines)
-            if "combined voting intention - all" in line.lower()
+            if "combined voting intention - likely to vote" in line.lower()
         ),
         None,
     )
     if start_idx is None:
-        raise ValueError("Could not find Ipsos combined voting intention (ALL) section")
+        raise ValueError(
+            "Could not find Ipsos combined voting intention (LIKELY TO VOTE) section"
+        )
 
     parsed: dict[str, float] = {}
     for index in range(start_idx, len(lines)):
@@ -557,35 +574,81 @@ def _parse_party_region_percentages(lines: list[str]) -> dict[str, dict[str, flo
     return parsed
 
 
-def _layout_party_rows(lines: list[str], width: int) -> dict[str, list[float]]:
-    """Read a bounded table, keeping suppressed cells in their columns."""
-    parsed = {}
-    for index, line in enumerate(lines[:-1]):
-        party = next(
-            (
-                canonical
-                for marker, canonical in PARTY_LINE_MAP.items()
-                if line.strip().lower().startswith(marker.lower())
-            ),
-            None,
-        )
-        if party is None:
-            continue
+# A percentage cell: "17%", "*" (under half a percent) or "-" (none), then an "s"
+# for a small base, letters for the columns it differs from significantly, and
+# asterisks for a very small base ("25%Ze", "47%sZabcde", "-**"). Letters that
+# wrapped in the PDF can come out in front ("OS8%novwL").
+_LAYOUT_PERCENT_CELL = re.compile(
+    r"(?<!\S)[A-Za-z]*(\d{1,3}%|\*|-)[A-Za-z]*\**(?=\s|$)"
+)
+# A respondent count, or "-" for a column nobody is in.
+_LAYOUT_COUNT = re.compile(r"(?<!\S)(\d+|-)\**(?=\s|$)")
+# The furthest the Total cell's centre may be from its column's.
+_MAX_TOTAL_OFFSET = 4.0
+
+
+def _centre(match: re.Match[str], group: int | str = 0) -> float:
+    start, end = match.span(group)
+    return (start + end) / 2
+
+
+def _layout_party_rows(
+    lines: list[str], anchors: list[re.Match[str]], *, total_only: bool = False
+) -> tuple[dict[str, list[float]], list[str]]:
+    """Read a bounded table's party rows, keeping suppressed cells in their columns.
+
+    Args:
+        lines: The table's non-empty lines.
+        anchors: The "Unweighted Total" row's numbers, one per column.
+        total_only: Read the first (Total) column alone, so that a row whose
+            cells further along ran together in the PDF still counts.
+
+    Returns:
+        ``(shares, unmapped)``: canonical party -> share per column, added
+        together over labels that share a party, and the labels of percentage
+        rows that match no party.
+
+    Raises:
+        ValueError: If a party's row lacks a cell, holds an impossible
+            percentage or is printed twice.
+    """
+    parsed: dict[str, list[float]] = {}
+    seen: set[str] = set()
+    unmapped: list[str] = []
+    for line, next_line in pairwise(lines):
         if re.search(r"\s(?:\d+|\*|-)(?:\s|$)", line) is None:
             continue
-        tokens = re.findall(
-            r"(?<!\S)(\d{1,3}%|\*|-)(?:s)?(?=\s|$)",
-            lines[index + 1],
+        label = line.strip().lower()
+        marker = next(
+            (m for m in _LAYOUT_PARTY_LINES if label.startswith(m.lower())), None
         )
-        if len(tokens) != width:
-            raise ValueError(f"Incomplete aligned Ipsos percentage row: {party}")
-        if party in parsed:
-            raise ValueError(f"Duplicate aligned Ipsos party row: {party}")
-        values = [0.0 if token in {"*", "-"} else float(token[:-1]) for token in tokens]
+        cells = list(_LAYOUT_PERCENT_CELL.finditer(next_line))
+        if marker is None:
+            if "%" in next_line and not label.startswith(_LAYOUT_NON_PARTY_LINES):
+                unmapped.append(re.split(r"\s{2,}", line.strip())[0])
+            continue
+        party = _LAYOUT_PARTY_LINES[marker]
+        if total_only:
+            cells = cells[:1]
+            is_complete = (
+                bool(cells)
+                and abs(_centre(cells[0], 1) - _centre(anchors[0])) <= _MAX_TOTAL_OFFSET
+            )
+        else:
+            is_complete = len(cells) == len(anchors)
+        if not is_complete:
+            raise ValueError(f"Incomplete aligned Ipsos percentage row: {marker}")
+        if marker in seen:
+            raise ValueError(f"Duplicate aligned Ipsos party row: {marker}")
+        seen.add(marker)
+        values = [
+            0.0 if cell[1] in {"*", "-"} else float(cell[1][:-1]) for cell in cells
+        ]
         if any(value > 100 for value in values):
-            raise ValueError(f"Invalid aligned Ipsos percentage: {party}")
-        parsed[party] = values
-    return parsed
+            raise ValueError(f"Invalid aligned Ipsos percentage: {marker}")
+        totals = parsed.setdefault(party, [0.0] * len(values))
+        parsed[party] = [total + value for total, value in zip(totals, values)]
+    return parsed, unmapped
 
 
 _LAYOUT_CELL = re.compile(r"(?<!\S)(\d+|-|\*)(?=\s|$)")
@@ -600,7 +663,7 @@ def _layout_row_cells(lines: list[str], label: str) -> list[str] | None:
 
 
 def _layout_national_base(table: str, lines: list[str]) -> ParsedBase | None:
-    """Read the national decided base from the voting-intention (all) table.
+    """Read the national decided base from a likely-to-vote table.
 
     The shares are percentages of the "Total voting (sub-base)" row, which
     prints the weighted count in the Total column and the unweighted count in
@@ -636,16 +699,18 @@ def _parse_layout_tables(
     Returns national shares, regional shares and the column bases (see
     :class:`ParsedPoll`), or None when the text has no aligned tables.
     """
-    tables = re.split(r"(?m)^Table\s+\d+\s*$", pdf_text)[1:]
+    tables = re.split(r"(?m)^[ \t]*Table\s+\d+\s*$", pdf_text)[1:]
     national: dict[str, float] = {}
     regional: dict[str, dict[str, float]] = {}
     national_base: ParsedBase | None = None
     regional_bases: list[ParsedBase] = []
     found_layout = False
+    # The header's last line: wrapped ("Scot  of England)  London  London  land"),
+    # or in one piece ("Scot  England)  London  Greater London  England").
     region_header = re.compile(
-        r"(?P<north>Scot)\s+(?P<midlands>(?:E\s+)?of England\))\s+"
-        r"(?P<south>London)\s+(?P<london>London)\s+(?P<england>land)\s+"
-        r"(?P<scotland>Scot)\s+(?P<wales>Wales)"
+        r"(?P<north>Scot)\s+(?P<midlands>(?:(?:E\s+)?of\s+)?England\))\s+"
+        r"(?P<south>London)\s+(?P<london>(?:Greater\s+)?London)\s+"
+        r"(?P<england>land|England)\s+(?P<scotland>Scot(?:land)?)\s+(?P<wales>Wales)"
     )
     group_regions = {
         "north": "North excl Scotland",
@@ -656,38 +721,37 @@ def _parse_layout_tables(
         "wales": "Wales",
     }
     for table in tables:
-        lowered = table.lower()
-        is_all = "combined voting intention - all" in lowered
-        is_regional = (
-            "combined voting intention - likely to vote" in lowered
-            and "ONS Regions" in table
-        )
-        if not (is_all or is_regional):
+        if "combined voting intention - likely to vote" not in table.lower():
             continue
-        lines = table.splitlines()
+        is_regional = "ONS Regions" in table
+        lines = [line for line in table.splitlines() if line.strip()]
         count_row = next(
             (line for line in lines if line.strip().startswith("Unweighted Total")),
             None,
         )
         # Unstructured older text can put the label after its values.
         if count_row is None:
-            if "ONS Regions" in table:
+            if is_regional:
                 raise ValueError("Missing aligned Ipsos column anchors")
             continue
         found_layout = True
-        anchors = list(re.finditer(r"\d+", count_row))
+        anchors = list(_LAYOUT_COUNT.finditer(count_row))
         if not anchors:
             raise ValueError("Missing aligned Ipsos column anchors")
-        rows = _layout_party_rows(lines, len(anchors))
-        if is_all and not national:
+        if not national:
+            rows, unmapped = _layout_party_rows(lines, anchors, total_only=True)
             missing = set(PARTY_LINE_MAP.values()) - rows.keys()
             if missing:
                 raise ValueError(
                     f"Missing aligned Ipsos national parties: {sorted(missing)}"
                 )
             national = {party: values[0] for party, values in rows.items()}
+            warn_national_total("Ipsos", national, unmapped)
+        # Not every edition prints the unweighted sub-base in the first table.
+        if national_base is None:
             national_base = _layout_national_base(table, lines)
         if is_regional:
+            rows, _unmapped = _layout_party_rows(lines, anchors)
             header = next(
                 (match for line in lines if (match := region_header.search(line))),
                 None,
@@ -696,20 +760,22 @@ def _parse_layout_tables(
                 raise ValueError("Could not resolve aligned Ipsos region headers")
             columns = {}
             for group, region in group_regions.items():
-                start, end = header.span(group)
-                centre = (start + end) / 2
-                column = min(
-                    range(len(anchors)),
-                    key=lambda col: abs(
-                        (anchors[col].start() + anchors[col].end()) / 2 - centre
-                    ),
-                )
-                anchor = anchors[column]
-                if abs((anchor.start() + anchor.end()) / 2 - centre) > 4:
+                centre = _centre(header, group)
+                distances = [abs(_centre(anchor) - centre) for anchor in anchors]
+                column = distances.index(min(distances))
+                # Column widths vary by edition, so judge the offset against
+                # the next column's.
+                if distances[column] * 2 > min(
+                    distances[:column] + distances[column + 1 :]
+                ):
                     raise ValueError("Misaligned Ipsos regional column anchors")
                 columns[region] = column
             if len(set(columns.values())) != len(columns):
                 raise ValueError("Overlapping Ipsos regional column anchors")
+            counts = [anchors[col][1] for col in (0, *columns.values())]
+            total, *by_region = [int(n) if n.isdigit() else 0 for n in counts]
+            if sum(by_region) != total:
+                raise ValueError("Ipsos regional counts don't add up to the total")
             required = {
                 "Conservative",
                 "Labour",
@@ -759,12 +825,12 @@ def _layout_regional_bases(
     weighted_row = next(
         (line for line in lines if line.strip().startswith("Weighted Total")), None
     )
-    weighted = re.findall(r"\d+", weighted_row) if weighted_row else []
+    weighted = _LAYOUT_COUNT.findall(weighted_row) if weighted_row else []
     aligned = len(weighted) == len(anchors)
     candidates = [
         make_base(
             MACRO_REGION_TO_INTERNAL[region],
-            anchors[column].group(),
+            anchors[column][1],
             weighted[column] if aligned else None,
             "likely_voters",
         )
@@ -788,7 +854,8 @@ def parse_poll(pdf_text: str) -> ParsedPoll:
 
     Raises:
         ValueError: If any required section or value cannot be parsed from the
-            text (propagated from the individual parse helpers).
+            text (propagated from the individual parse helpers), or the regional
+            columns look misaligned.
     """
     lines = _extract_lines(pdf_text)
     sample_size = _parse_sample_size(lines)
@@ -800,6 +867,18 @@ def parse_poll(pdf_text: str) -> ParsedPoll:
         party_region_percentages = _parse_party_region_percentages(lines)
     else:
         party_percentages, party_region_percentages, bases = layout
+    problem = regional_alignment_problem(
+        {
+            region: {
+                party: shares[region]
+                for party, shares in party_region_percentages.items()
+            }
+            for region in REGION_COLUMN_ORDER
+            if party_region_percentages
+        }
+    )
+    if problem is not None:
+        raise ValueError(f"Rejected Ipsos regional table: {problem}")
     return ParsedPoll(
         sample_size=sample_size,
         fieldwork_start=fieldwork_start,

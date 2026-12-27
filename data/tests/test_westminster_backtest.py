@@ -1,0 +1,610 @@
+"""Tests for the backtest on past elections, and the frozen scores it is judged by."""
+
+from __future__ import annotations
+
+import json
+import shutil
+from dataclasses import replace
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from models.westminster import run_backtest
+from models.westminster.backtest import (
+    ALL_PAIRS,
+    ASSUMED_SAMPLE_SIZE,
+    BASELINE_PATH,
+    CAMPAIGNS,
+    COMMITTED_PAIRS,
+    EXTRA_PAIRS,
+    EXTRA_PAIRS_PATH,
+    FIXTURE_DIR,
+    PAIRS_PATH,
+    PARTY_IDS,
+    POLL_HEADER,
+    BacktestError,
+    BacktestSettings,
+    CampaignPoll,
+    ElectionPair,
+    Score,
+    _poll_rows,
+    _region_shares,
+    build_report,
+    load_campaign_polls,
+    load_pairs,
+    net_misallocated,
+    score_end_to_end,
+    score_given_votes,
+)
+
+BASELINE: dict[str, Any] = json.loads(BASELINE_PATH.read_text(encoding="utf-8"))
+# The settings the scores were frozen with, so that a later change to the production
+# configuration does not move them.
+SETTINGS = BacktestSettings.from_json(BASELINE["settings"])
+
+
+@pytest.fixture(scope="module")
+def pairs() -> dict[str, ElectionPair]:
+    return load_pairs()
+
+
+def frozen_score(test: str, label: str) -> Score:
+    """A baseline score as the object it was written from."""
+    saved = BASELINE[test]["elections"][label]
+    ranges = {
+        party: (low, median, high)
+        for party, (low, median, high) in saved["ranges"].items()
+    }
+    return Score(label, saved["actual"], saved["projected"], ranges)
+
+
+def two_seat_file(tmp_path: Path) -> Path:
+    """Labour gains five points everywhere, but one seat moves by ten and one by none."""
+
+    def seat(con: int, lab: int, winner: str) -> dict[str, object]:
+        return {
+            "region": "Wales",
+            "votes": {"con": con, "lab": lab, "green": 0},
+            "winner": winner,
+        }
+
+    path = tmp_path / "pairs.json"
+    path.write_text(
+        json.dumps(
+            {
+                "pairs": [{"label": "A→B", "base": "A", "target": "B"}],
+                "elections": {
+                    "A": {
+                        "seats": {
+                            "North": seat(58, 42, "con"),
+                            "South": seat(53, 47, "con"),
+                            "Abolished": seat(1, 2, "lab"),
+                        }
+                    },
+                    "B": {
+                        "seats": {
+                            "North": seat(48, 52, "lab"),
+                            "South": seat(53, 47, "con"),
+                        }
+                    },
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    return path
+
+
+# ── Net misallocation ─────────────────────────────────────────────────────────
+
+
+def test_net_misallocation_is_half_the_absolute_seat_errors() -> None:
+    actual = {"lab": 5, "con": 3, "ld": 2}
+    projected = {"lab": 3, "con": 6, "green": 1}
+    # Errors of 2, 3, 2 and 1 seats: four seats went to the wrong party.
+    assert net_misallocated(actual, projected) == 4
+    assert net_misallocated(actual, actual) == 0
+
+
+def test_net_misallocation_needs_the_same_number_of_seats() -> None:
+    with pytest.raises(BacktestError, match="differ in total"):
+        net_misallocated({"lab": 2}, {"lab": 1})
+
+
+def test_offsetting_seat_errors_do_not_count(tmp_path: Path) -> None:
+    """The true regional swing (five points) wins South instead of North.
+
+    Both seats are called wrongly, but the totals are right.
+    """
+    pair = load_pairs(two_seat_file(tmp_path))["A→B"]
+    assert len(pair.base_votes) == 2
+    score = score_given_votes(pair, SETTINGS)
+    assert score.actual == {"lab": 1, "con": 1}
+    assert score.projected == {"lab": 1, "con": 1}
+    assert score.misallocated == 0
+
+
+def test_ranges_hold_their_end_points() -> None:
+    score = Score("x", {"a": 1, "b": 3, "c": 4}, {}, {})
+    ranges = {"a": (1, 2, 3), "b": (1, 2, 3), "c": (1, 2, 3)}
+    assert Score("x", score.actual, {}, ranges).hits == 2
+
+
+def test_a_malformed_pairs_file_is_rejected(tmp_path: Path) -> None:
+    path = tmp_path / "pairs.json"
+    path.write_text('{"pairs": [{"label": "A→B"}]}', encoding="utf-8")
+    with pytest.raises(BacktestError, match="not a valid pairs file"):
+        load_pairs(path)
+
+
+def test_a_seat_that_changes_region_is_rejected(tmp_path: Path) -> None:
+    path = two_seat_file(tmp_path)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["elections"]["B"]["seats"]["North"]["region"] = "Scotland"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(BacktestError, match="North changes region"):
+        load_pairs(path)
+
+
+# ── The frozen baseline ───────────────────────────────────────────────────────
+
+
+def test_committed_fixture_holds_only_the_six_publishable_pairs() -> None:
+    data = json.loads(PAIRS_PATH.read_text(encoding="utf-8"))
+    assert {pair["label"] for pair in data["pairs"]} == set(COMMITTED_PAIRS)
+    used = {pair[side] for pair in data["pairs"] for side in ("base", "target")}
+    assert data["elections"].keys() == used
+
+
+@pytest.mark.parametrize("label", COMMITTED_PAIRS)
+def test_committed_pairs_reproduce_the_baseline(
+    pairs: dict[str, ElectionPair], label: str
+) -> None:
+    score = score_given_votes(pairs[label], SETTINGS)
+    assert score.to_json() == BASELINE["given_votes"]["elections"][label]
+
+
+@pytest.mark.parametrize("label", EXTRA_PAIRS)
+def test_local_pairs_reproduce_the_baseline(label: str) -> None:
+    if not EXTRA_PAIRS_PATH.exists():
+        pytest.skip(
+            f"{EXTRA_PAIRS_PATH} is absent: it is not committed because its source "
+            "gives no terms for reuse"
+        )
+    score = score_given_votes(load_pairs(EXTRA_PAIRS_PATH)[label], SETTINGS)
+    assert score.to_json() == BASELINE["given_votes"]["elections"][label]
+
+
+@pytest.mark.parametrize("year", CAMPAIGNS)
+def test_campaign_polls_reproduce_the_baseline(
+    pairs: dict[str, ElectionPair], year: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """End to end, without reading where the configured database is."""
+
+    def refuse() -> None:
+        raise AssertionError("the backtest looked up the configured database")
+
+    monkeypatch.setattr("core.config.DatabaseConfig.from_env", refuse)
+    score = score_end_to_end(
+        year, pairs[CAMPAIGNS[year][1]], load_campaign_polls(year), SETTINGS
+    )
+    assert score.to_json() == BASELINE["end_to_end"]["elections"][str(year)]
+
+
+def test_the_report_totals_match_the_baseline() -> None:
+    report = build_report(
+        {label: frozen_score("given_votes", label) for label in ALL_PAIRS},
+        {str(year): frozen_score("end_to_end", str(year)) for year in CAMPAIGNS},
+        SETTINGS,
+    )
+    assert report == BASELINE
+    totals = report["given_votes"]["totals"]
+    missed = {
+        label: score["misallocated"]
+        for label, score in report["given_votes"]["elections"].items()
+    }
+    landslides = missed["1992n→1997"] + missed["2019n→2024"]
+    assert totals["all_ten"] == sum(missed.values())
+    assert totals["landslides"] == landslides
+    assert totals["other_eight"] == sum(missed.values()) - landslides
+    assert totals["without_2024"] == sum(missed.values()) - missed["2019n→2024"]
+    assert report["end_to_end"]["totals"]["ranges"] == 15
+
+
+def test_a_fixed_seed_gives_identical_ranges(pairs: dict[str, ElectionPair]) -> None:
+    small = BacktestSettings.from_json(
+        SETTINGS.to_json()
+        | {"uncertainty": BASELINE["settings"]["uncertainty"] | {"simulations": 200}}
+    )
+    other_seed = BacktestSettings.from_json(small.to_json() | {"seed": small.seed + 1})
+    pair = pairs[CAMPAIGNS[2024][1]]
+    polls = load_campaign_polls(2024)
+    first = score_end_to_end(2024, pair, polls, small)
+    assert score_end_to_end(2024, pair, polls, small).ranges == first.ranges
+    assert score_end_to_end(2024, pair, polls, other_seed).ranges != first.ranges
+
+
+def test_settings_reject_a_name_the_model_does_not_have() -> None:
+    with pytest.raises(BacktestError, match="half_lief"):
+        BacktestSettings.from_json(SETTINGS.to_json() | {"half_lief": 3})
+
+
+@pytest.mark.parametrize("name", ["lookback_days", "half_life_days", "seed"])
+def test_settings_reject_a_missing_name(name: str) -> None:
+    data = SETTINGS.to_json()
+    del data[name]
+    with pytest.raises(BacktestError, match=f"settings lack {name}"):
+        BacktestSettings.from_json(data)
+
+
+def test_settings_reject_a_missing_simulation_setting() -> None:
+    uncertainty = dict(BASELINE["settings"]["uncertainty"])
+    del uncertainty["sigma_seat"]
+    with pytest.raises(BacktestError, match="settings lack sigma_seat"):
+        BacktestSettings.from_json(SETTINGS.to_json() | {"uncertainty": uncertainty})
+
+
+# ── Campaign polls ────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("year", "count", "third_party"),
+    [(2017, 64, "ukip"), (2019, 53, "ukip"), (2024, 35, "reform")],
+)
+def test_the_loader_reads_every_campaign(
+    year: int, count: int, third_party: str
+) -> None:
+    polls = load_campaign_polls(year)
+    polling_day = CAMPAIGNS[year][0]
+    assert sum((polling_day - poll.day).days <= 60 for poll in polls) == count
+    for poll in polls:
+        assert poll.sample_size > 0
+        covered = [region for regions, _ in poll.areas for region in regions]
+        assert len(covered) == len(set(covered)) == 11
+        for _regions, shares in poll.areas:
+            assert third_party in shares
+            assert sum(shares.values()) == pytest.approx(100)
+
+
+GOOD_ROW = "1,redfield,1,6,2024,Wales,100,20,40,10,15,5,0,10,0"
+
+
+def campaign_folder(tmp_path: Path, *rows: str, year: int = 2024) -> Path:
+    shutil.copy(FIXTURE_DIR / "polling_areas.json", tmp_path)
+    (tmp_path / f"polls_{year}.csv").write_text(
+        "\n".join([",".join(POLL_HEADER), *rows]) + "\n", encoding="utf-8"
+    )
+    return tmp_path
+
+
+def test_the_loader_turns_counts_into_percentages(tmp_path: Path) -> None:
+    row = "1,redfield,1,6,2024,Wales,60,10,30,5,5,0,,10,0"
+    (poll,) = load_campaign_polls(2024, campaign_folder(tmp_path, row))
+    assert (poll.pollster, poll.day) == ("Redfield & Wilton", date(2024, 6, 1))
+    assert poll.sample_size == 60
+    ((regions, shares),) = poll.areas
+    assert regions == ("Wales",)
+    assert shares["lab"] == pytest.approx(50)
+    assert shares["reform"] == pytest.approx(100 / 12)
+    assert shares["snp"] == 0
+
+
+@pytest.mark.parametrize(
+    ("rows", "message"),
+    [
+        ([GOOD_ROW.replace(",40,", ",forty,")], "polls_2024.csv:2: invalid literal"),
+        ([GOOD_ROW.replace(",40,", ",-40,")], "negative count"),
+        ([GOOD_ROW.replace("1,6,2024", "31,6,2024")], "polls_2024.csv:2: day"),
+        ([GOOD_ROW + ",7"], "wrong number of columns"),
+        ([GOOD_ROW.removesuffix(",0")], "wrong number of columns"),
+        ([GOOD_ROW.replace("redfield", "nobody")], "unknown company 'nobody'"),
+        ([GOOD_ROW.replace("Wales", "Narnia")], "unknown area 'Narnia'"),
+        ([GOOD_ROW, GOOD_ROW], "repeats Wales"),
+        (
+            [GOOD_ROW, GOOD_ROW.replace("1,6,2024,Wales", "2,6,2024,London")],
+            "changes company or date",
+        ),
+    ],
+)
+def test_the_loader_rejects_a_malformed_row(
+    tmp_path: Path, rows: list[str], message: str
+) -> None:
+    with pytest.raises(BacktestError, match=message):
+        load_campaign_polls(2024, campaign_folder(tmp_path, *rows))
+
+
+def test_a_percentage_only_poll_is_taken_as_a_thousand_people(tmp_path: Path) -> None:
+    rows = [GOOD_ROW, GOOD_ROW.replace("Wales", "London")]
+    (poll,) = load_campaign_polls(2024, campaign_folder(tmp_path, *rows))
+    assert poll.sample_size == ASSUMED_SAMPLE_SIZE == 1000
+
+
+def test_an_area_with_no_votes_is_left_out(tmp_path: Path) -> None:
+    empty = "1,redfield,1,6,2024,London,0,,,,,,,,"
+    (poll,) = load_campaign_polls(2024, campaign_folder(tmp_path, GOOD_ROW, empty))
+    assert [regions for regions, _shares in poll.areas] == [("Wales",)]
+
+
+def area_counts(poll: CampaignPoll) -> dict[str, dict[str, float]]:
+    """Each area's non-zero percentages, keyed by its first region."""
+    return {
+        regions[0]: {key: share for key, share in shares.items() if share}
+        for regions, shares in poll.areas
+    }
+
+
+# Every hand-made poll below has Wales at Con 10, Lab 30, Plaid 10 of 50 people and
+# London at Con 20, Lab 60 of 80, so the same untangled percentages come from each.
+WALES = {"con": 20.0, "lab": 60.0, "plaid": 20.0}
+LONDON = {"con": 25.0, "lab": 75.0}
+NORTH, MIDLANDS, SOUTH = "North East England", "East Midlands", "South East England"
+
+
+def test_icm_nations_are_taken_out_of_the_english_areas(tmp_path: Path) -> None:
+    """North is printed with Scotland inside it, and Midlands with Wales."""
+    rows = [
+        "1,icm,1,6,2017,Scotland,40,10,10,,,,20,,",
+        "1,icm,1,6,2017,Wales,50,10,30,,,,,10,",
+        "1,icm,1,6,2017,North,140,30,90,,,,20,,",
+        "1,icm,1,6,2017,Midlands,150,70,70,,,,,10,",
+        "1,icm,1,6,2017,South,100,50,50,,,,,,",
+    ]
+    (poll,) = load_campaign_polls(2017, campaign_folder(tmp_path, *rows, year=2017))
+    assert area_counts(poll) == {
+        "Scotland": {"con": 25.0, "lab": 25.0, "snp": 50.0},
+        "Wales": WALES,
+        NORTH: {"con": 20.0, "lab": 80.0},
+        MIDLANDS: {"con": 60.0, "lab": 40.0},
+        "London": {"con": 50.0, "lab": 50.0},
+    }
+    assert poll.sample_size == 40 + 50 + 100 + 100 + 100
+
+
+@pytest.mark.parametrize(
+    ("year", "south"),
+    [
+        (2017, "180,80,100"),  # London's 80 people are inside South.
+        (2019, "100,60,40"),
+        (2024, "100,60,40"),
+    ],
+)
+def test_ipsos_wales_is_what_england_leaves_over(
+    tmp_path: Path, year: int, south: str
+) -> None:
+    rows = [
+        f"1,mori,1,6,{year},North,100,20,80,,,,,,",
+        f"1,mori,1,6,{year},Midlands,150,70,70,,,,,10,",
+        f"1,mori,1,6,{year},Wales,0,,,,,,,,",
+        f"1,mori,1,6,{year},South,{south},,,,,,",
+        f"1,mori,1,6,{year},London,80,20,60,,,,,,",
+        f"1,mori,1,6,{year},England,380,160,220,,,,,,",
+        f"1,mori,1,6,{year},Scotland,40,10,10,,,,20,,",
+    ]
+    (poll,) = load_campaign_polls(year, campaign_folder(tmp_path, *rows, year=year))
+    assert area_counts(poll) == {
+        NORTH: {"con": 20.0, "lab": 80.0},
+        MIDLANDS: {"con": 60.0, "lab": 40.0},
+        "Wales": WALES,
+        SOUTH: {"con": 60.0, "lab": 40.0},
+        "London": LONDON,
+        "Scotland": {"con": 25.0, "lab": 25.0, "snp": 50.0},
+    }
+    assert poll.sample_size == 100 + 100 + 50 + 100 + 80 + 40
+
+
+@pytest.mark.parametrize(("year", "count"), [(2017, 4), (2019, 4), (2024, 2)])
+def test_every_ipsos_poll_gives_a_plausible_wales(year: int, count: int) -> None:
+    """A wrong layout puts Labour or the Conservatives near 0 in Wales."""
+    wales = [
+        shares
+        for poll in load_campaign_polls(year)
+        if poll.pollster == "Ipsos"
+        for regions, shares in poll.areas
+        if regions == ("Wales",)
+    ]
+    assert len(wales) == count
+    for shares in wales:
+        assert 15 <= shares["con"] <= 45
+        assert 15 <= shares["lab"] <= 60
+        assert shares["plaid"] < 40
+
+
+@pytest.mark.parametrize(("excess", "is_accepted"), [(2, True), (3, False)])
+def test_an_area_well_below_zero_is_rejected(
+    tmp_path: Path, excess: int, is_accepted: bool
+) -> None:
+    """Rounding can leave a derived count at -2; anything lower is a bad table."""
+    rows = [
+        f"1,icm,1,6,2017,Scotland,40,20,{excess},,,,20,,",
+        "1,icm,1,6,2017,Wales,50,10,30,,,,,10,",
+        "1,icm,1,6,2017,North,140,120,,,,,20,,",
+        "1,icm,1,6,2017,Midlands,150,70,70,,,,,10,",
+        "1,icm,1,6,2017,South,100,50,50,,,,,,",
+    ]
+    folder = campaign_folder(tmp_path, *rows, year=2017)
+    if is_accepted:
+        (poll,) = load_campaign_polls(2017, folder)
+        assert area_counts(poll)[NORTH] == {"con": 100.0}
+    else:
+        with pytest.raises(BacktestError, match="poll 1: North works out below zero"):
+            load_campaign_polls(2017, folder)
+
+
+def three_region_pair() -> ElectionPair:
+    """Regions of 100, 300 and 600 votes; Labour on 80%, 40% and 50%."""
+    lab, con = PARTY_IDS["lab"], PARTY_IDS["con"]
+    votes: dict[int, dict[int, float]] = {
+        1: {lab: 80, con: 20},
+        2: {lab: 120, con: 180},
+        3: {lab: 300, con: 300},
+    }
+    return ElectionPair(
+        "A→B",
+        {1: "London", 2: "Wales", 3: "Scotland"},
+        {1: 1, 2: 2, 3: 3},
+        votes,
+        votes,
+        {1: lab, 2: con, 3: con},
+    )
+
+
+def test_an_area_moves_each_of_its_regions_by_the_same_swing() -> None:
+    pair = three_region_pair()
+    lab, con = PARTY_IDS["lab"], PARTY_IDS["con"]
+    poll = CampaignPoll(
+        "Example",
+        date(2024, 6, 1),
+        1000,
+        (
+            # The two regions together were 50% Labour, so this is a 10-point fall.
+            (("London", "Wales"), {"lab": 40.0, "con": 60.0}),
+            (("Scotland",), {"lab": 70.0, "con": 30.0}),
+        ),
+    )
+    rows = _poll_rows(poll, pair, _region_shares(pair, pair.base_votes))
+    assert rows[1] == pytest.approx({lab: 70.0, con: 30.0})
+    assert rows[2] == pytest.approx({lab: 30.0, con: 70.0})
+    assert rows[3] == pytest.approx({lab: 70.0, con: 30.0})
+    # Great Britain: 400 votes at 40% and 600 at 70%.
+    assert rows[None] == pytest.approx({lab: 58.0, con: 42.0})
+
+
+def test_a_swing_cannot_take_a_region_below_zero() -> None:
+    pair = three_region_pair()
+    lab, con = PARTY_IDS["lab"], PARTY_IDS["con"]
+    poll = CampaignPoll(
+        "Example",
+        date(2024, 6, 1),
+        1000,
+        (
+            # A 45-point fall on 50%, which Wales started below.
+            (("London", "Wales"), {"lab": 5.0, "con": 95.0}),
+            (("Scotland",), {"lab": 70.0, "con": 30.0}),
+        ),
+    )
+    rows = _poll_rows(poll, pair, _region_shares(pair, pair.base_votes))
+    assert rows[2][lab] == 0
+    assert rows[1][lab] == pytest.approx(35.0)
+    assert rows[1][con] == pytest.approx(65.0)
+
+
+def test_a_poll_must_cover_every_region() -> None:
+    pair = three_region_pair()
+    poll = CampaignPoll(
+        "Example", date(2024, 6, 1), 1000, ((("Wales",), {"lab": 40.0, "con": 60.0}),)
+    )
+    with pytest.raises(BacktestError, match="does not cover every region"):
+        _poll_rows(poll, pair, _region_shares(pair, pair.base_votes))
+
+
+def test_the_loader_rejects_unexpected_columns(tmp_path: Path) -> None:
+    folder = campaign_folder(tmp_path)
+    (folder / "polls_2024.csv").write_text("code\tcompany\n", encoding="utf-8")
+    with pytest.raises(BacktestError, match="unexpected columns"):
+        load_campaign_polls(2024, folder)
+
+
+# ── The command ───────────────────────────────────────────────────────────────
+
+
+@pytest.fixture()
+def frozen_scoring(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Make the command return the frozen scores instead of simulating."""
+    monkeypatch.setattr(
+        run_backtest,
+        "score_given_votes",
+        lambda pair, _settings: frozen_score("given_votes", pair.label),
+    )
+    monkeypatch.setattr(
+        run_backtest,
+        "score_end_to_end",
+        lambda year, _pair, _polls, _settings: frozen_score("end_to_end", str(year)),
+    )
+
+
+@pytest.mark.usefixtures("frozen_scoring")
+def test_the_command_reports_missing_local_pairs(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Without the local file it scores six pairs, says why, and gives no ten-pair total."""
+    output = tmp_path / "scores.json"
+    arguments = ["--extra-pairs", str(tmp_path / "absent.json"), "--baseline-settings"]
+    assert run_backtest.main([*arguments, "--json", str(output)]) == 0
+
+    text = capsys.readouterr().out
+    assert "Not scored: 1983→1987" in text
+    assert "no terms for reuse" in text
+    totals = json.loads(output.read_text(encoding="utf-8"))["given_votes"]["totals"]
+    assert "all_ten" not in totals
+    assert totals["committed_six"] == BASELINE["given_votes"]["totals"]["committed_six"]
+
+
+@pytest.mark.usefixtures("frozen_scoring")
+def test_the_command_scores_the_local_pairs_when_present(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = two_seat_file(tmp_path)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["pairs"] = [
+        {"label": label, "base": "A", "target": "B"} for label in EXTRA_PAIRS
+    ]
+    path.write_text(json.dumps(data), encoding="utf-8")
+    output = tmp_path / "scores.json"
+    arguments = ["--extra-pairs", str(path), "--baseline-settings"]
+    assert run_backtest.main([*arguments, "--json", str(output)]) == 0
+    assert "Not scored" not in capsys.readouterr().out
+    assert json.loads(output.read_text(encoding="utf-8")) == BASELINE
+
+
+@pytest.mark.usefixtures("frozen_scoring")
+def test_the_command_rejects_other_pairs_in_the_local_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert run_backtest.main(["--extra-pairs", str(two_seat_file(tmp_path))]) == 1
+    assert "must hold 1983→1987" in capsys.readouterr().err
+
+
+@pytest.mark.usefixtures("frozen_scoring")
+def test_the_command_defaults_to_the_current_settings(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    production = replace(SETTINGS.uncertainty, sigma_seat=5.5, simulations=10_000)
+    monkeypatch.setattr(
+        "models.westminster.backtest.load_uncertainty_config", lambda: production
+    )
+    assert run_backtest.main(["--extra-pairs", str(tmp_path / "absent.json")]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    start = lines.index("Settings changed from the baseline:")
+    # The simulation count stays the backtest's own.
+    before = SETTINGS.uncertainty.sigma_seat
+    assert lines[start + 1 : start + 3] == [f"  sigma_seat: {before} -> 5.5", ""]
+    # Now, baseline, ranges, baseline, and the other two campaigns' total.
+    others = sum(
+        frozen_score("end_to_end", year).misallocated for year in ("2017", "2019")
+    )
+    (row,) = [line for line in lines if line.startswith("2024  ")]
+    assert row.split() == ["2024", "58", "58", "4/5", "4/5", str(others)]
+
+
+@pytest.mark.usefixtures("frozen_scoring")
+def test_the_command_puts_now_before_the_baseline(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    altered = json.loads(json.dumps(BASELINE))
+    altered["end_to_end"]["elections"]["2024"]["misallocated"] = 99
+    path = tmp_path / "altered.json"
+    path.write_text(json.dumps(altered), encoding="utf-8")
+    arguments = ["--extra-pairs", str(tmp_path / "absent.json"), "--baseline"]
+    assert run_backtest.main([*arguments, str(path)]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    (row,) = [line for line in lines if line.startswith("2024  ")]
+    assert row.split()[1:3] == ["58", "99"]
+
+
+def test_the_command_fails_cleanly_on_a_missing_baseline(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert run_backtest.main(["--baseline", str(tmp_path / "none.json")]) == 1
+    assert "Backtest failed" in capsys.readouterr().err

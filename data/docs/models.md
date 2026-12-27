@@ -197,3 +197,48 @@ dates keep their old results, and `--continue-on-error` still exits unsuccessful
 Automatic US rebuild prunes out-of-scope history only after all required
 replacements succeed. Retry failed refreshes or the supplied cache repair command
 before exporting. Historical per-era EV modelling remains separate work.
+
+## Backtest the Westminster model
+
+From `data/`:
+
+```bash
+./election_data/bin/python models/westminster/run_backtest.py
+```
+
+This scores the production projection, simulation and poll averaging on past
+elections and prints each score beside the frozen baseline. It never opens the
+elections database, and writes only the file named by `--json`. A miss is counted in
+net seats misallocated: half the sum of the absolute seat errors by party, Great
+Britain only.
+
+- **Given the actual votes:** ten election pairs from 1983 to 2024, with each region's
+  true swing fed in. The ranges here come from the simulation with its polling errors
+  switched off, so only the seat and swing-type errors are tested.
+- **End to end:** the 2017, 2019 and 2024 campaign polls from the site's own history,
+  averaged as on polling day. 90% ranges are checked for the five parties with most
+  seats.
+
+`tests/fixtures/westminster_backtest/` holds the inputs. `pairs.json` has six pairs.
+The other four are derived from Electoral Calculus files, which state no terms for
+reuse, so **they must not be committed**: they are read from
+`~/dbs/westminster-backtest/historical-pairs.json` (`--extra-pairs`), and left out with
+a message when it is absent. `baseline.json` holds the frozen scores with the settings,
+simulation count and seed behind them; `--baseline-settings` reruns with those settings.
+
+The poll files need three assumptions the live importers do not:
+
+- An area covering several regions gives each one its baseline plus the area's swing.
+  The live importers give every region the area's own percentage. Some of these polls
+  report all of England as one area, so for the model frozen in `baseline.json` that
+  would misallocate 69, 12 and 61 seats in 2017, 2019 and 2024 instead of 54, 12 and 58.
+- The Great Britain figure is the areas' average, weighted by their votes at the
+  previous election.
+- A poll with percentages but no respondent counts is taken as 1,000 people.
+
+One GB-wide poll is left out, Ipsos of 1 June 2017: its area rows are misplaced in every
+version of the site's history, and give Wales negative counts.
+
+Ranges near a boundary depend on the draw. In 2017 the Conservatives won 317 seats, and
+the frozen model's range starts anywhere from 316 to 320 over seeds 1 to 20. The baseline
+holds 11 ranges of 15; four of those 20 seeds give 12.

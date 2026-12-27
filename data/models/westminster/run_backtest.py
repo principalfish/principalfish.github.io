@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""Backtest the Westminster model on past elections and compare it with the baseline.
+
+Reads committed fixtures and, when present, a local file of four older election pairs.
+Never opens the elections database; writes nothing unless ``--json`` is given.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any
+
+from models.westminster.backtest import (
+    ALL_PAIRS,
+    BASELINE_PATH,
+    CAMPAIGNS,
+    EXTRA_PAIRS,
+    EXTRA_PAIRS_PATH,
+    BacktestError,
+    BacktestSettings,
+    build_report,
+    load_campaign_polls,
+    load_pairs,
+    score_end_to_end,
+    score_given_votes,
+)
+
+Report = Mapping[str, Any]
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--extra-pairs",
+        type=Path,
+        default=EXTRA_PAIRS_PATH,
+        help="Local file of the four pairs not in the repository (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--baseline", type=Path, default=BASELINE_PATH, help="Scores to compare with"
+    )
+    parser.add_argument(
+        "--baseline-settings",
+        action="store_true",
+        help="Run with the baseline's settings instead of the current ones",
+    )
+    parser.add_argument("--json", type=Path, help="Also write the scores to this file")
+    args = parser.parse_args(argv)
+    try:
+        baseline = json.loads(args.baseline.read_text(encoding="utf-8"))
+        settings = (
+            BacktestSettings.from_json(baseline["settings"])
+            if args.baseline_settings
+            else BacktestSettings.current()
+        )
+        report = run(args.extra_pairs, settings)
+    except (OSError, ValueError) as err:
+        print(f"Backtest failed: {err}", file=sys.stderr)
+        return 1
+    print(render(report, baseline))
+    if args.json:
+        args.json.write_text(
+            json.dumps(report, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+    return 0
+
+
+def run(extra_pairs: Path, settings: BacktestSettings) -> dict[str, Any]:
+    """Score every available pair and the three campaigns."""
+    pairs = load_pairs()
+    if extra_pairs.exists():
+        extra = load_pairs(extra_pairs)
+        if extra.keys() != set(EXTRA_PAIRS):
+            raise BacktestError(f"{extra_pairs} must hold {', '.join(EXTRA_PAIRS)}")
+        pairs |= extra
+    else:
+        print(
+            f"Not scored: {', '.join(EXTRA_PAIRS)}. {extra_pairs} does not exist; the "
+            "file is kept out of the repository because its source gives no terms for "
+            "reuse."
+        )
+    return build_report(
+        {
+            label: score_given_votes(pairs[label], settings)
+            for label in ALL_PAIRS
+            if label in pairs
+        },
+        {
+            str(year): score_end_to_end(
+                year, pairs[label], load_campaign_polls(year), settings
+            )
+            for year, (_day, label) in CAMPAIGNS.items()
+        },
+        settings,
+    )
+
+
+def render(report: Report, baseline: Report) -> str:
+    """The scores as text, each beside the baseline's."""
+    lines = ["Settings changed from the baseline:"]
+    changes = _setting_changes(report["settings"], baseline["settings"])
+    lines += changes or ["  none"]
+    for test, title in (
+        ("given_votes", "Given the actual votes"),
+        ("end_to_end", "End to end, from campaign polls"),
+    ):
+        current, before = report[test], baseline[test]
+        total = sum(e["misallocated"] for e in current["elections"].values())
+        lines += [
+            "",
+            f"{title}: net seats misallocated, and ranges holding the result",
+            f"{'':<26}{'now':>8}{'baseline':>10}{'ranges':>9}{'baseline':>10}{'total without it':>18}",
+        ]
+        for label, score in current["elections"].items():
+            old = before["elections"][label]
+            lines.append(
+                f"{label:<26}{score['misallocated']:>8}{old['misallocated']:>10}"
+                f"{_hits(score):>9}{_hits(old):>10}"
+                f"{total - score['misallocated']:>18}"
+            )
+        lines += [
+            f"{name.replace('_', ' '):<26}{value:>8}{before['totals'].get(name, '-'):>10}"
+            for name, value in current["totals"].items()
+        ]
+    lines += ["", "Seats: result, projection and range (baseline's in brackets)"]
+    for test in ("given_votes", "end_to_end"):
+        for label, score in report[test]["elections"].items():
+            old = baseline[test]["elections"][label]
+            lines.append(f"{label} {test.replace('_', ' ')}")
+            lines += [
+                f"  {party:<8}{score['actual'][party]:>4}  "
+                f"{_seats(score, party)}  ({_seats(old, party)})"
+                for party in score["ranges"]
+            ]
+    return "\n".join(lines)
+
+
+def _setting_changes(current: Report, baseline: Report) -> list[str]:
+    def flat(settings: Report) -> dict[str, object]:
+        return {**settings, **settings["uncertainty"], "uncertainty": None}
+
+    now, before = flat(current), flat(baseline)
+    return [
+        f"  {name}: {before.get(name, 'absent')} -> {now.get(name, 'absent')}"
+        for name in sorted(now.keys() | before.keys())
+        if now.get(name) != before.get(name)
+    ]
+
+
+def _hits(score: Report) -> str:
+    return f"{score['ranges_hit']}/{len(score['ranges'])}"
+
+
+def _seats(score: Report, party: str) -> str:
+    low, _median, high = score["ranges"][party]
+    return f"{score['projected'].get(party, 0):>3} [{low}-{high}]"
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -7,7 +7,7 @@ import argparse
 import csv
 import math
 from collections import Counter, defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from pathlib import Path
@@ -43,6 +43,7 @@ from models.support.io import (
 )
 from models.support.monte_carlo import (
     DrawsMeta,
+    SimulationInputs,
     SimulationRun,
     build_simulation_inputs,
     run_simulations,
@@ -74,6 +75,7 @@ from models.support.trends import (
     validate_trend_scope,
 )
 from models.support.uncertainty import (
+    AverageVariance,
     UncertaintyConfig,
     UncertaintyError,
     load_uncertainty_config,
@@ -1513,6 +1515,61 @@ def update_trend_cache_json(
     )
 
 
+def build_poll_simulation_inputs(
+    config: UncertaintyConfig,
+    aggregation: WestminsterPollAggregation,
+    sampling: Mapping[PollKey, AverageVariance],
+    seat_party_vote_totals: dict[int, dict[int, float]],
+    region_by_seat_id: dict[int, int | None],
+    party_universe: set[int],
+    region_swings: dict[int, dict[int, float]],
+    baseline_region_shares: dict[int, dict[int, float]],
+) -> SimulationInputs:
+    """Turn the poll averages and the swings taken from them into engine inputs.
+
+    Args:
+        config: The simulation settings.
+        aggregation: The poll averages (``collect_poll_shares``).
+        sampling: Their sampling variances (``aggregation.sampling()``).
+        seat_party_vote_totals: Baseline votes by seat id then party id.
+        region_by_seat_id: Region id of each seat.
+        party_universe: The set ``project_seat_votes`` iterates.
+        region_swings: Swings by region id then party id
+            (``compute_region_diffs``).
+        baseline_region_shares: Baseline regional shares in percent.
+
+    Returns:
+        The inputs, with the regions GB polling does not cover left unpolled.
+    """
+    national_average, regional_average = split_averages(aggregation.averages)
+    national_variance, regional_variance = split_averages(
+        {key: value.variance for key, value in sampling.items()}
+    )
+    # A printed zero column is still a regional observation, rather than
+    # a missing crossbreak that should acquire national fallback noise.
+    for key, average in aggregation.averages.items():
+        region, party = key
+        if average == 0:
+            if region is None:
+                national_variance[party] = 0.0
+            else:
+                regional_variance.setdefault(region, {})[party] = 0.0
+    inputs = build_simulation_inputs(
+        config=config,
+        seat_party_vote_totals=seat_party_vote_totals,
+        region_by_seat_id=region_by_seat_id,
+        party_universe=party_universe,
+        region_swings=region_swings,
+        region_baseline_shares=baseline_region_shares,
+        region_average_shares=regional_average,
+        region_variances=regional_variance,
+        national_average_shares=national_average,
+        national_variances=national_variance,
+        additive_party_ids=set(PARTY_ID_ALIASES.values()),
+    )
+    return exclude_polling_regions(inputs, aggregation.excluded_regions)
+
+
 def run_simulation(
     db: Database,
     cfg: SimulationConfig,
@@ -1654,33 +1711,16 @@ def run_simulation(
                 "Uncertainty requires aggregation with matching sampling settings"
             )
         sampling = poll_aggregation.sampling()
-        national_average, regional_average = split_averages(poll_aggregation.averages)
-        national_variance, regional_variance = split_averages(
-            {key: value.variance for key, value in sampling.items()}
+        inputs = build_poll_simulation_inputs(
+            cfg.uncertainty,
+            poll_aggregation,
+            sampling,
+            seat_party_vote_totals,
+            region_by_seat_id,
+            party_universe,
+            region_swings,
+            baseline_region_shares,
         )
-        # A printed zero column is still a regional observation, rather than
-        # a missing crossbreak that should acquire national fallback noise.
-        for key, average in poll_aggregation.averages.items():
-            region, party = key
-            if average == 0:
-                if region is None:
-                    national_variance[party] = 0.0
-                else:
-                    regional_variance.setdefault(region, {})[party] = 0.0
-        inputs = build_simulation_inputs(
-            config=cfg.uncertainty,
-            seat_party_vote_totals=seat_party_vote_totals,
-            region_by_seat_id=region_by_seat_id,
-            party_universe=party_universe,
-            region_swings=region_swings,
-            region_baseline_shares=baseline_region_shares,
-            region_average_shares=regional_average,
-            region_variances=regional_variance,
-            national_average_shares=national_average,
-            national_variances=national_variance,
-            additive_party_ids=set(PARTY_ID_ALIASES.values()),
-        )
-        inputs = exclude_polling_regions(inputs, poll_aggregation.excluded_regions)
         simulation = run_simulations(
             inputs,
             cfg.uncertainty,

@@ -144,3 +144,13 @@
 | re-check | docs | low | docs | - | fixed | `data/docs/database.md:85` | Known-faulty polls and `--poll` not described (fixed inline) |
 | re-check | coverage | low | test | - | fixed | `data/importers/polls/westminster/ipsos_import.py:734` | Regional table without counts untested (added inline) |
 
+----
+## piece 8 · 2026-12-27 · The page: map count with ranges always shown
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | coverage | low | test | - | fixed | `electionmapslogic/uncertainty.js:68` | A file with no usable ranges was no longer tested |
+| round | coverage | low | test | - | fixed | `electionmapslogic/tests/polltracker-view.test.js` | Seat lines compared as sets, so order was unchecked |
+| round | correctness | low | cleanup | - | fixed | `electionmapslogic/dom.js` | Comment left badly wrapped |
+| round | correctness | low | defect | - | accepted | `electionmapslogic/features/polltracker-view.js:295` | Unsmoothed line can leave the smoothed band — smoothing is older and disclosed; put to Phil |
+

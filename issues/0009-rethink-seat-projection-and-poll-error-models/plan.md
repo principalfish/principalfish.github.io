@@ -203,7 +203,7 @@ Alternatives rejected:
 - [x] 11. Give each region its area's swing, not a copy of its figure (runs after 5)
 - [x] 6. A steadier, faster poll average (pass mark 2)
 - [x] 7. Fix the Westminster poll importers, with a repair script
-- [ ] 8. The page: map count with ranges always shown
+- [x] 8. The page: map count with ranges always shown
 - [ ] 12. Rerun the model over a date range from the console (runs after 8)
 - [ ] 13. Repair two Find Out Now polls and remove four that are not voting-intention polls (runs after 12)
 - [ ] 9. LIVE: repair the stored polls and regenerate every prediction
@@ -430,3 +430,27 @@ Left alone:
 - Ipsos 271 has no national base, so the model uses its full sample of 1,062, though only 750 were likely voters.
 - The new sum warnings go to the log, not the console's import preview.
 - Find Out Now (44, 45, 49, 92), Focaldata (94, 95) and Lord Ashcroft (61 to 73) also have low national sums; outside this piece.
+
+### Piece 8 (builder, 2026-12-27)
+
+On the published 2026-12-22 forecast, driven under jsdom:
+
+> Current prediction · Labour majority: 20 · 335 seats on map
+> In 10,000 simulations: hung parliament 63% · Labour largest party 99%
+
+Labour 335, 233–382; Conservative 140, 80–201; Liberal Democrats 69, 50–75; Reform UK 41, 26–146.
+
+- All 418 published tracker points already hold the map count, so no data changed.
+- Holyrood, the US and past elections: full page markup compared before and after on 13 views; only the removed tickbox and note, a hidden header cell, a comment and the countdown clock differ.
+- **Not checked: real browser layout.** For Phil, with `./server.sh`: the totals table at desktop and at 360 to 390px (estimated 295px of table in about 312px); the two subtitle lines wrapping on a phone; the right-hand panel lining up with the map once ranges load; the tracker with Uncertainty ticked.
+
+Decisions:
+- **Ask Phil:** the subtitle stays national under a region filter, as before, so with London selected it says "335 seats on map" while the table says 50. Alternative: filter-aware wording.
+- **Tell Phil:** the tracker line is unsmoothed but its band is a trailing average over five updates, so the line leaves the band at about 7 of 5,421 published party-dates, by up to 16 seats. The smoothing is older and the note under the chart says so. Alternative: draw the unsmoothed band.
+- "Current prediction · " stays in front, as every subtitle starts with its election's name.
+- The first line uses the new wording before the ranges load, or if they fail, so it does not change under the reader.
+- A tie reads "Labour and Conservative level as largest party: 325 seats each on map".
+- When a majority is likelier than a hung parliament, the second line gives it first and keeps the hung chance.
+- The page no longer reads the simulated mean, though the export still publishes it.
+- A party with no stored range shows a dash. Equal seat counts sort by vote share. Old links with `&uncertainty=1` still load.
+- The verifier was skipped: the round's only findings were two test gaps and a comment, all fixed.

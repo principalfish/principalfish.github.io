@@ -34,6 +34,19 @@ Show text when the pointer is over a seat on the map. Hover is currently
 disabled: `electionmapslogic/dom.js` sets the `mouseenter` handler to null. The
 engine is shared, so this affects both the UK and US map pages.
 
+## "Make your own prediction" follows the forecast's swing rule
+
+Added 2026-12-27. Do it after issue 0009 is merged. Phil: "yes it should".
+
+The page's own-prediction tool has its own flat swing (`projectSeatUniformSwing`
+in `electionmapslogic/features/predict.js`). Issue 0009 changes the forecast's
+rule: a party's loss is flat up to a 10% fall and fully proportional from 40%.
+Without this, the same vote shares can give different seats in the two places.
+
+- Check whether the tool has the regional shares the rule needs, or only
+  national ones.
+- Holyrood and the US pages keep flat swing.
+
 ## Holyrood forecast: uncertainty, poll fixes and direction
 
 Added 2026-12-26 (Phil). Its own issue, after the Westminster one (0009). Nothing

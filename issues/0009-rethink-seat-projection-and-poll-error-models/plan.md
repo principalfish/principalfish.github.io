@@ -160,7 +160,7 @@ Alternatives rejected:
 
 ## Checkpoints
 
-- [ ] 1. Backtest harness and frozen baseline
+- [x] 1. Backtest harness and frozen baseline
 - [ ] 2. One swing rule in one place, no change in results
 - [ ] 3. Falling parties lose in proportion to the size of their fall (pass mark 1)
 - [ ] 4. A swing-type draw for each party
@@ -181,3 +181,23 @@ A run of the builder covers pieces 1 to 8 and **stops before piece 9**.
 
 - 2026-12-27, planner: the four Electoral Calculus pairs are kept out of the repo because its site states no reuse terms and the repo is public.
 - 2026-12-27, planner: the national baseline includes Northern Ireland while polls cover Great Britain only (`RUN:791`), so displayed national swings are slightly off. Not in this plan; do not fix it here.
+
+### Piece 1 (builder, 2026-12-27)
+
+Frozen baseline (2,000 simulations, seed 1, 60-day window, 15-day half-life):
+
+| Test | Engine | Plan's figure |
+|-|-|-|
+| Given the votes: all ten / landslides / other eight | 256 / 150 / 106 | 256 / 150 / 106 |
+| End to end central, 2017 / 2019 / 2024 | 54 / 12 / 58 | 52 / 12 / 58 |
+| End to end ranges held | 11 of 15 | 12 of 15 |
+| Given-votes ranges held, six committed pairs (floor for piece 4) | 18 of 30 | - |
+
+- 2017 is 54, not 52, because poll 221 (Ipsos, 1 June 2017) is dropped: its area rows are shifted and no version in the repo's history corrects them. Alternative: guess the shift.
+- Ranges hold 11, not 12: the Conservatives' 317 in 2017 sits just under a range starting about 319. Over seeds 1 to 20, 16 give 11 and 4 give 12. Seed 1 was fixed before any result. **Pass mark 2 keeps its floor of 12**, so it asks for one more than today's model usually gets.
+- `run_uns_model.py` (not in the piece's file list): the block of `run_simulation` that builds the simulation inputs is now `build_poll_simulation_inputs`, unchanged, so the harness scores production code. Alternative: copy it.
+- A poll area covering several regions (e.g. "England") moves each region's own baseline by the area's swing. The live importers instead copy the area's percentage into every region; scored that way the frozen model gives 69 / 12 / 61. **Follow-up worth raising with Phil:** the importers' copy is itself a flattening of the regions.
+- The files have no Great Britain figure, so it is the areas weighted by their last-election votes; a percentage-only poll counts as 1,000 people; poll fixtures are trimmed to 90 days of GB-wide polls; Northern Ireland is left out of the fixtures.
+- Given-votes ranges are the real simulation with national and regional error and sampling variance at zero.
+- `BacktestSettings.from_json` requires every `UncertaintyConfig` field, so a later piece that adds one must add its "off" value to `baseline.json`.
+

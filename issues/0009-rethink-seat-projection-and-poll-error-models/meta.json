@@ -4,12 +4,12 @@
   "title": "Rethink how the Westminster forecast projects seats and models polling error",
   "mode": "build",
   "state": "building",
-  "branch": "rethink-seat-projection-and-poll-error-models",
+  "branch": "claude/hopeful-hofstadter-a3a35d",
   "base": "master",
   "gh_issue": 92,
   "build_model": null,
   "created": "2026-12-26 19:43",
-  "updated": "2026-12-27 06:51",
+  "updated": "2026-12-27 07:38",
   "done": null,
   "local": [
     {
@@ -17,6 +17,16 @@
       "name": "local_e307292a-bbd5-41ad-a9c1-a17c7436eba1",
       "added": "2026-12-27 06:48",
       "note": "builder: rethink-seat-projection-and-poll-error-models"
+    },
+    {
+      "kind": "worktree",
+      "name": "/home/philiph/workspace/principalfish.github.io/.claude/worktrees/hopeful-hofstadter-a3a35d",
+      "added": "2026-12-27 07:38"
+    },
+    {
+      "kind": "branch",
+      "name": "claude/hopeful-hofstadter-a3a35d",
+      "added": "2026-12-27 07:38"
     }
   ]
 }

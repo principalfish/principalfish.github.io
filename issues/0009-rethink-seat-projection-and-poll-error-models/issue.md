@@ -4,7 +4,7 @@ The Westminster forecast adds each region's poll swing flat to every seat. That 
 
 This change lets a falling party lose partly in proportion to its strength, more so the bigger its fall, while a rising party still gains flat. Each party gets its own swing-type uncertainty, in place of one shared draw centred on flat swing. Regional swing from poll crossbreaks stays, with a correction for crossbreaks understating how much the English regions differ.
 
-It also repairs the poll average: two importer faults (YouGov polls stored without a national row, BMG national rows that sum to 85), a limit on any one pollster's share of the weight, and a faster average as an election approaches.
+It also repairs the poll average: two importer faults (YouGov polls are stored without a national row, and BMG's national rows fall short of 100), a limit on any one pollster's share of the weight, and a faster average as an election approaches.
 
 On the page, the seat totals lead with the map count and always show each party's 90% range beside it. The "Show with modelled uncertainty" tickbox goes. The forecast stays a nowcast: if an election were held today.
 

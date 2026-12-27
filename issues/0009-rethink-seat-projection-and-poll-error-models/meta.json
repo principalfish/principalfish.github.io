@@ -6,9 +6,9 @@
   "state": "investigating",
   "branch": "rethink-seat-projection-and-poll-error-models",
   "base": "master",
-  "gh_issue": null,
+  "gh_issue": 92,
   "build_model": null,
   "created": "2026-12-26 19:43",
-  "updated": "2026-12-26 21:17",
+  "updated": "2026-12-27 01:09",
   "done": null
 }

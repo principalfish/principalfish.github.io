@@ -122,6 +122,16 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - A tie reads "Labour and Conservative level as largest party: 325 seats each on map". A party with no stored range shows a dash. Old links with `&uncertainty=1` still load.
 - The page no longer reads the simulated mean; the export still publishes it.
 
+**Piece 12 (dac1ddd6), the console's Run date range page**
+
+- Westminster > Run date range: a form, a preview that runs no model, then "Run and overwrite" (needs a tick; the export is a separate unticked box) or a full dry run. Tested on temporary databases only; no real range has been run.
+- Not checked in a browser. For Phil: the form and preview at desktop and phone width.
+- **Piece 9 will take 6 to 8 hours, not 1.6 to 3.5**: 901 dates at 24 to 33 seconds each. The page's time limit is 30 minutes plus 2 minutes a date.
+- All 901 stored predictions carry the old settings, so rerunning only part of the range breaks the tracker line. The preview says so.
+- A range is not capped at the newest poll, so a date after it can become the site's current prediction at the next export. The preview warns of it.
+- A real run rebuilds the preview and asks again if it changed. The first allowed date is 2024-07-05.
+- If the time limit ends a run, the saved dates stay but the trends file is not rewritten until the next model run.
+
 ## Log
 
 - 01:02 resumed; code mapped by two read-only subagents.
@@ -144,3 +154,4 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - Piece 7 committed and pushed; piece 8 started.
 - Phil: remove the four non-voting-intention polls. Piece 13 added, after piece 12.
 - Piece 8 committed and pushed; piece 12 started.
+- Piece 12 committed and pushed; piece 13 started.

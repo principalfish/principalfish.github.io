@@ -117,7 +117,7 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 
 - On the published forecast: "Current prediction · Labour majority: 20 · 335 seats on map", then "In 10,000 simulations: hung parliament 63% · Labour largest party 99%". Table: Labour 335, 233–382.
 - Not checked in a real browser. For Phil with `./server.sh`: the totals table at desktop and phone width, the two subtitle lines wrapping, the right-hand panel lining up with the map, the tracker with Uncertainty ticked.
-- **Open with Phil:** under a region filter the subtitle stays national ("335 seats on map") while the table shows the region (London: 50). Kept as it works today.
+- Under a region filter the subtitle stays national ("335 seats on map") while the table shows the region (London: 50). Phil confirmed: "Keep it national".
 - The tracker line is the unsmoothed map count and its band a five-update average, so the line leaves the band at about 7 of 5,421 points, by up to 16 seats. Left; the note under the chart already says the band is smoothed.
 - A tie reads "Labour and Conservative level as largest party: 325 seats each on map". A party with no stored range shows a dash. Old links with `&uncertainty=1` still load.
 - The page no longer reads the simulated mean; the export still publishes it.

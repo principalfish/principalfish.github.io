@@ -80,3 +80,21 @@
 | re-check | docs | low | docs | - | fixed | `data/models/support/uncertainty.py:102` | `min_polled_share` did not say the as-polled share decides (fixed inline) |
 | re-check | correctness | low | cleanup | - | fixed | `data/models/support/monte_carlo.py:343` | Overlong docstring lines (fixed inline) |
 | re-check | correctness | low | test | - | fixed | `data/tests/test_westminster_uncertainty_integration.py` | Only one direction of the threshold tested (added inline) |
+
+----
+## piece 11 · 2026-12-27 · Give each region its area's swing
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | correctness | low | defect | verified | fixed | `data/models/westminster/poll_areas.py:37` | Partly published areas are not recognised (limit now stated) |
+| round | docs | low | docs | verified | fixed | `data/docs/models.md:295` | "As polled" was ambiguous after area swings |
+| round | docs | low | docs | verified | fixed | `data/console/templates/uncertainty_budget.html:49` | Two averages read as conflicting figures |
+| round | coverage | low | test | verified | fixed | `data/models/westminster/run_uns_model.py:1054` | `area_share` not asserted None outside an area |
+| round | coverage | low | test | verified | fixed | `data/models/westminster/westminster_uncertainty.py:118` | Published-average weighting tested with one poll only |
+| round | correctness | low | - | dropped | - | `data/models/westminster/poll_areas.py:140` | Positive share above the area's start — dropped: the plan's formula |
+| round | correctness | low | - | dropped | - | `data/models/westminster/run_uns_model.py:845` | `aggregate_poll_shares` differs — dropped: test-only before this change |
+| round | coverage | low | test | dropped | - | `data/tests/test_regional_correction.py:104` | `distances_in` untested — dropped: backtest seat counts pin it |
+| re-check | correctness | low | docs | - | fixed | `data/docs/models.md` | "South" plus "East of England" case missing (fixed inline) |
+| re-check | docs | low | docs | - | fixed | `data/models/westminster/regional_correction.py` | "Left as polled" after area swings (fixed inline) |
+| re-check | docs | low | docs | - | fixed | `data/tests/test_westminster_uncertainty_integration.py:796` | Docstring said "as polled" (fixed inline) |
+

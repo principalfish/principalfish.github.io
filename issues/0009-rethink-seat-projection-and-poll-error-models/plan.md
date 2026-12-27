@@ -175,7 +175,7 @@ Alternatives rejected:
 - [x] 3. Falling parties lose in proportion to the size of their fall (pass mark 1)
 - [x] 4. A swing-type draw for each party
 - [x] 5. Undo the flattening of regional crossbreaks
-- [ ] 11. Give each region its area's swing, not a copy of its figure (runs after 5)
+- [x] 11. Give each region its area's swing, not a copy of its figure (runs after 5)
 - [ ] 6. A steadier, faster poll average (pass mark 2)
 - [ ] 7. Fix the Westminster poll importers, with a repair script
 - [ ] 8. The page: map count with ranges always shown
@@ -298,3 +298,34 @@ Sensitivity, area percentages copied into every region (not used to choose): as 
 - Which parties count as polled, and each cell's sampling variance, come from the share as polled, so the correction cannot stretch a party out of its error (found in review).
 - Renormalising rescales only the stretched parties, so Others stays as polled. A region with no crossbreak for a party keeps national swing and is left out of that party's England figure. A party new since the baseline is stretched; one with no baseline share in a region is not.
 
+### Piece 11 (builder, 2026-12-27)
+
+**The stop condition is not triggered: stretched still wins.** Net seats misallocated from campaign polls:
+
+| Version | 2017 | 2019 | 2024 | Total | Without 2024 | Ranges held |
+|-|-|-|-|-|-|-|
+| As polled | 55 | 13 | 114 | 182 | 68 | 11 of 15 |
+| Stretched (in use) | 49 | 19 | 102 | 170 | 68 | 12 of 15 |
+| Stretched between areas only | 55 | 20 | 104 | 179 | 75 | 12 of 15 |
+| Half-way to England | 65 | 14 | 131 | 210 | 79 | 10 of 15 |
+
+Stretching between areas only, in place of stretched, would still beat as polled, by 3 seats.
+
+- Harness scores are identical to piece 5 (`run_backtest.py --json` byte-identical to `current.json`), now on the production code.
+- **2026-12-22 forecast**, central seats, 60-day window, 15-day half-life, computed on a read-only scratch copy (since deleted), before → after this piece:
+
+  | Rules | Lab | Con | LD | Ref | SNP | Green | Others |
+  |-|-|-|-|-|-|-|-|
+  | Before the branch | 335 → 336 | 140 → 133 | 69 → 71 | 41 → 44 | 24 → 24 | 5 → 5 | 13 → 14 |
+  | Branch without the stretch | 321 → 318 | 146 → 141 | 62 → 63 | 42 → 47 | 39 → 39 | 4 → 5 | 13 → 14 |
+  | Branch (pieces 3 to 5) | 319 → 315 | 140 → 142 | 64 → 68 | 49 → 46 | 39 → 39 | 4 → 5 | 12 → 12 |
+
+  Plaid 7 throughout, Northern Ireland unchanged. The "before the branch" row matches the planner's estimate exactly.
+- **Tell Phil:** on the branch the Conservative and Reform changes reverse (up 2 and down 3, against down 7 and up 3 under the old rules). This comes from combining with piece 5's stretch; it was not traced seat by seat.
+- **Five Survation polls** (214, 215, 1080, 1088, 1096) carry `split_from_macro` without identical rows: their grouped English regions have respondent counts but only zero shares, so they count as unpublished. Likely cause, from git dates rather than logs: imported before grouped-column support (2026-10-07), with counts added from 2026-10-12. Re-parsing could recover the area figures. **Not in piece 7's repair list.**
+- One `KNOWN_AREAS` list holds every grouping, including the 2017 to 2024 campaign ones. A new pollster's grouping must be added there.
+- Partly published areas are not recognised (Survation "North" plus "Yorkshire"; "South" plus "East of England"); stated in `data/docs/models.md`. No stored poll has the first. Not fixed by adding the pair, since the copied figure covers the whole area.
+- `collect_poll_shares` now requires `baseline` (None averages the stored copies). Clamped shares are not rescaled.
+- The between-areas variant stays in the harness through an optional `distances_in` argument.
+- The console shows the published, area-swung and corrected averages; older runs show "-" or the previous sentence. This piece does not change the config hash.
+- One Vitest load test timed out once in `./check.sh` with the machine at load about 30; the rerun passed all 1,667.

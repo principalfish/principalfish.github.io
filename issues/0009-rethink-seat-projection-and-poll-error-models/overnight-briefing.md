@@ -51,6 +51,11 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - Pass mark 2 keeps its floor of 12 although today's model scores 11, so it is slightly stricter than the "at least as often as today's" Phil agreed. If a later piece reaches 11 only, stop and ask Phil.
 - Noticed, not changed: where a pollster reports a wide area (the North, say), the live importers copy its figure into every region, which is itself a flattening. Relevant to piece 5.
 
+**Piece 2 (8efd0a6f), one swing rule**
+
+- Refactor only: the backtest reproduces the frozen baseline exactly.
+- Noticed, not changed: the page's own-prediction tool (`predict.js`) has its own flat swing, so after piece 3 it will differ from the forecast's rule. Phil's call later.
+
 ## Log
 
 - 01:02 resumed; code mapped by two read-only subagents.
@@ -62,3 +67,4 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - Piece 1 review: the harness read the 2019 Ipsos polls with the 2017 area layout. `analysis/e2e.py` has the same fault, so its 2019 result, the 122 total and the 12 of 15 ranges need restating from the corrected baseline.
 - Phil: run pieces 1 to 8 without stopping, brief on request, stop at a manual check or action.
 - Piece 1 committed and pushed; draft PR opened; piece 2 started.
+- Piece 2 committed and pushed; piece 3 started.

@@ -105,6 +105,16 @@ Alternatives rejected:
    - Acceptance: the three-version table is in the docs, with and without 2024; given-the-votes scores do not change (the correction applies to polls only).
    - Tests: the England figure is unchanged by the stretch, before any clamp; factor 1 is a no-op; Scotland and Wales are untouched; a share cannot go negative; regions sum to what they did before.
 
+11. Give each region its area's swing, not a copy of its figure (added 2026-12-27; runs straight after piece 5, before piece 6)
+   - Files: `RUN` (`collect_poll_shares`) or a helper beside it, `data/models/westminster/backtest.py`, budget console view, tests, `data/docs/models.md`
+   - What: Some pollsters publish wide areas only (North, Midlands, South), and their importers store the area's figure in every region of it. All 97 YouGov polls with regional rows, all 42 Opinium, all 7 Ipsos, 7 of 9 Deltapoll, 3 of 19 Survation and 1 of 8 Focaldata polls are stored that way, about a third of today's weight. The model then reads one area swing as three different regional swings. Instead, before a poll enters the average, each region in the area gets its own baseline share plus the area's swing (the area's figure less the area's own baseline share, turnout-weighted), clamped at zero.
+     Do it in the averaging step, not the importers, so stored polls need no change. Find the areas by identical non-zero rows across the known groupings: `poll_bases.split_from_macro` is not enough, because it misses all Deltapoll polls, 6 of 7 Ipsos and 2 each of YouGov and Opinium. Five Survation polls carry the flag without identical rows: find out why and say so in Notes.
+     The backtest harness already treats areas this way, so pieces 3 to 5 were scored on the behaviour this piece brings to the live model. Make the harness enter the area's own figure and use the production code instead of its own copy.
+     Report, do not tune: after this, differences inside an area come from the last election, which polls did not flatten, so piece 5's stretch may overdo them. Score the stretch applied between areas only, for those polls, beside the version piece 5 chose. If it changes which version wins piece 5's selection rule, stop and report.
+   - Depends on: 5
+   - Acceptance: the harness, now using the production code, gives the same scores as after piece 5; a region published on its own is untouched; a before-and-after of the 2026-12-22 forecast, computed read-only, is in Notes (the planner's estimate with today's model: Con 140 to 133, Ref 41 to 44, LD 69 to 71, Lab 335 to 336).
+   - Tests: a three-region area gives each region the same swing; the area's turnout-weighted figure is preserved before any clamp; a poll publishing nine regions is unchanged; two regions that match by chance outside a known grouping are unchanged; an all-zero area is still treated as missing; the Ipsos grouping (East of England with the Midlands) as well as the common one.
+
 6. A steadier, faster poll average
    - Files: new `data/models/westminster/poll_average_config.json` with its loader, `RUN`, `data/console/westminster/model.py`, budget console view, tests, `data/docs/models.md`
    - What: (a) Cap any one pollster at 25% of the total weight in each average, national and per region, redistributing the excess in proportion; with fewer than five pollsters the cap is 1.25 ÷ the number of pollsters. (b) The half-life is 15 days, falling in a straight line from 42 days before a known polling day to 4 days on it; the window is four half-lives, never under 21 days. The polling day is a config value, null today, so nothing speeds up until one is set. The harness sets it for past elections. A run dated after the configured day ignores it. (c) The window, half-life and cap live in the config file; explicit command-line values still win.
@@ -131,7 +141,7 @@ Alternatives rejected:
    - Files: `EL/dom.js`, `EL/uncertainty.js`, `EL/uncertainty-view.js`, `EL/uncertainty-controller.js`, `EL/state.js`, `EL/shell.html`, `EL/maps.css`, `EL/features/polltracker-view.js`, `electionmaps/index.html`, `EL/tests/*`, `electionmaps/data/map-modes.md`, both page bundles
    - What:
      - Vote Totals: Seats is always the map count. A new "90% range" column beside it shows each party's seat range, for example "Labour | 335 | 233–382". The column is hidden where no ranges are stored (party, majority and gains filters, past elections). The change column and sorting use the map count. The vote-share range leaves the table; the poll tracker still shows it.
-     - Subtitle: leads with the map count's result ("Labour majority: 20"). The second line gives chances only, with no simulated seat number: "In 10,000 simulations: hung parliament 63% · Labour largest party 99%".
+     - Subtitle: leads with the map count's result and seat total ("Labour majority: 20 · 335 seats on map"; with no majority, "Hung parliament · Labour largest party: 310 seats on map"). The second line gives chances only, with no simulated seat number: "In 10,000 simulations: hung parliament 63% · Labour largest party 99%".
      - Tickbox, its state field and handlers, its CSS and the now redundant "Map colours show each seat's uniform-swing winner" note are removed. Seat popups always show the range and win chance.
      - The poll tracker's own "Uncertainty" box stays, but its line is the map count with the band around it, so it matches the page.
      - Call `syncRightPanelHeight` after the ranges arrive.
@@ -165,6 +175,7 @@ Alternatives rejected:
 - [x] 3. Falling parties lose in proportion to the size of their fall (pass mark 1)
 - [x] 4. A swing-type draw for each party
 - [ ] 5. Undo the flattening of regional crossbreaks
+- [ ] 11. Give each region its area's swing, not a copy of its figure (runs after 5)
 - [ ] 6. A steadier, faster poll average (pass mark 2)
 - [ ] 7. Fix the Westminster poll importers, with a repair script
 - [ ] 8. The page: map count with ranges always shown

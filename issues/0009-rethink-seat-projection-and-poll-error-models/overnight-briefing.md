@@ -88,3 +88,4 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - Piece 2 committed and pushed; piece 3 started.
 - Piece 3 committed and pushed, pass mark 1 met; piece 4 started.
 - Piece 4 committed and pushed; piece 5 started. Open with Phil: an extra piece to stop copying wide-area poll figures into every region, and the page subtitle wording.
+- Phil: do the wide-area fix (piece 11, straight after piece 5; script `analysis/copied_areas.py`), and put the seat total in the first line of the subtitle.

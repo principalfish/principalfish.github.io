@@ -47,3 +47,4 @@ None yet.
 
 - 01:02 resumed; code mapped by two read-only subagents.
 - Plan written.
+- GitHub issue 92 filed with the plan checklist.

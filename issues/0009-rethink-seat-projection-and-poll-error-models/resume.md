@@ -1,8 +1,8 @@
 # Resume point — read this first
 
 ## Where we are
-Issue 0009 is `investigating`. Stage 1 ([overview.md](overview.md)) and stage 2 ([direction.md](direction.md)) are written, saved and posted in the planner chat on 2026-12-26. Phil agreed the Westminster direction on 2026-12-26. The issue is now Westminster only; Holyrood and the US are later issues, parked in the planner branch's `todo.md`. The chat is stopped waiting for his go-ahead on the full ledger (see below). There is no `issue.md`, `plan.md`, GitHub issue, build branch or builder, by instruction, until Phil agrees the direction.
-State checks: `python3 ~/.claude/lib/planner.py meta 0009` shows state `investigating`; branch `rethink-seat-projection-and-poll-error-models` does not exist yet (`git branch --list 'rethink-seat*'` prints nothing); `master` is untouched by this issue.
+Overnight run of 2026-12-27. `plan.md` is written (10 pieces), GitHub issue 92 is filed, and the builder is being started for pieces 1 to 8 in one-shot mode. Progress and every decision are in [overnight-briefing.md](overnight-briefing.md).
+State checks: `python3 ~/.claude/lib/planner.py meta 0009` shows `planned` or `building` and `gh_issue` 92; `git log --oneline master..<meta.branch>` lists the pieces done.
 If anything differs, stop and tell the user.
 
 ## How it got here — decisions already answered, in order
@@ -22,12 +22,10 @@ If anything differs, stop and tell the user.
 None. On 2026-12-26 at about 21:40 Phil delegated the rest overnight (his words are in `decisions.md`, last Settled entry). A one-shot scheduled prompt in the planner chat fires at 01:02 on 2026-12-27; it lives only in that session, so it is lost if the app closes or the machine sleeps. If it did not fire, do the steps below when Phil next says continue.
 
 ## What the next session does
-1. Map the Westminster code the plan touches, read-only.
-2. Write `plan.md`, making the planning decisions and logging each in `overnight-briefing.md` (this folder) and in `decisions.md`, marked as delegated. Include the live step that regenerates every stored prediction (Phil's go-ahead and a backup at the time) and a last optional piece for map shading.
-3. File the GitHub issue from `issue.md`, add the `## Plan` checklist, set the state to planned.
-4. Start the builder (new branch from `master`, `--one-shot`) and relay for it through as many pieces as it can do, logging every implementation decision in `overnight-briefing.md`.
-5. Stop before any live step, and pause on anything really breaking.
-6. Brief Phil in full from `overnight-briefing.md` when he asks.
+1. If the builder is not running, find it (`list_sessions`, linked) or start it as the planner skill describes.
+2. Relay for it through piece 8, logging each implementation decision in `overnight-briefing.md`.
+3. Stop before piece 9 (live) and piece 10 (optional): both need Phil.
+4. Brief Phil in full from `overnight-briefing.md` when he asks.
 
 ## Don't
 - Don't write to the live database, run importers, models or exports, or commit to `master`. Open the database read-only only.

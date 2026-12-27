@@ -113,6 +113,15 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - Left alone: low national sums at Find Out Now (four special-question polls), Focaldata (two) and Lord Ashcroft (by design, rescaled in the model). The new sum warnings go to the log, not the console's import preview.
 - For piece 9: `--apply` downloads the files again, so its output must be compared with a fresh dry run Phil has seen.
 
+**Piece 8 (8832609c), the page**
+
+- On the published forecast: "Current prediction · Labour majority: 20 · 335 seats on map", then "In 10,000 simulations: hung parliament 63% · Labour largest party 99%". Table: Labour 335, 233–382.
+- Not checked in a real browser. For Phil with `./server.sh`: the totals table at desktop and phone width, the two subtitle lines wrapping, the right-hand panel lining up with the map, the tracker with Uncertainty ticked.
+- **Open with Phil:** under a region filter the subtitle stays national ("335 seats on map") while the table shows the region (London: 50). Kept as it works today.
+- The tracker line is the unsmoothed map count and its band a five-update average, so the line leaves the band at about 7 of 5,421 points, by up to 16 seats. Left; the note under the chart already says the band is smoothed.
+- A tie reads "Labour and Conservative level as largest party: 325 seats each on map". A party with no stored range shows a dash. Old links with `&uncertainty=1` still load.
+- The page no longer reads the simulated mean; the export still publishes it.
+
 ## Log
 
 - 01:02 resumed; code mapped by two read-only subagents.
@@ -134,3 +143,4 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - Phil, through the Orchestrator: add a console page to rerun the model over a date range (piece 12, after piece 8).
 - Piece 7 committed and pushed; piece 8 started.
 - Phil: remove the four non-voting-intention polls. Piece 13 added, after piece 12.
+- Piece 8 committed and pushed; piece 12 started.

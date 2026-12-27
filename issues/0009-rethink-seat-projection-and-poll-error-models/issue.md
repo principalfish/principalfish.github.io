@@ -14,7 +14,7 @@ The Holyrood and US forecasts are separate later issues.
 
 ## Plan
 
-_2026-12-27 · 8 of 13 pieces done · now: piece 8 in progress_
+_2026-12-27 · 9 of 13 pieces done · now: piece 12 in progress_
 
 - [x] **1/13 Backtest harness and frozen baseline** · 50528748
   Score the real model on past elections, and record how today's version does.
@@ -32,9 +32,9 @@ _2026-12-27 · 8 of 13 pieces done · now: piece 8 in progress_
   Limit any one pollster's share, and speed the average up near an election. Must meet the second pass mark.
 - [x] **7/13 Fix the Westminster poll importers, with a repair script** · eaf5392a
   Fix five pollsters' importers (YouGov, BMG, Opinium, Ipsos, More in Common, Survation), and write a script to repair the stored polls.
-- [ ] **8/13 The page: map count with ranges always shown** · in progress
+- [x] **8/13 The page: map count with ranges always shown** · 8832609c
   Lead with the map count, always show each party's range, and remove the tickbox.
-- [ ] **12/13 Rerun the model over a date range from the console** · not started · added 2026-12-27: runs after piece 8; so a rerun does not need the terminal
+- [ ] **12/13 Rerun the model over a date range from the console** · in progress · added 2026-12-27: runs after piece 8; so a rerun does not need the terminal
   A console page with start and end dates, a preview, and a clear warning before anything is overwritten.
 - [ ] **13/13 Repair two Find Out Now polls and remove four that are not voting-intention polls** · not started · added 2026-12-27: runs after piece 12; found when checking which wrong polls were left
   Add Restore Britain to two Find Out Now polls, and remove four stored polls that are not standard voting-intention polls. Dry run only.

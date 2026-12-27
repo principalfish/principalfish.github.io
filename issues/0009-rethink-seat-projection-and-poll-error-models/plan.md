@@ -161,7 +161,7 @@ Alternatives rejected:
 ## Checkpoints
 
 - [x] 1. Backtest harness and frozen baseline
-- [ ] 2. One swing rule in one place, no change in results
+- [x] 2. One swing rule in one place, no change in results
 - [ ] 3. Falling parties lose in proportion to the size of their fall (pass mark 1)
 - [ ] 4. A swing-type draw for each party
 - [ ] 5. Undo the flattening of regional crossbreaks
@@ -200,4 +200,13 @@ Frozen baseline (2,000 simulations, seed 1, 60-day window, 15-day half-life):
 - The files have no Great Britain figure, so it is the areas weighted by their last-election votes; a percentage-only poll counts as 1,000 people; poll fixtures are trimmed to 90 days of GB-wide polls; Northern Ireland is left out of the fixtures.
 - Given-votes ranges are the real simulation with national and regional error and sampling variance at zero.
 - `BacktestSettings.from_json` requires every `UncertaintyConfig` field, so a later piece that adds one must add its "off" value to `baseline.json`.
+
+### Piece 2 (builder, 2026-12-27)
+
+- Backtest with the frozen settings reproduces `baseline.json` exactly, all ten pairs and three campaigns (256 / 150 / 106; 54 / 12 / 58; 11 of 15). Simulation speed unchanged.
+- Four small functions in `models/support/swing.py` instead of one `seat_swing(...)`: returning only the swing and adding it afterwards changes the last bit, and calibration and the console need the parts separately. Alternative: one function, accepting last-bit changes.
+- The central projection passes a fraction of 0; it has no regional baseline shares yet, so piece 3 adds them.
+- The `lambda_min_share` gate stays separate from the fraction (an `applies` mask), so piece 3 can gate only the random part.
+- Four copies beyond the plan's list were also switched over (`SwingCell.proportional`, `lambda_sums`, `seat_residuals`, `historical_validation`).
+- **For Phil, not in this plan:** the page's "make your own prediction" tool (`electionmapslogic/features/predict.js`, `projectSeatUniformSwing`) has its own flat swing and stays flat after piece 3.
 

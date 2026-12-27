@@ -20,3 +20,10 @@
 | round | docs | low | docs | verified | fixed | `data/README.md` | Index line omitted the backtest |
 | re-check | coverage | low | test | - | fixed | `data/tests/test_westminster_backtest.py` | Clamp of a swung region at zero not asserted (added inline, not re-verified) |
 | re-check | coverage | low | test | - | fixed | `data/tests/test_westminster_backtest.py` | Column order of the report not asserted (added inline, not re-verified) |
+
+## piece 2 · 2026-12-27 · One swing rule in one place
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | coverage | low | test | verified | fixed | `data/models/westminster/westminster_validation.py:299` | `residual_coverage` asserted by no test, so a dropped lambda term would pass |
+

@@ -181,3 +181,4 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - Phil: page "otherwise looks good". Paused; the review waits for Phil, over Remote Control.
 - Phil: "looks good" covers the console's Run date range page too. Manual checks for pieces 8 and 12 are done.
 - Phil pushed local `master` (up to `0e309e6b`), so `63489017` no longer rides in PR 93 as an unpushed commit. Phil has paused.
+- First-line fix committed and pushed (52eb9dee): "Labour majority: 20". Nothing is in progress; the review is next, on Phil's word.

@@ -32,7 +32,7 @@ _2026-12-27 · 11 of 13 pieces done · now: stopped before piece 9 (live), waiti
   Limit any one pollster's share, and speed the average up near an election. Must meet the second pass mark.
 - [x] **7/13 Fix the Westminster poll importers, with a repair script** · eaf5392a
   Fix five pollsters' importers (YouGov, BMG, Opinium, Ipsos, More in Common, Survation), and write a script to repair the stored polls.
-- [x] **8/13 The page: map count with ranges always shown** · 8832609c
+- [x] **8/13 The page: map count with ranges always shown** · 8832609c, 52eb9dee
   Lead with the map count, always show each party's range, and remove the tickbox.
 - [x] **12/13 Rerun the model over a date range from the console** · dac1ddd6 · added 2026-12-27: runs after piece 8; so a rerun does not need the terminal
   A console page with start and end dates, a preview, and a clear warning before anything is overwritten.

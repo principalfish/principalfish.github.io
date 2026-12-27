@@ -506,39 +506,33 @@ describe.skipIf(!JSDOM)("actual poll tracker view", () => {
       expect(labourPath().getAttribute("d").match(/M/g)).toHaveLength(1);
     });
 
-    it("draws the uniform-swing seats unticked, and each run's mean with the bands ticked", async () => {
+    it("draws the map count ticked and unticked, with the bands around it when ticked", async () => {
       const [electionDay, ...runs] = historyWithElectionDay();
       fetchJson.mockResolvedValue([
         electionDay,
-        ...runs.map((run) => ({
+        // A different count each day, so a shifted or reordered line shows up.
+        ...runs.map((run, index) => ({
           ...run,
-          parties: { ...run.parties, 20: { ...run.parties[20], sm: 317.4 } },
+          parties: { ...run.parties, 20: { ...run.parties[20], s: 300 + index, sm: 317.4 } },
         })),
       ]);
+      // The election-day result carried through August, then the forty daily runs.
+      const august = Array(31).fill(411);
+      const daily = Array.from({ length: 40 }, (_, index) => 300 + index);
       await view.activatePollTrackerMode();
       MODES["Seats only"]();
       const note = () => document.getElementById("mapsPollTrackerUncertaintyNote").textContent;
-      // Unticked (the default): the uniform-swing `s` line, no bands, no note.
-      let seats = labourPath().__data__;
-      expect(seats[0]).toBe(411);
-      expect(seats.at(-1)).toBe(320);
-      expect(seats).not.toContain(317.4);
+      expect(labourPath().__data__).toEqual([...august, ...daily]);
       expect(document.querySelectorAll(".maps-polltracker-band--seats")).toHaveLength(0);
       expect(note()).toBe("");
-      // Ticked: the mean `sm` line, the election-day result kept, and the bands.
       tickUncertainty();
-      seats = labourPath().__data__;
-      expect(seats[0]).toBe(411);
-      expect(seats.at(-1)).toBe(317.4);
-      expect(seats).not.toContain(320);
+      // The same counts; the null breaks the line where the simulated runs begin.
+      expect(labourPath().__data__).toEqual([...august, null, ...daily]);
       const band = document.querySelector(".maps-polltracker-band--seats").__data__;
       expect(band.at(-1)).toEqual([280, 360]);
       expect(note()).toMatch(
-        /^Seat lines show the simulated mean seats\. Shaded bands show 90% seat ranges/,
+        /^Seat lines show the seats each party wins on the map\. Shaded bands show 90% seat ranges/,
       );
-      // Unticking returns to the uniform-swing line.
-      tickUncertainty(false);
-      expect(labourPath().__data__.at(-1)).toBe(320);
     });
   });
 

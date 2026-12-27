@@ -1,12 +1,12 @@
-import { activeUncertainty, uncertaintyHeadline } from "./uncertainty.js";
+import { simulatedChances } from "./uncertainty.js";
 
-/** Append the simulated seats and odds line, in the headline area. */
+/** Append the simulated chances line below the map result, in the headline area. */
 export function renderUncertaintyHeader(container, summary, labelParty) {
-  const odds = uncertaintyHeadline(summary, labelParty);
-  if (!odds) return;
+  const chances = simulatedChances(summary, labelParty);
+  if (!chances) return;
   const span = document.createElement("span");
   span.className = "maps-subtitle-uncertainty";
-  span.textContent = odds;
+  span.textContent = chances;
   container.appendChild(span);
 }
 
@@ -31,21 +31,4 @@ export function renderUncertaintyBeta(container, summary) {
   beta.className = "maps-map-footer-beta";
   beta.textContent = "Beta: this model is new and may change significantly.";
   container.appendChild(beta);
-}
-
-/**
- * Show the "Show with modelled uncertainty" checkbox only when the view has a stored simulation
- * (a saved run's summary), ticked from the reader's choice.
- */
-export function renderModelledUncertaintyToggle(control, input, state) {
-  if (control) control.hidden = !activeUncertainty(state);
-  if (input) input.checked = Boolean(state.showModelledUncertainty);
-}
-
-/** Record the reader's choice for the rest of the page's life, then redraw what it switches. */
-export function wireModelledUncertaintyToggle(input, state, onChange) {
-  input?.addEventListener("change", () => {
-    state.showModelledUncertainty = input.checked;
-    onChange();
-  });
 }

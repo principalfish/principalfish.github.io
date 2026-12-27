@@ -34,16 +34,9 @@ function optionalFields(party, hasUncertainty) {
     voteHi: hasBand ? hi : null,
     seatLo: hasSeatBand ? seatLo : null,
     seatHi: hasSeatBand ? seatHi : null,
-    seatMean: seatMean(party),
     pMaj: odds("pm"),
     pLargest: odds("pl"),
   };
-}
-
-/** A run's simulated mean seats `sm`, or null for a central-only run (e.g. the election result). */
-function seatMean(party) {
-  const value = party?.sm;
-  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
 }
 
 /**
@@ -53,8 +46,8 @@ function seatMean(party) {
  *   [{ election_id, election_name, as_of_date: "YYYY-MM-DD",
  *      parties: { "<partyId>": { s: <seats>, v: <votePct>, vl?, vh?, sl?, sh?, sm?, pm?, pl? } },
  *      hung? }]
- *   `seats` is always the central (uniform-swing) `s`; a run's simulated mean `sm` is kept beside
- *   it as `seatMean`, which the view draws instead when the tracker's Uncertainty box is ticked.
+ *   `seats` is always the map count `s`. A run's simulated mean `sm` is not read, so the tracker
+ *   and the map page never give a party two seat numbers.
  *
  * Pipeline:
  *   1. Flatten — explode each entry into one row per party: { partyKey, asOfDate, seats, votePct }.
@@ -83,7 +76,6 @@ function seatMean(party) {
  *     voteHi: Array<number|null>,
  *     seatLo: Array<number|null>,
  *     seatHi: Array<number|null>,
- *     seatMean: Array<number|null>,
  *     pMaj: Array<number|null>,
  *     pLargest: Array<number|null>,
  *     latestSeats: number
@@ -215,35 +207,27 @@ export function parsePollTrackerData(data, { segmentBreaks = true } = {}) {
       voteHi: [],
       seatLo: [],
       seatHi: [],
-      seatMean: [],
       pMaj: [],
       pLargest: [],
     };
     let lastOptional = optionalFields(null, false);
     let lastSeats = null;
-    // The simulated mean beside lastSeats: it travels with lastSeats, not with the optional
-    // fields, so a run lacking this party carries its last mean forward with its last seats.
-    let lastSeatMean = null;
     let lastVotePct = null;
     timeline.forEach((entry) => {
       const row = entry.boundary ? null : rowsByDateKey.get(entry.dateKey);
       if (entry.boundary) {
         lastSeats = null;
-        lastSeatMean = null;
         lastVotePct = null;
         lastOptional = optionalFields(null, false);
       }
       if (row) {
         lastSeats = Number(row.seats || 0);
-        lastSeatMean = row.seatMean;
         lastVotePct = Number(row.votePct || 0);
       }
       // Calendar gaps carry forward; an explicit run clears any missing optional values.
       if (!entry.boundary && runsByDate.has(entry.dateKey))
         lastOptional = row ?? optionalFields(null, false);
-      for (const key of Object.keys(optional)) {
-        optional[key].push(key === "seatMean" ? lastSeatMean : lastOptional[key]);
-      }
+      for (const key of Object.keys(optional)) optional[key].push(lastOptional[key]);
       seats.push(lastSeats);
       votePct.push(lastVotePct);
     });

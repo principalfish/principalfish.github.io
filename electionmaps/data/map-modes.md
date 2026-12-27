@@ -172,9 +172,9 @@ parties' `mean` rounded by largest remainder (floor each mean, then one more
 seat to each of the largest fractional parts until the block's seat total is
 reached; equal fractions go to the larger mean, then by party name), so they
 add up to the block's seat total: 650 nationally, the region's seat count in a
-region. With "Show with modelled uncertainty" ticked (it is unticked on each page load, and
-offered only on a view with this file), the site's Seats column and headline show `m`;
-unticked, the page shows the uniform-swing projection. Parties and regions are keyed by numeric ID strings, as in `parties`
+region. On the model election the site shows the seat ranges `s` (lowest and highest), `pm`,
+`pl` and `hung`; its seat numbers are always the map count from the result file, so `mean`
+and `m` are not shown, and neither is `v`. Parties and regions are keyed by numeric ID strings, as in `parties`
 and `mapModes[mapId].regions`.
 
 | Field | Description |

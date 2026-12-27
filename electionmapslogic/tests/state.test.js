@@ -585,6 +585,61 @@ describe("ElectionSummary subtitle text", () => {
     expect(summary.text).toBe("Test · labour majority: 3");
   });
 
+  describe("for a saved model run", () => {
+    const line = (...counts) =>
+      new ElectionSummary(
+        counts.flatMap(([party, n]) => seatsWon(party, n)),
+        "Test",
+        "all",
+      ).text;
+    let saved;
+
+    beforeEach(() => {
+      saved = [state.view, state.currentParliament, state.currentElection];
+      manifest.parliamentFeatures = {
+        westminster: { uncertaintyDataPath: "results/uncertainty.json" },
+        holyrood: {},
+      };
+      state.view = "election";
+      state.currentParliament = "westminster";
+      state.currentElection = { model: true };
+    });
+    afterEach(() => {
+      manifest.parliamentFeatures = {};
+      [state.view, state.currentParliament, state.currentElection] = saved;
+    });
+
+    it("adds the leader's seats on the map to a majority", () => {
+      expect(line(["labour", 335], ["conservative", 315])).toBe(
+        "Test · labour majority: 20 · 335 seats on map",
+      );
+    });
+
+    it("names the largest party and its seats on the map without a majority", () => {
+      expect(line(["labour", 310], ["conservative", 200], ["reform", 140])).toBe(
+        "Test · Hung parliament · labour largest party: 310 seats on map",
+      );
+    });
+
+    it("names every party level on the most seats", () => {
+      expect(line(["labour", 325], ["conservative", 325])).toBe(
+        "Test · Hung parliament · labour and conservative level as largest party: 325 seats each on map",
+      );
+    });
+
+    it.each([
+      ["a past election", () => (state.currentElection = {})],
+      ["a parliament without stored simulations", () => (state.currentParliament = "holyrood")],
+      ["predict view", () => (state.view = "predict")],
+    ])("keeps the ordinary line for %s", (_label, change) => {
+      change();
+      expect(line(["labour", 2], ["conservative", 1])).toBe("Test · labour majority: 1");
+      expect(line(["labour", 2], ["conservative", 1], ["reform", 1])).toBe(
+        "Test · Hung parliament - largest party labour with 2 seats",
+      );
+    });
+  });
+
   it("leaves text null when no election name is supplied", () => {
     expect(new ElectionSummary(seatsWon("labour", 1), null, "all").text).toBe(null);
   });

@@ -27,7 +27,7 @@ describe("poll tracker uncertainty display", () => {
   it("finds optional capabilities while retaining valid zero probabilities", () => {
     expect(
       pollTrackerCapabilities({ seriesByParty: new Map([["1", series]]), hung: [0, null] }),
-    ).toEqual({ bands: true, seatBands: false, voteBands: true, seatMeans: false, chances: true });
+    ).toEqual({ bands: true, seatBands: false, voteBands: true, chances: true });
     expect(
       pollTrackerCapabilities({
         seriesByParty: new Map([["1", { seats: [2], votePct: [3] }]]),
@@ -37,15 +37,8 @@ describe("poll tracker uncertainty display", () => {
       bands: false,
       seatBands: false,
       voteBands: false,
-      seatMeans: false,
       chances: false,
     });
-    expect(
-      pollTrackerCapabilities({
-        seriesByParty: new Map([["1", { ...series, seatMean: [null, 297.4] }]]),
-        hung: [],
-      }).seatMeans,
-    ).toBe(true);
   });
 
   it("finds the first entry with any hung, majority or largest-party chance", () => {
@@ -98,26 +91,6 @@ describe("poll tracker uncertainty display", () => {
       "88%",
       "Unavailable",
       ">99%",
-    ]);
-  });
-
-  it("labels a drawn simulated mean as the mean, at 1 dp, and the election result as plain seats", () => {
-    const tracked = {
-      ...series,
-      seats: [411, 297.4, 305],
-      seatMean: [null, 297.4, 305],
-      seatLo: [null, 238, 240],
-      seatHi: [null, 389, 390],
-    };
-    expect(pollTrackerTooltipValues(tracked, 0)[0]).toEqual(["Seats", "411"]);
-    expect(pollTrackerTooltipValues(tracked, 1).slice(0, 1)).toEqual([
-      ["Seats (simulated mean)", "297.4"],
-    ]);
-    expect(pollTrackerTooltipValues(tracked, 1)).toContainEqual(["90% seat range", "238–389"]);
-    // With uncertainty hidden the tooltip reads the plain uniform-swing seats, whatever means exist.
-    expect(pollTrackerTooltipValues(tracked, 2, { ranges: false })).toEqual([
-      ["Seats", "305"],
-      ["Vote %", "0.00%"],
     ]);
   });
 
@@ -336,10 +309,10 @@ describe("poll tracker uncertainty display", () => {
     ]);
   });
 
-  it("names the seat line in the ticked note only when seats are drawn and the data has means", () => {
-    const capabilities = { seatBands: true, voteBands: true, seatMeans: true };
+  it("names the seat line in the ticked note only when seats are drawn", () => {
+    const capabilities = { seatBands: true, voteBands: true };
     expect(pollTrackerUncertaintyNote(capabilities, { seats: true, votes: false })).toMatch(
-      /^Seat lines show the simulated mean seats\. Shaded bands show 90% seat ranges/,
+      /^Seat lines show the seats each party wins on the map\. Shaded bands show 90% seat ranges/,
     );
     expect(pollTrackerUncertaintyNote(capabilities, { seats: false, votes: true })).not.toContain(
       "Seat lines",

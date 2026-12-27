@@ -38,21 +38,20 @@ export function pollTrackerCapabilities(data) {
     bands: seatBands || voteBands,
     seatBands,
     voteBands,
-    seatMeans: series.some((row) => row.seatMean?.some(Number.isFinite)),
     chances: firstChanceIndex(data) >= 0,
   };
 }
 
 /**
  * The note under the tracker controls, shown only while the Uncertainty box is ticked: the seat
- * lines are the simulated mean seats with 90% bands. The seat-line sentence appears only while
- * seats are drawn and the data has means.
+ * lines stay the map count, now with 90% bands around them. The seat-line sentence appears only
+ * while seats are drawn.
  */
 export function pollTrackerUncertaintyNote(capabilities, { chances, seats, votes }) {
   const basis =
     "if an election were held today, conditional on current polls and the model's error assumptions.";
   if (chances) return `Chances ${basis} Hung means no party wins a majority.`;
-  const lead = seats && capabilities.seatMeans ? "Seat lines show the simulated mean seats. " : "";
+  const lead = seats ? "Seat lines show the seats each party wins on the map. " : "";
   const metrics = [];
   if (seats && capabilities.seatBands) metrics.push("seat");
   if (votes && capabilities.voteBands) metrics.push("vote-share");
@@ -89,8 +88,7 @@ export function chanceSeries(series, metric, hung) {
  * With `ranges: false` (uncertainty hidden) the tooltip is the plain whole seats and vote %, a
  * missing value reading as zero, with no 90% ranges.
  * With uncertainty shown, only finite values are formatted, so a missing optional observation
- * never becomes zero. A run with a simulated mean shows that mean, labelled so and kept to the
- * trend file's 1 dp; a central-only run such as the election result shows its whole seats.
+ * never becomes zero.
  */
 export function pollTrackerTooltipValues(series, index, { ranges = true } = {}) {
   const percent = (value) => (Number.isFinite(value) ? `${formatPct(value)}%` : "Unavailable");
@@ -106,14 +104,11 @@ export function pollTrackerTooltipValues(series, index, { ranges = true } = {}) 
       ["Vote %", `${formatPct(Number(series.votePct[index] || 0))}%`],
     ];
   }
-  const mean = series.seatMean?.[index];
   const values = [
-    Number.isFinite(mean)
-      ? ["Seats (simulated mean)", mean.toFixed(1)]
-      : [
-          "Seats",
-          Number.isFinite(series.seats[index]) ? formatInt(series.seats[index]) : "Unavailable",
-        ],
+    [
+      "Seats",
+      Number.isFinite(series.seats[index]) ? formatInt(series.seats[index]) : "Unavailable",
+    ],
     ["Vote %", percent(series.votePct[index])],
   ];
   if (Number.isFinite(series.seatLo?.[index]) && Number.isFinite(series.seatHi?.[index])) {

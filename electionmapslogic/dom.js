@@ -19,19 +19,15 @@ import {
 } from "./utils.js";
 import { fetchJson } from "./files.js";
 import {
-  seatsWithRange,
+  activeUncertainty,
   seatUncertaintyText,
-  shownUncertainty,
-  simulatedSubtitle,
   uncertaintyForTotals,
   uncertaintyRange,
 } from "./uncertainty.js";
 import {
-  renderModelledUncertaintyToggle,
   renderUncertaintyBasis,
   renderUncertaintyBeta,
   renderUncertaintyHeader,
-  wireModelledUncertaintyToggle,
 } from "./uncertainty-view.js";
 
 // ─── Page title ───────────────────────────────────────────────────────────────
@@ -74,16 +70,11 @@ export function renderPageTitle() {
 
 // Page H1 — set to "UK Election Maps · <Parliament>" by renderTitle.
 const mapsTitle = document.querySelector(".maps-title");
-// Subtitle line below the H1 — election name (or "Poll tracker..." in tracker view). With
-// "Show with modelled uncertainty" ticked, a saved run with uncertainty leads with
-// `simulatedSubtitle` (uncertainty.js) and its seats line instead.
+// Subtitle below the H1: the election's result line (or "Poll tracker..." in tracker view), and
+// for a saved run with uncertainty a second line of simulated chances.
 const subtitle = document.getElementById("mapsSubtitle");
-// "Show with modelled uncertainty" checkbox directly below the subtitle, in the page's own
-// header (absent on pages that never have a stored simulation, e.g. the US page).
-const modelledUncertaintyControl = document.getElementById("mapsModelledUncertainty");
-const modelledUncertaintyInput = document.getElementById("mapsModelledUncertaintyInput");
 // Small notes below the map (and below the poll tracker chart, which replaces the map in
-// that view): the latest poll used and, when the simulation is shown, its reading note.
+// that view): the latest poll used and, for a saved run with uncertainty, its reading note.
 const mapFooter = document.getElementById("mapsMapFooter");
 const pollTrackerFooter = document.getElementById("mapsPollTrackerFooter");
 // Countdown badge in the header — visible only on a parliament's prediction / predict view
@@ -91,20 +82,17 @@ const pollTrackerFooter = document.getElementById("mapsPollTrackerFooter");
 const electionCountdown = document.getElementById("mapsElectionCountdown");
 
 /**
- * Updates the title area (the page h1, subtitle, modelled-uncertainty checkbox and election
- * countdown) and the notes below the map.
+ * Updates the title area (the page h1, subtitle and election countdown) and the notes below
+ * the map.
  * Called early in init (text omitted — subtitle falls back to election name) and again
  * after results load with the full summary string. Pass error=true on load failure.
- * @param {string} [text=''] - Full subtitle string (e.g. "2024 Election · Labour majority: 174")
- *   (replaced by the simulated line when the modelled uncertainty is shown).
+ * @param {string} [text=''] - Full subtitle string (e.g. "2024 Election · Labour majority: 174").
  * @param {boolean} [error=false] - When true, subtitle shows a load-failure message.
  * @returns {void}
  */
 export function renderHeader(text = "", error = false) {
   renderTitle();
   renderSubtitleText(text, error);
-  renderModelledUncertaintyToggle(modelledUncertaintyControl, modelledUncertaintyInput, state);
-  if (error && modelledUncertaintyControl) modelledUncertaintyControl.hidden = true;
   renderMapFooter(error);
   renderCountdown();
   renderSourceNote();
@@ -131,9 +119,8 @@ export function renderSourceNote() {
 
 /**
  * Renders the subtitle element: the poll tracker view uses a fixed label; the election view
- * uses the provided text (falling back to the election name before results load), or, with
- * "Show with modelled uncertainty" ticked on a saved run with uncertainty, `simulatedSubtitle`
- * (election name, most likely outcome, largest party) and the simulated seats line.
+ * uses the provided text (falling back to the election name before results load), followed on a
+ * saved run with uncertainty by a second line of simulated chances.
  * @param {string} [text=''] - Subtitle string; omit on early init to fall back to election name.
  * @param {boolean} [error=false] - When true, displays a load-failure message instead.
  * @returns {void}
@@ -142,20 +129,12 @@ function renderSubtitleText(text = "", error = false) {
   if (!subtitle) return;
 
   let baseText;
-  const uncertainty = error ? null : shownUncertainty(state);
   if (error) {
     baseText = "Failed to load election data";
   } else if (state.view === "polltracker") {
     baseText = "Poll tracker · model output trends";
   } else {
-    // The shown simulation leads with its odds; otherwise the uniform-swing line built with the
-    // election summary.
-    const electionName = state.electionData?.electionName || state.currentElection?.name || "";
-    baseText =
-      simulatedSubtitle(electionName, uncertainty, (party) => manifest.labelParty(party)) ||
-      text ||
-      state.currentElection?.name ||
-      "";
+    baseText = text || state.currentElection?.name || "";
   }
 
   subtitle.textContent = "";
@@ -165,12 +144,14 @@ function renderSubtitleText(text = "", error = false) {
   mainSpan.textContent = String(baseText || "").trim();
   subtitle.appendChild(mainSpan);
 
-  renderUncertaintyHeader(subtitle, uncertainty, (party) => manifest.labelParty(party));
+  renderUncertaintyHeader(subtitle, error ? null : activeUncertainty(state), (party) =>
+    manifest.labelParty(party),
+  );
 }
 
 /**
  * Renders the small notes below the map: "Latest poll used: …" for model elections and the
- * poll tracker (under its chart there, since the chart replaces the map), then the shown
+ * poll tracker (under its chart there, since the chart replaces the map), then the stored
  * simulation's reading note (Nowcast: …), which qualifies every simulated figure on the page,
  * and its beta warning.
  * Each footer is hidden when it has nothing to say.
@@ -191,7 +172,7 @@ function renderMapFooter(error = false) {
       footer.appendChild(latestSpan);
     }
     if (footer === mapFooter) {
-      const shown = error ? null : shownUncertainty(state);
+      const shown = error ? null : activeUncertainty(state);
       renderUncertaintyBasis(footer, shown);
       renderUncertaintyBeta(footer, shown);
     }
@@ -661,7 +642,7 @@ const voteTotalsTable = document.getElementById("mapsVoteTotalsTable");
 // Line under the totals table counting seats not yet called; hidden when there are none.
 const voteTotalsUncalled = document.getElementById("mapsVoteTotalsUncalled");
 const voteTotalsToggle = document.getElementById("mapsVoteTotalsToggle");
-const mapColourNote = document.getElementById("mapsMapColourNote");
+const voteTotalsRangeHeader = document.getElementById("mapsVoteTotalsRangeHeader");
 const voteTotalsCollapse = document.getElementById("mapsVoteTotalsCollapse");
 
 /**
@@ -672,10 +653,9 @@ const voteTotalsCollapse = document.getElementById("mapsVoteTotalsCollapse");
 /**
  * Returns a sorted copy of party rows according to state.voteTotals.sort (party name alpha, or numeric column with label tiebreak).
  * @param {Array<object>} rows - Party summary rows with a `party` key and numeric fields matching sort key names.
- * @param {boolean} [seatTiesByName=false] - Break equal seat counts by name alone (simulated whole seats).
  * @returns {Array<object>} New sorted array of party rows.
  */
-function sortPartyRows(rows, seatTiesByName = false) {
+function sortPartyRows(rows) {
   const multiplier = state.voteTotals.sort.direction === "asc" ? 1 : -1;
   return [...rows].sort((a, b) => {
     if (state.voteTotals.sort.key === "party") {
@@ -685,9 +665,6 @@ function sortPartyRows(rows, seatTiesByName = false) {
     const av = Number(a[state.voteTotals.sort.key] || 0);
     const bv = Number(b[state.voteTotals.sort.key] || 0);
     if (av !== bv) return multiplier * (av - bv);
-    if (seatTiesByName && state.voteTotals.sort.key === "seats") {
-      return manifest.labelParty(a.party).localeCompare(manifest.labelParty(b.party));
-    }
     const voteDiff = Number(b.votePct || 0) - Number(a.votePct || 0);
     if (voteDiff !== 0) return voteDiff;
     return manifest.labelParty(a.party).localeCompare(manifest.labelParty(b.party));
@@ -696,8 +673,9 @@ function sortPartyRows(rows, seatTiesByName = false) {
 
 /**
  * Renders the vote totals panel: first syncs tab active classes to state.voteTotals.mode, then
- * rebuilds the table body with one row per party showing seats, seat delta, vote count, vote pct,
- * and vote-pct delta. Truncates to 7 rows unless state.voteTotals.expanded is true.
+ * rebuilds the table body with one row per party showing seats, the 90% seat range (only where the
+ * view has stored ranges), seat delta, vote count, vote pct, and vote-pct delta. Truncates to 7
+ * rows unless state.voteTotals.expanded is true.
  *
  * Defaults to state.filteredSeatsSummary / state.filteredSeatsComparisonSummary so callers in the
  * normal render path need no arguments. Predict mode passes explicit summaries (projectedSummary /
@@ -729,22 +707,13 @@ export function renderVoteTotals(
     seatsHeader.textContent = state.mapConfig?.tally === "electoralVotes" ? "EV" : "Seats";
   voteTotalsTable.classList.toggle("hide-vote-total-col", !state.voteTotalsColumnVisible("votes"));
   voteTotalsTable.classList.toggle("hide-vote-pct-col", !state.voteTotalsColumnVisible("votePct"));
-  // With "Show with modelled uncertainty" ticked, whole-country and single-region views of a
-  // saved run show their stored simulations: Seats is then the exported whole seats (the
-  // simulated means rounded by largest remainder, so they add up to the view's seat total) with
-  // their 90% range, and Vote % gains its range. Every other view (unticked, filtered slices,
-  // predict, scenarios, real elections) keeps the plain uniform-swing count.
-  const uncertainty = uncertaintyForTotals(state);
-  // The simulated seats can disagree with the map, which colours the uniform-swing winners.
-  if (mapColourNote) {
-    mapColourNote.hidden = !uncertainty;
-    mapColourNote.textContent = uncertainty
-      ? "Map colours show each seat's uniform-swing winner."
-      : "";
-  }
+  // Seats is always the map count. Whole-country and single-region views of a saved run have
+  // stored simulations, so they gain a column with each party's 90% seat range; filtered slices,
+  // predict and real elections have none and no such column.
+  const ranges = uncertaintyForTotals(state)?.parties;
+  voteTotalsRangeHeader.hidden = !ranges;
   const descriptions = ["mapsSenateForecastComparison"];
-  if (shownUncertainty(state)?.basis) descriptions.push("mapsUncertaintyBasis");
-  if (uncertainty) descriptions.push("mapsMapColourNote");
+  if (activeUncertainty(state)?.basis) descriptions.push("mapsUncertaintyBasis");
   voteTotalsTable.setAttribute("aria-describedby", descriptions.join(" "));
 
   const hiddenParties = new Set(state.mapConfig?.hiddenVoteTotalsParties ?? []);
@@ -769,22 +738,12 @@ export function renderVoteTotals(
   const rows = summary.parties.map((partyRow) => {
     const votePct = summary.totalVotes > 0 ? (partyRow.votes / summary.totalVotes) * 100 : 0;
     const comparison = comparisonByParty.get(partyRow.party) || { seats: 0, votePct: 0 };
-    // The uniform-swing count is replaced, not kept beside the whole seats; a party with no
-    // stored row in this view (no simulated seats) gets a dash, not that count.
-    const band = uncertainty ? (uncertainty.parties[partyRow.party] ?? null) : undefined;
-    const seats = band === undefined ? partyRow.seats : (band?.m ?? null);
     const basisRow = basisByParty.get(partyRow.party) || { seats: 0, votes: 0 };
     const basisVotePct = basis.totalVotes > 0 ? (basisRow.votes / basis.totalVotes) * 100 : 0;
     return {
       ...partyRow,
-      band,
-      seats,
       votePct,
-      // The simulated seats stand in for the uniform-swing count; otherwise the delta basis applies.
-      seatsDelta:
-        seats === null
-          ? null
-          : Number((band === undefined ? basisRow.seats : seats) || 0) - comparison.seats,
+      seatsDelta: Number(basisRow.seats || 0) - comparison.seats,
       votePctDelta: basisVotePct - comparison.votePct,
     };
   });
@@ -797,9 +756,7 @@ export function renderVoteTotals(
     voteTotalsUncalled.hidden = uncalled <= 0;
   }
 
-  const sortedRows = sortPartyRows(rows, Boolean(uncertainty)).filter(
-    (r) => !hiddenParties.has(r.party),
-  );
+  const sortedRows = sortPartyRows(rows).filter((r) => !hiddenParties.has(r.party));
   const visibleRows = state.voteTotals.expanded ? sortedRows : sortedRows.slice(0, 7);
 
   if (voteTotalsToggle) {
@@ -812,43 +769,20 @@ export function renderVoteTotals(
 
   visibleRows.forEach((partyRow) => {
     const tr = document.createElement("tr");
-    const { band } = partyRow;
-    const showSeatsDelta = showComparison && partyRow.seatsDelta !== null;
+    // The cell exists only where the header shows. A party with no stored row has no range.
+    const rangeCell = ranges
+      ? `<td class="seat-range-col">${uncertaintyRange(ranges[partyRow.party]?.s)}</td>`
+      : "";
     tr.innerHTML = `
       <td><span class="maps-party-cell"><span class="maps-party-swatch" style="background:${manifest.colourParty(partyRow.party)}"></span>${escapeHtml(manifest.labelParty(partyRow.party))}</span></td>
-      <td>${seatsCellText(partyRow.seats, band)}</td>
-      <td class="comparison-col ${showSeatsDelta ? deltaClass(partyRow.seatsDelta) : ""}">${showSeatsDelta ? formatSigned(partyRow.seatsDelta, 0) : ""}</td>
+      <td>${formatInt(partyRow.seats)}</td>${rangeCell}
+      <td class="comparison-col ${showComparison ? deltaClass(partyRow.seatsDelta) : ""}">${showComparison ? formatSigned(partyRow.seatsDelta, 0) : ""}</td>
       <td class="vote-total-col">${formatInt(partyRow.votes)}</td>
-      <td class="vote-pct-col">${votePctCellText(partyRow.votePct, band)}</td>
+      <td class="vote-pct-col">${formatPct(partyRow.votePct)}</td>
       <td class="comparison-col vote-pct-comparison-col ${showComparison ? deltaClass(partyRow.votePctDelta) : ""}">${showComparison ? formatSigned(partyRow.votePctDelta, 2) : ""}</td>
     `;
     voteTotalsBody.appendChild(tr);
   });
-}
-
-/**
- * The Seats cell: the plain count when no simulation is shown (`band` undefined), else the
- * exported whole seats with their "(lo–hi)" range, or a dash for a party with no stored row.
- * @param {number} seats - The party's seat count in this view.
- * @param {{m: number, s: number[], v: number[]}|null|undefined} band - The stored bands and whole
- *   seats; `undefined` when the view shows no stored simulations, `null` when the party has no
- *   stored row.
- * @returns {string}
- */
-function seatsCellText(seats, band) {
-  if (band === undefined) return formatInt(seats);
-  if (!band) return "—";
-  return seatsWithRange(band.m, band.s);
-}
-
-/**
- * The Vote % cell: the central share, with the simulated "(lo–hi%)" when the party has a band.
- * @param {number} votePct - The party's central vote share.
- * @param {{m: number, s: number[], v: number[]}|null|undefined} band - The stored bands, if any.
- * @returns {string}
- */
-function votePctCellText(votePct, band) {
-  return band ? `${formatPct(votePct)} (${uncertaintyRange(band.v, "%")})` : formatPct(votePct);
 }
 
 /**
@@ -892,9 +826,9 @@ function wireVoteTotalsToggle() {
 
 /**
  * Wires the vote-totals card collapse button. Mirrors the predict-window collapse pattern:
- * toggles `maps-vote-totals--collapsed` on the card (CSS hides the tabs, table, map-colour note
- * and Show all button) and flips the glyph between ▲ (expanded) and ▼ (collapsed). The button itself is
- * hidden on mobile via a media query in mobile-sidebar.css.
+ * toggles `maps-vote-totals--collapsed` on the card (CSS hides the tabs, table and
+ * Show all button) and flips the glyph between ▲ (expanded) and ▼ (collapsed). The button itself
+ * is hidden on mobile via a media query in mobile-sidebar.css.
  * @returns {void}
  */
 function wireVoteTotalsCollapse() {
@@ -1821,8 +1755,8 @@ export function renderSeatPopup(seatName) {
       row.delta == null
         ? ""
         : `<span class="${deltaClass(row.delta)}">${formatSigned(row.delta, 2)}</span>`;
-    // The seat's simulated range and win chance only when the modelled uncertainty is shown.
-    const band = shownUncertainty(state) ? seat.u[row.party] : null;
+    // The seat's simulated range and win chance, on a saved run with stored uncertainty.
+    const band = activeUncertainty(state) ? seat.u[row.party] : null;
     const bandHtml = band
       ? `<span class="maps-popup-uncertainty">${escapeHtml(seatUncertaintyText(band))}</span>`
       : "";
@@ -2597,12 +2531,6 @@ export function wireInit() {
   wireMapViewControls();
   wireSeatSearch();
   wireVoteTotalsToggle();
-  wireModelledUncertaintyToggle(modelledUncertaintyInput, state, () => {
-    renderHeader(state.electionData?.summary?.text ?? "");
-    renderVoteTotals();
-    refreshOpenSeatPopup();
-    syncRightPanelHeight();
-  });
   wireVoteTotalsCollapse();
   wireVoteTotalsSorting();
   wireWindowResize();

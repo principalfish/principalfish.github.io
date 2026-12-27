@@ -36,6 +36,20 @@ export function activeMapMode() {
 }
 
 /**
+ * Whether the current view is a saved model run in a parliament with stored simulations: its
+ * subtitle then says that the seats it counts are the map's. Judged on the manifest rather than
+ * on the summary file, which loads later, so the line never changes under the reader.
+ * @returns {boolean}
+ */
+function leadsWithMapCount() {
+  return (
+    state.view === "election" &&
+    Boolean(state.currentElection?.model) &&
+    Boolean(manifest.parliamentConfig(state.currentParliament).uncertaintyDataPath)
+  );
+}
+
+/**
  * Whether the per-seat comparison controls — the "vote share change" choropleth option and
  * the Gains filter — should be hidden for the current election. Both need matching seat keys
  * across the compared cycles, so they are suppressed for referendums (no per-seat swing) and
@@ -1107,10 +1121,11 @@ export class ElectionSummary {
    * render as their human display names. A missing winner falls back to the `'others'`
    * label rather than throwing or producing an empty string.
    *
-   * With "Show with modelled uncertainty" ticked, a saved model run with uncertainty shows the
-   * simulated odds in place of this line (uncertainty.js `simulatedSubtitle`, chosen in dom.js),
-   * since the uniform-swing count can contradict them; its vote-totals table then shows the
-   * simulated whole seats too.
+   * A saved model run of a parliament with stored simulations (Westminster) shows each party's
+   * range beside its map count, so its line says which of the two it is reading:
+   *   - With majority:  `"<electionName> · <Party> majority: <N> · <M> seats on map"`
+   *   - Hung parliament: `"<electionName> · Hung parliament · <Party> largest party: <M> seats on map"`,
+   *     naming every party level on the most seats.
    *
    * While seats are still uncalled (`data.uncalled > 0`) the line gains a trailing
    * `· N uncalled` and no longer claims a hung parliament when the uncalled seats could still
@@ -1153,6 +1168,21 @@ export class ElectionSummary {
     const majorityThreshold = totalSeats / 2;
     const hasMajority = leadSeats > majorityThreshold;
     const majority = hasMajority ? Math.round(2 * (leadSeats - majorityThreshold)) : 0;
+
+    if (leadsWithMapCount() && !uncalled) {
+      const seatsOnMap = `${formatInt(leadSeats)} ${leadSeats === 1 ? "seat" : "seats"}`;
+      if (hasMajority) {
+        return `${electionName} · ${topLabel} majority: ${majority} · ${seatsOnMap} on map`;
+      }
+      const level = data.parties
+        .filter((party) => party.seats === leadSeats)
+        .map((party) => manifest.labelParty(party.party));
+      const largest =
+        level.length > 1
+          ? `${new Intl.ListFormat("en-GB").format(level)} level as largest party: ${seatsOnMap} each`
+          : `${topLabel} largest party: ${seatsOnMap}`;
+      return `${electionName} · Hung parliament · ${largest} on map`;
+    }
 
     if (hasMajority) return `${electionName} · ${topLabel} majority: ${majority}${uncalledSuffix}`;
     // Uncalled seats that could still carry the leader past the half-line leave the outcome open.
@@ -1415,11 +1445,6 @@ class AppState {
      * current election declares a `referendum` block, else null. Drives the default
      * two-party (e.g. Leave/Remain) map; see `setupChoroplethConfig`. */
     this.referendumConfig = null;
-
-    /** Whether the reader ticked "Show with modelled uncertainty". Unticked on every page load
-     * and kept in memory only, so it holds across region and filter changes and through views
-     * that hide the checkbox; read through uncertainty.js `shownUncertainty`. */
-    this.showModelledUncertainty = false;
 
     /** Vote totals panel state.
      * - columns.votes: whether the raw vote-count column is visible. Hidden for predict / model /

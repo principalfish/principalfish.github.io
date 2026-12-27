@@ -219,21 +219,6 @@ a {
   max-width: 100%;
 }
 
-/* "Show with modelled uncertainty", directly below the subtitle. */
-.maps-modelled-uncertainty:not([hidden]) {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin: 0.35rem 0 0;
-  color: #173253;
-  font: 600 0.9rem/1.2 "DM Sans", "Segoe UI", sans-serif;
-  cursor: pointer;
-}
-
-.maps-modelled-uncertainty input {
-  margin: 0;
-}
-
 .maps-election-countdown {
   margin: 0.3rem 0 0;
   color: #16a34a;
@@ -1083,7 +1068,6 @@ a {
 .maps-vote-totals--collapsed .maps-predict-tabs,
 .maps-vote-totals--collapsed .maps-senate-forecast-comparison,
 #mapsVoteTotalsCard.maps-vote-totals--collapsed .maps-table,
-#mapsVoteTotalsCard.maps-vote-totals--collapsed .maps-map-colour-note,
 #mapsVoteTotalsCard.maps-vote-totals--collapsed .maps-vote-totals-uncalled,
 #mapsVoteTotalsCard.maps-vote-totals--collapsed #mapsVoteTotalsToggle {
   display: none;
@@ -1137,8 +1121,17 @@ a {
   cursor: pointer;
 }
 
-.maps-table .vote-pct-col {
+.maps-table .vote-pct-col,
+.maps-table td.seat-range-col {
   white-space: nowrap;
+}
+
+/* Six columns with the seat range: tighter cells keep them inside a phone's width. A name too
+   long even so scrolls sideways within .maps-vote-table-scroll. */
+@media (max-width: 480px) {
+  .maps-table:has(td.seat-range-col) :is(th, td) {
+    padding-inline: 0.2rem;
+  }
 }
 
 .maps-table.hide-comparison-cols .comparison-col {

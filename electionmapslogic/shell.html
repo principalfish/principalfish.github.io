@@ -124,8 +124,8 @@
         </svg>
       </div>
 
-      <!-- Notes below the map: the latest poll used and, with the modelled uncertainty shown,
-           its reading note. Filled by dom.js renderMapFooter. -->
+      <!-- Notes below the map: the latest poll used and, for a run with stored simulations,
+           their reading note. Filled by dom.js renderMapFooter. -->
       <p id="mapsMapFooter" class="maps-map-footer" hidden></p>
       <p id="mapsSourceNote" class="maps-source-note" hidden></p>
 
@@ -157,6 +157,7 @@
               <tr>
                 <th data-sort-key="party" role="button" tabindex="0" title="Sort by party">Party</th>
                 <th data-sort-key="seats" role="button" tabindex="0" title="Sort by seats">Seats</th>
+                <th id="mapsVoteTotalsRangeHeader" class="seat-range-col" scope="col" title="Each party's seats in the middle 90% of simulations" aria-label="90% range of seats" hidden>90% range</th>
                 <th class="comparison-col">±</th>
                 <th class="vote-total-col" data-sort-key="votes" role="button" tabindex="0" title="Sort by votes">Votes</th>
                 <th class="vote-pct-col" data-sort-key="votePct" role="button" tabindex="0" title="Sort by vote percentage">Vote %</th>
@@ -166,7 +167,6 @@
             <tbody id="mapsVoteTotalsBody"></tbody>
           </table>
         </div>
-        <p id="mapsMapColourNote" class="maps-control-note maps-map-colour-note" hidden></p>
         <p id="mapsVoteTotalsUncalled" class="maps-control-note maps-vote-totals-uncalled" hidden></p>
       </article>
 

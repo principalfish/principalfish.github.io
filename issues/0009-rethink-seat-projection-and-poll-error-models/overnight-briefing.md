@@ -178,3 +178,4 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - Removal of Find Out Now 246, 259, 248 reopened with Phil after the builder's finding.
 - Piece 13 committed and pushed; builder stopped before piece 9.
 - Phil checked the page: remove "335 seats on map" from the first line. Sent to the builder.
+- Phil: page "otherwise looks good". Paused; the review waits for Phil, over Remote Control.

@@ -169,8 +169,8 @@ WESTMINSTER_FIELDS = [
     ("map_name", "--map-name", True),
     ("baseline_election_name", "--baseline-election-name", True),
     ("as_of_days_back", "--as-of-days-back", True),
-    ("since_days_back", "--since-days-back", True),
-    ("half_life_days", "--half-life-days", True),
+    ("since_days_back", "--since-days-back", False),
+    ("half_life_days", "--half-life-days", False),
     ("output_csv", "--output-csv", False),
     ("dry_run", "--dry-run", True),
 ]
@@ -224,8 +224,8 @@ def test_the_run_form_marks_the_default_option_selected(
 ) -> None:
     body = seeded_app.test_client().get("/westminster/model").get_data(as_text=True)
     assert '<option value="0" selected>0</option>' in body
-    assert '<option value="60" selected>60</option>' in body
-    assert '<option value="15.0" selected>15.0</option>' in body
+    assert '<option value="" selected>Automatic (60 days today)</option>' in body
+    assert '<option value="" selected>Automatic (15.0 days today)</option>' in body
     assert '<option value="true" selected>' in body
 
 

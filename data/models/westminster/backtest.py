@@ -40,6 +40,11 @@ from models.support.monte_carlo import (
 )
 from models.support.uncertainty import UncertaintyConfig, load_uncertainty_config
 from models.westminster.poll_areas import KNOWN_AREAS, RegionBaseline
+from models.westminster.poll_average import (
+    PollAverageConfig,
+    averaging_for,
+    load_poll_average_config,
+)
 from models.westminster.regional_correction import correct_regional_averages
 from models.westminster.run_uns_model import (
     PARTY_ID_ALIASES,
@@ -163,24 +168,26 @@ class BacktestSettings:
 
     Attributes:
         uncertainty: The simulation settings, including the simulation count.
-        lookback_days: How far before polling day a poll may end and still count.
-        half_life_days: Days over which a poll's weight halves.
+        poll_average: The poll average's settings. Each campaign puts its own polling
+            day in them.
         seed: Random seed, the same for every election.
     """
 
     uncertainty: UncertaintyConfig
-    lookback_days: int = 60
-    half_life_days: float = 15.0
+    poll_average: PollAverageConfig
     seed: int = SEED
 
     @classmethod
     def current(cls) -> BacktestSettings:
         """Today's production settings, at the backtest's simulation count."""
-        return cls(replace(load_uncertainty_config(), simulations=SIMULATIONS))
+        return cls(
+            replace(load_uncertainty_config(), simulations=SIMULATIONS),
+            replace(load_poll_average_config(), polling_day=None),
+        )
 
     def to_json(self) -> dict[str, object]:
         """Return the settings as JSON data."""
-        return asdict(self)
+        return asdict(self) | {"poll_average": self.poll_average.to_json()}
 
 
 # ── Election pairs ────────────────────────────────────────────────────────────
@@ -723,7 +730,9 @@ def campaign_projection(
     regional spread between the areas polls published, not inside them.
     """
     polling_day, _label = CAMPAIGNS[year]
-    since = polling_day - timedelta(days=settings.lookback_days)
+    poll_average = replace(settings.poll_average, polling_day=polling_day)
+    half_life_days, window_days = averaging_for(polling_day, poll_average)
+    since = polling_day - timedelta(days=window_days)
     baseline = region_shares(pair, pair.base_votes)
     db, map_id = _poll_database(polls, pair)
     try:
@@ -732,7 +741,7 @@ def campaign_projection(
             map_id,
             since,
             polling_day,
-            settings.half_life_days,
+            half_life_days,
             {},
             {},
             baseline=None
@@ -740,6 +749,7 @@ def campaign_projection(
             else RegionBaseline.from_votes(
                 pair.region_names, pair.base_votes, pair.region_by_seat, baseline
             ),
+            poll_average=poll_average,
             uncertainty=settings.uncertainty,
         )
         regions = {region.id: region for region in db.get_regions_for_map(map_id)}

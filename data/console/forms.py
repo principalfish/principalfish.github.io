@@ -17,22 +17,31 @@ EXPORT_CONTENT_KINDS: tuple[str, ...] = ("results", "forecast", "metadata")
 
 
 class ModelRunForm(BaseModel):
-    """Validated form data for POST /westminster/model."""
+    """Validated form data for POST /westminster/model.
+
+    A blank or missing window or half-life is None: the model then takes it from its settings.
+    """
 
     map_name: str
     baseline_election_name: str
     as_of_days_back: int = Field(ge=0)
-    since_days_back: int = Field(ge=0)
-    half_life_days: float = Field(gt=0)
+    since_days_back: int | None = Field(default=None, ge=0)
+    half_life_days: float | None = Field(default=None, gt=0)
     output_csv: str = ""
     dry_run: bool = True
     export_when_done: bool = False
 
+    @field_validator("since_days_back", "half_life_days", mode="before")
+    @classmethod
+    def blank_is_automatic(cls, value: object) -> object:
+        """Read a blank choice as "from the model's settings"."""
+        return None if value == "" else value
+
     @field_validator("half_life_days")
     @classmethod
-    def check_half_life(cls, value: float) -> float:
+    def check_half_life(cls, value: float | None) -> float | None:
         """Use the same finite, positive decay parameter as the CLI."""
-        return validate_half_life(value)
+        return None if value is None else validate_half_life(value)
 
     @model_validator(mode="after")
     def check_since_gte_as_of(self) -> ModelRunForm:
@@ -44,7 +53,10 @@ class ModelRunForm(BaseModel):
         Raises:
             ValueError: If since_days_back is less than as_of_days_back.
         """
-        if self.since_days_back < self.as_of_days_back:
+        if (
+            self.since_days_back is not None
+            and self.since_days_back < self.as_of_days_back
+        ):
             raise ValueError("Since-days-back must be >= as-of-days-back")
         return self
 

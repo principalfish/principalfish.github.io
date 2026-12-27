@@ -1010,6 +1010,28 @@ def test_segment_id_is_sha256_of_canonical_config_and_kernel() -> None:
     assert trends._segment_id("pf-westminster-mc-v1", "c0ffee") != DEFAULT_SEGMENT_ID
 
 
+def test_runs_that_weigh_polls_differently_are_in_different_segments(
+    db: Database, only_the_test_database: Path
+) -> None:
+    scope, seats, parties = setup_scope(db, "westminster")
+    averaging: list[object] = [None, {"identity": "a"}, {"identity": "a"}, {}]
+    averaging.append({"identity": "b"})
+    for day, block in enumerate(averaging, start=1):
+        national = national_block(parties)
+        national["budget"] = {"poll_average": block}
+        store_with_summary(
+            only_the_test_database, scope, day, seats[0], parties, 50 + day, national
+        )
+    segments = [
+        entry["segment_id"]
+        for entry in reconstruct_trends(only_the_test_database, scope)
+    ]
+    # A run that did not store how it weighed polls keeps the older identity.
+    assert segments[0] == segments[3] == DEFAULT_SEGMENT_ID
+    assert segments[1] == segments[2]
+    assert len(set(segments)) == 3
+
+
 def test_westminster_runs_order_compress_and_share_one_segment(
     db: Database, only_the_test_database: Path
 ) -> None:

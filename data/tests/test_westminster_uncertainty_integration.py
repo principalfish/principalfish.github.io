@@ -32,6 +32,7 @@ from models.support.monte_carlo import (
 from models.support.persistence import UncertaintyStoreError, load_uncertainty
 from models.support.uncertainty import UncertaintyConfig, UncertaintyError
 from models.westminster import run_uns_model as runner
+from models.westminster.poll_average import load_poll_average_config
 from tests.uk_fixtures import WestminsterWorld, add_poll_with_rows
 
 DAY = date(2026, 6, 10)
@@ -83,6 +84,7 @@ def _aggregate(db: Database, world: WestminsterWorld) -> Any:
         {},
         {},
         baseline=None,
+        poll_average=load_poll_average_config(),
         uncertainty=SETTINGS,
     )
 
@@ -222,6 +224,7 @@ def test_ashcroft_normalises_before_averaging_and_uses_actual_decided_n(
         {},
         {},
         baseline=None,
+        poll_average=load_poll_average_config(),
     )
     assert deterministic.averages == aggregation.averages
 
@@ -780,13 +783,93 @@ def test_published_averages_weight_area_figures_with_regional_ones(
         baseline=runner.load_region_baseline(
             db, world.map_id, world.baseline_election_id
         ),
+        poll_average=load_poll_average_config(),
         uncertainty=SETTINGS,
     )
     published = aggregation.published_averages
-    assert published[east, labour] == pytest.approx((45.0 * 2 + 30.0) / 3)
+    # Two to one, so the newer pollster is cut to 1.25 / 2 of the weight.
+    assert published[east, labour] == pytest.approx(45.0 * 0.625 + 30.0 * 0.375)
     assert published[west, labour] == pytest.approx(45.0)
     # The area's five-point fall takes the East Midlands from 40% to 35%.
-    assert aggregation.averages[east, labour] == pytest.approx((35.0 * 2 + 30.0) / 3)
+    assert aggregation.averages[east, labour] == pytest.approx(
+        35.0 * 0.625 + 30.0 * 0.375
+    )
+
+
+def test_a_limited_pollsters_weight_is_used_everywhere(
+    db: Database, westminster_world: WestminsterWorld
+) -> None:
+    """The averages, their sampling variance and the stored evidence agree."""
+    world = westminster_world
+    labour, conservative = world.party_ids["Labour"], world.party_ids["Conservative"]
+    london = world.region_ids["London"]
+    # Six polls by one pollster and one by each of four more, all on the same day. The
+    # frequent pollster has no regional rows.
+    for _ in range(6):
+        _poll(db, world, pollster_identifier="often", national={labour: 60.0})
+    for name in ("a", "b", "c", "d"):
+        shares = {labour: 40.0, conservative: 60.0}
+        _poll(
+            db,
+            world,
+            pollster_identifier=name,
+            national=shares,
+            regional={london: shares},
+        )
+
+    runner.run_simulation(db, _cfg(world, keep_raw=False))
+    national: Any = _stored(db).national
+    regions: Any = _stored(db).regions
+
+    cell = national["budget"]["parties"][str(labour)]
+    # A quarter of ten polls' weight: 2.5 between six polls, 7.5 between the other four.
+    weights = [poll["weight"] for poll in cell["polls"]]
+    assert sorted(weights) == pytest.approx([2.5 / 6] * 6 + [7.5 / 4] * 4)
+    assert [poll["uncapped_weight"] for poll in cell["polls"]] == [1.0] * 10
+    assert cell["poll_average"] == pytest.approx(60 * 0.25 + 40 * 0.75)
+    squares = 6 * (2.5 / 6) ** 2 + 4 * (7.5 / 4) ** 2
+    assert cell["kish_count"] == pytest.approx(10**2 / squares)
+    # Each average has its own limit: only four pollsters gave this one a figure.
+    for budget in (
+        national["budget"]["parties"][str(conservative)],
+        regions[str(london)]["budget"][str(labour)],
+    ):
+        assert [poll["weight"] for poll in budget["polls"]] == [1.0] * 4
+
+
+def test_a_limited_pollsters_polls_keep_their_weights_relative_to_each_other(
+    db: Database, westminster_world: WestminsterWorld
+) -> None:
+    world = westminster_world
+    labour = world.party_ids["Labour"]
+    earlier = DAY - timedelta(days=10)  # One half-life.
+    new = _poll(db, world, pollster_identifier="often")
+    old = _poll(db, world, pollster_identifier="often", fieldwork_end=earlier)
+    other = _poll(db, world, pollster_identifier="other", fieldwork_end=earlier)
+    samples = {s.poll_id: s for s in _aggregate(db, world).samples[None, labour]}
+    # 1.5 of a total of 2 is cut to 1.25, still two to one between the two polls.
+    assert {key: s.uncapped_weight for key, s in samples.items()} == pytest.approx(
+        {new.id: 1.0, old.id: 0.5, other.id: 0.5}
+    )
+    assert {key: s.weight for key, s in samples.items()} == pytest.approx(
+        {new.id: 1.25 * 2 / 3, old.id: 1.25 / 3, other.id: 0.75}
+    )
+
+
+def test_the_stored_budget_says_how_polls_were_weighed(
+    db: Database, westminster_world: WestminsterWorld
+) -> None:
+    world = westminster_world
+    _poll(db, world)
+    runner.run_simulation(db, _cfg(world, keep_raw=False, is_window_explicit=False))
+    national: Any = _stored(db).national
+    stored = national["budget"]["poll_average"]
+    assert stored["is_half_life_explicit"] is True
+    assert stored["is_window_explicit"] is False
+    assert (stored["half_life_days"], stored["window_days"]) == (10.0, 30)
+    assert (stored["since"], stored["as_of"]) == ("2026-05-11", "2026-06-10")
+    assert stored["settings"] == load_poll_average_config().to_json()
+    assert stored["identity"]
 
 
 @pytest.mark.parametrize("has_third_party", [False, True])

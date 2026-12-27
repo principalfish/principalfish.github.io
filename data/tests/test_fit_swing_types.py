@@ -7,6 +7,7 @@ checked against the real ones in ``test_calibrate_uncertainty.py``.
 from __future__ import annotations
 
 import dataclasses
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -158,7 +159,7 @@ def test_the_regional_scale_takes_off_the_sampling_error(
     monkeypatch.setattr(
         script, "campaign_projection", lambda *_args: SimpleNamespace(inputs=inputs)
     )
-    settings = BacktestSettings(CONFIG)
+    settings = replace(BacktestSettings.current(), uncertainty=CONFIG)
 
     sigma = script.refit_regional_scale([2017], {"2015→2017": pair}, settings)
 

@@ -31,11 +31,13 @@ from console.shared.run_form import (
     EXPORT_CHECKBOX_NAME,
     RunForm,
     RunFormField,
+    RunFormOption,
+    day_options,
     days_field,
     dry_run_field,
     election_options,
     export_checkbox,
-    half_life_field,
+    half_life_options,
     name_options,
     output_csv_options,
     ticked,
@@ -44,6 +46,7 @@ from console.shared.runner import run_command
 from console.westminster.outputs import register_outputs
 from core.db import Database
 from core.schema import Election, Map
+from models.westminster.poll_average import averaging_for, load_poll_average_config
 
 bp = Blueprint("westminster", __name__)
 register_outputs(bp)
@@ -117,11 +120,11 @@ def _model_arg_explanations() -> list[dict[str, str]]:
         },
         {
             "flag": "--since-days-back",
-            "description": "How many days back from today to include polls from (window start).",
+            "description": "How many days back from today to include polls from (window start). Automatic is four times the half-life used, and at least 21 days, worked out for each date from poll_average_config.json.",
         },
         {
             "flag": "--half-life-days",
-            "description": "Time-decay half-life for poll weighting. Lower values favor more recent polls.",
+            "description": "Time-decay half-life for poll weighting. Lower values favor more recent polls. Automatic takes it from poll_average_config.json, which shortens it as a known polling day approaches; a value here is used for every date, and an automatic window follows it.",
         },
         {
             "flag": "--output-csv",
@@ -134,8 +137,23 @@ def _model_arg_explanations() -> list[dict[str, str]]:
     ]
 
 
+def _automatic_options() -> tuple[RunFormOption, RunFormOption]:
+    """The window and half-life choices that leave the value to the model's settings.
+
+    Their labels give the values for a run dated today.
+    """
+    half_life, window = averaging_for(date.today(), load_poll_average_config())
+    return (
+        RunFormOption("", f"Automatic ({window} days today)"),
+        RunFormOption("", f"Automatic ({half_life:.1f} days today)"),
+    )
+
+
 def _model_run_form(choices: dict[str, object]) -> RunForm:
     """Describe the UNS model run form's fields from the dropdown choices."""
+    automatic_window, automatic_half_life = _automatic_options()
+    windows = day_options(cast("list[int]", choices["since_days_back"]))
+    half_lives = half_life_options(cast("list[float]", choices["half_life_days"]))
     return RunForm(
         title="Run UNS Model",
         action_endpoint="westminster.model_run_execute",
@@ -152,8 +170,18 @@ def _model_run_form(choices: dict[str, object]) -> RunForm:
                 election_options(choices),
             ),
             days_field("as_of_days_back", "--as-of-days-back", choices),
-            days_field("since_days_back", "--since-days-back", choices),
-            half_life_field(choices),
+            RunFormField(
+                "since_days_back",
+                "--since-days-back",
+                [automatic_window, *windows],
+                required=False,
+            ),
+            RunFormField(
+                "half_life_days",
+                "--half-life-days",
+                [automatic_half_life, *half_lives],
+                required=False,
+            ),
             RunFormField(
                 "output_csv",
                 "--output-csv",
@@ -180,8 +208,8 @@ def model_run_form() -> str:
             "map_name": WESTMINSTER_MAP_NAME,
             "baseline_election_name": "2024 General Election",
             "as_of_days_back": "0",
-            "since_days_back": "60",
-            "half_life_days": "15.0",
+            "since_days_back": "",
+            "half_life_days": "",
             "output_csv": "",
             "dry_run": "true",
             EXPORT_CHECKBOX_NAME: "on",
@@ -196,12 +224,14 @@ def model_run_execute() -> ResponseReturnValue:
 
     Validates the form first, then runs run_uns_model.py as a background job.
 
-    Form parameters (all required):
+    Form parameters (required unless marked optional):
         map_name (str): Name of the constituency map.
         baseline_election_name (str): Name of the election providing seat-level baseline votes.
         as_of_days_back (int, >=0): Poll cut-off offset from today in days.
-        since_days_back (int, >=as_of_days_back): How far back in days to include polls from.
-        half_life_days (float, >0): Time-decay half-life for poll weighting.
+        since_days_back (int, >=as_of_days_back, optional): How far back in days to
+            include polls from. Blank leaves the window to the model's settings.
+        half_life_days (float, >0, optional): Time-decay half-life for poll weighting.
+            Blank leaves it to the model's settings.
         output_csv (str, optional): File path for seat-projection CSV output.
         dry_run (str): 'true' to preview without writing to DB; 'false' to commit.
         export_when_done (checkbox): With 'on', a successful non-dry run is followed
@@ -250,11 +280,12 @@ def model_run_execute() -> ResponseReturnValue:
         form.baseline_election_name,
         "--as-of-days-back",
         str(form.as_of_days_back),
-        "--since-days-back",
-        str(form.since_days_back),
-        "--half-life-days",
-        str(form.half_life_days),
     ]
+    # A flag is a fixed value for every date, so a blank choice must leave it out.
+    if form.since_days_back is not None:
+        command.extend(["--since-days-back", str(form.since_days_back)])
+    if form.half_life_days is not None:
+        command.extend(["--half-life-days", str(form.half_life_days)])
     if form.output_csv:
         command.extend(["--output-csv", form.output_csv])
     if form.dry_run:

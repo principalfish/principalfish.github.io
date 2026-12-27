@@ -219,6 +219,45 @@ def budget_groups(run: RunRecord, labels: dict[str, Any]) -> list[dict[str, Any]
                 and cell.get("baseline_share", 0) <= 0
             )
             group["cells"].append(
-                {"party": party, "values": cell, "ineligible": ineligible}
+                {
+                    "party": party,
+                    "values": cell,
+                    "ineligible": ineligible,
+                    "pollsters": pollster_shares(cell.get("polls")),
+                }
             )
     return groups
+
+
+@dataclass(frozen=True)
+class PollsterShare:
+    """One pollster's percentage of an average's weight, before and after the limit."""
+
+    pollster: str
+    polls: int
+    before: float
+    after: float
+
+
+def pollster_shares(polls: object) -> list[PollsterShare]:
+    """Each pollster behind an average, largest first.
+
+    Empty for a run stored before polls recorded their pollster.
+    """
+    if not isinstance(polls, list) or not polls or "uncapped_weight" not in polls[0]:
+        return []
+    by_pollster: dict[str, list[dict[str, Any]]] = {}
+    for poll in polls:
+        by_pollster.setdefault(poll["pollster"], []).append(poll)
+    before = sum(poll["uncapped_weight"] for poll in polls)
+    after = sum(poll["weight"] for poll in polls)
+    shares = [
+        PollsterShare(
+            name,
+            len(own),
+            100 * sum(poll["uncapped_weight"] for poll in own) / before,
+            100 * sum(poll["weight"] for poll in own) / after,
+        )
+        for name, own in by_pollster.items()
+    ]
+    return sorted(shares, key=lambda share: (-share.before, share.pollster))

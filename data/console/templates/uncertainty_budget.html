@@ -11,11 +11,29 @@
   excludes seat noise, λ, clamping and renormalisation; it is
   <strong>not the simulation outcome interval</strong>. Seat SD here is a regional/national
   reference, not a constituency's SD.</p>
+{% set averaging = mapping(mapping(run.stored.national.get('budget')).get('poll_average')) %}
+{% if averaging %}{% set settings = mapping(averaging.settings) %}
+<p>Polls that ended from {{ averaging.since }} to {{ averaging.as_of }} count
+  ({{ averaging.window_days }} days). Their weight halves every
+  <strong>{{ fmt(averaging.half_life_days) }} days</strong>.
+  {% if averaging.is_half_life_explicit %}That half-life was given for this run, so a polling day
+  does not shorten it.{% elif settings.polling_day %}Polling day is set to {{ settings.polling_day }}: the half-life falls
+  from {{ settings.speed_up_days }} days before it, to
+  {{ fmt(settings.polling_day_half_life_days) }} days on it.{% else %}No polling day is set, so the
+  half-life does not shorten.{% endif %}
+  One pollster can have at most {{ fmt(100 * settings.max_pollster_share) }}% of an average's weight,
+  or {{ fmt(settings.pollster_share_headroom) }} ÷ the number of pollsters if that is more. What it
+  has above that goes to the others in proportion. The evidence column has every pollster's share
+  before and after.</p>
+{% else %}
+<p>This run did not store its half-life or limit any pollster's share of the weight.</p>
+{% endif %}
 <p>Some polls publish one figure for several regions, such as the North. Each of those regions gets
   its own baseline share plus the area's swing, not a copy of the area's figure. The first average
   below has the area's figure in every region; the second has the area's swing. In the poll
   provenance, <code>share</code> is what was averaged and <code>area_share</code> the area's
-  published figure.</p>
+  published figure, and <code>uncapped_weight</code> the poll's weight before the limit on its
+  pollster.</p>
 <p>Crossbreaks show the English regions closer together than elections find them. So each party's
   average in those nine regions is moved away from its England figure before the swing is taken,
   by 1 ÷ <code>regional_spread_kept</code> in the settings below, and each region is scaled back to
@@ -65,6 +83,7 @@
         <th scope="col">Party</th>
         <th class="num" scope="col">Polls / Kish</th>
         <th class="num" scope="col">Total n_eff</th>
+        <th class="num" scope="col">Largest pollster's weight before / after limit</th>
         <th class="num" scope="col">Average as published / with area swings / corrected</th>
         <th class="num" scope="col">Average / baseline / swing</th>
         <th class="num" scope="col">Fall / proportional fraction</th>
@@ -84,6 +103,7 @@
   {%- if cell.ineligible %} (N/A: geographically ineligible){% endif %}
   {%- if v.get('polling_exclusion') %}<br>{{ v.polling_exclusion }}{% endif %}</td>
 <td class="num">{{ v.get('poll_count', '-') }} / {{ fmt(v.get('kish_count')) }}</td><td class="num">{{ fmt(v.get('total_n_eff'), '.0f') }}</td>
+<td class="num">{% if cell.pollsters %}{{ cell.pollsters[0].pollster }} {{ fmt(cell.pollsters[0].before) }}% / {{ fmt(cell.pollsters[0].after) }}%{% else %}-{% endif %}</td>
 <td class="num">{% if cell.ineligible %}N/A{% elif v.get('crossbreak_average') is none %}-{% else %}{{ fmt(v.get('published_average')) }} / {{ fmt(v.crossbreak_average) }} / {{ fmt(v.get('poll_average')) }}{% endif %}</td>
 <td class="num">{% if cell.ineligible %}N/A{% else %}{{ fmt(v.get('poll_average')) }} / {{ fmt(v.get('baseline_share')) }} / {{ fmt(v.get('swing')) }}{% endif %}</td>
 <td class="num">{% if cell.ineligible %}N/A{% else %}{{ fmt(v.get('fall_fraction')) }} / {{ fmt(v.get('proportional_fraction')) }}{% endif %}</td>
@@ -103,6 +123,29 @@
         <dd>{{ value|round_display }}</dd>
       {% endfor %}
     </dl>
+    {% if cell.pollsters %}
+    <table>
+      <caption>Share of the average's weight</caption>
+      <thead>
+        <tr>
+          <th scope="col">Pollster</th>
+          <th class="num" scope="col">Polls</th>
+          <th class="num" scope="col">Before limit</th>
+          <th class="num" scope="col">After limit</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for share in cell.pollsters %}
+        <tr>
+          <th scope="row">{{ share.pollster }}</th>
+          <td class="num">{{ share.polls }}</td>
+          <td class="num">{{ fmt(share.before) }}%</td>
+          <td class="num">{{ fmt(share.after) }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
     {% for poll in v.get('polls', []) %}
       <p><a href="{{ url_for('polls.poll_detail', poll_id=poll.poll_id) }}">Poll #{{ poll.poll_id }}</a></p>
       <pre>{{ poll|round_display|tojson(indent=2) }}</pre>

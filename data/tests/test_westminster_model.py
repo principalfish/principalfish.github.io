@@ -19,6 +19,7 @@ import sys
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import closing
+from dataclasses import replace
 from datetime import date, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -31,6 +32,10 @@ from core.schema import ElectionType, Poll
 from models.support.io import OutputPublicationError
 from models.support.uncertainty import UncertaintyConfig, load_uncertainty_config
 from models.westminster import run_uns_model
+from models.westminster.poll_average import (
+    PollAverageConfig,
+    load_poll_average_config,
+)
 from models.westminster.run_uns_model import (
     PARTY_ID_ALIASES,
     LatestPollUsage,
@@ -1177,7 +1182,15 @@ class TestAggregatePollShares:
         }
 
         result = run_uns_model.collect_poll_shares(
-            db, world.map_id, _SINCE, _AS_OF, 7.0, weights, {}, baseline=None
+            db,
+            world.map_id,
+            _SINCE,
+            _AS_OF,
+            7.0,
+            weights,
+            {},
+            baseline=None,
+            poll_average=load_poll_average_config(),
         )
         _, _, latest = _aggregate(db, world, pollster_weight_by_id=weights)
 
@@ -2934,6 +2947,10 @@ class _FixedDate(date):
         return cls(2026, 6, 15)
 
 
+def _polling_day_on_30_june() -> PollAverageConfig:
+    return replace(load_poll_average_config(), polling_day=date(2026, 6, 30))
+
+
 class TestParseArgs:
     """Tests for parse_args — the CLI flags and their defaults."""
 
@@ -2942,19 +2959,20 @@ class TestParseArgs:
             "map_name": "UK Constituencies post 2022",
             # The one test tied to the CLI default; the rest pass it explicitly.
             "baseline_election_name": run_uns_model.BASELINE_ELECTION_NAME,
-            "half_life_days": 15.0,
+            # None takes the values from poll_average_config.json, date by date.
+            "half_life_days": None,
             "simulations": None,
             "no_uncertainty": False,
             "no_raw_sims": False,
             "dry_run": False,
             "as_of_days_back": 0,
-            "since_days_back": 60,
+            "since_days_back": None,
             "as_of_date": None,
             "since_date": None,
             "output_csv": None,
             "start_date": None,
             "end_date": None,
-            "lookback_days": 60,
+            "lookback_days": None,
             "reset_existing": True,
             "continue_on_error": False,
             "progress_every": 25,
@@ -3015,19 +3033,35 @@ class TestBuildConfigFromArgs:
         )
 
     @pytest.mark.parametrize(
-        ("argv", "as_of_date", "since_date"),
+        ("argv", "as_of_date", "since_date", "explicit"),
         [
-            ([], date(2026, 6, 15), date(2026, 4, 16)),
+            # The last item: whether the half-life, then the window, was asked for.
+            ([], date(2026, 6, 15), date(2026, 4, 16), (False, False)),
+            # The automatic window counts from the as-of date, not from today.
+            (
+                ["--as-of-days-back", "90"],
+                date(2026, 3, 17),
+                date(2026, 1, 16),
+                (False, False),
+            ),
+            (
+                ["--half-life-days", "1e308"],
+                date(2026, 6, 15),
+                date.min,
+                (True, False),
+            ),
             (
                 ["--as-of-days-back", "2", "--since-days-back", "10"],
                 date(2026, 6, 13),
                 date(2026, 6, 5),
+                (False, True),
             ),
             # Equal dates are allowed.
             (
                 ["--as-of-days-back", "0", "--since-days-back", "0"],
                 date(2026, 6, 15),
                 date(2026, 6, 15),
+                (False, True),
             ),
         ],
     )
@@ -3037,10 +3071,12 @@ class TestBuildConfigFromArgs:
         argv: list[str],
         as_of_date: date,
         since_date: date,
+        explicit: tuple[bool, bool],
     ) -> None:
         cfg = self._build(monkeypatch, *argv)
 
         assert (cfg.as_of_date, cfg.since_date) == (as_of_date, since_date)
+        assert (cfg.is_half_life_explicit, cfg.is_window_explicit) == explicit
         assert cfg.dry_run is False
         assert cfg.output_csv is None
 
@@ -3262,6 +3298,114 @@ class TestMain:
             ("UNS 2026-06-09", 32),
         ]
         assert _read_json(meta_json)["as_of_date"] == "2026-06-09"
+
+    @pytest.mark.parametrize(
+        ("flags", "half_lives", "since"),
+        [
+            # 23, 22 and 21 days before polling day.
+            (
+                [],
+                ["10.02", "9.76", "9.5"],
+                ["2026-04-27", "2026-04-29", "2026-05-02"],
+            ),
+            # An explicit half-life holds for every date, and sets the window.
+            (
+                ["--half-life-days", "10"],
+                ["10.0"] * 3,
+                ["2026-04-28", "2026-04-29", "2026-04-30"],
+            ),
+            # An explicit window leaves the half-life automatic.
+            (
+                ["--since-days-back", "30"],
+                ["10.02", "9.76", "9.5"],
+                ["2026-05-08", "2026-05-09", "2026-05-10"],
+            ),
+        ],
+    )
+    def test_a_known_polling_day_speeds_up_each_date_on_its_own(
+        self,
+        db: Database,
+        westminster_world: WestminsterWorld,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        only_the_test_database: Path,
+        flags: list[str],
+        half_lives: list[str],
+        since: list[str],
+    ) -> None:
+        _, meta_json = _guard_writes(tmp_path, monkeypatch, only_the_test_database)
+        # The run is asked for on 12 June; the latest poll moves it to the 9th.
+        monkeypatch.setattr(run_uns_model, "date", _FixedDate)
+        monkeypatch.setattr(
+            run_uns_model, "load_poll_average_config", _polling_day_on_30_june
+        )
+        world = westminster_world
+        _seed_swing_poll(db, world, date(2026, 6, 9))
+        _seed_model_run(db, world, "UNS 2026-06-06", 1)
+
+        _run_main(db, monkeypatch, world, *flags)
+
+        lines = capsys.readouterr().out.splitlines()
+        assert [
+            line.removeprefix("Half-life days: ")
+            for line in lines
+            if line.startswith("Half-life days")
+        ] == half_lives
+        assert [
+            line.removeprefix("Since date: ")
+            for line in lines
+            if line.startswith("Since date")
+        ] == since
+        assert _read_json(meta_json)["since_date"] == since[-1]
+
+    def test_a_retrospective_range_speeds_up_date_by_date(
+        self,
+        db: Database,
+        westminster_world: WestminsterWorld,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        only_the_test_database: Path,
+    ) -> None:
+        _guard_writes(tmp_path, monkeypatch, only_the_test_database)
+        monkeypatch.setattr(
+            run_uns_model, "load_poll_average_config", _polling_day_on_30_june
+        )
+        used: list[tuple[int, float, int]] = []
+        explicit: list[tuple[bool, bool]] = []
+
+        def record(_db: Database, cfg: SimulationConfig) -> tuple[Any, ...]:
+            window = (cfg.as_of_date - cfg.since_date).days
+            used.append((cfg.as_of_date.day, cfg.half_life_days, window))
+            explicit.append((cfg.is_half_life_explicit, cfg.is_window_explicit))
+            return "", [], [], Counter(), None
+
+        monkeypatch.setattr(run_uns_model, "run_simulation", record)
+        dates = ("--start-date", "2026-06-29", "--end-date", "2026-07-01", "--dry-run")
+
+        _run_main(db, monkeypatch, westminster_world, *dates)
+        _run_main(
+            db,
+            monkeypatch,
+            westminster_world,
+            *dates,
+            "--lookback-days",
+            "60",
+            "--half-life-days",
+            "15",
+        )
+
+        assert used == [
+            (29, pytest.approx(4 + 11 / 42), 21),
+            (30, 4.0, 21),
+            (1, 15.0, 60),
+            (29, 15.0, 60),
+            (30, 15.0, 60),
+            (1, 15.0, 60),
+        ]
+        assert explicit == [(False, False)] * 3 + [(True, True)] * 3
+        assert "LOOKBACK_DAYS=auto HALF_LIFE_DAYS=auto" in capsys.readouterr().out
 
     def test_meta_is_rerun_when_as_of_already_ran(
         self,

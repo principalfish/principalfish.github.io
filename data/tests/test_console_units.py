@@ -99,6 +99,13 @@ class TestModelRunForm:
         with pytest.raises(ValidationError):
             ModelRunForm.model_validate(data)
 
+    def test_a_missing_window_and_half_life_are_automatic(self) -> None:
+        data = self._valid()
+        del data["since_days_back"], data["half_life_days"]
+        form = ModelRunForm.model_validate(data)
+        assert form.since_days_back is None
+        assert form.half_life_days is None
+
     def test_zero_half_life_rejected(self) -> None:
         data = self._valid()
         data["half_life_days"] = "0"

@@ -46,8 +46,9 @@ from models.westminster.backtest import (
 
 BASELINE: dict[str, Any] = json.loads(BASELINE_PATH.read_text(encoding="utf-8"))
 PRODUCTION = BacktestSettings.current()
-# The baseline's central projection: every party moves flat, and regional poll averages
-# are used as polled. Its ranges cannot be run again, because they came from a random
+# The baseline's central projection: every party moves flat, regional poll averages
+# are used as polled, and polls are weighed the same way however near the election and
+# however many a pollster has. Its ranges cannot be run again, because they came from a random
 # swing type shared by all parties, which the model no longer has.
 FLAT = BacktestSettings(
     uncertainty=replace(
@@ -56,8 +57,14 @@ FLAT = BacktestSettings(
         proportional_fall_full=2.0,
         regional_spread_kept=1.0,
     ),
-    lookback_days=BASELINE["settings"]["lookback_days"],
-    half_life_days=BASELINE["settings"]["half_life_days"],
+    poll_average=replace(
+        PRODUCTION.poll_average,
+        half_life_days=BASELINE["settings"]["half_life_days"],
+        polling_day_half_life_days=BASELINE["settings"]["half_life_days"],
+        window_half_lives=BASELINE["settings"]["lookback_days"]
+        / BASELINE["settings"]["half_life_days"],
+        max_pollster_share=1.0,
+    ),
     seed=BASELINE["settings"]["seed"],
 )
 # What the production model scores now. After a deliberate change to it, rewrite this
@@ -284,9 +291,9 @@ def test_the_regional_spread_versions_with_areas_copied_into_their_regions(
     pairs: dict[str, ElectionPair],
 ) -> None:
     assert spread_misses(pairs, copy_areas=True) == {
-        "as polled": [70, 12, 120],
-        "stretched": [64, 17, 111],
-        "half-way to England": [67, 21, 130],
+        "as polled": [51, 15, 91],
+        "stretched": [52, 15, 78],
+        "half-way to England": [50, 13, 115],
     }
 
 
@@ -295,10 +302,10 @@ def test_the_stretched_regions_score_best_on_the_campaign_polls(
 ) -> None:
     missed = spread_misses(pairs, copy_areas=False)
     assert missed == {
-        "as polled": [55, 13, 114],
-        "stretched": [49, 19, 102],
-        "between areas only": [55, 20, 104],
-        "half-way to England": [65, 14, 131],
+        "as polled": [43, 15, 82],
+        "stretched": [40, 21, 72],
+        "between areas only": [42, 20, 74],
+        "half-way to England": [53, 7, 114],
     }
     chosen = choose_spread_version({name: sum(seats) for name, seats in missed.items()})
     assert SPREAD_VERSIONS[chosen] == PRODUCTION.uncertainty.regional_spread_kept
@@ -333,6 +340,17 @@ def test_ranges_given_the_votes_hold_at_least_as_often_as_the_baselines() -> Non
     assert now["committed_six_ranges"] == before["committed_six_ranges"] == 30
     assert before["committed_six_ranges_hit"] == 18
     assert now["committed_six_ranges_hit"] >= before["committed_six_ranges_hit"]
+
+
+def test_ranges_from_campaign_polls_hold_at_least_twelve_times_in_fifteen() -> None:
+    """And at least as often as the baseline's. Both are reproduced above."""
+    now, before = (report["end_to_end"]["totals"] for report in (CURRENT, BASELINE))
+    assert now["ranges"] == before["ranges"] == 15
+    assert before["ranges_hit"] == 11
+    assert now["ranges_hit"] >= max(12, before["ranges_hit"])
+    # The tests above reproduce the elections, not the totals.
+    elections = CURRENT["end_to_end"]["elections"].values()
+    assert now["ranges_hit"] == sum(score["ranges_hit"] for score in elections)
 
 
 def misallocated(pairs: Mapping[str, ElectionPair], *, is_baseline: bool) -> int:
@@ -647,6 +665,39 @@ def test_the_averaging_gives_each_region_the_areas_swing() -> None:
     assert [copied[region][lab] for region in (1, 2, 3)] == pytest.approx([-40, 0, 20])
 
 
+def test_each_campaign_sets_its_own_polling_day() -> None:
+    """On polling day the half-life is four days and the window 21."""
+    lab, con = PARTY_IDS["lab"], PARTY_IDS["con"]
+    pair = three_region_pair()
+    poll = midlands_poll(EAST, WEST)
+    latest = replace(poll, day=date(2024, 7, 4))
+    halved = replace(
+        poll,
+        pollster="Other",
+        day=date(2024, 6, 30),
+        areas=tuple((names, {"lab": 100.0, "con": 0.0}) for names, _ in poll.areas),
+    )
+    too_old = replace(halved, day=date(2024, 6, 12))
+    settings = replace(quick(FLAT), poll_average=PRODUCTION.poll_average)
+
+    inputs = campaign_projection(2024, pair, [latest, halved, too_old], settings).inputs
+
+    # Two to one, cut to 1.25 / 2: Labour's 70% and 100% in Scotland.
+    scotland = dict(zip(inputs.party_ids, inputs.region_average[2], strict=True))
+    assert scotland[lab] == pytest.approx(70 * 0.625 + 100 * 0.375)
+    assert scotland[con] == pytest.approx(30 * 0.625)
+
+
+def test_a_live_polling_day_does_not_change_the_backtest(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    live = replace(PRODUCTION.poll_average, polling_day=date(2029, 5, 3))
+    monkeypatch.setattr(
+        "models.westminster.backtest.load_poll_average_config", lambda: live
+    )
+    assert BacktestSettings.current() == PRODUCTION
+
+
 def test_an_area_the_averaging_would_not_recognise_is_rejected() -> None:
     pair = three_region_pair()
     unknown = replace(pair, region_names={1: EAST, 2: "London", 3: "Scotland"})
@@ -749,12 +800,19 @@ def test_the_command_uses_the_production_settings(
     lines = capsys.readouterr().out.splitlines()
     start = lines.index("Settings changed from the baseline:")
     # The simulation count stays the backtest's own.
-    assert lines[start + 1 : start + 7] == [
+    assert lines[start + 1 : start + 14] == [
+        "  lookback_days: 60 -> absent",
+        "  max_pollster_share: absent -> 0.25",
+        "  min_window_days: absent -> 21",
+        "  polling_day_half_life_days: absent -> 4.0",
+        "  pollster_share_headroom: absent -> 1.25",
         "  regional_spread_kept: absent -> 1.0",
         "  sigma_lambda: 0.38 -> absent",
         "  sigma_lambda_fall: absent -> 0.7",
         "  sigma_lambda_rise: absent -> 0.2",
         "  sigma_seat: 4.9 -> 5.5",
+        "  speed_up_days: absent -> 42",
+        "  window_half_lives: absent -> 4.0",
         "",
     ]
     # Now, baseline, ranges, baseline, and the other two campaigns' total.

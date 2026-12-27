@@ -175,8 +175,8 @@ export function parsePollTrackerData(data, { segmentBreaks = true } = {}) {
   })();
   // A null point immediately before a changed run breaks lines and band smoothing. A run
   // is changed when uncertainty appears or disappears relative to the previous run, or when
-  // its known config/kernel segment id differs from the last known one. A run with no segment
-  // id (e.g. rows written before ids existed) continues the segment before it: unknown ->
+  // its known segment id (from its config, kernel and poll averaging) differs from the last
+  // known one. A run with no segment id (e.g. rows written before ids existed) continues the segment before it: unknown ->
   // unknown and known <-> unknown are continuous unless uncertainty presence also changes.
   // Comparing against the last *known* id means known A, unknown, known B still breaks at B.
   // For Westminster (model_uns) only, data/models/support/trends.py keeps equal-central

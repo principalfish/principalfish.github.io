@@ -13,9 +13,9 @@ Useful options:
 
 - `--start-date YYYY-MM-DD`
 - `--end-date YYYY-MM-DD`
-- `--lookback-days 60` (default: the poll window per date, the same 60 days as
-  the single-date `--since-days-back` default)
-- `--half-life-days 15` (default, also the console's)
+- `--lookback-days DAYS` and `--half-life-days DAYS`: a fixed polling window and
+  half-life for every date. Leave them out to take each date's from
+  [the poll average settings](#how-polls-are-weighed)
 - `--dry-run`
 - `--reset-existing` / `--no-reset-existing` (retained compatibility flags; both recompute every requested date and retain its previous result until replacement succeeds)
 
@@ -55,6 +55,8 @@ President. Their electoral allocation remains specific to each contest.
 - **Date caps:** ordinary database-poll runs use the freshest contributing poll
   endpoint. Each candidate endpoint is checked in its own window of the
   requested length, including matchup/materiality, weight and row filters.
+  Westminster's automatic window is instead [worked out for each
+  endpoint](#how-polls-are-weighed).
   With no contributor the requested date remains. Retrospective dates are
   explicit and uncapped. Holyrood manual `--poll-shares` is also an uncapped,
   single snapshot: omitted parties retain zero swing and no database-poll
@@ -132,7 +134,8 @@ actual model recomputation for affected historical dates first.
 3. After successful history refresh, run the ordinary current-date models to
    refresh latest-poll metadata and Holyrood's current prediction. UK
    retrospective mode does not publish those current snapshot files. Keep
-   matching baseline/map and polling-window choices for this run.
+   matching baseline/map and polling-window choices for this run. Westminster needs no
+   window flags: its [settings file](#how-polls-are-weighed) gives each date's.
 4. Regenerate scoped trend caches from the refreshed database, then perform the
    final site export. Resolve each numeric map ID from its intended output map;
    the repair command checks that the map belongs to the selected model.
@@ -155,8 +158,7 @@ applicable command separately, stopping on failure before the next stage:
 ```bash
 ./election_data/bin/python models/westminster/run_uns_model.py \
   --map-name '<map-name>' --baseline-election-name '<baseline-name>' \
-  --start-date <first-date> --end-date <last-date> \
-  --lookback-days <window-days> --continue-on-error
+  --start-date <first-date> --end-date <last-date> --continue-on-error
 ./election_data/bin/python models/holyrood/run_holyrood_uns_model.py \
   --election-name '<baseline-name>' \
   --start-date <first-date> --end-date <last-date> \
@@ -174,8 +176,7 @@ applicable command separately, stopping on failure before the next stage:
 
 # Ordinary current snapshot, using the chosen UK scope and polling window:
 ./election_data/bin/python models/westminster/run_uns_model.py \
-  --map-name '<map-name>' --baseline-election-name '<baseline-name>' \
-  --since-days-back <window-days>
+  --map-name '<map-name>' --baseline-election-name '<baseline-name>'
 ./election_data/bin/python models/holyrood/run_holyrood_uns_model.py \
   --election-name '<baseline-name>' --since-days-back <window-days>
 ./election_data/bin/python models/us/run_us_house_model.py --since-days-back 60
@@ -197,6 +198,56 @@ dates keep their old results, and `--continue-on-error` still exits unsuccessful
 Automatic US rebuild prunes out-of-scope history only after all required
 replacements succeed. Retry failed refreshes or the supplied cache repair command
 before exporting. Historical per-era EV modelling remains separate work.
+
+## How polls are weighed
+
+The Westminster average weighs polls by age and limits any one pollster. The settings are
+in `models/westminster/poll_average_config.json` and the code in
+`models/westminster/poll_average.py`.
+
+**Age.** A poll's weight halves every half-life. That is 15 days, until 42 days before a
+known polling day. From there it falls in a straight line to 4 days on polling day. Polls
+older than four half-lives are left out, but the window is never shorter than 21 days:
+
+| Days to polling day | Half-life | Window |
+|-|-|-|
+| 42 or more, or not known | 15 days | 60 days |
+| 21 | 9.5 days | 38 days |
+| 0 | 4 days | 21 days |
+
+`polling_day` is `null` until an election is called; set it to a date such as
+`"2029-05-03"`. Nothing speeds up without it, and a run dated after it ignores it.
+
+**Pollster.** No pollster has more than 25% of an average's weight. What it has above that
+goes to the others in proportion to their weights, so the total stays the same. With fewer
+than five pollsters the limit is 1.25 divided by their number: 31% for four, 63% for two
+and none for one. The limit applies to each region and party on its own, and to the
+national average, because not every poll covers them all. The averages, the area swings,
+the regional correction and the sampling error all use the limited weights.
+
+`--half-life-days`, and `--since-days-back`, `--since-date` or `--lookback-days` for the
+window, override the settings for every date of a run. A window not given is still four of
+the half-lives used (at least 21 days). The console's run form leaves both on "Automatic" unless a number is
+chosen. The limit has no flag, and `--no-uncertainty` runs use it too.
+
+Each run's uncertainty budget stores the half-life, window and settings used, and each
+poll's weight before and after the limit. The console shows them, with every pollster's
+share. A `--no-uncertainty` run has no budget, so it stores none of this.
+The poll tracker's line breaks between runs that weighed polls by different rules. It
+also breaks where a polling day starts to shorten the half-life, 42 days before it, unless
+the half-life was given with `--half-life-days`.
+
+Net seats misallocated from campaign polls, and how many of the 90% ranges hold, with
+everything else as it is now:
+
+| Weights | 2017 | 2019 | 2024 | Total | Without 2024 | Ranges held |
+|-|-|-|-|-|-|-|
+| 15-day half-life, no limit | 49 | 19 | 102 | 170 | 68 | 12 of 15 |
+| Limit only | 49 | 19 | 89 | 157 | 68 | 12 of 15 |
+| Shorter half-life only | 40 | 22 | 77 | 139 | 62 | 15 of 15 |
+| **Both (used)** | **40** | **21** | **72** | **133** | **61** | **15 of 15** |
+
+The values were fixed before scoring.
 
 ## How a Westminster regional swing reaches the seats
 
@@ -239,11 +290,10 @@ Given the actual votes (see the backtest below), net seats misallocated:
 | Every fall 0.6 proportional | 226 | 121 | 105 | 134 | 150 |
 
 From campaign polls, before the regional correction below, the rule does worse in 2024:
-114 seats misallocated against 58, with 2017 and 2019 one worse each (55 and 13). The
-poll average had the Conservatives
-on 20.3% when they won 24.4%, and Labour on 41.5% against 34.7%. The rule turns the
-overstated fall into more lost seats: it projects 33 for the Conservatives, against 92
-flat and 121 won.
+82 seats misallocated against 29 flat. It is two worse in 2017 (43) and two better in 2019
+(15). The 2024 poll average had the Conservatives on 20.0% when they won 24.4%, and Labour
+on 39.6% against 34.7%. The rule turns the overstated fall into more lost seats: it
+projects 49 for the Conservatives, against 110 flat and 121 won.
 
 ## How a poll of wide areas is read
 
@@ -271,15 +321,17 @@ only zeros count as unpublished. The console's uncertainty budget shows each reg
 average with the areas' published figures and with their swings.
 
 Net seats misallocated from campaign polls if each region took the area's figure
-instead, with the correction below in use: 64, 17 and 111 in 2017, 2019 and 2024 (192 in
-total), against 49, 19 and 102 (170).
+instead, with the correction below in use: 52, 15 and 78 in 2017, 2019 and 2024 (145 in
+total), against 40, 21 and 72 (133).
 
 ## How regional polls are corrected
 
 Polls are weighted to national targets, so their breakdowns show the English regions
 closer to each other than elections find them. Over the 2017, 2019 and 2024 campaigns,
 the Conservative, Labour and Liberal Democrat averages showed 0.82 of a region's true
-distance from the England figure. Left alone, that reads as a party falling where it is
+distance from the England figure, with a 15-day half-life and no limit on one pollster.
+(With the weights now used on polling day it is 0.84; the setting stays at 0.82.) Left
+alone, that reads as a party falling where it is
 strong and rising where it is weak.
 
 `correct_regional_averages` in `models/westminster/regional_correction.py` undoes it
@@ -306,25 +358,25 @@ Net seats misallocated from campaign polls, and how many of the 90% ranges hold:
 
 | Version | 2017 | 2019 | 2024 | Total | Without 2024 | Ranges held |
 |-|-|-|-|-|-|-|
-| As polled | 55 | 13 | 114 | 182 | 68 | 11 of 15 |
-| **Stretched by 1/0.82 (used)** | **49** | **19** | **102** | **170** | **68** | **12 of 15** |
-| Half-way to the England figure | 65 | 14 | 131 | 210 | 79 | 10 of 15 |
+| As polled | 43 | 15 | 82 | 140 | 58 | 15 of 15 |
+| **Stretched by 1/0.82 (used)** | **40** | **21** | **72** | **133** | **61** | **15 of 15** |
+| Half-way to the England figure | 53 | 7 | 114 | 174 | 60 | 14 of 15 |
 
 The choice was fixed before scoring: fewest seats in total, with stretched winning if it
-came within five of the best. **Without 2024 stretching gains nothing**: it is six seats
+came within five of the best. **Without 2024 stretching loses three seats**: it is three
 better in 2017 and six worse in 2019. The 0.82 was measured on these same campaigns, so
 this is not an independent test.
 
 **Inside an area the correction can overdo it.** The regions of an area published as one
 figure differ as they did at the last election, which no poll flattened, and stretching
-can push them further apart than the result (Conservatives in 2019: 1.60 points as
-polled, 1.97 stretched, 1.90 in the result; the points are the spread of regions inside
+can push them further apart than the result (Conservatives in 2019: 1.61 points as
+polled, 1.98 stretched, 1.90 in the result; the points are the spread of regions inside
 the North, the Midlands and the South). Stretching those polls between areas only, and
-leaving the differences inside each area alone, scores nine seats worse in total:
+leaving the differences inside each area alone, scores three seats worse in total:
 
 | Version | 2017 | 2019 | 2024 | Total | Without 2024 | Ranges held |
 |-|-|-|-|-|-|-|
-| Stretched between areas only | 55 | 20 | 104 | 179 | 75 | 12 of 15 |
+| Stretched between areas only | 42 | 20 | 74 | 136 | 62 | 15 of 15 |
 
 It is not used. `run_backtest.py --regional-spread` prints every version.
 
@@ -348,13 +400,17 @@ Britain only.
 |-|-|-|
 | Given the actual votes, six committed pairs | 18 of 30 | 22 of 30 |
 | Given the actual votes, all ten pairs | 32 of 50 | 36 of 50 |
-| End to end, three campaigns | 11 of 15 | 12 of 15 |
+| End to end, three campaigns | 11 of 15 | 15 of 15 |
+
+Net seats misallocated end to end, against the baseline: 40 against 54 in 2017, 21 against
+12 in 2019 and 72 against 58 in 2024, or 133 against 124 in total and 61 against 66
+without 2024. The rule for large falls is why 2024 is worse.
 
 - **Given the actual votes:** ten election pairs from 1983 to 2024, with each region's
   true swing fed in. The ranges here come from the simulation with its polling errors
   switched off, so only the seat and swing-type errors are tested.
 - **End to end:** the 2017, 2019 and 2024 campaign polls from the site's own history,
-  averaged as on polling day. 90% ranges are checked for the five parties with most
+  averaged as on polling day, with that day set as the polling day. 90% ranges are checked for the five parties with most
   seats.
 
 `tests/fixtures/westminster_backtest/` holds the inputs. `pairs.json` has six pairs.
@@ -366,8 +422,8 @@ a message when it is absent.
 `baseline.json` is a frozen record: the scores before the rule for large falls, with the
 settings, simulation count and seed behind them. Its ranges came from one swing-type draw
 shared by all parties, which the model no longer has, so they cannot be rerun. The tests
-still reproduce its central projections by switching that rule and the regional
-correction off.
+still reproduce its central projections by switching that rule, the regional correction,
+the limit on one pollster and the shorter half-life off.
 
 `current.json` holds the production model's scores, which the tests check. After a
 deliberate model change, rewrite it with

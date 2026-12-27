@@ -25,7 +25,11 @@ from console.westminster.uncertainty.explorer_data import (
     seat_decomposition,
 )
 from console.westminster.uncertainty.hub import fmt
-from console.westminster.uncertainty.run_data import mapping, stored_runs
+from console.westminster.uncertainty.run_data import (
+    mapping,
+    pollster_shares,
+    stored_runs,
+)
 from core.db import Database
 from models.support.monte_carlo import (
     SimulationFileError,
@@ -136,6 +140,71 @@ def test_budget_shows_how_far_each_party_falls(
     assert london_budget[str(parties["Others"])]["swing_type_sd"] == 0.0
     # The rule works region by region.
     assert "fall_fraction" not in national_budget[str(parties["Labour"])]
+
+
+def test_budget_shows_the_half_life_and_each_pollsters_share(
+    app: Flask, db: Database, saved: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    world, config = saved["world"], saved["config"]
+    labour = str(world.party_ids["Labour"])
+    shares = {world.party_ids["Labour"]: 50.0}
+    _poll(db, world, pollster_identifier="often", national=shares)
+    _poll(db, world, pollster_identifier="often", national=shares)
+    polling_day = config.as_of_date + timedelta(days=21)
+    averaging = replace(config.poll_average, polling_day=polling_day)
+    runner.run_simulation(
+        db,
+        replace(
+            config,
+            poll_average=averaging,
+            half_life_days=9.5,
+            is_half_life_explicit=False,
+        ),
+    )
+    record = stored_runs(db)[0]
+    page = f"/westminster/uncertainty/budget/{record.election_id}"
+
+    body = app.test_client().get(page).get_data(as_text=True)
+
+    assert "<strong>9.50 days</strong>" in body
+    assert f"Polling day is set to {polling_day.isoformat()}" in body
+    assert "at most 25.00% of an average" in body
+    # Two polls against one, and two pollsters: the limit is 1.25 / 2.
+    parties = mapping(mapping(record.stored.national["budget"])["parties"])
+    rows = pollster_shares(parties[labour]["polls"])
+    assert [(row.pollster, row.polls) for row in rows] == [("often", 2), ("test", 1)]
+    assert [row.before for row in rows] == pytest.approx([200 / 3, 100 / 3])
+    assert [row.after for row in rows] == pytest.approx([62.5, 37.5])
+    assert '<td class="num">often 66.67% / 62.50%</td>' in body
+    assert '<th scope="row">test</th>' in body
+
+    # A run stored before this shows neither.
+    national = json.loads(json.dumps(record.stored.national))
+    del national["budget"]["poll_average"]
+    for cell in national["budget"]["parties"].values():
+        for poll in cell["polls"]:
+            del poll["uncapped_weight"], poll["pollster"]
+    stored = replace(record.stored, national=national, regions=None)
+    older = replace(record, stored=stored)
+    monkeypatch.setattr(
+        "console.westminster.uncertainty.runs.stored_runs", lambda _db: [older]
+    )
+    body = app.test_client().get(page).get_data(as_text=True)
+    assert "did not store its half-life" in body
+    assert "often 66.67%" not in body
+
+
+@pytest.mark.parametrize(
+    ("is_explicit", "text"),
+    [(True, "was given for this run"), (False, "No polling day is set")],
+)
+def test_budget_says_why_the_half_life_is_not_shortened(
+    app: Flask, db: Database, saved: dict[str, Any], is_explicit: bool, text: str
+) -> None:
+    config = replace(saved["config"], is_half_life_explicit=is_explicit)
+    runner.run_simulation(db, config)
+    body = app.test_client().get("/westminster/uncertainty/budget")
+    assert text in body.get_data(as_text=True)
 
 
 def test_budget_shows_regional_shares_before_and_after_the_correction(

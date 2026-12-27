@@ -92,6 +92,14 @@ from models.westminster.poll_areas import (
     apply_area_swings,
     find_areas,
 )
+from models.westminster.poll_average import (
+    PollAverageConfig,
+    PollAverageConfigError,
+    PollAveraging,
+    averaging_for,
+    cap_pollster_weights,
+    load_poll_average_config,
+)
 from models.westminster.regional_correction import correct_regional_averages
 from models.westminster.westminster_uncertainty import (
     NI_POLLING_EXCLUSION,
@@ -157,7 +165,8 @@ class SimulationConfig:
         since_date: Lower bound for poll fieldwork end dates; only polls whose
             fieldwork ended on or after this date are included.
         half_life_days: Exponential decay half-life in days applied when weighting
-            polls by recency. Larger values give older polls more weight.
+            polls by recency. Larger values give older polls more weight. This and
+            ``since_date`` are the values used, whatever ``poll_average`` would give.
         output_csv: Optional filesystem path for writing the projected seat CSV.
             If None, no CSV is written.
         dry_run: If True, perform all calculations but skip DB writes and trend
@@ -166,6 +175,12 @@ class SimulationConfig:
             programmatic API. The CLI loads the calibrated settings by default.
         keep_raw: Save raw simulations after a successful database write. The
             orchestration disables this for earlier retrospective dates.
+        poll_average: Settings of the poll average, which hold the limit on one
+            pollster's weight. The settings file by default.
+        is_half_life_explicit: Whether the half-life was asked for, rather than taken
+            from ``poll_average``. It changes no projection, only the stored record
+            of how the polls were weighed.
+        is_window_explicit: The same for the polling window.
     """
 
     map_name: str
@@ -177,10 +192,35 @@ class SimulationConfig:
     dry_run: bool
     uncertainty: UncertaintyConfig | None = None
     keep_raw: bool = True
+    poll_average: PollAverageConfig = field(default_factory=load_poll_average_config)
+    is_half_life_explicit: bool = True
+    is_window_explicit: bool = True
 
     def __post_init__(self) -> None:
         validate_half_life(self.half_life_days)
         validate_date_window(self.since_date, self.as_of_date)
+
+    def dated(
+        self, as_of: date, half_life_days: float | None, window_days: int | None
+    ) -> SimulationConfig:
+        """The same run for another date, with that date's half-life and window.
+
+        The two values are the ones asked for; None takes the settings' own.
+        """
+        half_life, window = averaging_for(
+            as_of,
+            self.poll_average,
+            half_life_days=half_life_days,
+            window_days=window_days,
+        )
+        return replace(
+            self,
+            as_of_date=as_of,
+            since_date=candidate_since(as_of, timedelta(days=window)),
+            half_life_days=half_life,
+            is_half_life_explicit=half_life_days is not None,
+            is_window_explicit=window_days is not None,
+        )
 
 
 @dataclass
@@ -286,7 +326,8 @@ def parse_args() -> argparse.Namespace:
     - ``--as-of-date`` (ISO date, optional): upper-bound date for poll inclusion.
     - ``--as-of-days-back`` (int ≥ 0, default 0): fallback when ``--as-of-date`` absent.
     - ``--since-date`` (ISO date, optional): lower-bound date for poll inclusion.
-    - ``--since-days-back`` (int ≥ 0, default 60): fallback when ``--since-date`` absent.
+    - ``--since-days-back`` (int ≥ 0): fallback when ``--since-date`` absent. With
+      neither, the window comes from ``poll_average_config.json``.
     - ``--output-csv`` (str, optional): path for projected seat output CSV.
     - ``--no-archive`` (flag): skip auto-archiving after simulation.
 
@@ -294,8 +335,8 @@ def parse_args() -> argparse.Namespace:
 
     - ``--start-date`` (ISO date): first date to simulate.
     - ``--end-date`` (ISO date): last date to simulate.
-    - ``--lookback-days`` (int ≥ 0, default 60): poll history window per date,
-      the same as the single-date ``--since-days-back`` default.
+    - ``--lookback-days`` (int ≥ 0): poll history window per date. By default each
+      date gets the window ``poll_average_config.json`` gives it.
     - ``--reset-existing`` / ``--no-reset-existing``: recompute dates while retaining previous results until replacement succeeds (default: enabled).
     - ``--continue-on-error`` (flag): finish other dates, then report failures with a non-success outcome.
     - ``--progress-every`` (int, default 25): print progress every N successes.
@@ -303,7 +344,8 @@ def parse_args() -> argparse.Namespace:
     Shared flags:
 
     - ``--map-name``, ``--baseline-election-name``, ``--dry-run``.
-    - ``--half-life-days`` (float > 0, default 15): poll-weighting half-life.
+    - ``--half-life-days`` (float > 0): poll-weighting half-life, by default the one
+      ``poll_average_config.json`` gives each date. A window not given follows from it.
     - ``--simulations`` (int, optional): Monte Carlo elections per date; the
       calibrated configuration's count when absent.
     - ``--no-uncertainty`` (flag): run only the deterministic projection,
@@ -318,7 +360,12 @@ def parse_args() -> argparse.Namespace:
         default=BASELINE_ELECTION_NAME,
         help=f"Baseline election the projection swings from (default: {BASELINE_ELECTION_NAME!r})",
     )
-    parser.add_argument("--half-life-days", type=float, default=15.0)
+    parser.add_argument(
+        "--half-life-days",
+        type=float,
+        default=None,
+        help="Days over which a poll's weight halves (default: poll_average_config.json)",
+    )
     parser.add_argument(
         "--simulations",
         type=int,
@@ -342,7 +389,12 @@ def parse_args() -> argparse.Namespace:
     )
     # Single-date flags
     parser.add_argument("--as-of-days-back", type=int, default=0)
-    parser.add_argument("--since-days-back", type=int, default=60)
+    parser.add_argument(
+        "--since-days-back",
+        type=int,
+        default=None,
+        help="Start of the polling window (default: poll_average_config.json)",
+    )
     parser.add_argument("--as-of-date", default=None)
     parser.add_argument("--since-date", default=None)
     parser.add_argument(
@@ -361,7 +413,12 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Last date for retrospective backfill (YYYY-MM-DD)",
     )
-    parser.add_argument("--lookback-days", type=int, default=60)
+    parser.add_argument(
+        "--lookback-days",
+        type=int,
+        default=None,
+        help="Polling window per retrospective date (default: poll_average_config.json)",
+    )
     parser.add_argument(
         "--reset-existing",
         action=argparse.BooleanOptionalAction,
@@ -384,11 +441,25 @@ def _uncertainty_from_args(args: argparse.Namespace) -> UncertaintyConfig | None
     return config if simulations is None else replace(config, simulations=simulations)
 
 
+def _automatic_window_days(
+    args: argparse.Namespace, config: PollAverageConfig
+) -> Callable[[date], int]:
+    """The settings' polling window for a date, given any explicit half-life."""
+    return lambda as_of: averaging_for(
+        as_of, config, half_life_days=args.half_life_days
+    )[1]
+
+
+def _has_explicit_window(args: argparse.Namespace) -> bool:
+    return bool(args.since_date) or args.since_days_back is not None
+
+
 def _build_config_from_args(args: argparse.Namespace) -> SimulationConfig:
     """Construct a SimulationConfig from parsed single-date CLI arguments.
 
     Parses ``--as-of-date``/``--as-of-days-back`` and ``--since-date``/``--since-days-back``
-    into concrete dates, validates ordering, and populates a ``SimulationConfig``.
+    into concrete dates, validates ordering, and populates a ``SimulationConfig``. A
+    half-life or window not given comes from the poll average settings.
 
     Args:
         args: Parsed argument namespace from :func:`parse_args`.
@@ -400,18 +471,26 @@ def _build_config_from_args(args: argparse.Namespace) -> SimulationConfig:
     Raises:
         ValueError: If ``since_date`` is later than ``as_of_date``.
     """
-    validate_half_life(args.half_life_days)
-    since_date, as_of_date = single_date_window(args, date.today())
+    poll_average = load_poll_average_config()
+    since_date, as_of_date = single_date_window(
+        args, date.today(), _automatic_window_days(args, poll_average)
+    )
+    half_life_days, _window = averaging_for(
+        as_of_date, poll_average, half_life_days=args.half_life_days
+    )
     return SimulationConfig(
         map_name=args.map_name,
         baseline_election_name=args.baseline_election_name,
         as_of_date=as_of_date,
         since_date=since_date,
-        half_life_days=args.half_life_days,
+        half_life_days=half_life_days,
         output_csv=args.output_csv,
         dry_run=args.dry_run,
         uncertainty=_uncertainty_from_args(args),
         keep_raw=not getattr(args, "no_raw_sims", False),
+        poll_average=poll_average,
+        is_half_life_explicit=args.half_life_days is not None,
+        is_window_explicit=_has_explicit_window(args),
     )
 
 
@@ -476,22 +555,22 @@ def run_retrospective(db: Database, args: argparse.Namespace) -> None:
     end_date = date.fromisoformat(args.end_date)
 
     validate_date_range(start_date, end_date)
-    validate_day_count(args.lookback_days, "--lookback-days")
-    validate_half_life(args.half_life_days)
-    uncertainty = _uncertainty_from_args(args)
+    if args.lookback_days is not None:
+        validate_day_count(args.lookback_days, "--lookback-days")
+    poll_average = load_poll_average_config()
+    first = SimulationConfig(
+        map_name=args.map_name,
+        baseline_election_name=args.baseline_election_name,
+        as_of_date=start_date,
+        since_date=start_date,
+        half_life_days=poll_average.half_life_days,
+        output_csv=None,
+        dry_run=args.dry_run,
+        uncertainty=_uncertainty_from_args(args),
+        poll_average=poll_average,
+    ).dated(start_date, args.half_life_days, args.lookback_days)
 
-    _, baseline, _ = resolve_simulation_scope(
-        db,
-        SimulationConfig(
-            map_name=args.map_name,
-            baseline_election_name=args.baseline_election_name,
-            as_of_date=start_date,
-            since_date=start_date - timedelta(days=args.lookback_days),
-            half_life_days=args.half_life_days,
-            output_csv=None,
-            dry_run=args.dry_run,
-        ),
-    )
+    _, baseline, _ = resolve_simulation_scope(db, first)
     build_baseline_vote_state(db, baseline.id, {})
 
     with trend_batch(
@@ -514,15 +593,8 @@ def run_retrospective(db: Database, args: argparse.Namespace) -> None:
 
         while current <= end_date:
             try:
-                cfg = SimulationConfig(
-                    map_name=args.map_name,
-                    baseline_election_name=args.baseline_election_name,
-                    as_of_date=current,
-                    since_date=current - timedelta(days=args.lookback_days),
-                    half_life_days=args.half_life_days,
-                    output_csv=None,
-                    dry_run=args.dry_run,
-                    uncertainty=uncertainty,
+                cfg = replace(
+                    first.dated(current, args.half_life_days, args.lookback_days),
                     keep_raw=current == end_date
                     and not getattr(args, "no_raw_sims", False),
                 )
@@ -546,9 +618,9 @@ def run_retrospective(db: Database, args: argparse.Namespace) -> None:
 
         print("SUMMARY")
         print(f"START={start_date.isoformat()} END={end_date.isoformat()}")
-        print(
-            f"LOOKBACK_DAYS={args.lookback_days} HALF_LIFE_DAYS={args.half_life_days}"
-        )
+        lookback = "auto" if args.lookback_days is None else args.lookback_days
+        half_life = "auto" if args.half_life_days is None else args.half_life_days
+        print(f"LOOKBACK_DAYS={lookback} HALF_LIFE_DAYS={half_life}")
         print(f"DRY_RUN={args.dry_run}")
         print(f"SUCCESS={success_count} FAILED={failed_count}")
 
@@ -857,9 +929,10 @@ def aggregate_poll_shares(
 ]:
     """Compute time-decayed, pollster-weighted average vote shares from recent polls.
 
-    A poll of wide areas counts as stored, with the area's figure in each region. The
-    model itself uses :func:`collect_poll_shares` with a baseline, which gives each
-    region its area's swing instead.
+    A poll of wide areas counts as stored, with the area's figure in each region, and
+    a pollster's weight is not limited. The model itself uses
+    :func:`collect_poll_shares`, which can give each region its area's swing and limit
+    each pollster.
 
     For each poll whose fieldwork end date falls in ``[since_date, as_of_date]``,
     a combined weight is computed as ``exp(-λ × days_since) × pollster_weight``
@@ -902,6 +975,7 @@ def aggregate_poll_shares(
         pollster_weight_by_id,
         pollster_name_by_id,
         baseline=None,
+        poll_average=None,
     )
     latest = result.latest
     latest_usage = (
@@ -927,6 +1001,9 @@ def collect_poll_shares(
     pollster_name_by_id: dict[int, str],
     *,
     baseline: RegionBaseline | None,
+    poll_average: PollAverageConfig | None,
+    is_half_life_explicit: bool = True,
+    is_window_explicit: bool = True,
     source: PollSource | None = None,
     uncertainty: UncertaintyConfig | None = None,
 ) -> WestminsterPollAggregation:
@@ -935,16 +1012,20 @@ def collect_poll_shares(
     With a *baseline*, a poll that published one figure for several regions gives each
     of them its own baseline share plus the area's swing. ``None`` averages the stored
     rows, which hold the area's figure in every region.
+
+    With *poll_average*, one pollster's share of each average's weight is limited. The
+    limit is worked out for each region and party on its own, since not every poll
+    covers them all. ``None`` leaves the weights as they are. The half-life and dates
+    are always the ones given; the two ``is_..._explicit`` flags only record whether
+    they were asked for or came from the settings.
     """
     polls = list(
         db.get_polls_for_map(map_id)
         if source is None
         else (poll for poll in source.polls if poll.map_id == map_id)
     )
-    weighted_sums: dict[tuple[int | None, int], float] = defaultdict(float)
-    total_weights: dict[tuple[int | None, int], float] = defaultdict(float)
+    observations: dict[PollKey, list[_Observation]] = defaultdict(list)
     contributors: list[PollContributor] = []
-    samples: dict[PollKey, list[PollSample]] = defaultdict(list)
     pollsters = db.get_all_pollsters() if source is None else source.pollsters
     ashcroft = {p.id for p in pollsters if p.identifier == "lord_ashcroft"}
     excluded_regions = {
@@ -1029,41 +1110,97 @@ def collect_poll_shares(
             areas = find_areas(published, baseline.names)
             poll_shares = apply_area_swings(published, areas, baseline)
             in_area = frozenset().union(*areas)
+        pollster = pollster_name_by_id.get(
+            poll.pollster_id, f"Pollster {poll.pollster_id}"
+        )
         contributors.append(
             PollContributor(
                 poll_id=int(poll.id),
-                pollster=pollster_name_by_id.get(
-                    poll.pollster_id, f"Pollster {poll.pollster_id}"
-                ),
+                pollster=pollster,
                 fieldwork_start=poll.fieldwork_start,
                 fieldwork_end=poll.fieldwork_end,
             )
         )
 
         for key, share in poll_shares.items():
-            weighted_sums[key] += share * poll_weight
-            total_weights[key] += poll_weight
+            sample = None
             if uncertainty is not None and n_index is not None:
-                samples[key].append(
-                    poll_sample(
-                        poll.id,
-                        poll_weight,
-                        n_index.resolve(poll.id, key[0]),
-                        uncertainty,
-                        share=share,
-                        area_share=published[key] if key[0] in in_area else None,
-                        ashcroft_party_total=totals[key[0]] if is_ashcroft else None,
-                    )
+                sample = poll_sample(
+                    poll.id,
+                    pollster,
+                    poll_weight,
+                    n_index.resolve(poll.id, key[0]),
+                    uncertainty,
+                    share=share,
+                    area_share=published[key] if key[0] in in_area else None,
+                    ashcroft_party_total=totals[key[0]] if is_ashcroft else None,
                 )
+            observations[key].append(
+                _Observation(poll.pollster_id, poll_weight, share, sample)
+            )
 
+    weighted_sums: dict[PollKey, float] = defaultdict(float)
+    total_weights: dict[PollKey, float] = defaultdict(float)
+    samples: dict[PollKey, tuple[PollSample, ...]] = {}
+    for key, observed in observations.items():
+        weights = _limited_weights(observed, poll_average)
+        weighted_sums[key] = sum(
+            item.share * weight for item, weight in zip(observed, weights, strict=True)
+        )
+        total_weights[key] = sum(weights)
+        if uncertainty is not None:
+            samples[key] = tuple(
+                replace(item.sample, weight=weight)
+                for item, weight in zip(observed, weights, strict=True)
+                if item.sample is not None
+            )
     return WestminsterPollAggregation(
         weighted_sums,
         total_weights,
         tuple(contributors),
-        {key: tuple(value) for key, value in samples.items()},
+        samples,
         uncertainty,
         excluded_regions,
+        None
+        if poll_average is None
+        else PollAveraging(
+            poll_average,
+            since_date,
+            as_of_date,
+            half_life_days,
+            is_half_life_explicit,
+            is_window_explicit,
+        ),
     )
+
+
+@dataclass(frozen=True, slots=True)
+class _Observation:
+    """One poll's share in one average, before pollsters' weights are limited."""
+
+    pollster_id: int
+    weight: float
+    share: float
+    sample: PollSample | None
+
+
+def _limited_weights(
+    observed: list[_Observation], poll_average: PollAverageConfig | None
+) -> list[float]:
+    """Each poll's weight once no pollster is over the limit.
+
+    A pollster's polls keep their weights relative to each other.
+    """
+    if poll_average is None:
+        return [item.weight for item in observed]
+    by_pollster: dict[int, float] = defaultdict(float)
+    for item in observed:
+        by_pollster[item.pollster_id] += item.weight
+    limited = cap_pollster_weights(by_pollster, poll_average)
+    return [
+        item.weight * (limited[item.pollster_id] / by_pollster[item.pollster_id])
+        for item in observed
+    ]
 
 
 def latest_poll_snippet(latest_poll_usage: LatestPollUsage | None) -> str:
@@ -1693,7 +1830,8 @@ def run_simulation(
     2. Loads reference data (seats, regions, parties, pollsters).
     3. Builds baseline vote-share structures from the baseline election.
     4. Aggregates time-decayed, pollster-weighted poll shares, giving each region
-       its area's swing where a poll published only wide areas.
+       its area's swing where a poll published only wide areas, and limiting one
+       pollster's share of each average.
     5. Undoes the flattening of the English regions in those averages, and
        computes per-region poll-vs-baseline swings.
     6. Projects seat winners by applying swings to baseline seat shares.
@@ -1781,6 +1919,9 @@ def run_simulation(
                 region_by_seat_id,
                 baseline_region_shares,
             ),
+            poll_average=cfg.poll_average,
+            is_half_life_explicit=cfg.is_half_life_explicit,
+            is_window_explicit=cfg.is_window_explicit,
             uncertainty=cfg.uncertainty,
         )
     # The central projection is the same with uncertainty switched off.
@@ -1973,7 +2114,11 @@ def main(db_factory: Callable[[], Database] | None = None) -> None:
             opens the configured database.
     """
     args = parse_args()
-    validate_run_arguments(args, date.today())
+    validate_run_arguments(
+        args,
+        date.today(),
+        _automatic_window_days(args, load_poll_average_config()),
+    )
     # Read polls and elections from SQLite, and write the model runs back to
     # the same SQLite file.
     db = db_factory() if db_factory is not None else Database(DatabaseConfig.from_env())
@@ -1987,9 +2132,33 @@ def main(db_factory: Callable[[], Database] | None = None) -> None:
     if not cfg.dry_run:
         validate_output_target(TREND_CACHE_META_JSON, database=database_file(db))
 
-    # Choose the newest contributing endpoint in its own preserved window.
     latest_map, baseline, effective_since = resolve_simulation_scope(db, cfg)
     cfg.since_date = effective_since
+    # Choose the newest contributing endpoint, each in its own window. An explicit window
+    # keeps its length when the date moves; an automatic one is worked out again for each
+    # date, as is the half-life.
+    window_days = (
+        (cfg.as_of_date - cfg.since_date).days if _has_explicit_window(args) else None
+    )
+
+    def collect(as_of: date) -> WestminsterPollAggregation:
+        dated = cfg.dated(as_of, args.half_life_days, window_days)
+        return collect_poll_shares(
+            db,
+            latest_map.id,
+            dated.since_date,
+            dated.as_of_date,
+            dated.half_life_days,
+            weights,
+            names,
+            baseline=region_baseline,
+            poll_average=dated.poll_average,
+            is_half_life_explicit=dated.is_half_life_explicit,
+            is_window_explicit=dated.is_window_explicit,
+            source=source,
+            uncertainty=dated.uncertainty,
+        )
+
     region_baseline = load_region_baseline(db, latest_map.id, baseline.id)
     source = PollSource.load(db, [latest_map.id], cfg.as_of_date)
     weights = {
@@ -2001,18 +2170,7 @@ def main(db_factory: Callable[[], Database] | None = None) -> None:
         (poll.fieldwork_end for poll in source.polls),
         cfg.as_of_date,
         cfg.since_date,
-        lambda since, end: collect_poll_shares(
-            db,
-            latest_map.id,
-            since,
-            end,
-            cfg.half_life_days,
-            weights,
-            names,
-            baseline=region_baseline,
-            source=source,
-            uncertainty=cfg.uncertainty,
-        ),
+        lambda _since, end: collect(end),
         lambda result, end: (
             result is not None
             and any(poll.fieldwork_end == end for poll in result.contributors)
@@ -2023,13 +2181,7 @@ def main(db_factory: Callable[[], Database] | None = None) -> None:
             f"CAPPING as_of_date from {cfg.as_of_date.isoformat()} "
             f"to latest poll date {latest_poll_date.isoformat()}"
         )
-        cfg = replace(
-            cfg,
-            as_of_date=latest_poll_date,
-            since_date=candidate_since(
-                latest_poll_date, cfg.as_of_date - cfg.since_date
-            ),
-        )
+        cfg = cfg.dated(latest_poll_date, args.half_life_days, window_days)
 
     run_dates = dates_to_run_for_cfg(cfg, database_file(db), map_id=latest_map.id)
     if len(run_dates) > 1:
@@ -2040,8 +2192,6 @@ def main(db_factory: Callable[[], Database] | None = None) -> None:
             f"to={run_dates[-1].isoformat()}"
         )
 
-    lookback_days = max(0, (cfg.as_of_date - cfg.since_date).days)
-
     with trend_batch(
         database_file(db),
         westminster_uns_scope(_output_map_id(db, cfg.map_name)),
@@ -2050,9 +2200,7 @@ def main(db_factory: Callable[[], Database] | None = None) -> None:
     ):
         for index, run_date in enumerate(run_dates, start=1):
             run_cfg = replace(
-                cfg,
-                as_of_date=run_date,
-                since_date=run_date - timedelta(days=lookback_days),
+                cfg.dated(run_date, args.half_life_days, window_days),
                 keep_raw=cfg.keep_raw and index == len(run_dates),
             )
 
@@ -2075,7 +2223,7 @@ def main(db_factory: Callable[[], Database] | None = None) -> None:
             print(f"Baseline election: {run_cfg.baseline_election_name}")
             print(f"As-of date: {run_cfg.as_of_date.isoformat()}")
             print(f"Since date: {run_cfg.since_date.isoformat()}")
-            print(f"Half-life days: {run_cfg.half_life_days}")
+            print(f"Half-life days: {round(run_cfg.half_life_days, 2)}")
             print(f"Election name: {election_name}")
             print(f"Projected seats: {len(seat_ids)}")
             print(f"Projected vote rows: {len(projected_votes)}")
@@ -2130,10 +2278,11 @@ def main(db_factory: Callable[[], Database] | None = None) -> None:
             map_name=cfg.map_name,
             baseline_election_name=cfg.baseline_election_name,
             as_of_date=cfg.as_of_date,
-            since_date=cfg.as_of_date - timedelta(days=lookback_days),
+            since_date=cfg.since_date,
             half_life_days=cfg.half_life_days,
             output_csv=cfg.output_csv,
             dry_run=True,
+            poll_average=cfg.poll_average,
         )
         _, _, _, _, latest_poll_usage = run_simulation(
             db, meta_cfg, poll_aggregation=selected_polls
@@ -2148,7 +2297,7 @@ def main(db_factory: Callable[[], Database] | None = None) -> None:
         if keeper is not None and keeper[1] == cfg.as_of_date:
             write_trend_cache_meta(
                 cfg.as_of_date,
-                cfg.as_of_date - timedelta(days=lookback_days),
+                cfg.since_date,
                 latest_poll_usage,
             )
         else:
@@ -2163,5 +2312,10 @@ def main(db_factory: Callable[[], Database] | None = None) -> None:
 if __name__ == "__main__":
     try:
         main()
-    except (UncertaintyError, UncertaintyStoreError, OutputPublicationError) as exc:
+    except (
+        PollAverageConfigError,
+        UncertaintyError,
+        UncertaintyStoreError,
+        OutputPublicationError,
+    ) as exc:
         raise SystemExit(f"error: {exc}") from exc

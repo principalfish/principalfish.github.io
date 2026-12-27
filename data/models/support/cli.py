@@ -3,6 +3,7 @@
 import argparse
 import json
 import math
+from collections.abc import Callable
 from datetime import date, timedelta
 
 
@@ -41,33 +42,59 @@ def validate_date_range(start_date: date, end_date: date) -> None:
         raise ValueError("--end-date must be on or after --start-date")
 
 
-def single_date_window(args: argparse.Namespace, today: date) -> tuple[date, date]:
-    """Resolve a single-date window after validating explicit dates and durations."""
+def single_date_window(
+    args: argparse.Namespace,
+    today: date,
+    automatic_window_days: Callable[[date], int] | None = None,
+) -> tuple[date, date]:
+    """Resolve a single-date window after validating explicit dates and durations.
+
+    A model whose window depends on the date gives *automatic_window_days*, the window
+    for an as-of date. It is used when neither window flag was given.
+    """
     validate_day_count(args.as_of_days_back, "--as-of-days-back")
-    validate_day_count(args.since_days_back, "--since-days-back")
+    if args.since_days_back is not None:
+        validate_day_count(args.since_days_back, "--since-days-back")
     as_of_date = (
         date.fromisoformat(args.as_of_date)
         if args.as_of_date
         else today - timedelta(days=args.as_of_days_back)
     )
-    since_date = (
-        date.fromisoformat(args.since_date)
-        if args.since_date
-        else today - timedelta(days=args.since_days_back)
-    )
+    if args.since_date:
+        since_date = date.fromisoformat(args.since_date)
+    elif args.since_days_back is not None:
+        since_date = today - timedelta(days=args.since_days_back)
+    elif automatic_window_days is not None:
+        # Imported here because polling.py imports this module.
+        from models.support.polling import candidate_since
+
+        window = timedelta(days=automatic_window_days(as_of_date))
+        since_date = candidate_since(as_of_date, window)
+    else:
+        raise ValueError("--since-days-back or --since-date is required")
     validate_date_window(since_date, as_of_date)
     return since_date, as_of_date
 
 
-def validate_run_arguments(args: argparse.Namespace, today: date) -> None:
-    """Check all shared flags before opening a database or resetting outputs."""
-    validate_half_life(args.half_life_days)
+def validate_run_arguments(
+    args: argparse.Namespace,
+    today: date,
+    automatic_window_days: Callable[[date], int] | None = None,
+) -> None:
+    """Check all shared flags before opening a database or resetting outputs.
+
+    A half-life or window of None is left for the model to choose, with
+    *automatic_window_days* as in :func:`single_date_window`.
+    """
+    if args.half_life_days is not None:
+        validate_half_life(args.half_life_days)
     for attribute, flag in (
         ("as_of_days_back", "--as-of-days-back"),
         ("since_days_back", "--since-days-back"),
         ("lookback_days", "--lookback-days"),
     ):
-        validate_day_count(getattr(args, attribute), flag)
+        if getattr(args, attribute) is not None:
+            validate_day_count(getattr(args, attribute), flag)
     if hasattr(args, "seat_prior_weight"):
         validate_prior_weight(args.seat_prior_weight)
     if bool(args.start_date) != bool(args.end_date):
@@ -86,7 +113,7 @@ def validate_run_arguments(args: argparse.Namespace, today: date) -> None:
                 date.fromisoformat(args.since_date), date.fromisoformat(args.as_of_date)
             )
     else:
-        single_date_window(args, today)
+        single_date_window(args, today, automatic_window_days)
 
 
 def validate_manual_share(value: object) -> float:

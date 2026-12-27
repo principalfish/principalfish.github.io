@@ -18,8 +18,8 @@ in an all-unpolled history, the last leading run), so the tracker ends on the
 run the site's headline and table show. A trailing unpolled run is not shown:
 the unpolled-run rule below leaves it out, though the export's
 ``latest_model_run`` may still publish it. Westminster also keeps a duplicate
-where summary availability changes, or where a run's known config/kernel
-identity differs from the last known identity among the runs kept so far
+where summary availability changes, or where a run's known identity (its
+config, kernel and poll averaging) differs from the last known identity among the runs kept so far
 (including the first known one after unknown ones). The poll tracker
 (electionmapslogic/features/polltracker.js) reads only the kept runs and breaks
 its lines where availability changes or a known identity differs from the last
@@ -379,7 +379,8 @@ def _trend_uncertainty(
         unpolled run's included, though the caller drops it or publishes it
         without them); and the runs whose budget shows no national polls
         (:func:`_unpolled`); and
-        config/kernel segment identities (unknown for older stored summaries).
+        segment identities, from the config, kernel and poll averaging (unknown for
+        older stored summaries).
 
     Raises:
         ValueError: A stored block is unreadable or lacks a published field
@@ -399,7 +400,7 @@ def _trend_uncertainty(
                 config = national.get("config_hash")
                 kernel = national.get("kernel_version")
                 segments[election_id] = (
-                    _segment_id(config, kernel)
+                    _segment_id(config, kernel, _averaging_identity(national))
                     if (
                         isinstance(config, str)
                         and config.strip()
@@ -417,12 +418,29 @@ def _trend_uncertainty(
     return result, unpolled, segments
 
 
-def _segment_id(config_hash: str, kernel_version: str) -> str:
-    """A run's config/kernel identity: SHA-256 of ``[config, kernel]`` as canonical JSON."""
-    encoded = json.dumps(
-        [config_hash, kernel_version], sort_keys=True, separators=(",", ":")
-    )
+def _segment_id(
+    config_hash: str, kernel_version: str, averaging: str | None = None
+) -> str:
+    """A run's identity: SHA-256 of ``[config, kernel]`` as canonical JSON.
+
+    The poll averaging's identity is a third item, where the run stored one.
+    """
+    parts = [config_hash, kernel_version]
+    if averaging is not None:
+        parts.append(averaging)
+    encoded = json.dumps(parts, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(encoded.encode()).hexdigest()
+
+
+def _averaging_identity(national: Mapping[str, object]) -> str | None:
+    """How a run weighed its polls, or None if its budget does not say.
+
+    Only Westminster runs record it, and not the older ones.
+    """
+    budget = national.get("budget")
+    averaging = budget.get("poll_average") if isinstance(budget, Mapping) else None
+    identity = averaging.get("identity") if isinstance(averaging, Mapping) else None
+    return identity if isinstance(identity, str) else None
 
 
 def _unpolled(national: Mapping[str, object]) -> bool:

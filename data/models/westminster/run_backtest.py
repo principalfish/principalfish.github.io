@@ -183,7 +183,11 @@ def render(report: Report, baseline: Report) -> str:
 
 def _setting_changes(current: Report, baseline: Report) -> list[str]:
     def flat(settings: Report) -> dict[str, object]:
-        return {**settings, **settings["uncertainty"], "uncertainty": None}
+        groups = ("uncertainty", "poll_average")
+        values = {name: v for name, v in settings.items() if name not in groups}
+        for group in groups:
+            values |= settings.get(group, {})
+        return values
 
     now, before = flat(current), flat(baseline)
     return [

@@ -146,7 +146,7 @@ the calibration report.
 
 The script also prints what a refit of the other scales would give, which nothing
 applies: `sigma_seat` 4.05 on all ten pairs and 4.44 on the committed six, against 4.90
-in use; `sigma_reg` 2.42 on the three campaigns, against 1.5 in use. Part of the regional
+in use; `sigma_reg` 2.38 on the three campaigns, against 1.5 in use. Part of the regional
 figure is the coarse areas of the campaign polls, not regional polling error.
 
 ## Archived upgrade scripts and the evidence builder

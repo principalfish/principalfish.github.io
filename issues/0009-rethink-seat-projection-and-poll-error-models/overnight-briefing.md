@@ -53,3 +53,5 @@ None: nothing has been built.
 - 01:10 builder start refused by the app on a scheduled turn; proposal card left (task_83295f08, expires after 7 days). Stopped there.
 - 06:48 Phil started the builder from its card (session local_e307292a-bbd5-41ad-a9c1-a17c7436eba1); piece 1 in progress.
 - Phil asked which polls are wrong; the check found three more importer faults, and piece 7 was widened (P16).
+- Piece 1 review: the harness read the 2019 Ipsos polls with the 2017 area layout. `analysis/e2e.py` has the same fault, so its 2019 result, the 122 total and the 12 of 15 ranges need restating from the corrected baseline.
+- Phil: run pieces 1 to 8 without stopping, brief on request, stop at a manual check or action.

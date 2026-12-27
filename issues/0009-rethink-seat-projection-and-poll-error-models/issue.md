@@ -14,7 +14,7 @@ The Holyrood and US forecasts are separate later issues.
 
 ## Plan
 
-_2026-12-27 · 5 of 11 pieces done · now: piece 11 in progress_
+_2026-12-27 · 6 of 11 pieces done · now: piece 6 in progress_
 
 - [x] **1/11 Backtest harness and frozen baseline** · 50528748
   Score the real model on past elections, and record how today's version does.
@@ -26,12 +26,12 @@ _2026-12-27 · 5 of 11 pieces done · now: piece 11 in progress_
   Replace the one shared swing-type draw with one per party, centred on the evidence.
 - [x] **5/11 Undo the flattening of regional crossbreaks** · b7232380
   Correct for polls understating how much the English regions differ.
-- [ ] **11/11 Give each region its area's swing, not a copy of its figure** · in progress · added 2026-12-27: runs after piece 5, because both deal with regions looking too alike
+- [x] **11/11 Give each region its area's swing, not a copy of its figure** · 14b773a8 · added 2026-12-27: runs after piece 5, because both deal with regions looking too alike
   Where a pollster reports only a wide area such as the North, give each region the area's swing from its own starting point.
-- [ ] **6/11 A steadier, faster poll average (pass mark 2)** · not started
+- [ ] **6/11 A steadier, faster poll average (pass mark 2)** · in progress
   Limit any one pollster's share, and speed the average up near an election. Must meet the second pass mark.
 - [ ] **7/11 Fix the Westminster poll importers, with a repair script** · not started
-  Fix five pollsters' importers (YouGov, BMG, Opinium, Ipsos, More in Common), and write a script to repair the stored polls.
+  Fix five pollsters' importers (YouGov, BMG, Opinium, Ipsos, More in Common), and write a script to repair the stored polls, including five Survation ones with missing regions.
 - [ ] **8/11 The page: map count with ranges always shown** · not started
   Lead with the map count, always show each party's range, and remove the tickbox.
 - [ ] **9/11 LIVE: repair the stored polls and regenerate every prediction** · not started

@@ -40,6 +40,7 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 | P14 | The importer repair script is written and tested but only ever run as a dry run | Applying it writes to the live database | Leave repairs to re-imports, which can create duplicates |
 | P15 | The model fix comes before the live regeneration, in one go | Changing settings changes the run fingerprint, which breaks the tracker line unless every run is redone together | Regenerate in stages |
 | P16 | Piece 7 also fixes the Opinium, Ipsos and More in Common importers | Their faults are in the regional rows, so they move seats, and piece 9 regenerates everything anyway | Leave them for a separate issue |
+| P17 | Piece 7 also repairs five Survation polls with missing regions | Same kind of fault, same script, and only a dry run | Leave them unrepaired |
 
 ## Implementation decisions
 
@@ -81,6 +82,14 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - Sampling error is not stretched with the shares. Stretching it is arguably right, since multiplying a figure multiplies its error, and gives 13 of 15. Left out for now so that pass mark 2 is judged on the stricter version; Phil can decide after piece 6.
 - Which parties count as polled still comes from the share as polled, so the stretch cannot drop a party.
 
+**Piece 11 (14b773a8), each region gets its area's swing**
+
+- Backtest scores identical to piece 5, because the harness already worked this way. Stretched still wins (170 seats out, 12 of 15); stretching between areas only scores 179 and 12.
+- **What the new model says for 2026-12-22, before any poll repairs:** Lab 315, Con 142, LD 68, Ref 46, SNP 39, Green 5, Plaid 7, against the published 335, 140, 69, 41, 24, 5, 7. Labour loses the map majority (326 needed), so the map would say hung parliament.
+- Most of the change comes from pieces 3 to 5; this piece alone moves Labour 319 to 315.
+- Five Survation polls (214, 215, 1080, 1088, 1096) have zero shares for grouped regions. Added to piece 7's repairs (P17).
+- Partly overlapping areas (Survation "South" beside "East of England") are not recognised as an area. Documented, not fixed.
+
 ## Log
 
 - 01:02 resumed; code mapped by two read-only subagents.
@@ -97,3 +106,4 @@ The plan is written, GitHub issue 92 is filed, and the builder is running pieces
 - Piece 4 committed and pushed; piece 5 started. Open with Phil: an extra piece to stop copying wide-area poll figures into every region, and the page subtitle wording.
 - Phil: do the wide-area fix (piece 11, straight after piece 5; script `analysis/copied_areas.py`), and put the seat total in the first line of the subtitle.
 - Piece 5 committed and pushed; piece 11 started.
+- Piece 11 committed and pushed; piece 6 started (pass mark 2).

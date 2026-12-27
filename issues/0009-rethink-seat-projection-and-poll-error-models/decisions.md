@@ -37,6 +37,7 @@ Made by the planner chat overnight; reasons and alternatives are in [overnight-b
 - 2026-12-27, Phil: the "make your own prediction" tool should use the new rule ("yes it should"). A follow-up after this issue; in `todo.md`.
 - 2026-12-27, Phil: stop copying wide-area poll figures into every region ("yes do the fix for 1"). Added as piece 11, run straight after piece 5.
 - 2026-12-27, Phil, on the page's first line: "Probably want seat total in there too. Seats on map". Now "Labour majority: 20 · 335 seats on map", with the chances on the second line. The rest of the proposed layout was not objected to.
+- P17 (2026-12-27): piece 7 also repairs five Survation polls whose grouped English regions are stored as zeros, found in piece 11.
 - P16 (2026-12-27): piece 7 widened to the Opinium, Ipsos and More in Common faults found when Phil asked which polls are wrong.
 - P14, P15: the poll repair script is only dry-run; every prediction is regenerated together, in one live step.
 

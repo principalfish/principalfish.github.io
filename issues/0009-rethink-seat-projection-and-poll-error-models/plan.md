@@ -1,0 +1,178 @@
+# Plan: rethink-seat-projection-and-poll-error-models
+
+**Build model:** claude-opus-5-6 (statistical code with several copies of one rule and bit-for-bit parity tests; mistakes are quiet)
+
+Paths are relative to the repo root. `RUN` = `data/models/westminster/run_uns_model.py`, `MC` = `data/models/support/monte_carlo.py`, `UNC` = `data/models/support/uncertainty.py`, `WU` = `data/models/westminster/westminster_uncertainty.py`, `EL` = `electionmapslogic`. Line numbers are from `master` at `63489017`.
+
+## Context
+
+### The problem
+
+The Westminster model adds each region's poll swing flat to every seat (`project_seat_votes`, `RUN:1227`). Given the actual votes, that misallocates 110 seats for 2024 and 40 for 1997, against 4 to 22 in eight other elections. Falling parties lose more where they were strong: across 11 falls the change was 0.58 proportional on average (SD 0.46); across 9 rises, 0.08 (SD 0.28). The simulation uses one swing-type draw for all parties, centred on flat (`MC:960`). The evidence is in this folder's `direction.md`; the scripts are in `analysis/`.
+
+### Settled decisions (from `decisions.md`)
+
+- Westminster only. Holyrood and the US have their own model code and are later issues. Do not touch them.
+- New branch from `master`. Issues 0003 and 0004 are not resumed or edited.
+- Keep regional swing from poll crossbreaks; correct their flattening. The build tests three versions for the English regions: as now, stretched, part-way to the England figure. Scotland and Wales stay separate.
+- A falling party loses partly in proportion to its strength, more so the bigger its fall. A rising party gains flat. A fixed blend of about 0.6 is the fallback.
+- Swing-type uncertainty is drawn per party: falling parties around the rule's centre with a wide spread, rising parties around zero. The other error terms and their scales stay.
+- Repair the poll average: the two importer faults, a limit on one pollster's share, a faster average as an election approaches.
+- It stays a nowcast: "if an election were held today".
+- The page leads with the map count, with each party's range always shown beside it. The "Show with modelled uncertainty" tickbox goes.
+- Shading the map by how sure each seat is: a last, optional piece. Phil decides at the end.
+- **Pass mark 1:** over ten past elections given the actual votes, the new rule misallocates fewer seats than today's, and is no worse on the eight ordinary ones (all but 1997 and 2024).
+- **Pass mark 2:** on the real 2017, 2019 and 2024 campaign polls, the 90% ranges hold at least as often as today's (12 of 15).
+- Central accuracy on those polls is reported, not gated.
+- Every finding is reported with and without 2024.
+- Every stored prediction is regenerated with the new model, overwriting the existing ones: a live step needing Phil's go-ahead and a backup at the time.
+- No live step is implied by anything else: database writes, imports, model reruns, exports into the repo, publication.
+- Planning and implementation decisions overnight on 2026-12-27 are delegated to the planner chat, which logs each in `overnight-briefing.md`. Anything really breaking pauses, including a failed pass mark.
+
+### How the code fits together
+
+- **Poll average:** `collect_poll_shares` (`RUN:884`, weights applied at `RUN:936-940`) then `compute_region_diffs` (`RUN:1102`). Window 60 days (`RUN:330`, `RUN:349`), half-life 15 (`RUN:306`); console defaults repeat them (`data/console/westminster/model.py:181-190`). A region and party with no crossbreak falls back to national swing (`RUN:1206-1209`).
+- **Central projection:** `project_seat_votes` (`RUN:1227`): clamp `RUN:1288`, renormalise `RUN:1300`.
+- **Simulation:** a separate copy, `project_seats_vectorised` (`MC:1021`), pinned bit for bit to the central one by `test_zero_error_projection_matches_project_seat_votes` (`data/tests/test_monte_carlo.py:168`).
+- **The same rule is written five times:** `RUN:1227`; `MC:467` and `MC:1021`; calibration's `_seat_swing` (`:740`) and `predicted_shares` (`:550`); `_conditional_draws` (`westminster_validation.py:144`); `seat_decomposition` (`explorer_data.py:279`).
+- **Config:** `UncertaintyConfig` (`UNC:60`), `data/models/westminster/uncertainty_config.json`, hashed by `config_hash` (`MC:1559`). A new field needs a `PARAMETER_NOTES` entry (calibration.py:96), changes the hash and makes the saved `.npz` replay file unreadable until `REPLAY_VERSION` is bumped.
+- **Stored runs:** 901 daily runs, 2024-07-05 to 2026-12-22, all simulated under one config hash. The tracker line breaks where the hash changes, so all must be regenerated together.
+- **Page:** the Seats cell is `renderVoteTotals` (`EL/dom.js:716`, mean substituted at `:775`). Per-seat and national simulation data load whether or not the tickbox is ticked.
+
+### Constraints
+
+- Never write to the live database. Read it only through SQLite `mode=ro`. `DATABASE_PATH` in the shell does not redirect scripts.
+- `data/tests/data_guard.py` fails a run that changes anything under `electionmaps/data` or `uselectionmaps/data`.
+- Every pipeline stage shows its intermediate numbers in the data console, so pieces 3 to 6 each add theirs.
+- Code comments never point to planning documents. State the fact instead.
+
+## Approach
+
+Measure first, then change. Piece 1 builds a backtest that scores the real engine and freezes today's scores. Piece 2 puts the swing rule in one place with no change in results. Pieces 3 to 6 change the model one step at a time, each scored by the backtest. Piece 7 fixes the importers, piece 8 the page. Piece 9 is the live regeneration. Piece 10 is optional.
+
+Alternatives rejected:
+
+- **Transfer rule** (freed votes go to gainers seat by seat): best in the two landslides, worst in ordinary years (112 against 105).
+- **Fixed 0.6 blend as the centre:** 226 seats out over ten pairs against 214 for the size-of-fall rule, and it jumps when a party's swing crosses zero. Kept as the fallback.
+- **National or England-only swing:** level in ordinary elections, worse in collapses.
+- **Seat-level regression model (MRP):** needs respondent-level data the site does not have.
+- **Refitting every error scale:** outside what was agreed. The backtest reports what a refit would suggest.
+
+## Pieces
+
+1. Backtest harness and frozen baseline
+   - Files: new `data/models/westminster/backtest.py`, new `data/models/westminster/run_backtest.py`, new fixtures under `data/tests/fixtures/westminster_backtest/`, new `data/tests/test_westminster_backtest.py`, `data/docs/models.md`
+   - What: A harness that scores the production projection and simulation functions on past elections. It has two tests. (a) Given the actual votes: feed each election's true regional swings, count net seats misallocated (half the sum of absolute seat errors by party, Great Britain only), and report all ten, the two landslides (1992n→1997, 2019n→2024) and the other eight. (b) End to end: build regional swings from the 2017, 2019 and 2024 campaign polls through the production averaging code as far as its inputs allow, project, simulate, and report central seats, 90% ranges for the top five parties and how many of 15 hold. Output as text and JSON.
+     Data: six pairs are committed (1997→2001 and 2005n→2010 from the official-source fixture at `git show 44dd8336:data/models/westminster/historical-transitions-v1.json`; 2010→2015, 2015→2017, 2017→2019 and 2019n→2024 extracted read-only from the database). The other four (1983→1987, 1987r→1992, 1992n→1997, 2001n→2005) come from Electoral Calculus, which publishes no reuse terms, so they are **never committed**: the harness reads them from an optional path (`--extra-pairs`, default `~/dbs/westminster-backtest/historical-pairs.json`) and says so when absent. Seat totals by party (scores) may be committed; seat-by-seat data from that file may not.
+     Campaign polls come from this repo's own history; `analysis/fetch_oldsite.sh` lists every commit and path. `analysis/e2e.py` shows how to read them (2024 is tab-separated).
+     Commit `baseline.json` with today's model's scores on both tests.
+   - Functions: `load_pairs`, `score_given_votes`, `load_campaign_polls`, `score_end_to_end`, `main`
+   - Depends on: none
+   - Acceptance: today's rule on the ten pairs reproduces 256 / 150 / 106 (all, landslides, other eight) within 3 seats, with any difference explained in Notes. End to end is close to 52 / 12 / 58 central and 12 of 15 ranges; the engine's own figures are what `baseline.json` freezes.
+   - Tests: net misallocation on a hand-made example; the six committed pairs reproduce the baseline exactly; the four local pairs skip with a clear reason when the file is missing; the poll loader reads all three years and rejects a malformed row; a fixed seed gives identical ranges.
+
+2. One swing rule in one place, no change in results
+   - Files: new `data/models/support/swing.py`, `RUN`, `MC`, `data/models/support/calibration.py`, `data/models/westminster/westminster_validation.py`, `data/console/westminster/uncertainty/explorer_data.py` (confirm exact paths), their tests
+   - What: One function takes seat baseline shares, regional baseline shares, regional swing and the proportional fraction, and returns the seat's swing. All five copies call it.
+   - Functions: `seat_swing(...)` and a scalar or small-array form if the central projection needs one
+   - Depends on: 1
+   - Acceptance: every existing test passes unchanged and `baseline.json` is reproduced exactly.
+   - Tests: fraction 0 is flat and 1 is fully proportional; the existing bit-for-bit parity tests; each caller gives the same answer as the shared function.
+
+3. Falling parties lose in proportion to the size of their fall
+   - Files: `data/models/support/swing.py`, `RUN`, `MC`, `UNC`, `data/models/westminster/uncertainty_config.json`, `calibration.py`, `simulation_replay.py`, explorer and budget console views, tests, `data/docs/models.md`, `data/docs/westminster-uncertainty.md`
+   - What: For each region and party, fall fraction = regional fall ÷ regional baseline share. The proportional fraction is 0 at a fall of 10% or less, 1 at 40% or more, linear between, and 0 for a rise. It applies to the central projection and, on each simulated swing, to the simulation. Two config fields hold the 10% and 40%. "Others", Northern Ireland and parties with no regional baseline stay flat. The shared draw stays until piece 4, added to this centre. The existing `lambda_min_share` gate keeps its current role for the random part only; it must not switch off the central rule. Bump `KERNEL_VERSION` and `REPLAY_VERSION`.
+     Console: show the fall fraction and proportional fraction per region and party in the uncertainty budget and the seat breakdown.
+   - Functions: `proportional_fraction(...)`
+   - Depends on: 2
+   - Acceptance: **pass mark 1.** If it fails, stop and report; do not tune the thresholds to pass. Also report 15%→45%, 20%→50% and the fixed 0.6 blend, and the score with each election held out.
+   - Tests: pass mark 1 on the six committed pairs in the suite, and on all ten when the local file is present; the fraction at 0, 10, 25, 40 and 60% falls; a rise is flat; continuity at zero swing; the zero-error simulation still equals the central projection.
+
+4. A swing-type draw for each party
+   - Files: `MC`, `UNC`, `uncertainty_config.json`, `calibration.py`, `westminster_validation.py`, explorer console views, tests, `data/docs/westminster-uncertainty.md`
+   - What: Replace the single N(0, 0.38) draw with one independent draw per party per simulated election, added to piece 3's fraction. The spread is `sigma_lambda_fall` when that party's simulated regional swing is negative and `sigma_lambda_rise` when positive. Fit both from the measured swing types (11 falls, 9 rises) as the spread around the rule's own prediction for each case, on the committed and local pairs. Clamp the total to [-0.25, 1.5]. Keep the other error scales as they are, and report what a refit of the seat and regional scales would give.
+   - Functions: `draw_errors` (`MC:921`), `project_seats_vectorised` (`MC:1021`), the calibration fit
+   - Depends on: 3
+   - Acceptance: the fitted values and their inputs are in the docs and console; coverage given the actual votes on the six committed pairs is no lower than the piece 1 baseline; end-to-end coverage is reported.
+   - Tests: draws for two parties are uncorrelated; a rising party uses the rise spread; a fixed seed is reproducible; removed config fields are rejected by the loader; the zero-error parity test.
+
+5. Undo the flattening of regional crossbreaks
+   - Files: new `data/models/westminster/regional_correction.py`, `RUN`, `UNC` or a new poll-average config, budget console view, tests, `data/docs/models.md`
+   - What: For the nine English regions, stretch each party's averaged poll share away from the England figure (the turnout-weighted mean of the regions) by 1/0.82, clamp at zero, renormalise within the region, before swings are taken. Scotland and Wales are untouched, and "Others" and parties standing only outside England are skipped. The harness scores three versions end to end: as now, stretched, and half-way to the England figure. **Selection rule, fixed in advance:** the lowest total misallocation over 2017, 2019 and 2024 wins, and any version within five seats of the lowest loses to stretched. If the winner is not stretched, stop and report, because that departs from the agreed direction.
+     Console: show each region's share before and after.
+   - Functions: `restore_regional_spread(...)`
+   - Depends on: 4
+   - Acceptance: the three-version table is in the docs, with and without 2024; given-the-votes scores do not change (the correction applies to polls only).
+   - Tests: the England figure is unchanged by the stretch, before any clamp; factor 1 is a no-op; Scotland and Wales are untouched; a share cannot go negative; regions sum to what they did before.
+
+6. A steadier, faster poll average
+   - Files: new `data/models/westminster/poll_average_config.json` with its loader, `RUN`, `data/console/westminster/model.py`, budget console view, tests, `data/docs/models.md`
+   - What: (a) Cap any one pollster at 25% of the total weight in each average, national and per region, redistributing the excess in proportion; with fewer than five pollsters the cap is 1.25 ÷ the number of pollsters. (b) The half-life is 15 days, falling in a straight line from 42 days before a known polling day to 4 days on it; the window is four half-lives, never under 21 days. The polling day is a config value, null today, so nothing speeds up until one is set. The harness sets it for past elections. A run dated after the configured day ignores it. (c) The window, half-life and cap live in the config file; explicit command-line values still win.
+     Console: show each pollster's share before and after the cap, and the half-life used.
+   - Functions: `cap_pollster_weights(...)`, `half_life_for(...)`, `collect_poll_shares` (`RUN:884`)
+   - Depends on: 5
+   - Acceptance: **pass mark 2** for the full model: ranges hold at least as often as `baseline.json` and at least 12 of 15. If it fails, stop and report. Central accuracy is reported beside the baseline.
+   - Tests: pass mark 2 in the suite; no pollster exceeds the cap; one to four pollsters do not fail; weights still sum to the same total; half-life at 60, 42, 21 and 0 days out; a null polling day gives today's 15 and 60.
+
+7. Fix the YouGov and BMG importers, with a repair script (written, not run)
+   - Files: `data/importers/polls/westminster/yougov_import.py`, `data/importers/polls/westminster/bmg_research_import.py`, new `data/scripts/repair_westminster_national_rows.py`, their tests and fixtures, `data/docs/`
+   - What: YouGov: the importer has never built a national row (99 of 99 stored polls lack one). Build it from the page-1 total: the "current" column, chosen by row width because rows with no previous figure have one column fewer. BMG: national rows summed to 79 to 86 before the final-table rule of 2026-10-07 and 94 to 96 since, because labels outside `PARTY_NAME_MAP` are dropped silently (`:853-855`). Map known small parties to Others in both importers, and warn, naming the labels, when a national row sums outside 97 to 103.
+     The repair script lists stored polls whose national row is missing or short, re-parses the pollster's file and prints the proposed rows by poll id. It is a dry run unless `--apply` is given, opens the database read-only in a dry run, updates rows under the existing poll id and never adds a poll. **Do not run it with `--apply`.** A dry run is allowed.
+   - Depends on: none
+   - Acceptance: the four YouGov fixtures each give one national row that sums to 97 to 103; the dry run's list and any files that no longer download are in Notes.
+   - Tests: national row from each YouGov fixture, including a row with no previous figure; the pinned 88-row test updated for the national rows; a BMG workbook with an unmapped party goes to Others; a short row warns with the label; the script's dry run writes nothing and `--apply` on a temporary database is idempotent.
+
+8. The page: map count with ranges always shown
+   - Files: `EL/dom.js`, `EL/uncertainty.js`, `EL/uncertainty-view.js`, `EL/uncertainty-controller.js`, `EL/state.js`, `EL/shell.html`, `EL/maps.css`, `EL/features/polltracker-view.js`, `electionmaps/index.html`, `EL/tests/*`, `electionmaps/data/map-modes.md`, both page bundles
+   - What:
+     - Vote Totals: Seats is always the map count. A new "90% range" column beside it shows each party's seat range, for example "Labour | 335 | 233–382". The column is hidden where no ranges are stored (party, majority and gains filters, past elections). The change column and sorting use the map count. The vote-share range leaves the table; the poll tracker still shows it.
+     - Subtitle: leads with the map count's result ("Labour majority: 20"). The second line gives chances only, with no simulated seat number: "In 10,000 simulations: hung parliament 63% · Labour largest party 99%".
+     - Tickbox, its state field and handlers, its CSS and the now redundant "Map colours show each seat's uniform-swing winner" note are removed. Seat popups always show the range and win chance.
+     - The poll tracker's own "Uncertainty" box stays, but its line is the map count with the band around it, so it matches the page.
+     - Call `syncRightPanelHeight` after the ranges arrive.
+     - Rebuild with `npm run minify:electionmaps`.
+   - Depends on: none (works with the data already published)
+   - Acceptance: no simulated mean seat number appears on the page; table, map and subtitle agree; Holyrood and the US page look the same as before.
+   - Tests: Seats equals the map count with and without ranges; the range column appears and hides; subtitle and second line; region filter; popup; tracker line uses the map count; the range header has an accessible name; US and Holyrood fixtures unchanged.
+   - Manual review: open the Westminster page with `./server.sh` and look at the totals table at desktop and phone width.
+
+9. LIVE: repair the stored polls and regenerate every prediction
+   - Files: the live database; `electionmaps/data/results/*`, `electionmaps/data/map-modes.json` if the export changes it
+   - What: **Nothing here runs without Phil's go-ahead for each step at the time.** (1) Back up: `cd data && ./election_data/bin/python scripts/backup_db.py`. (2) Repair national rows: the piece 7 script with `--apply`, after Phil has seen its dry run. (3) Regenerate all runs, overwriting: `run_uns_model.py --start-date 2024-07-05 --end-date <latest> --continue-on-error`, then one ordinary current-date run. Expect 1.6 to 3.5 hours, up to about 7. (4) Export, check, commit the changed data files by name.
+     The model code must be the branch's, and no other import or model run may happen meanwhile.
+   - Depends on: 3, 4, 5, 6, 7, 8
+   - Acceptance: every run from 2024-07-05 carries one new config hash and kernel version; the run count is unchanged or higher; the tracker line is unbroken; a before-and-after table of the latest prediction goes to Phil before anything is committed.
+   - Tests: none new; it runs tested code. The checks are the acceptance queries.
+   - Manual review: the before-and-after table, and the page with the new data.
+
+10. OPTIONAL: shade the map by how sure each seat is
+    - Files: `EL/dom.js` (fill at `:2456-2482`), `EL/state.js`, `electionmaps/index.html`, `EL/maps.css`, tests, bundles, `electionmaps/data/map-modes.md`
+    - What: A tickbox, "Shade by certainty", off by default. Each seat keeps its winner's colour in four steps by win chance: 90% or more solid, then 75, 60, and under 60% palest, with a legend. **Not started until Phil decides he wants it.**
+    - Depends on: 8
+    - Acceptance: off leaves the map exactly as it is.
+    - Tests: the four steps at their boundaries; off by default; no effect on the US page, Holyrood or past elections.
+    - Manual review: whether the palest step is still readable as the party's colour.
+
+## Checkpoints
+
+- [ ] 1. Backtest harness and frozen baseline
+- [ ] 2. One swing rule in one place, no change in results
+- [ ] 3. Falling parties lose in proportion to the size of their fall (pass mark 1)
+- [ ] 4. A swing-type draw for each party
+- [ ] 5. Undo the flattening of regional crossbreaks
+- [ ] 6. A steadier, faster poll average (pass mark 2)
+- [ ] 7. Fix the YouGov and BMG importers, with a repair script
+- [ ] 8. The page: map count with ranges always shown
+- [ ] 9. LIVE: repair the stored polls and regenerate every prediction
+- [ ] 10. OPTIONAL: shade the map by how sure each seat is
+
+## Verification
+
+After each piece, from the repo root: `./check.sh` and `git diff --check`. After front-end changes, `npm run minify:electionmaps` first. After pieces 2 to 6, `run_backtest.py` against `baseline.json`, with the table copied into Notes. Changed-lines coverage once, after the last piece of a run: `"$(python3 ~/.claude/lib/planner.py tools)/coverage-changed.sh"`.
+
+A run of the builder covers pieces 1 to 8 and **stops before piece 9**.
+
+## Notes
+
+- 2026-12-27, planner: the four Electoral Calculus pairs are kept out of the repo because its site states no reuse terms and the repo is public.
+- 2026-12-27, planner: the national baseline includes Northern Ireland while polls cover Great Britain only (`RUN:791`), so displayed national swings are slightly off. Not in this plan; do not fix it here.

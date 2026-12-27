@@ -11,3 +11,28 @@ On the page, the seat totals lead with the map count and always show each party'
 The new model has two pass marks. Over ten past elections given the actual votes, it must misallocate fewer seats than today's rule and be no worse on the eight ordinary ones. On the real 2017, 2019 and 2024 campaign polls, its 90% ranges must hold at least as often as today's. Every stored prediction is then regenerated with the new model.
 
 The Holyrood and US forecasts are separate later issues.
+
+## Plan
+
+_2026-12-27 · 0 of 10 pieces done · now: starting piece 1_
+
+- [ ] **1/10 Backtest harness and frozen baseline** · not started
+  Score the real model on past elections, and record how today's version does.
+- [ ] **2/10 One swing rule in one place, no change in results** · not started
+  The swing rule is written out in five places; put it in one, with no change in results.
+- [ ] **3/10 Falling parties lose in proportion to the size of their fall (pass mark 1)** · not started
+  A falling party loses more where it was strong, more so the bigger its fall. Must meet the first pass mark.
+- [ ] **4/10 A swing-type draw for each party** · not started
+  Replace the one shared swing-type draw with one per party, centred on the evidence.
+- [ ] **5/10 Undo the flattening of regional crossbreaks** · not started
+  Correct for polls understating how much the English regions differ.
+- [ ] **6/10 A steadier, faster poll average (pass mark 2)** · not started
+  Limit any one pollster's share, and speed the average up near an election. Must meet the second pass mark.
+- [ ] **7/10 Fix the YouGov and BMG importers, with a repair script** · not started
+  Store YouGov and BMG national figures properly, and write a script to repair the stored polls.
+- [ ] **8/10 The page: map count with ranges always shown** · not started
+  Lead with the map count, always show each party's range, and remove the tickbox.
+- [ ] **9/10 LIVE: repair the stored polls and regenerate every prediction** · not started
+  Repair the stored polls and regenerate every stored prediction. Runs only on a go-ahead.
+- [ ] **10/10 OPTIONAL: shade the map by how sure each seat is** · not started
+  A tickbox to shade each seat by how sure its winner is. Only if wanted.

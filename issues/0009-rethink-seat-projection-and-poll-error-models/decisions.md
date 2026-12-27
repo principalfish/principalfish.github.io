@@ -20,7 +20,19 @@ Brief (Phil, 2026-12-26, relayed by the Orchestrator chat): "issues 3 and 4 are 
 - **Planning and building are delegated overnight.** The planner chat resumes at 01:02 on 2026-12-27, maps the code, writes the plan making its own planning decisions, files the GitHub issue, starts a builder and takes it through as many pieces as it can, making its own implementation decisions. Phil is briefed on every such decision when he asks. Anything really breaking pauses. Planner's reading: this does not cover live steps (database writes, imports, model reruns, exports into the repo, publication), which still wait for Phil. (Phil, 2026-12-26: "Map the code + Write the plan. Make your own planning decisions and brief me when i as tomorrow ... File the issue ... Start a builder implementing the plan. Go through as many pieces as you can. Make your own implemtnation decisions and brief me of them tomorrow. Any really breaking - just pause")
 
 ## Open
-Nothing open. The full ledger was put to Phil on 2026-12-26 with the question whether anything is missing; the discussion ends only on his explicit go-ahead.
+Nothing open. Phil said "Go ahead" on the full ledger on 2026-12-26.
+
+## Delegated decisions
+Made by the planner chat overnight; reasons and alternatives are in [overnight-briefing.md](overnight-briefing.md) under the same numbers. Any of them can be reversed by Phil. (Planner, delegated by Phil 2026-12-26)
+- P1: the four Electoral Calculus pairs are not committed; they are read from a local file.
+- P2, P3: backtest and frozen baseline first; the swing rule moves to one shared function before it changes.
+- P4, P5: the rule's centre is the size of the fall (10% to 40%); thresholds are not tuned to pass.
+- P6: only the swing-type spread is fitted; the seat and regional error scales stay.
+- P7: flattening is corrected by 1/0.82, with the choice between versions fixed in advance.
+- P8, P9: one pollster capped at 25%; the average speeds up only near a configured polling day.
+- P10: pass mark 2 takes the stricter of 12 and today's engine's own score.
+- P11, P12, P13: a "90% range" column; the subtitle leads with the map result; the poll tracker line is the map count.
+- P14, P15: the poll repair script is only dry-run; every prediction is regenerated together, in one live step.
 
 ## Assumed
 - Investigation reads the live database read-only and keeps analysis scripts out of the repo. No imports, model reruns, exports or publication without Phil's go-ahead at the time. (Brief)

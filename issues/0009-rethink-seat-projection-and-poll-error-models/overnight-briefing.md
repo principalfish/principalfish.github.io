@@ -1,0 +1,49 @@
+# Overnight briefing, 2026-12-27
+
+What was done and decided while Phil was away. Everything here was delegated on 2026-12-26 ("Make your own planning decisions and brief me ... Make your own implemtnation decisions and brief me of them").
+
+## Where it stands
+
+Plan written. See the log at the end for progress.
+
+## Needs Phil
+
+1. **Piece 9, the live step:** repair stored polls and regenerate all 901 predictions. Not run.
+2. **Piece 10, map shading:** wanted or not?
+3. **Electoral Calculus data:** may the four older election pairs go in the public repo? Kept out for now (decision P1).
+4. **Unpushed commit on local `master`:** `63489017` (remove TODO.txt) is not on GitHub, so the build branch and its PR carry it too until `master` is pushed.
+
+## Facts found that correct what I told Phil
+
+- **YouGov:** it is not that 49 of 50 polls lost their national row. The importer has never built one: 99 of 99 stored YouGov polls lack it.
+- **BMG:** "sums to 85" was an average. Older polls sum to 79 to 86, and the three since September 2026 to 94 to 96.
+- **Neither fault moves the central seats today.** Seats come from the regional rows, and no region currently falls back on the national figure. The faults affect the national averages shown, and the size of the national error.
+
+## Planning decisions
+
+| # | Decision | Why | Alternative |
+|-|-|-|-|
+| P1 | The four Electoral Calculus pairs (1987, 1992, 1997, 2005) stay in a local file, `~/dbs/westminster-backtest/historical-pairs.json`. Only the scores are committed. | Its site states no reuse terms and this repo is public. Publishing can't be undone. This changes what the ledger assumed. | Commit them, or ask Electoral Calculus first |
+| P2 | Measure first: piece 1 freezes today's scores before anything changes | Pass marks need a baseline from the real engine, not my scratch copy | Trust the scratch figures |
+| P3 | Put the swing rule in one shared function before changing it | It is written out in five places today | Change all five by hand |
+| P4 | The rule's centre is the size of the fall: flat up to a 10% fall, fully proportional from 40% | 214 seats out over ten pairs against 226 for a fixed 0.6, and it does not jump when a swing crosses zero | Fixed 0.6 (the fallback) |
+| P5 | Thresholds are not tuned to pass a pass mark. Alternatives are only reported | Tuning on ten elections would make the test meaningless | Search for the best thresholds |
+| P6 | Only the swing-type spread is fitted. Seat and regional error scales stay | That is what was agreed. A suggested refit is reported | Refit everything |
+| P7 | Flattening: stretch English regions by 1/0.82. The rule for choosing between the three versions is fixed in advance, and stretched wins near-ties | Stops the choice being made by looking at results | Pick the best scorer |
+| P8 | One pollster is capped at 25% of the weight | Four pollsters carry about 22% each regionally today, so this is a guard and changes little now | 20%, which would bite today |
+| P9 | The average speeds up only from 42 days before a known polling day, which is a setting left empty for now | No election date is stored and the page is a nowcast | Always use the faster average |
+| P10 | Pass mark 2 needs at least 12 of 15 and at least whatever today's engine scores in the new harness | "Today's" was measured on an approximation; this takes the stricter of the two | Use 12 only |
+| P11 | Ranges get their own "90% range" column. The vote-share range leaves the table and stays in the poll tracker | Matches the layout Phil sketched and fits a narrow panel | Range in brackets in the same cell |
+| P12 | The subtitle leads with the map result, with a second line for the chances and no simulated seat number | It would otherwise say "hung parliament likely" and "Labour 310" beside a table saying 335 | Drop the chances altogether |
+| P13 | The poll tracker's line is the map count too, inside the band | Otherwise the tracker shows 310 where the page shows 335 | Leave the tracker alone |
+| P14 | The importer repair script is written and tested but only ever run as a dry run | Applying it writes to the live database | Leave repairs to re-imports, which can create duplicates |
+| P15 | The model fix comes before the live regeneration, in one go | Changing settings changes the run fingerprint, which breaks the tracker line unless every run is redone together | Regenerate in stages |
+
+## Implementation decisions
+
+None yet.
+
+## Log
+
+- 01:02 resumed; code mapped by two read-only subagents.
+- Plan written.

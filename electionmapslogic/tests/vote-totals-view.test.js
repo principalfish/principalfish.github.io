@@ -210,7 +210,9 @@ describe.skipIf(!JSDOM)("actual vote totals table", () => {
       ["Reform UK", "109", "114–130", "+104", "380", "38.00", "+18.00"],
       ["Green", "3", "—", "-1", "20", "2.00", "-8.00"],
     ]);
-    expect(describedBy()).toBe("mapsSenateForecastComparison mapsUncertaintyBasis");
+    expect(describedBy()).toBe(
+      "mapsSenateForecastComparison mapsUncertaintyBasis mapsUncertaintySeatsNote",
+    );
     // No simulated mean, median or vote-share range in the table.
     const html = document.getElementById("mapsVoteTotalsTable").outerHTML;
     expect(html).not.toMatch(/28[02]\b|279\.6|118|120|21\.7|29\.3/);

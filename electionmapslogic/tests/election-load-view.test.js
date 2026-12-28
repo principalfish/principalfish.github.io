@@ -51,6 +51,9 @@ const CHANCES = "In 10,000 simulations: hung parliament 81% · Labour largest pa
 const BASIS =
   "Nowcast: if an election were held today. 90% ranges and probabilities from 10,000 " +
   "simulations, conditional on current polls and the model's error assumptions.";
+const SEATS_NOTE =
+  "Seats shows who leads now. A party close behind in many seats can have a range that " +
+  "stretches much higher.";
 const BETA = "Beta: this model is new and may change significantly.";
 const LATEST = "Latest poll used: Opinium (2026-10-28 to 2026-10-30)";
 // The one-seat map's own result, which leads whether or not the simulations have loaded.
@@ -228,6 +231,7 @@ describe.skipIf(!JSDOM)("actual election load", () => {
   const chances = () => document.querySelector("#mapsSubtitle .maps-subtitle-uncertainty");
   const mainLine = () => document.querySelector("#mapsSubtitle .maps-subtitle-main");
   const basisNote = () => document.getElementById("mapsUncertaintyBasis");
+  const seatsNote = () => document.getElementById("mapsUncertaintySeatsNote");
   const lines = (id) =>
     [...document.getElementById(id).children].map((node) => [node.className, node.textContent]);
   const subtitleLines = () => lines("mapsSubtitle");
@@ -252,7 +256,8 @@ describe.skipIf(!JSDOM)("actual election load", () => {
     expect(document.querySelectorAll("#mapsVoteTotalsBody .seat-range-col")).toHaveLength(0);
     expect(column(1)).toEqual(["1", "0"]);
     expect(basisNote()).toBeNull();
-    expect(describedBy()).not.toContain("mapsUncertaintyBasis");
+    expect(seatsNote()).toBeNull();
+    expect(describedBy()).toBe("mapsSenateForecastComparison");
   };
   /** The saved run: the map's result, its seats with their ranges, and the chances. */
   const expectRanges = () => {
@@ -263,6 +268,8 @@ describe.skipIf(!JSDOM)("actual election load", () => {
     expect(rangeHeader().hidden).toBe(false);
     expect(column(1)).toEqual(["1", "0"]);
     expect(column(2)).toEqual(["199–359", "114–130"]);
+    expect(seatsNote().hidden).toBe(false);
+    expect(describedBy()).toContain("mapsUncertaintySeatsNote");
   };
 
   describe("a saved run with stored simulations", () => {
@@ -312,8 +319,8 @@ describe.skipIf(!JSDOM)("actual election load", () => {
       });
       held.resolve(uncertainty());
       await loading;
-      expect(panel.style.height).toBe("670px");
-      expect(panel.style.maxHeight).toBe("670px");
+      expect(panel.style.height).toBe("705px");
+      expect(panel.style.maxHeight).toBe("705px");
     });
 
     it("keeps the national subtitle across a region change, where the table is the region's", async () => {
@@ -335,19 +342,27 @@ describe.skipIf(!JSDOM)("actual election load", () => {
       expectRanges();
     });
 
-    it("hides the range column under a party filter and brings it back", async () => {
+    it("hides the range column and its note under a party filter and brings them back", async () => {
       await boot();
       await startApp();
+      const panel = document.querySelector(".maps-panel-right");
+      document.querySelector(".maps-stage").getBoundingClientRect = () => ({
+        height: seatsNote().hidden ? 600 : 635,
+      });
       const party = document.getElementById("mapsFilterParty");
       party.value = "labour";
       party.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
       expect(state.mapFilters.party).toBe("labour");
       expect(rangeHeader().hidden).toBe(true);
+      expect(seatsNote().hidden).toBe(true);
+      expect(panel.style.height).toBe("600px");
+      expect(describedBy()).toBe("mapsSenateForecastComparison mapsUncertaintyBasis");
       expect(column(1)).toEqual(["1", "0"]);
       expect(mainLine().textContent).toBe(MAP_RESULT);
       party.value = "all";
       party.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
       expectRanges();
+      expect(panel.style.height).toBe("635px");
     });
 
     it("ignores results that arrive after the election changes", async () => {
@@ -388,7 +403,18 @@ describe.skipIf(!JSDOM)("actual election load", () => {
   });
 
   describe("footer below the map", () => {
-    it("shows the latest poll, the nowcast note and the beta warning", async () => {
+    it("leaves the simulation's notes out of the poll tracker", async () => {
+      serve({ "data/results/meta.json": { latest_poll_snippet: LATEST } });
+      await boot();
+      await startApp();
+      expect(seatsNote().hidden).toBe(false);
+      state.view = "polltracker";
+      const { renderHeader } = await import("../dom.js");
+      renderHeader();
+      expect(footerLines()).toEqual([["maps-map-footer-latest", LATEST]]);
+    });
+
+    it("shows the latest poll, the nowcast note, the Seats note and the beta warning", async () => {
       serve({ "data/results/meta.json": { latest_poll_snippet: LATEST } });
       await boot();
       await startApp();
@@ -396,9 +422,12 @@ describe.skipIf(!JSDOM)("actual election load", () => {
       expect(footerLines()).toEqual([
         ["maps-map-footer-latest", LATEST],
         ["maps-map-footer-basis", BASIS],
+        ["maps-map-footer-seats", SEATS_NOTE],
         ["maps-map-footer-beta", BETA],
       ]);
-      expect(describedBy().split(" ")).toContain("mapsUncertaintyBasis");
+      expect(describedBy()).toBe(
+        "mapsSenateForecastComparison mapsUncertaintyBasis mapsUncertaintySeatsNote",
+      );
       expect(basisNote().textContent).toBe(BASIS);
     });
 
@@ -440,6 +469,7 @@ describe.skipIf(!JSDOM)("actual election load", () => {
         ["maps-subtitle-main", "Current prediction · Labour majority: 1"],
       ]);
       expect(basisNote()).toBeNull();
+      expect(seatsNote()).toBeNull();
     });
 
     it("keeps the summary line on a US-style model election with no uncertainty path", async () => {

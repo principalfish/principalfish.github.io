@@ -27,7 +27,8 @@
     <h2>Run and save</h2>
     <p class="text-warning">
       <strong>This overwrites {{ predictions(preview.overwritten) }}</strong>{% if preview.new %} and adds {{ preview.new }} new{% endif %},
-      and rewrites the tracked file <code>electionmaps/data/results/model_output_trends.json</code>.
+      and rewrites the tracked file <code>electionmaps/data/results/model_output_trends.json</code>,
+      and <code>model_output_trends_meta.json</code> beside it if the last date that works is the latest prediction.
       A date that fails normally keeps the prediction it had.
     </p>
     {% if preview.tracker_break %}

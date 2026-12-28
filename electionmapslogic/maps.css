@@ -1239,7 +1239,7 @@ a {
 }
 
 /* Notes below the map or the poll tracker chart: smaller and quieter than the header, one line
-   each (the latest poll used, then the nowcast reading note when it is shown). */
+   each (the latest poll used, then the notes on reading the simulation when one is shown). */
 .maps-map-footer:not([hidden]) {
   display: grid;
   gap: 0.15rem;

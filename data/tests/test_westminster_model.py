@@ -2950,6 +2950,32 @@ class TestRunRetrospective:
         assert meta["since_date"] == (as_of - timedelta(days=30)).isoformat()
         assert meta["latest_poll"]["fieldwork_end"] == poll_end
 
+    def test_a_metadata_path_on_the_database_is_refused_before_any_run(
+        self,
+        db: Database,
+        westminster_world: WestminsterWorld,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        only_the_test_database: Path,
+    ) -> None:
+        _guard_writes(tmp_path, monkeypatch, only_the_test_database)
+        monkeypatch.setattr(
+            run_uns_model, "TREND_CACHE_META_JSON", only_the_test_database
+        )
+        args = _retrospective_args(
+            monkeypatch,
+            westminster_world,
+            "--start-date",
+            "2026-06-09",
+            "--end-date",
+            "2026-06-10",
+        )
+
+        with pytest.raises(ValueError, match="destination is the database"):
+            run_uns_model.run_retrospective(db, args)
+
+        assert _model_uns_elections(only_the_test_database) == []
+
     def test_a_run_whose_reader_has_gone_stops_after_the_date_in_hand(
         self,
         db: Database,
@@ -3834,7 +3860,9 @@ def test_retrospective_publishes_committed_first_date_after_middle_failure(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    trend, _ = _guard_writes(tmp_path, monkeypatch, only_the_test_database)
+    trend, meta_json = _guard_writes(tmp_path, monkeypatch, only_the_test_database)
+    old_meta = {"latest_poll_snippet": "an earlier run's"}
+    _write_json(meta_json, old_meta)
     world = westminster_world
     # A run with no polls is left out of the trends, so give the first date one.
     _seed_swing_poll(db, world, date(2026, 6, 1))
@@ -3861,6 +3889,7 @@ def test_retrospective_publishes_committed_first_date_after_middle_failure(
         sqlite_path=only_the_test_database, map_id=world.map_id
     ) == {date(2026, 6, 1)}
     assert [entry["as_of_date"] for entry in _read_json(trend)] == ["2026-06-01"]
+    assert _read_json(meta_json) == old_meta
 
 
 def test_poll_metadata_failure_requires_model_rerun(

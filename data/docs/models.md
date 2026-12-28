@@ -135,9 +135,11 @@ actual model recomputation for affected historical dates first.
    each runner's `SPEC`; Senate specials and overrides come from the manifest.
    US runners do not expose CLI map/baseline overrides.
 3. After successful history refresh, run the ordinary current-date models to
-   refresh latest-poll metadata and Holyrood's current prediction. UK
-   retrospective mode does not publish those current snapshot files. Keep
-   matching baseline/map and polling-window choices for this run. Westminster needs no
+   refresh latest-poll metadata and Holyrood's current prediction. Holyrood's
+   retrospective mode does not publish those current snapshot files, and a
+   Westminster range run writes the latest-poll metadata only when its last
+   successful date is the latest stored run. Keep matching
+   baseline/map and polling-window choices for this run. Westminster needs no
    window flags: its [settings file](#how-polls-are-weighed) gives each date's.
 4. Regenerate scoped trend caches from the refreshed database, then perform the
    final site export. Resolve each numeric map ID from its intended output map;

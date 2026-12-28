@@ -538,8 +538,8 @@ def reset_existing_model_outputs(
 def run_retrospective(db: Database, args: argparse.Namespace) -> None:
     """Run daily UNS simulations across a date range for retrospective backfill.
 
-    The latest-poll metadata is written for the last date that worked, when no later
-    run is stored.
+    A run that gets through its dates, and is not a dry run, writes the latest-poll
+    metadata for the last date that worked, when no later run is stored.
 
     Args:
         db: Open Database instance.

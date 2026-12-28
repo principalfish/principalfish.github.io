@@ -24,7 +24,23 @@ export function renderUncertaintyBasis(container, summary) {
   container.appendChild(basis);
 }
 
-/** Append the beta warning after the reading note, whenever a simulation is shown. */
+/**
+ * Append the note on reading a party's seats beside its 90% range, hidden while the totals table
+ * has no range column. The table names it in aria-describedby by its id while it shows.
+ */
+export function renderUncertaintySeatsNote(container, summary, hidden) {
+  if (!summary) return;
+  const note = document.createElement("span");
+  note.id = "mapsUncertaintySeatsNote";
+  note.className = "maps-map-footer-seats";
+  note.textContent =
+    "Seats shows who leads now. A party close behind in many seats can have a range that " +
+    "stretches much higher.";
+  note.hidden = hidden;
+  container.appendChild(note);
+}
+
+/** Append the beta warning after the other notes, whenever a simulation is shown. */
 export function renderUncertaintyBeta(container, summary) {
   if (!summary) return;
   const beta = document.createElement("span");

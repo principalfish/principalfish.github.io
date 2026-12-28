@@ -309,7 +309,8 @@ class TestPreviewCounts:
         trends_file = UNS_TREND_CACHE_JSON.relative_to(REPO_ROOT)
         assert (
             "This overwrites 2 stored predictions and adds 2 new, and rewrites the "
-            f"tracked file {trends_file}."
+            f"tracked file {trends_file}, and model_output_trends_meta.json beside it "
+            "if the last date that works is the latest prediction."
         ) in _words(body)
         _run_model(
             db,

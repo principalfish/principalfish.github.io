@@ -28,6 +28,7 @@ import {
   renderUncertaintyBasis,
   renderUncertaintyBeta,
   renderUncertaintyHeader,
+  renderUncertaintySeatsNote,
 } from "./uncertainty-view.js";
 
 // ─── Page title ───────────────────────────────────────────────────────────────
@@ -153,7 +154,9 @@ function renderSubtitleText(text = "", error = false) {
  * Renders the small notes below the map: "Latest poll used: …" for model elections and the
  * poll tracker (under its chart there, since the chart replaces the map), then the stored
  * simulation's reading note (Nowcast: …), which qualifies every simulated figure on the page,
- * and its beta warning.
+ * the note on reading Seats beside the 90% range, and the beta warning. The Seats note shows
+ * only while the totals table has its range column: renderVoteTotals hides and shows the two
+ * together as the filters change.
  * Each footer is hidden when it has nothing to say.
  * @param {boolean} [error=false] - When true (load failure), both footers are cleared.
  * @returns {void}
@@ -174,6 +177,7 @@ function renderMapFooter(error = false) {
     if (footer === mapFooter) {
       const shown = error ? null : activeUncertainty(state);
       renderUncertaintyBasis(footer, shown);
+      renderUncertaintySeatsNote(footer, shown, !uncertaintyForTotals(state));
       renderUncertaintyBeta(footer, shown);
     }
     footer.hidden = !footer.childElementCount;
@@ -712,8 +716,15 @@ export function renderVoteTotals(
   // predict and real elections have none and no such column.
   const ranges = uncertaintyForTotals(state)?.parties;
   voteTotalsRangeHeader.hidden = !ranges;
+  const seatsNote = document.getElementById("mapsUncertaintySeatsNote");
+  if (seatsNote && seatsNote.hidden === Boolean(ranges)) {
+    seatsNote.hidden = !ranges;
+    // The footer is part of the map stage, whose height the right panel follows.
+    syncRightPanelHeight();
+  }
   const descriptions = ["mapsSenateForecastComparison"];
   if (activeUncertainty(state)?.basis) descriptions.push("mapsUncertaintyBasis");
+  if (ranges) descriptions.push("mapsUncertaintySeatsNote");
   voteTotalsTable.setAttribute("aria-describedby", descriptions.join(" "));
 
   const hiddenParties = new Set(state.mapConfig?.hiddenVoteTotalsParties ?? []);

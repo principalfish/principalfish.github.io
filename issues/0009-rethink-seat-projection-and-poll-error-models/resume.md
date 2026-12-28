@@ -19,14 +19,14 @@ If anything differs, stop and tell the user.
 11. 2026-12-26 — Is the ledger complete? → "Go ahead" (Phil). He added: regenerate every stored modelled prediction, overwriting the existing ones, as a live step.
 
 ## The pending decision (exact)
-None. Phil confirmed on 2026-12-27 that all four polls stay on the removal list ("Still remove them"), and checked the page in a browser: "otherwise looks good" after asking for "335 seats on map" to go from the first line. The builder is making that fix (check it is committed and pushed). That covers the console's Run date range page too, so both manual checks are done.
-Phil then paused, and said the review will be picked up later over Remote Control. Don't start it unasked.
+The whole-branch review ran on 2026-12-28 at `52eb9dee`. Its findings are in `reviews/01-2026-12-28.md`: six small ones, none blocking. Phil is choosing which to fix; the planner chat recommends all six.
+Both manual checks (the page and the console's Run date range page) are done, and all four polls stay on the removal list.
 
 ## What the next session does
-1. Record the first-line fix once the builder reports it (tick, save, CI).
-2. When Phil says so: `/review self` on the whole branch. Phil picks the findings; the builder fixes them.
-3. Piece 9, step by step, each on Phil's go-ahead: back up, fresh dry run for Phil to read, `--apply`, rerun every date (6 to 8 hours), validation report, export.
-4. Piece 10 (map shading): ask Phil yes or no.
+1. Take Phil's choice, finish the review file, its `review.md` index line and the `findings.md` section, and send the chosen fixes to the builder.
+2. Piece 9, step by step, each on Phil's go-ahead: back up, fresh dry run for Phil to read, `--apply`, rerun every date up to the newest poll's date (6 to 8 hours), validation report, export.
+3. Piece 10 (map shading): ask Phil yes or no.
+4. `/publish`, then Phil merges.
 
 ## Don't
 - Don't write to the live database, run importers, models or exports, or commit to `master`. Open the database read-only only.

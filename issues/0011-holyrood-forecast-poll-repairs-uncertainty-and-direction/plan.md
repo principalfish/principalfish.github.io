@@ -145,7 +145,7 @@ Rejected:
 
 ## Checkpoints
 - [x] 1. The 2026 page is read correctly
-- [ ] 2. The dry run lists exactly the known faults
+- [x] 2. The dry run lists exactly the known faults
 - [ ] L1. Stored 2021 to 2026 polls repaired
 - [ ] 3. The 2026 result reproduces, with the shared rule
 - [ ] 4. Only this cycle's polls count
@@ -175,3 +175,4 @@ After each piece: `./check.sh` from the repo root, `git diff --check`, and `npm 
 - Piece 2: each ballot is its own transaction, as each is its own import run. A pollster is now created only with its first stored poll. The console's removal confirm box is untested (no browser), accepted by the coverage check.
 - Piece 2: L1 runs from the builder's worktree, as the code is not merged. The backup is copied aside first, because the hourly restic job would otherwise make an archive of the repaired database the newest one.
 - Piece 2, removal guard tightened by Phil on 2026-12-28 after review: also refuses if the page matches none of the polls stored from it, or would delete more than 3 and more than a tenth of them.
+- Piece 2 committed as `fe953def` (Phil: "Fix both, then commit"). Removal is refused when the page gives no polls, matches none of those stored from that address, or would delete more than 3 and more than a tenth of them (per ballot). A dry run shows the refusal and succeeds. A refusal on the constituency table stops the console before the list table. After the guard, a fresh copy still gave updated 144 and removed 1 a ballot.

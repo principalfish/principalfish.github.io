@@ -21,8 +21,8 @@
 
 | Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
 |-|-|-|-|-|-|-|-|
-| round | correctness | medium | defect | verified | open | `data/importers/polls/holyrood/holyrood_wikipedia_import.py:930` | Removal is refused only when the page gives no polls, so a page with one readable row lets every other poll from that address be deleted |
-| round | security | low | defect | verified | open | `data/importers/polls/holyrood/holyrood_wikipedia_import.py:930` | The same removal gap, raised for a half-edited or vandalised page (merged with the row above) |
+| round | correctness | medium | defect | verified | fixed | `data/importers/polls/holyrood/holyrood_wikipedia_import.py:930` | Removal is refused only when the page gives no polls, so a page with one readable row lets every other poll from that address be deleted |
+| round | security | low | defect | verified | fixed | `data/importers/polls/holyrood/holyrood_wikipedia_import.py:930` | The same removal gap, raised for a half-edited or vandalised page (merged with the row above) |
 | round | correctness | low | docs | verified | fixed | `data/docs/console.md:97` | No warning that the next-election page changes subject after an election |
 | round | coverage | medium | test | verified | fixed | `data/importers/polls/holyrood/holyrood_wikipedia_import.py:642` | Neither preference between duplicate stored polls was tested |
 | round | coverage | medium | test | verified | fixed | `data/importers/polls/holyrood/holyrood_wikipedia_import.py:700` | Repeated page rows of a poll held from another page untested |
@@ -30,4 +30,11 @@
 | round | coverage | low | test | verified | fixed | `data/importers/polls/holyrood/holyrood_wikipedia_import.py:780` | Warning on a new poll not asserted in the preview |
 | round | coverage | low | test | verified | fixed | `data/importers/polls/holyrood/holyrood_wikipedia_import.py:819` | Other-page preview line only partly asserted |
 | round | coverage | low | test | verified | fixed | `data/importers/polls/holyrood/holyrood_wikipedia_import.py:828` | Unusable-poll section and sample-only suffix unasserted |
-| re-check | coverage | low | test | verified | open | `data/importers/polls/holyrood/holyrood_wikipedia_import.py:820` | No test of an other-page preview line with no changes to show |
+| re-check | coverage | low | test | verified | fixed | `data/importers/polls/holyrood/holyrood_wikipedia_import.py:820` | No test of an other-page preview line with no changes to show |
+| manual | user | medium | defect | - | fixed | `data/importers/polls/holyrood/holyrood_wikipedia_import.py:849` | Phil asked for the stricter removal rule before the commit |
+| manual | user | low | test | - | fixed | `data/tests/test_holyrood_import.py:1417` | Phil asked for the missing preview-line test |
+| round | correctness | low | defect | verified | fixed | `data/importers/polls/holyrood/holyrood_wikipedia_import.py:1026` | A page with no polls failed even a dry run, unlike other refusals (also raised by docs and coverage) |
+| round | docs | low | docs | verified | fixed | `data/docs/console.md:100` | Did not say what a refusal does to the other table |
+| round | correctness | low | test | verified | fixed | `data/tests/test_holyrood_import.py:1366` | Comment claimed polls on another map that the test did not store |
+| round | docs | low | docs | dropped | - | `data/docs/console.md:106` | Earlier-election example omits the exact-address match — dropped: the paragraph already says it |
+| round | correctness | low | defect | dropped | - | `data/importers/polls/holyrood/holyrood_wikipedia_import.py:977` | A page with no polls is refused even with nothing stored — dropped: that is the approved rule |

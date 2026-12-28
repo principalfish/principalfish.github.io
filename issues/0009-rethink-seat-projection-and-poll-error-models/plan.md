@@ -216,8 +216,8 @@ Alternatives rejected:
 - [x] 8. The page: map count with ranges always shown
 - [x] 12. Rerun the model over a date range from the console (runs after 8)
 - [x] 13. Repair two Find Out Now polls and remove four that are not voting-intention polls (runs after 12)
-- [ ] 9. LIVE: repair the stored polls and regenerate every prediction
-- [ ] 10. Shade the map by how sure each seat is
+- [x] 9. LIVE: repair the stored polls and regenerate every prediction
+- [x] 10. Shade the map by how sure each seat is
 
 ## Verification
 

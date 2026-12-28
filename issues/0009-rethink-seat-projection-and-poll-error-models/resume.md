@@ -37,10 +37,10 @@ Stage 4 and the export are done (2026-12-28, Phil: "go ahead with the report and
 Phil is away from the desktop machine, so the builder session and the app's own tools are out of reach; builder work runs as subagents of the planner chat, in the builder's worktree. Tell the old builder it was taken over before it does anything else.
 
 ## What the next session does
-1. Finish piece 14: review, show Phil, commit and push on his yes. The plan's ordinary current-date run was not done: the range already ended on the newest poll's date.
-2. The rest of piece 9 as `plan.md` has it, each step on Phil's go-ahead at the time.
-3. Pieces 14 and 10 are finished and reviewed in the build worktree, uncommitted. Phil has the preview page and has been asked to approve two separate commits and the push. The tracker's own diff is `git diff` for `features/polltracker*`, `fragments/polltracker.html`, their tests and the tracker rules in `maps.css`; `maps.css` and the bundles hold both.
-4. `/publish`, then Phil merges.
+All 14 pieces are committed and pushed (last: `bb192df2`). Left:
+1. `/publish 0009`: write `pr.md`, Phil approves the text.
+2. Phil looks at the page in a real browser, then merges.
+3. After the merge: poll imports from the main checkout are safe again (the importer fixes are on the branch until then).
 
 ## Don't
 - Beyond the stage Phil has just approved, don't write to the live database, run importers, models or exports, or commit to `master`. Open the database read-only only.

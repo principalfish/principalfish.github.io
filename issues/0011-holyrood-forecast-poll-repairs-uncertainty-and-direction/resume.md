@@ -1,7 +1,7 @@
 # Resume point — read this first
 
 ## Where we are
-Piece 1 is committed and pushed (`5c4de288`); draft PR 98 is open. The builder (session `local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8`) is waiting, clean worktree, branch `claude/holyrood-forecast-poll-repairs-uncertainty-and-dir-f2b36c`. State `building`.
+Piece 1 is committed and pushed (`5c4de288`); draft PR 98 is open. The builder (session `local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8`) is on piece 2, branch `claude/holyrood-forecast-poll-repairs-uncertainty-and-dir-f2b36c`. State `building`.
 
 ## How it got here — decisions already answered, in order
 1. 2026-12-28 — What the site shows → forecast with ranges, and a poll tracker
@@ -14,13 +14,10 @@ Piece 1 is committed and pushed (`5c4de288`); draft PR 98 is open. The builder (
 8. 2026-12-28 — Start piece 1 → "Start piece 1"
 9. 2026-12-28 — Piece 1's two small findings → "Fix both, then commit"
 9. 2026-12-28 — Piece 1's diff → "Fix both, then commit" (no second approval unless the re-check finds something new)
+10. 2026-12-28 — Piece 2 and its four choices → "Start piece 2" (recommendations accepted; in `decisions.md`)
 
 ## The pending decision (exact)
-Start piece 2? Four choices were put to Phil with it, each with a recommendation:
-1. Match a stored poll to the page by pollster, dates and ballot.
-2. Keep a stored sample size the page does not show.
-3. Update a poll that trips a warning, and show the warning.
-4. Removal refuses if the page gives no polls, and lists polls before removing any.
+None. The builder will ask for a review of piece 2's diff. After it is committed, ask Phil for live step L1.
 
 ## Don't
 - Write to the live database, or start a builder, without Phil's go-ahead.

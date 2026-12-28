@@ -31,7 +31,6 @@ import {
 } from "./uncertainty.js";
 import {
   renderUncertaintyBasis,
-  renderUncertaintyBeta,
   renderUncertaintyHeader,
   renderUncertaintySeatsNote,
 } from "./uncertainty-view.js";
@@ -156,19 +155,21 @@ function renderSubtitleText(text = "", error = false) {
 }
 
 /**
- * Renders the small notes below the map: "Latest poll used: …" for model elections and the
- * poll tracker (under its chart there, since the chart replaces the map), then the stored
+ * Renders the small notes below the map: "Latest poll used: …" for a saved prediction and the
+ * poll tracker (under its chart there, since the chart replaces the map), but not for the
+ * reader's own prediction, which uses the shares they enter, then the stored
  * simulation's reading note (Nowcast: …), which qualifies every simulated figure on the page,
- * the note on reading Seats beside the 90% range, and the beta warning. The Seats note shows
- * only while the totals table has its range column: renderVoteTotals hides and shows the two
- * together as the filters change.
+ * and the note on reading Seats beside the 90% range. The Seats note shows only while the totals
+ * table has its range column: renderVoteTotals hides and shows the two together as the filters
+ * change.
  * Each footer is hidden when it has nothing to say.
  * @param {boolean} [error=false] - When true (load failure), both footers are cleared.
  * @returns {void}
  */
 function renderMapFooter(error = false) {
   const tracker = state.view === "polltracker";
-  const includeSnippet = !error && (tracker || Boolean(state.currentElection?.model));
+  const savedRun = state.view === "election" && Boolean(state.currentElection?.model);
+  const includeSnippet = !error && (tracker || savedRun);
   const latestPollSnippet = includeSnippet ? state.predictionSnippet : "";
   for (const footer of [mapFooter, pollTrackerFooter]) {
     if (!footer) continue;
@@ -183,7 +184,6 @@ function renderMapFooter(error = false) {
       const shown = error ? null : activeUncertainty(state);
       renderUncertaintyBasis(footer, shown);
       renderUncertaintySeatsNote(footer, shown, !uncertaintyForTotals(state));
-      renderUncertaintyBeta(footer, shown);
     }
     footer.hidden = !footer.childElementCount;
   }

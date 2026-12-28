@@ -283,7 +283,12 @@ describe("poll tracker uncertainty display", () => {
       /^Seat lines show the seats each party wins on the map\. Shaded bands show 90% seat ranges \(trailing average over up to 5 model updates\)/,
     );
     expect(pollTrackerUncertaintyNote("votes")).toMatch(/^Shaded bands show 90% vote-share ranges/);
-    expect(pollTrackerUncertaintyNote("chances")).toMatch(/^Chances if an election were held/);
+    expect(pollTrackerUncertaintyNote("chances")).toMatch(
+      /^Chances of being the largest party if an election were held/,
+    );
+    expect(pollTrackerUncertaintyNote("majority")).toMatch(
+      /^Chances of a majority if an election were held/,
+    );
     expect(pollTrackerUncertaintyNote("chances")).not.toContain("Shaded bands");
     expect(pollTrackerTooltipValues(chanceSeries([row], "pMaj", [0])[0], 0)).toHaveLength(1);
   });

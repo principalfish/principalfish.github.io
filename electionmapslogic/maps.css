@@ -1308,11 +1308,23 @@ a {
   font: 400 0.78rem/1.3 "Source Sans 3", "Segoe UI", sans-serif;
 }
 
+/* The tracker card's own gap already spaces the line from the chart. */
+.maps-polltracker-card .maps-map-footer {
+  margin-top: 0;
+}
+
 .maps-polltracker-controls {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.45rem 0.9rem;
+}
+
+/* The view radios, with the Uncertainty box on its own row below them. */
+.maps-polltracker-choices {
+  display: grid;
+  justify-items: start;
+  gap: 0.45rem;
 }
 
 .maps-polltracker-switch {
@@ -1354,13 +1366,18 @@ a {
 .maps-polltracker-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 0.28rem;
+  gap: 0.4rem;
   border: 1px solid rgba(15, 23, 42, 0.2);
   border-radius: 999px;
   background: #f8fbff;
   color: #173253;
   font: 700 0.78rem/1 "DM Sans", "Segoe UI", sans-serif;
-  padding: 0.2rem 0.5rem;
+  padding: 0.36rem 0.65rem;
+}
+
+/* Browsers give radios an uneven margin, which sets them off centre beside their label. */
+.maps-polltracker-toggle input {
+  margin: 0;
 }
 
 .maps-polltracker-party-controls {

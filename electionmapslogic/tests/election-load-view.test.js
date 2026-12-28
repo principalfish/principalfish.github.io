@@ -54,7 +54,6 @@ const BASIS =
 const SEATS_NOTE =
   "Seats shows who leads now. A party close behind in many seats can have a range that " +
   "stretches much higher.";
-const BETA = "Beta: this model is new and may change significantly.";
 const LATEST = "Latest poll used: Opinium (2026-10-28 to 2026-10-30)";
 // The one-seat map's own result, which leads whether or not the simulations have loaded.
 const MAP_RESULT = "Current prediction · Labour majority: 1";
@@ -319,8 +318,8 @@ describe.skipIf(!JSDOM)("actual election load", () => {
       });
       held.resolve(uncertainty());
       await loading;
-      expect(panel.style.height).toBe("705px");
-      expect(panel.style.maxHeight).toBe("705px");
+      expect(panel.style.height).toBe("670px");
+      expect(panel.style.maxHeight).toBe("670px");
     });
 
     it("keeps the national subtitle across a region change, where the table is the region's", async () => {
@@ -414,7 +413,19 @@ describe.skipIf(!JSDOM)("actual election load", () => {
       expect(footerLines()).toEqual([["maps-map-footer-latest", LATEST]]);
     });
 
-    it("shows the latest poll, the nowcast note, the Seats note and the beta warning", async () => {
+    it("says nothing below the reader's own prediction, which uses no polls", async () => {
+      serve({ "data/results/meta.json": { latest_poll_snippet: LATEST } });
+      await boot();
+      await startApp();
+      expect(footer().hidden).toBe(false);
+      state.view = "predict";
+      const { renderHeader } = await import("../dom.js");
+      renderHeader();
+      expect(footerLines()).toEqual([]);
+      expect(footer().hidden).toBe(true);
+    });
+
+    it("shows the latest poll, the nowcast note and the Seats note, with no beta line", async () => {
       serve({ "data/results/meta.json": { latest_poll_snippet: LATEST } });
       await boot();
       await startApp();
@@ -423,12 +434,12 @@ describe.skipIf(!JSDOM)("actual election load", () => {
         ["maps-map-footer-latest", LATEST],
         ["maps-map-footer-basis", BASIS],
         ["maps-map-footer-seats", SEATS_NOTE],
-        ["maps-map-footer-beta", BETA],
       ]);
       expect(describedBy()).toBe(
         "mapsSenateForecastComparison mapsUncertaintyBasis mapsUncertaintySeatsNote",
       );
       expect(basisNote().textContent).toBe(BASIS);
+      expect(footer().textContent).not.toMatch(/beta/i);
     });
 
     it("keeps the map result and latest poll, with no note, when the summary is missing", async () => {

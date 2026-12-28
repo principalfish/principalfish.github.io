@@ -102,7 +102,7 @@ describe.skipIf(!JSDOM)("actual poll tracker view", () => {
     input.dispatchEvent(new window.Event("change"));
   };
 
-  /** Choose Seats, Votes or Chances, or a chance measure, as a reader would. */
+  /** Choose a view (Seats, Votes, Chances or Majority) as a reader would. */
   const choose = (attribute, value) => {
     const radio = document.querySelector(`[data-polltracker-${attribute}="${value}"]`);
     radio.checked = true;
@@ -139,7 +139,7 @@ describe.skipIf(!JSDOM)("actual poll tracker view", () => {
     expect(document.getElementById("mapsPollTrackerShowUncertainty").checked).toBe(false);
     expect(isHidden("mapsPollTrackerUncertaintyToggle")).toBe(false);
     expect(isHidden("mapsPollTrackerChancesOption")).toBe(false);
-    expect(isHidden("mapsPollTrackerChanceControls")).toBe(true);
+    expect(isHidden("mapsPollTrackerMajorityOption")).toBe(false);
     expect(
       [...document.querySelectorAll(".maps-polltracker-party-toggle input")].map((node) => [
         node.value,
@@ -240,8 +240,8 @@ describe.skipIf(!JSDOM)("actual poll tracker view", () => {
     for (const metric of ["seats", "votes"]) {
       choose("view", metric);
       expect(isHidden("mapsPollTrackerChancesOption")).toBe(true);
+      expect(isHidden("mapsPollTrackerMajorityOption")).toBe(true);
       expect(isHidden("mapsPollTrackerUncertaintyToggle")).toBe(true);
-      expect(isHidden("mapsPollTrackerChanceControls")).toBe(true);
       expect(note().hidden).toBe(true);
       expect(lines()).toHaveLength(2);
     }
@@ -254,6 +254,7 @@ describe.skipIf(!JSDOM)("actual poll tracker view", () => {
     choose("view", "votes");
     expect(isHidden("mapsPollTrackerUncertaintyToggle")).toBe(true);
     expect(isHidden("mapsPollTrackerChancesOption")).toBe(false);
+    expect(isHidden("mapsPollTrackerMajorityOption")).toBe(false);
     expect(bandCounts()).toEqual([0, 0]);
     expect(note().hidden).toBe(true);
     choose("view", "seats");
@@ -261,23 +262,16 @@ describe.skipIf(!JSDOM)("actual poll tracker view", () => {
     expect(bandCounts()).toEqual([2, 0]);
   });
 
-  it("resets to Seats, Uncertainty unticked and Majority when a tracker is opened again", async () => {
+  it("resets to Seats with Uncertainty unticked when a tracker is opened again", async () => {
     await view.activatePollTrackerMode();
     tickUncertainty();
-    choose("view", "chances");
-    choose("chance", "pLargest");
+    choose("view", "majority");
     await view.activatePollTrackerMode();
     expect(chosen("view")).toBe("seats");
-    expect(chosen("chance")).toBe("pMaj");
     expect(document.getElementById("mapsPollTrackerShowUncertainty").checked).toBe(false);
-    expect(isHidden("mapsPollTrackerChanceControls")).toBe(true);
     expect(yLabels()).toEqual(["Seats"]);
     expect(bandCounts()).toEqual([0, 0]);
     expect(note().hidden).toBe(true);
-    choose("view", "chances");
-    expect(document.getElementById("mapsPollTrackerChartWrap").textContent).toContain(
-      "Solid = Majority chance",
-    );
   });
 
   it("asks for a party when none is ticked, though Chances still draws the hung line", async () => {
@@ -293,19 +287,23 @@ describe.skipIf(!JSDOM)("actual poll tracker view", () => {
     expect(lines().map(([stroke]) => stroke)).toEqual(["#475569"]);
   });
 
-  it("orders the controls view first and date range last, showing only the ones the view uses", async () => {
+  it("offers four views, with the Uncertainty box below them on Seats and Votes only", async () => {
     await view.activatePollTrackerMode();
-    const row = document.querySelector(".maps-polltracker-controls");
-    const shown = () =>
-      [...row.children]
-        .filter((node) => !node.hidden)
-        .map((node) => node.getAttribute("aria-label") || node.textContent.trim());
-    const plain = ["Poll tracker view", "Uncertainty", "Poll tracker date range"];
-    expect(shown()).toEqual(plain);
-    choose("view", "votes");
-    expect(shown()).toEqual(plain);
-    choose("view", "chances");
-    expect(shown()).toEqual(["Poll tracker view", "Chance measure", "Poll tracker date range"]);
+    const [choices, range] = document.querySelector(".maps-polltracker-controls").children;
+    expect(range.getAttribute("aria-label")).toBe("Poll tracker date range");
+    const [views, box] = choices.children;
+    expect([...views.children].map((label) => label.textContent.trim())).toEqual([
+      "Seats",
+      "Votes",
+      "Chances",
+      "Majority",
+    ]);
+    expect(box.textContent.trim()).toBe("Uncertainty");
+    const boxHidden = ["seats", "votes", "chances", "majority"].map((name) => {
+      choose("view", name);
+      return box.hidden;
+    });
+    expect(boxHidden).toEqual([false, false, true, true]);
   });
 
   it("lists only the chosen metric in the tooltip, with its range only while ticked", async () => {
@@ -328,13 +326,15 @@ describe.skipIf(!JSDOM)("actual poll tracker view", () => {
     choose("view", "seats");
     expect(hover()).toEqual(["Seats: 320", "90% seat range: 280–360"]);
     choose("view", "chances");
+    expect(hover()).toEqual(["Largest-party chance: 80%"]);
+    choose("view", "majority");
     expect(hover()).toEqual(["Majority chance: 55%"]);
   });
 
-  it("puts the latest poll below the chart, outside the tracker card and the subtitle", async () => {
+  it("puts the latest poll below the chart, inside the tracker card and not in the subtitle", async () => {
     const footer = document.getElementById("mapsPollTrackerFooter");
-    expect(footer.parentElement.id).toBe("mapsPollTrackerView");
-    expect(footer.previousElementSibling.classList.contains("maps-polltracker-card")).toBe(true);
+    expect(footer.parentElement.classList.contains("maps-polltracker-card")).toBe(true);
+    expect(footer.previousElementSibling.id).toBe("mapsPollTrackerChartWrap");
     // dom.js observes panel sizes at module load; jsdom has no layout to observe.
     const Observer = class {
       observe() {}
@@ -359,20 +359,28 @@ describe.skipIf(!JSDOM)("actual poll tracker view", () => {
     ]);
   });
 
-  it("switches to majority / hung chances, no tick needed, with the largest-party measure available", async () => {
+  it("draws the largest-party chance on Chances and the majority chance on Majority, each with hung", async () => {
     await view.activatePollTrackerMode();
+    const wrap = document.getElementById("mapsPollTrackerChartWrap");
     choose("view", "chances");
-    expect(isHidden("mapsPollTrackerChanceControls")).toBe(false);
-    expect(isHidden("mapsPollTrackerUncertaintyToggle")).toBe(true);
+    expect(lines().map(([stroke, , latest]) => [stroke, Math.round(latest)])).toEqual([
+      ["#e4003b", 80],
+      ["#0087dc", 20],
+      ["#475569", 40],
+    ]);
+    expect(wrap.textContent).toContain("Solid = Largest-party chance, Dotted = Hung");
     expect(note().hidden).toBe(false);
+    expect(note().textContent).toMatch(/^Chances of being the largest party if an election/);
+    choose("view", "majority");
+    expect(yLabels()).toEqual(["Probability %"]);
+    expect(lines().map(([stroke, , latest]) => [stroke, Math.round(latest)])).toEqual([
+      ["#e4003b", 55],
+      ["#0087dc", 5],
+      ["#475569", 40],
+    ]);
+    expect(wrap.textContent).toContain("Solid = Majority chance, Dotted = Hung");
+    expect(note().textContent).toMatch(/^Chances of a majority if an election were held/);
     expect(note().textContent).toContain("Hung means no party wins a majority");
-    expect(document.getElementById("mapsPollTrackerChartWrap").textContent).toContain(
-      "Solid = Majority chance, Dotted = Hung",
-    );
-    choose("chance", "pLargest");
-    expect(document.getElementById("mapsPollTrackerChartWrap").textContent).toContain(
-      "Solid = Largest-party chance",
-    );
   });
 
   it("applies All / 30 / 90 windows by dates, keeping the range across a switch of metric", async () => {
@@ -437,11 +445,8 @@ describe.skipIf(!JSDOM)("actual poll tracker view", () => {
     const MODES = {
       Seats: () => choose("view", "seats"),
       Votes: () => choose("view", "votes"),
-      "Chances, majority": () => choose("view", "chances"),
-      "Chances, largest party": () => {
-        choose("view", "chances");
-        choose("chance", "pLargest");
-      },
+      Chances: () => choose("view", "chances"),
+      Majority: () => choose("view", "majority"),
     };
 
     it.each(Object.keys(MODES))("keeps the gridlines inside the plot: %s", async (mode) => {
@@ -466,7 +471,7 @@ describe.skipIf(!JSDOM)("actual poll tracker view", () => {
     const labourPath = () =>
       document.querySelector('#mapsPollTrackerChartWrap path[stroke="#e4003b"]');
 
-    it.each(["Chances, majority", "Chances, largest party"])(
+    it.each(["Chances", "Majority"])(
       "starts the %s timeline on the first date with chances",
       async (mode) => {
         fetchJson.mockResolvedValue(historyWithElectionDay());
@@ -490,7 +495,7 @@ describe.skipIf(!JSDOM)("actual poll tracker view", () => {
     it("leaves a range window that starts after the first chance unchanged", async () => {
       fetchJson.mockResolvedValue(historyWithElectionDay());
       await view.activatePollTrackerMode();
-      MODES["Chances, majority"]();
+      MODES.Majority();
       document.querySelector('[data-polltracker-range="30"]').click();
       expect(hungPath().__data__).toHaveLength(30);
       expect(hungPath().__data__).toEqual(
@@ -533,7 +538,7 @@ describe.skipIf(!JSDOM)("actual poll tracker view", () => {
         series.pMaj = series.pMaj.map(() => null);
         series.pLargest = series.pLargest.map((value, index) => (index < 15 ? null : value));
       }
-      MODES["Chances, largest party"]();
+      MODES.Chances();
       expect(labourPath().__data__).toHaveLength(data.timeline.length - 15);
       expect(labourPath().getAttribute("d")).toMatch(/^M0,/);
       expect(xTicks().every(([date]) => date >= data.timeline[15].dateKey)).toBe(true);

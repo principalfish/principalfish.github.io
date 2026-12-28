@@ -39,12 +39,3 @@ export function renderUncertaintySeatsNote(container, summary, hidden) {
   note.hidden = hidden;
   container.appendChild(note);
 }
-
-/** Append the beta warning after the other notes, whenever a simulation is shown. */
-export function renderUncertaintyBeta(container, summary) {
-  if (!summary) return;
-  const beta = document.createElement("span");
-  beta.className = "maps-map-footer-beta";
-  beta.textContent = "Beta: this model is new and may change significantly.";
-  container.appendChild(beta);
-}

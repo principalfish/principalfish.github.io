@@ -9,15 +9,14 @@
     </div>
 
     <div class="maps-polltracker-controls">
-      <div class="maps-polltracker-switch" role="radiogroup" aria-label="Poll tracker view">
-        <label class="maps-polltracker-toggle"><input type="radio" name="mapsPollTrackerView" data-polltracker-view="seats" checked> Seats</label>
-        <label class="maps-polltracker-toggle"><input type="radio" name="mapsPollTrackerView" data-polltracker-view="votes"> Votes</label>
-        <label id="mapsPollTrackerChancesOption" class="maps-polltracker-toggle" hidden><input type="radio" name="mapsPollTrackerView" data-polltracker-view="chances"> Chances</label>
-      </div>
-      <label id="mapsPollTrackerUncertaintyToggle" class="maps-polltracker-toggle" hidden><input id="mapsPollTrackerShowUncertainty" type="checkbox"> Uncertainty</label>
-      <div id="mapsPollTrackerChanceControls" class="maps-polltracker-switch" role="radiogroup" aria-label="Chance measure" hidden>
-        <label class="maps-polltracker-toggle"><input type="radio" name="mapsPollTrackerChance" data-polltracker-chance="pMaj" checked> Majority</label>
-        <label class="maps-polltracker-toggle"><input type="radio" name="mapsPollTrackerChance" data-polltracker-chance="pLargest"> Largest party</label>
+      <div class="maps-polltracker-choices">
+        <div class="maps-polltracker-switch" role="radiogroup" aria-label="Poll tracker view">
+          <label class="maps-polltracker-toggle"><input type="radio" name="mapsPollTrackerView" data-polltracker-view="seats" checked> Seats</label>
+          <label class="maps-polltracker-toggle"><input type="radio" name="mapsPollTrackerView" data-polltracker-view="votes"> Votes</label>
+          <label id="mapsPollTrackerChancesOption" class="maps-polltracker-toggle" hidden><input type="radio" name="mapsPollTrackerView" data-polltracker-view="chances"> Chances</label>
+          <label id="mapsPollTrackerMajorityOption" class="maps-polltracker-toggle" hidden><input type="radio" name="mapsPollTrackerView" data-polltracker-view="majority"> Majority</label>
+        </div>
+        <label id="mapsPollTrackerUncertaintyToggle" class="maps-polltracker-toggle" hidden><input id="mapsPollTrackerShowUncertainty" type="checkbox"> Uncertainty</label>
       </div>
       <div class="maps-polltracker-range-group" aria-label="Poll tracker date range">
         <button type="button" class="maps-apply-btn maps-polltracker-range-btn is-active" data-polltracker-range="all">All</button>
@@ -31,7 +30,8 @@
     <div id="mapsPollTrackerPartyControls" class="maps-polltracker-party-controls" aria-label="Poll tracker party toggles"></div>
 
     <div id="mapsPollTrackerChartWrap" class="maps-polltracker-chart-wrap" aria-label="Poll tracker chart container"></div>
+
+    <!-- The latest poll used, below the chart as it is below the map. Filled by dom.js. -->
+    <p id="mapsPollTrackerFooter" class="maps-map-footer" hidden></p>
   </article>
-  <!-- The latest poll used, below the chart as it is below the map. Filled by dom.js. -->
-  <p id="mapsPollTrackerFooter" class="maps-map-footer" hidden></p>
 </section>

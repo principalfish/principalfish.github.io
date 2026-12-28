@@ -6,7 +6,7 @@ const BAND_SMOOTHING_POINTS = 5;
 
 /**
  * Index of the first entry with a hung, majority or largest-party chance, or -1 when the data has
- * none: the one presence test behind both the Chances view's availability and its start date.
+ * none: the one presence test behind both the chance views' availability and their start date.
  * @param {{seriesByParty: Map, hung?: Array<number|null>}} data
  * @returns {number}
  */
@@ -45,15 +45,18 @@ export function pollTrackerCapabilities(data) {
 }
 
 /**
- * The note under the tracker controls, shown on Chances, and on Seats or Votes while their bands
- * are drawn. The seat lines are the map count, with the bands around them.
- * @param {"seats"|"votes"|"chances"} view
+ * The note under the tracker controls, shown on Chances and Majority, and on Seats or Votes while
+ * their bands are drawn. The seat lines are the map count, with the bands around them.
+ * @param {"seats"|"votes"|"chances"|"majority"} view
  * @returns {string}
  */
 export function pollTrackerUncertaintyNote(view) {
   const basis =
     "if an election were held today, conditional on current polls and the model's error assumptions.";
-  if (view === "chances") return `Chances ${basis} Hung means no party wins a majority.`;
+  if (view === "chances" || view === "majority") {
+    const outcome = view === "majority" ? "a majority" : "being the largest party";
+    return `Chances of ${outcome} ${basis} Hung means no party wins a majority.`;
+  }
   const seats = view === "seats";
   const lead = seats ? "Seat lines show the seats each party wins on the map. " : "";
   return `${lead}Shaded bands show 90% ${seats ? "seat" : "vote-share"} ranges (trailing average over up to ${BAND_SMOOTHING_POINTS} model updates) ${basis}`;

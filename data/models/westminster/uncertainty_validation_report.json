@@ -2,8 +2,8 @@
   "historical": {
     "coverage": {
       "count": 20,
-      "covered": 12,
-      "rate": 0.6
+      "covered": 14,
+      "rate": 0.7
     },
     "pairs": [
       {
@@ -13,270 +13,273 @@
           {
             "bins": [
               {
-                "count": 297,
+                "count": 279,
                 "high": 0.05,
                 "low": 0.0,
-                "mean_probability": 0.009668350168350168,
-                "observed_frequency": 0.010101010101010102
+                "mean_probability": 0.009873655913978496,
+                "observed_frequency": 0.014336917562724014
               },
               {
-                "count": 44,
+                "count": 45,
                 "high": 0.1,
                 "low": 0.05,
-                "mean_probability": 0.07144318181818182,
-                "observed_frequency": 0.0
+                "mean_probability": 0.07045,
+                "observed_frequency": 0.022222222222222223
               },
               {
-                "count": 50,
+                "count": 49,
                 "high": 0.2,
                 "low": 0.1,
-                "mean_probability": 0.14614000000000002,
-                "observed_frequency": 0.08
+                "mean_probability": 0.14916326530612245,
+                "observed_frequency": 0.16326530612244897
               },
               {
-                "count": 41,
+                "count": 34,
                 "high": 0.3,
                 "low": 0.2,
-                "mean_probability": 0.23759756097560977,
-                "observed_frequency": 0.12195121951219512
+                "mean_probability": 0.2451691176470588,
+                "observed_frequency": 0.17647058823529413
               },
               {
-                "count": 38,
+                "count": 26,
                 "high": 0.4,
                 "low": 0.3,
-                "mean_probability": 0.3430855263157895,
-                "observed_frequency": 0.34210526315789475
+                "mean_probability": 0.34073076923076917,
+                "observed_frequency": 0.3076923076923077
               },
               {
-                "count": 31,
+                "count": 25,
                 "high": 0.5,
                 "low": 0.4,
-                "mean_probability": 0.4444112903225806,
-                "observed_frequency": 0.4838709677419355
+                "mean_probability": 0.45199000000000006,
+                "observed_frequency": 0.48
               },
               {
-                "count": 31,
+                "count": 23,
                 "high": 0.6,
                 "low": 0.5,
-                "mean_probability": 0.5511129032258065,
-                "observed_frequency": 0.5161290322580645
+                "mean_probability": 0.5467282608695653,
+                "observed_frequency": 0.4782608695652174
               },
               {
-                "count": 39,
+                "count": 25,
                 "high": 0.7,
                 "low": 0.6,
-                "mean_probability": 0.6583589743589743,
-                "observed_frequency": 0.6666666666666666
+                "mean_probability": 0.66014,
+                "observed_frequency": 0.64
               },
               {
-                "count": 40,
+                "count": 35,
                 "high": 0.8,
                 "low": 0.7,
-                "mean_probability": 0.76036875,
-                "observed_frequency": 0.875
+                "mean_probability": 0.7579857142857143,
+                "observed_frequency": 0.8571428571428571
               },
               {
-                "count": 47,
+                "count": 45,
                 "high": 0.9,
                 "low": 0.8,
-                "mean_probability": 0.8549574468085108,
-                "observed_frequency": 0.9148936170212766
+                "mean_probability": 0.8454722222222222,
+                "observed_frequency": 0.8444444444444444
               },
               {
-                "count": 39,
+                "count": 43,
                 "high": 0.95,
                 "low": 0.9,
-                "mean_probability": 0.9299102564102563,
-                "observed_frequency": 0.9743589743589743
+                "mean_probability": 0.9297790697674416,
+                "observed_frequency": 0.9534883720930233
               },
               {
-                "count": 452,
+                "count": 476,
                 "high": 1.0,
                 "low": 0.95,
-                "mean_probability": 0.9944640486725663,
-                "observed_frequency": 0.9977876106194691
+                "mean_probability": 0.9950357142857144,
+                "observed_frequency": 0.9957983193277311
               }
             ],
-            "brier": 0.08451681933744222,
-            "favourite_loss_rate": 0.0022123893805309734,
-            "favourite_losses": 1,
-            "favourites": 452,
+            "brier": 0.08413839310477658,
+            "favourite_loss_rate": 0.004201680672268907,
+            "favourite_losses": 2,
+            "favourites": 476,
             "mode": "leave_one_pair_out",
             "seats": 649,
-            "sigma_lambda": 0.41876465732118373,
+            "sigma_lambda_fall": 0.5961787486142055,
+            "sigma_lambda_rise": 0.2808992110350704,
             "sigma_seat": 4.933402258271614
           },
           {
             "bins": [
               {
-                "count": 280,
+                "count": 284,
                 "high": 0.05,
                 "low": 0.0,
-                "mean_probability": 0.00979732142857143,
-                "observed_frequency": 0.010714285714285714
+                "mean_probability": 0.010244718309859156,
+                "observed_frequency": 0.014084507042253521
               },
               {
-                "count": 44,
+                "count": 42,
                 "high": 0.1,
                 "low": 0.05,
-                "mean_probability": 0.07174431818181819,
-                "observed_frequency": 0.0
+                "mean_probability": 0.0720952380952381,
+                "observed_frequency": 0.023809523809523808
               },
               {
-                "count": 52,
+                "count": 50,
                 "high": 0.2,
                 "low": 0.1,
-                "mean_probability": 0.15022115384615384,
-                "observed_frequency": 0.057692307692307696
+                "mean_probability": 0.151495,
+                "observed_frequency": 0.18
               },
               {
-                "count": 39,
+                "count": 31,
                 "high": 0.3,
                 "low": 0.2,
-                "mean_probability": 0.2408653846153846,
-                "observed_frequency": 0.15384615384615385
+                "mean_probability": 0.2426532258064516,
+                "observed_frequency": 0.1935483870967742
               },
               {
-                "count": 36,
+                "count": 27,
                 "high": 0.4,
                 "low": 0.3,
-                "mean_probability": 0.34433333333333327,
-                "observed_frequency": 0.3333333333333333
+                "mean_probability": 0.3370000000000001,
+                "observed_frequency": 0.25925925925925924
               },
               {
-                "count": 31,
+                "count": 25,
                 "high": 0.5,
                 "low": 0.4,
-                "mean_probability": 0.4453548387096775,
-                "observed_frequency": 0.4838709677419355
+                "mean_probability": 0.45082,
+                "observed_frequency": 0.56
               },
               {
-                "count": 31,
+                "count": 23,
                 "high": 0.6,
                 "low": 0.5,
-                "mean_probability": 0.5504274193548387,
-                "observed_frequency": 0.5161290322580645
+                "mean_probability": 0.5488260869565218,
+                "observed_frequency": 0.391304347826087
               },
               {
-                "count": 36,
+                "count": 26,
                 "high": 0.7,
                 "low": 0.6,
-                "mean_probability": 0.6554791666666666,
-                "observed_frequency": 0.6944444444444444
+                "mean_probability": 0.6640673076923077,
+                "observed_frequency": 0.6923076923076923
               },
               {
-                "count": 39,
+                "count": 33,
                 "high": 0.8,
                 "low": 0.7,
-                "mean_probability": 0.7560448717948718,
-                "observed_frequency": 0.8205128205128205
+                "mean_probability": 0.7616590909090909,
+                "observed_frequency": 0.8484848484848485
               },
               {
-                "count": 48,
+                "count": 45,
                 "high": 0.9,
                 "low": 0.8,
-                "mean_probability": 0.8507447916666666,
-                "observed_frequency": 0.9375
+                "mean_probability": 0.84365,
+                "observed_frequency": 0.8222222222222222
               },
               {
-                "count": 40,
+                "count": 41,
                 "high": 0.95,
                 "low": 0.9,
-                "mean_probability": 0.9280249999999999,
-                "observed_frequency": 0.975
+                "mean_probability": 0.9285060975609757,
+                "observed_frequency": 0.975609756097561
               },
               {
-                "count": 454,
+                "count": 479,
                 "high": 1.0,
                 "low": 0.95,
-                "mean_probability": 0.9946910792951543,
-                "observed_frequency": 0.9977973568281938
+                "mean_probability": 0.9948632567849687,
+                "observed_frequency": 0.9937369519832986
               }
             ],
-            "brier": 0.08396512654083203,
-            "favourite_loss_rate": 0.0022026431718061676,
-            "favourite_losses": 1,
-            "favourites": 454,
+            "brier": 0.08429202311248074,
+            "favourite_loss_rate": 0.006263048016701462,
+            "favourite_losses": 3,
+            "favourites": 479,
             "mode": "current_config",
             "seats": 649,
-            "sigma_lambda": 0.38,
+            "sigma_lambda_fall": 0.59,
+            "sigma_lambda_rise": 0.28,
             "sigma_seat": 4.9
           }
         ],
         "residual_coverage": {
-          "contender_rate": 0.8775193798449612,
-          "count": 2664,
-          "covered": 2359,
-          "rate": 0.8855105105105106
+          "contender_rate": 0.8821705426356589,
+          "count": 2807,
+          "covered": 2538,
+          "rate": 0.9041681510509441
         },
         "seat_totals": [
           {
             "actual": 330,
-            "actual_percentile": 0.9935,
-            "central": 316,
-            "covered": false,
-            "high": 326.0,
-            "low": 305.0,
-            "mean": 315.091,
-            "median": 315.0,
+            "actual_percentile": 0.9266249999999999,
+            "central": 323,
+            "covered": true,
+            "high": 331.0,
+            "low": 313.0,
+            "mean": 322.19475,
+            "median": 322.0,
             "party": "Conservative",
             "party_id": 4,
-            "sd": 6.390204926291489
+            "sd": 5.69015135453355
           },
           {
             "actual": 232,
-            "actual_percentile": 0.004375,
-            "central": 247,
+            "actual_percentile": 0.004875,
+            "central": 244,
             "covered": false,
-            "high": 256.0,
-            "low": 237.95000000000002,
-            "mean": 246.53225,
-            "median": 246.0,
+            "high": 254.0,
+            "low": 237.0,
+            "mean": 245.532,
+            "median": 245.0,
             "party": "Labour",
             "party_id": 1,
-            "sd": 5.5043128488032
+            "sd": 5.182082206989773
           },
           {
             "actual": 56,
-            "actual_percentile": 0.977,
-            "central": 55,
-            "covered": false,
-            "high": 55.0,
-            "low": 48.0,
-            "mean": 51.955,
-            "median": 52.0,
+            "actual_percentile": 0.363875,
+            "central": 59,
+            "covered": true,
+            "high": 59.0,
+            "low": 52.0,
+            "mean": 56.38075,
+            "median": 57.0,
             "party": "Scottish National Party",
             "party_id": 8,
-            "sd": 2.2228304028872743
+            "sd": 2.2158022108256867
           },
           {
             "actual": 8,
-            "actual_percentile": 0.265875,
-            "central": 9,
+            "actual_percentile": 0.89525,
+            "central": 0,
             "covered": true,
-            "high": 27.0,
-            "low": 2.0,
-            "mean": 13.448,
-            "median": 13.0,
+            "high": 13.0,
+            "low": 0.0,
+            "mean": 2.3495,
+            "median": 0.0,
             "party": "Liberal Democrats",
             "party_id": 5,
-            "sd": 7.599493140993022
+            "sd": 4.302307491335318
           },
           {
             "actual": 8,
-            "actual_percentile": 0.661375,
+            "actual_percentile": 0.678875,
             "central": 8,
             "covered": true,
             "high": 9.0,
             "low": 6.0,
-            "mean": 7.563,
+            "mean": 7.524,
             "median": 8.0,
             "party": "Democratic Unionist Party",
             "party_id": 9,
-            "sd": 0.8674854465638027
+            "sd": 0.8569854141115821
           }
         ],
-        "sigma_lambda": 0.41876465732118373,
+        "sigma_lambda_fall": 0.5961787486142055,
+        "sigma_lambda_rise": 0.2808992110350704,
         "sigma_seat": 4.933402258271614,
         "training_pairs": [
           "2015\u21922017",
@@ -291,270 +294,273 @@
           {
             "bins": [
               {
-                "count": 276,
+                "count": 258,
                 "high": 0.05,
                 "low": 0.0,
-                "mean_probability": 0.010370471014492755,
-                "observed_frequency": 0.010869565217391304
+                "mean_probability": 0.011384689922480621,
+                "observed_frequency": 0.015503875968992248
               },
               {
-                "count": 33,
+                "count": 29,
                 "high": 0.1,
                 "low": 0.05,
-                "mean_probability": 0.07017424242424243,
-                "observed_frequency": 0.12121212121212122
-              },
-              {
-                "count": 68,
-                "high": 0.2,
-                "low": 0.1,
-                "mean_probability": 0.14606985294117647,
-                "observed_frequency": 0.20588235294117646
-              },
-              {
-                "count": 44,
-                "high": 0.3,
-                "low": 0.2,
-                "mean_probability": 0.24478409090909087,
-                "observed_frequency": 0.18181818181818182
-              },
-              {
-                "count": 32,
-                "high": 0.4,
-                "low": 0.3,
-                "mean_probability": 0.346234375,
-                "observed_frequency": 0.4375
-              },
-              {
-                "count": 27,
-                "high": 0.5,
-                "low": 0.4,
-                "mean_probability": 0.44478703703703704,
-                "observed_frequency": 0.5555555555555556
-              },
-              {
-                "count": 26,
-                "high": 0.6,
-                "low": 0.5,
-                "mean_probability": 0.5541153846153846,
-                "observed_frequency": 0.46153846153846156
-              },
-              {
-                "count": 30,
-                "high": 0.7,
-                "low": 0.6,
-                "mean_probability": 0.6488833333333334,
-                "observed_frequency": 0.5
-              },
-              {
-                "count": 38,
-                "high": 0.8,
-                "low": 0.7,
-                "mean_probability": 0.7495921052631578,
-                "observed_frequency": 0.8421052631578947
-              },
-              {
-                "count": 61,
-                "high": 0.9,
-                "low": 0.8,
-                "mean_probability": 0.8523360655737705,
-                "observed_frequency": 0.7868852459016393
-              },
-              {
-                "count": 28,
-                "high": 0.95,
-                "low": 0.9,
-                "mean_probability": 0.9312321428571427,
-                "observed_frequency": 0.8571428571428571
-              },
-              {
-                "count": 462,
-                "high": 1.0,
-                "low": 0.95,
-                "mean_probability": 0.9948160173160173,
-                "observed_frequency": 0.9956709956709957
-              }
-            ],
-            "brier": 0.11655023247303543,
-            "favourite_loss_rate": 0.004329004329004329,
-            "favourite_losses": 2,
-            "favourites": 462,
-            "mode": "leave_one_pair_out",
-            "seats": 649,
-            "sigma_lambda": 0.36140316626178587,
-            "sigma_seat": 4.9898524179315755
-          },
-          {
-            "bins": [
-              {
-                "count": 273,
-                "high": 0.05,
-                "low": 0.0,
-                "mean_probability": 0.010130952380952381,
-                "observed_frequency": 0.014652014652014652
-              },
-              {
-                "count": 33,
-                "high": 0.1,
-                "low": 0.05,
-                "mean_probability": 0.06960606060606063,
-                "observed_frequency": 0.09090909090909091
+                "mean_probability": 0.07113793103448277,
+                "observed_frequency": 0.13793103448275862
               },
               {
                 "count": 71,
                 "high": 0.2,
                 "low": 0.1,
-                "mean_probability": 0.1474049295774648,
-                "observed_frequency": 0.19718309859154928
+                "mean_probability": 0.14841197183098592,
+                "observed_frequency": 0.15492957746478872
               },
               {
-                "count": 41,
+                "count": 42,
                 "high": 0.3,
                 "low": 0.2,
-                "mean_probability": 0.24887195121951222,
-                "observed_frequency": 0.1951219512195122
-              },
-              {
-                "count": 29,
-                "high": 0.4,
-                "low": 0.3,
-                "mean_probability": 0.34225,
-                "observed_frequency": 0.41379310344827586
-              },
-              {
-                "count": 28,
-                "high": 0.5,
-                "low": 0.4,
-                "mean_probability": 0.44107142857142856,
-                "observed_frequency": 0.5714285714285714
-              },
-              {
-                "count": 30,
-                "high": 0.6,
-                "low": 0.5,
-                "mean_probability": 0.5564166666666668,
-                "observed_frequency": 0.4666666666666667
-              },
-              {
-                "count": 26,
-                "high": 0.7,
-                "low": 0.6,
-                "mean_probability": 0.6555961538461539,
-                "observed_frequency": 0.5
+                "mean_probability": 0.24763095238095237,
+                "observed_frequency": 0.2857142857142857
               },
               {
                 "count": 35,
-                "high": 0.8,
-                "low": 0.7,
-                "mean_probability": 0.7430571428571427,
-                "observed_frequency": 0.8285714285714286
+                "high": 0.4,
+                "low": 0.3,
+                "mean_probability": 0.34922142857142857,
+                "observed_frequency": 0.37142857142857144
               },
               {
-                "count": 66,
+                "count": 25,
+                "high": 0.5,
+                "low": 0.4,
+                "mean_probability": 0.4475100000000001,
+                "observed_frequency": 0.56
+              },
+              {
+                "count": 27,
+                "high": 0.6,
+                "low": 0.5,
+                "mean_probability": 0.5607037037037037,
+                "observed_frequency": 0.4444444444444444
+              },
+              {
+                "count": 29,
+                "high": 0.7,
+                "low": 0.6,
+                "mean_probability": 0.6482241379310345,
+                "observed_frequency": 0.6206896551724138
+              },
+              {
+                "count": 37,
+                "high": 0.8,
+                "low": 0.7,
+                "mean_probability": 0.7524527027027027,
+                "observed_frequency": 0.7297297297297297
+              },
+              {
+                "count": 60,
                 "high": 0.9,
                 "low": 0.8,
-                "mean_probability": 0.8526628787878788,
-                "observed_frequency": 0.803030303030303
+                "mean_probability": 0.8506625,
+                "observed_frequency": 0.8333333333333334
+              },
+              {
+                "count": 25,
+                "high": 0.95,
+                "low": 0.9,
+                "mean_probability": 0.9291099999999999,
+                "observed_frequency": 0.84
+              },
+              {
+                "count": 466,
+                "high": 1.0,
+                "low": 0.95,
+                "mean_probability": 0.9948621244635194,
+                "observed_frequency": 0.9935622317596566
+              }
+            ],
+            "brier": 0.11592469433744221,
+            "favourite_loss_rate": 0.006437768240343348,
+            "favourite_losses": 3,
+            "favourites": 466,
+            "mode": "leave_one_pair_out",
+            "seats": 649,
+            "sigma_lambda_fall": 0.6438953095894808,
+            "sigma_lambda_rise": 0.30013572611189476,
+            "sigma_seat": 4.9898524179315755
+          },
+          {
+            "bins": [
+              {
+                "count": 251,
+                "high": 0.05,
+                "low": 0.0,
+                "mean_probability": 0.011231075697211155,
+                "observed_frequency": 0.01593625498007968
               },
               {
                 "count": 28,
-                "high": 0.95,
-                "low": 0.9,
-                "mean_probability": 0.9345625000000001,
-                "observed_frequency": 0.8928571428571429
+                "high": 0.1,
+                "low": 0.05,
+                "mean_probability": 0.0701875,
+                "observed_frequency": 0.14285714285714285
               },
               {
-                "count": 461,
+                "count": 70,
+                "high": 0.2,
+                "low": 0.1,
+                "mean_probability": 0.1461285714285714,
+                "observed_frequency": 0.15714285714285714
+              },
+              {
+                "count": 43,
+                "high": 0.3,
+                "low": 0.2,
+                "mean_probability": 0.24705813953488376,
+                "observed_frequency": 0.3023255813953488
+              },
+              {
+                "count": 35,
+                "high": 0.4,
+                "low": 0.3,
+                "mean_probability": 0.35324285714285714,
+                "observed_frequency": 0.37142857142857144
+              },
+              {
+                "count": 22,
+                "high": 0.5,
+                "low": 0.4,
+                "mean_probability": 0.4479090909090908,
+                "observed_frequency": 0.5909090909090909
+              },
+              {
+                "count": 26,
+                "high": 0.6,
+                "low": 0.5,
+                "mean_probability": 0.5563653846153847,
+                "observed_frequency": 0.4230769230769231
+              },
+              {
+                "count": 30,
+                "high": 0.7,
+                "low": 0.6,
+                "mean_probability": 0.6474500000000002,
+                "observed_frequency": 0.6333333333333333
+              },
+              {
+                "count": 38,
+                "high": 0.8,
+                "low": 0.7,
+                "mean_probability": 0.7556447368421052,
+                "observed_frequency": 0.7105263157894737
+              },
+              {
+                "count": 60,
+                "high": 0.9,
+                "low": 0.8,
+                "mean_probability": 0.8563708333333334,
+                "observed_frequency": 0.8333333333333334
+              },
+              {
+                "count": 22,
+                "high": 0.95,
+                "low": 0.9,
+                "mean_probability": 0.9316704545454545,
+                "observed_frequency": 0.8181818181818182
+              },
+              {
+                "count": 469,
                 "high": 1.0,
                 "low": 0.95,
-                "mean_probability": 0.995236442516269,
-                "observed_frequency": 0.9934924078091106
+                "mean_probability": 0.9950175906183371,
+                "observed_frequency": 0.9936034115138592
               }
             ],
-            "brier": 0.11627908166409862,
-            "favourite_loss_rate": 0.006507592190889371,
+            "brier": 0.11596037365177196,
+            "favourite_loss_rate": 0.006396588486140725,
             "favourite_losses": 3,
-            "favourites": 461,
+            "favourites": 469,
             "mode": "current_config",
             "seats": 649,
-            "sigma_lambda": 0.38,
+            "sigma_lambda_fall": 0.59,
+            "sigma_lambda_rise": 0.28,
             "sigma_seat": 4.9
           }
         ],
         "residual_coverage": {
-          "contender_rate": 0.8904320987654321,
-          "count": 3011,
-          "covered": 2646,
-          "rate": 0.8787778146795084
+          "contender_rate": 0.8927469135802469,
+          "count": 3270,
+          "covered": 3050,
+          "rate": 0.9327217125382263
         },
         "seat_totals": [
           {
             "actual": 317,
-            "actual_percentile": 0.503875,
+            "actual_percentile": 0.482375,
             "central": 319,
             "covered": true,
-            "high": 325.0,
-            "low": 309.0,
-            "mean": 316.88325,
+            "high": 326.0,
+            "low": 308.0,
+            "mean": 317.2385,
             "median": 317.0,
             "party": "Conservative",
             "party_id": 4,
-            "sd": 5.048427422227638
+            "sd": 5.664549209778303
           },
           {
             "actual": 262,
-            "actual_percentile": 0.19549999999999998,
-            "central": 262,
+            "actual_percentile": 0.140375,
+            "central": 264,
             "covered": true,
-            "high": 276.0499999999997,
-            "low": 257.0,
-            "mean": 266.925,
-            "median": 267.0,
+            "high": 277.0,
+            "low": 259.0,
+            "mean": 268.1555,
+            "median": 268.0,
             "party": "Labour",
             "party_id": 1,
-            "sd": 5.7996874915809045
+            "sd": 5.638512192945937
           },
           {
             "actual": 35,
-            "actual_percentile": 0.676625,
-            "central": 37,
+            "actual_percentile": 0.67375,
+            "central": 38,
             "covered": true,
-            "high": 38.0,
+            "high": 39.0,
             "low": 29.0,
-            "mean": 33.61675,
+            "mean": 33.633,
             "median": 34.0,
             "party": "Scottish National Party",
             "party_id": 8,
-            "sd": 2.9400458223469923
+            "sd": 2.9947973220236457
           },
           {
             "actual": 12,
-            "actual_percentile": 0.717875,
-            "central": 10,
+            "actual_percentile": 0.8470000000000001,
+            "central": 9,
             "covered": true,
-            "high": 14.0,
-            "low": 7.0,
-            "mean": 10.7815,
-            "median": 11.0,
+            "high": 13.0,
+            "low": 6.0,
+            "mean": 9.7065,
+            "median": 10.0,
             "party": "Liberal Democrats",
             "party_id": 5,
-            "sd": 2.134422111485917
+            "sd": 2.169414149027336
           },
           {
             "actual": 10,
-            "actual_percentile": 0.57025,
+            "actual_percentile": 0.555375,
             "central": 10,
             "covered": true,
             "high": 10.0,
             "low": 9.0,
-            "mean": 9.84275,
+            "mean": 9.884,
             "median": 10.0,
             "party": "Democratic Unionist Party",
             "party_id": 9,
-            "sd": 0.4690654938278876
+            "sd": 0.3950240499007624
           }
         ],
-        "sigma_lambda": 0.36140316626178587,
+        "sigma_lambda_fall": 0.6438953095894808,
+        "sigma_lambda_rise": 0.30013572611189476,
         "sigma_seat": 4.9898524179315755,
         "training_pairs": [
           "2010\u21922015",
@@ -569,270 +575,273 @@
           {
             "bins": [
               {
-                "count": 231,
+                "count": 240,
                 "high": 0.05,
                 "low": 0.0,
-                "mean_probability": 0.009485930735930737,
-                "observed_frequency": 0.004329004329004329
+                "mean_probability": 0.011154166666666666,
+                "observed_frequency": 0.004166666666666667
               },
               {
-                "count": 39,
+                "count": 36,
                 "high": 0.1,
                 "low": 0.05,
-                "mean_probability": 0.07195512820512819,
-                "observed_frequency": 0.05128205128205128
+                "mean_probability": 0.07443749999999999,
+                "observed_frequency": 0.08333333333333333
               },
               {
                 "count": 50,
                 "high": 0.2,
                 "low": 0.1,
-                "mean_probability": 0.14468999999999999,
-                "observed_frequency": 0.08
+                "mean_probability": 0.14326500000000003,
+                "observed_frequency": 0.18
               },
               {
                 "count": 36,
                 "high": 0.3,
                 "low": 0.2,
-                "mean_probability": 0.24572222222222218,
-                "observed_frequency": 0.3611111111111111
+                "mean_probability": 0.24963194444444442,
+                "observed_frequency": 0.25
               },
               {
-                "count": 30,
+                "count": 27,
                 "high": 0.4,
                 "low": 0.3,
-                "mean_probability": 0.347825,
+                "mean_probability": 0.3561203703703704,
                 "observed_frequency": 0.3333333333333333
               },
               {
-                "count": 30,
+                "count": 28,
                 "high": 0.5,
                 "low": 0.4,
-                "mean_probability": 0.44802499999999995,
-                "observed_frequency": 0.36666666666666664
+                "mean_probability": 0.4433928571428571,
+                "observed_frequency": 0.35714285714285715
               },
               {
-                "count": 29,
+                "count": 28,
                 "high": 0.6,
                 "low": 0.5,
-                "mean_probability": 0.5518362068965518,
-                "observed_frequency": 0.6551724137931034
+                "mean_probability": 0.5593125000000001,
+                "observed_frequency": 0.6428571428571429
               },
               {
-                "count": 30,
+                "count": 26,
                 "high": 0.7,
                 "low": 0.6,
-                "mean_probability": 0.6499166666666666,
-                "observed_frequency": 0.6333333333333333
+                "mean_probability": 0.6439423076923079,
+                "observed_frequency": 0.6538461538461539
               },
               {
-                "count": 36,
+                "count": 35,
                 "high": 0.8,
                 "low": 0.7,
-                "mean_probability": 0.7555555555555556,
-                "observed_frequency": 0.6388888888888888
+                "mean_probability": 0.7503857142857143,
+                "observed_frequency": 0.7714285714285715
               },
               {
-                "count": 48,
+                "count": 51,
                 "high": 0.9,
                 "low": 0.8,
-                "mean_probability": 0.8555208333333333,
-                "observed_frequency": 0.9166666666666666
+                "mean_probability": 0.8577156862745099,
+                "observed_frequency": 0.803921568627451
               },
               {
-                "count": 37,
+                "count": 33,
                 "high": 0.95,
                 "low": 0.9,
-                "mean_probability": 0.9279527027027026,
-                "observed_frequency": 0.9459459459459459
+                "mean_probability": 0.9263863636363636,
+                "observed_frequency": 0.9090909090909091
               },
               {
-                "count": 467,
+                "count": 474,
                 "high": 1.0,
                 "low": 0.95,
-                "mean_probability": 0.99560278372591,
+                "mean_probability": 0.9946877637130801,
                 "observed_frequency": 1.0
               }
             ],
-            "brier": 0.08933229166666667,
+            "brier": 0.09285352411265432,
             "favourite_loss_rate": 0.0,
             "favourite_losses": 0,
-            "favourites": 467,
+            "favourites": 474,
             "mode": "leave_one_pair_out",
             "seats": 648,
-            "sigma_lambda": 0.43555323851784405,
+            "sigma_lambda_fall": 0.6187036804017736,
+            "sigma_lambda_rise": 0.29161339286545124,
             "sigma_seat": 5.171365600571094
           },
           {
             "bins": [
               {
-                "count": 217,
+                "count": 218,
                 "high": 0.05,
                 "low": 0.0,
-                "mean_probability": 0.010142857142857144,
-                "observed_frequency": 0.004608294930875576
+                "mean_probability": 0.010860091743119265,
+                "observed_frequency": 0.0045871559633027525
               },
               {
-                "count": 34,
+                "count": 37,
                 "high": 0.1,
                 "low": 0.05,
-                "mean_probability": 0.07253676470588237,
-                "observed_frequency": 0.058823529411764705
+                "mean_probability": 0.07318243243243241,
+                "observed_frequency": 0.08108108108108109
               },
               {
-                "count": 48,
+                "count": 46,
                 "high": 0.2,
                 "low": 0.1,
-                "mean_probability": 0.144921875,
-                "observed_frequency": 0.125
+                "mean_probability": 0.14378260869565218,
+                "observed_frequency": 0.2391304347826087
               },
               {
-                "count": 34,
+                "count": 33,
                 "high": 0.3,
                 "low": 0.2,
-                "mean_probability": 0.24319117647058822,
-                "observed_frequency": 0.35294117647058826
-              },
-              {
-                "count": 32,
-                "high": 0.4,
-                "low": 0.3,
-                "mean_probability": 0.3502109375,
-                "observed_frequency": 0.34375
-              },
-              {
-                "count": 25,
-                "high": 0.5,
-                "low": 0.4,
-                "mean_probability": 0.45044000000000006,
-                "observed_frequency": 0.36
-              },
-              {
-                "count": 25,
-                "high": 0.6,
-                "low": 0.5,
-                "mean_probability": 0.5520499999999999,
-                "observed_frequency": 0.64
+                "mean_probability": 0.23913636363636362,
+                "observed_frequency": 0.21212121212121213
               },
               {
                 "count": 31,
-                "high": 0.7,
-                "low": 0.6,
-                "mean_probability": 0.6490725806451612,
-                "observed_frequency": 0.6451612903225806
+                "high": 0.4,
+                "low": 0.3,
+                "mean_probability": 0.35160483870967746,
+                "observed_frequency": 0.2903225806451613
               },
               {
-                "count": 34,
+                "count": 24,
+                "high": 0.5,
+                "low": 0.4,
+                "mean_probability": 0.44761458333333337,
+                "observed_frequency": 0.4166666666666667
+              },
+              {
+                "count": 24,
+                "high": 0.6,
+                "low": 0.5,
+                "mean_probability": 0.5559375000000001,
+                "observed_frequency": 0.5833333333333334
+              },
+              {
+                "count": 30,
+                "high": 0.7,
+                "low": 0.6,
+                "mean_probability": 0.6486,
+                "observed_frequency": 0.7
+              },
+              {
+                "count": 32,
                 "high": 0.8,
                 "low": 0.7,
-                "mean_probability": 0.7591176470588235,
-                "observed_frequency": 0.6470588235294118
+                "mean_probability": 0.76090625,
+                "observed_frequency": 0.8125
               },
               {
                 "count": 45,
                 "high": 0.9,
                 "low": 0.8,
-                "mean_probability": 0.8540222222222221,
-                "observed_frequency": 0.8666666666666667
+                "mean_probability": 0.8559833333333332,
+                "observed_frequency": 0.7333333333333333
               },
               {
-                "count": 34,
+                "count": 37,
                 "high": 0.95,
                 "low": 0.9,
-                "mean_probability": 0.9275808823529411,
-                "observed_frequency": 0.9411764705882353
+                "mean_probability": 0.9267702702702703,
+                "observed_frequency": 0.918918918918919
               },
               {
-                "count": 478,
+                "count": 479,
                 "high": 1.0,
                 "low": 0.95,
-                "mean_probability": 0.9956882845188284,
+                "mean_probability": 0.9954436325678496,
                 "observed_frequency": 1.0
               }
             ],
-            "brier": 0.08921067283950616,
+            "brier": 0.09263223572530864,
             "favourite_loss_rate": 0.0,
             "favourite_losses": 0,
-            "favourites": 478,
+            "favourites": 479,
             "mode": "current_config",
             "seats": 648,
-            "sigma_lambda": 0.38,
+            "sigma_lambda_fall": 0.59,
+            "sigma_lambda_rise": 0.28,
             "sigma_seat": 4.9
           }
         ],
         "residual_coverage": {
-          "contender_rate": 0.9249806651198763,
-          "count": 2869,
-          "covered": 2612,
-          "rate": 0.9104217497385849
+          "contender_rate": 0.922660479505027,
+          "count": 2880,
+          "covered": 2630,
+          "rate": 0.9131944444444444
         },
         "seat_totals": [
           {
             "actual": 364,
-            "actual_percentile": 0.882625,
-            "central": 355,
+            "actual_percentile": 0.84075,
+            "central": 356,
             "covered": true,
-            "high": 367.0,
-            "low": 348.0,
-            "mean": 356.9685,
-            "median": 357.0,
+            "high": 368.0,
+            "low": 349.0,
+            "mean": 358.06025,
+            "median": 358.0,
             "party": "Conservative",
             "party_id": 4,
-            "sd": 5.773561097797442
+            "sd": 5.859447067556801
           },
           {
             "actual": 202,
-            "actual_percentile": 0.303375,
-            "central": 203,
+            "actual_percentile": 0.446625,
+            "central": 202,
             "covered": true,
-            "high": 213.0,
-            "low": 196.0,
-            "mean": 204.70975,
-            "median": 205.0,
+            "high": 211.0,
+            "low": 194.0,
+            "mean": 202.62,
+            "median": 203.0,
             "party": "Labour",
             "party_id": 1,
-            "sd": 5.3389142096029225
+            "sd": 5.212734407199354
           },
           {
             "actual": 48,
-            "actual_percentile": 0.309375,
+            "actual_percentile": 0.2585,
             "central": 51,
             "covered": true,
-            "high": 52.0,
+            "high": 53.0,
             "low": 46.0,
-            "mean": 49.0315,
+            "mean": 49.4265,
             "median": 49.0,
             "party": "Scottish National Party",
             "party_id": 8,
-            "sd": 2.0142015167306373
+            "sd": 2.1088142995531878
           },
           {
             "actual": 11,
-            "actual_percentile": 0.25637499999999996,
+            "actual_percentile": 0.101625,
             "central": 17,
             "covered": true,
-            "high": 24.0,
-            "low": 4.0,
-            "mean": 15.055,
+            "high": 22.0,
+            "low": 10.0,
+            "mean": 15.71925,
             "median": 16.0,
             "party": "Liberal Democrats",
             "party_id": 5,
-            "sd": 6.134368345640812
+            "sd": 3.6916702774624928
           },
           {
             "actual": 8,
-            "actual_percentile": 0.410375,
+            "actual_percentile": 0.404625,
             "central": 9,
             "covered": true,
             "high": 10.0,
             "low": 7.0,
-            "mean": 8.267,
+            "mean": 8.28,
             "median": 8.0,
             "party": "Democratic Unionist Party",
             "party_id": 9,
-            "sd": 1.0638190635629727
+            "sd": 1.0035437210206637
           }
         ],
-        "sigma_lambda": 0.43555323851784405,
+        "sigma_lambda_fall": 0.6187036804017736,
+        "sigma_lambda_rise": 0.29161339286545124,
         "sigma_seat": 5.171365600571094,
         "training_pairs": [
           "2010\u21922015",
@@ -847,254 +856,256 @@
           {
             "bins": [
               {
-                "count": 449,
+                "count": 520,
                 "high": 0.05,
                 "low": 0.0,
-                "mean_probability": 0.00805011135857461,
-                "observed_frequency": 0.09131403118040089
+                "mean_probability": 0.007713942307692309,
+                "observed_frequency": 0.05
               },
               {
-                "count": 66,
+                "count": 73,
                 "high": 0.1,
                 "low": 0.05,
-                "mean_probability": 0.07189015151515152,
-                "observed_frequency": 0.22727272727272727
+                "mean_probability": 0.07091095890410959,
+                "observed_frequency": 0.1780821917808219
               },
               {
-                "count": 70,
+                "count": 88,
                 "high": 0.2,
                 "low": 0.1,
-                "mean_probability": 0.14578571428571432,
-                "observed_frequency": 0.3
+                "mean_probability": 0.14785227272727275,
+                "observed_frequency": 0.20454545454545456
               },
               {
-                "count": 52,
+                "count": 63,
                 "high": 0.3,
                 "low": 0.2,
-                "mean_probability": 0.24343269230769232,
-                "observed_frequency": 0.4807692307692308
-              },
-              {
-                "count": 49,
-                "high": 0.4,
-                "low": 0.3,
-                "mean_probability": 0.34763265306122454,
+                "mean_probability": 0.2444484126984127,
                 "observed_frequency": 0.42857142857142855
               },
               {
-                "count": 35,
-                "high": 0.5,
-                "low": 0.4,
-                "mean_probability": 0.4490928571428572,
-                "observed_frequency": 0.5142857142857142
-              },
-              {
-                "count": 36,
-                "high": 0.6,
-                "low": 0.5,
-                "mean_probability": 0.5487708333333332,
-                "observed_frequency": 0.5
-              },
-              {
-                "count": 44,
-                "high": 0.7,
-                "low": 0.6,
-                "mean_probability": 0.6531647727272728,
-                "observed_frequency": 0.5
-              },
-              {
-                "count": 51,
-                "high": 0.8,
-                "low": 0.7,
-                "mean_probability": 0.7531666666666668,
-                "observed_frequency": 0.5490196078431373
-              },
-              {
-                "count": 62,
-                "high": 0.9,
-                "low": 0.8,
-                "mean_probability": 0.8522983870967742,
-                "observed_frequency": 0.6612903225806451
-              },
-              {
-                "count": 56,
-                "high": 0.95,
-                "low": 0.9,
-                "mean_probability": 0.9265,
-                "observed_frequency": 0.6607142857142857
-              },
-              {
-                "count": 396,
-                "high": 1.0,
-                "low": 0.95,
-                "mean_probability": 0.9934141414141415,
-                "observed_frequency": 0.9141414141414141
-              }
-            ],
-            "brier": 0.32222790793528505,
-            "favourite_loss_rate": 0.08585858585858586,
-            "favourite_losses": 34,
-            "favourites": 396,
-            "mode": "leave_one_pair_out",
-            "seats": 649,
-            "sigma_lambda": 0.2954317491935546,
-            "sigma_seat": 4.539728608595282
-          },
-          {
-            "bins": [
-              {
-                "count": 506,
-                "high": 0.05,
-                "low": 0.0,
-                "mean_probability": 0.006975790513833993,
-                "observed_frequency": 0.0691699604743083
-              },
-              {
-                "count": 80,
-                "high": 0.1,
-                "low": 0.05,
-                "mean_probability": 0.07113749999999999,
-                "observed_frequency": 0.225
-              },
-              {
-                "count": 78,
-                "high": 0.2,
-                "low": 0.1,
-                "mean_probability": 0.14522115384615383,
-                "observed_frequency": 0.2948717948717949
-              },
-              {
-                "count": 54,
-                "high": 0.3,
-                "low": 0.2,
-                "mean_probability": 0.24259722222222221,
-                "observed_frequency": 0.4074074074074074
-              },
-              {
-                "count": 50,
+                "count": 47,
                 "high": 0.4,
                 "low": 0.3,
-                "mean_probability": 0.34215,
-                "observed_frequency": 0.46
+                "mean_probability": 0.350468085106383,
+                "observed_frequency": 0.48936170212765956
               },
               {
-                "count": 45,
+                "count": 40,
                 "high": 0.5,
                 "low": 0.4,
-                "mean_probability": 0.44875000000000004,
-                "observed_frequency": 0.5111111111111111
+                "mean_probability": 0.44427500000000003,
+                "observed_frequency": 0.35
               },
               {
-                "count": 41,
+                "count": 42,
                 "high": 0.6,
                 "low": 0.5,
-                "mean_probability": 0.5544451219512194,
-                "observed_frequency": 0.4878048780487805
+                "mean_probability": 0.5512738095238096,
+                "observed_frequency": 0.6190476190476191
               },
               {
-                "count": 45,
+                "count": 46,
                 "high": 0.7,
                 "low": 0.6,
-                "mean_probability": 0.6577888888888889,
-                "observed_frequency": 0.5111111111111111
+                "mean_probability": 0.6482663043478261,
+                "observed_frequency": 0.43478260869565216
               },
               {
                 "count": 55,
                 "high": 0.8,
                 "low": 0.7,
-                "mean_probability": 0.7546318181818181,
-                "observed_frequency": 0.6
+                "mean_probability": 0.7554500000000001,
+                "observed_frequency": 0.5272727272727272
               },
               {
-                "count": 69,
+                "count": 80,
                 "high": 0.9,
                 "low": 0.8,
-                "mean_probability": 0.8559311594202899,
-                "observed_frequency": 0.6231884057971014
+                "mean_probability": 0.8490437499999999,
+                "observed_frequency": 0.7875
               },
               {
-                "count": 61,
+                "count": 65,
                 "high": 0.95,
                 "low": 0.9,
-                "mean_probability": 0.9279918032786885,
-                "observed_frequency": 0.7049180327868853
+                "mean_probability": 0.9253269230769231,
+                "observed_frequency": 0.7846153846153846
               },
               {
-                "count": 371,
+                "count": 357,
                 "high": 1.0,
                 "low": 0.95,
-                "mean_probability": 0.9933861185983827,
-                "observed_frequency": 0.9245283018867925
+                "mean_probability": 0.9931785714285715,
+                "observed_frequency": 0.9495798319327731
               }
             ],
-            "brier": 0.31704222746533123,
-            "favourite_loss_rate": 0.07547169811320754,
-            "favourite_losses": 28,
-            "favourites": 371,
+            "brier": 0.2680691814329738,
+            "favourite_loss_rate": 0.05042016806722689,
+            "favourite_losses": 18,
+            "favourites": 357,
+            "mode": "leave_one_pair_out",
+            "seats": 649,
+            "sigma_lambda_fall": 0.6208015478191884,
+            "sigma_lambda_rise": 0.2753234253013475,
+            "sigma_seat": 4.539728608595282
+          },
+          {
+            "bins": [
+              {
+                "count": 574,
+                "high": 0.05,
+                "low": 0.0,
+                "mean_probability": 0.008017421602787457,
+                "observed_frequency": 0.04529616724738676
+              },
+              {
+                "count": 79,
+                "high": 0.1,
+                "low": 0.05,
+                "mean_probability": 0.07486075949367088,
+                "observed_frequency": 0.13924050632911392
+              },
+              {
+                "count": 87,
+                "high": 0.2,
+                "low": 0.1,
+                "mean_probability": 0.15073850574712644,
+                "observed_frequency": 0.16091954022988506
+              },
+              {
+                "count": 71,
+                "high": 0.3,
+                "low": 0.2,
+                "mean_probability": 0.2429823943661972,
+                "observed_frequency": 0.43661971830985913
+              },
+              {
+                "count": 47,
+                "high": 0.4,
+                "low": 0.3,
+                "mean_probability": 0.34993617021276596,
+                "observed_frequency": 0.48936170212765956
+              },
+              {
+                "count": 46,
+                "high": 0.5,
+                "low": 0.4,
+                "mean_probability": 0.44279347826086957,
+                "observed_frequency": 0.3695652173913043
+              },
+              {
+                "count": 48,
+                "high": 0.6,
+                "low": 0.5,
+                "mean_probability": 0.5583020833333334,
+                "observed_frequency": 0.5833333333333334
+              },
+              {
+                "count": 45,
+                "high": 0.7,
+                "low": 0.6,
+                "mean_probability": 0.6533,
+                "observed_frequency": 0.4222222222222222
+              },
+              {
+                "count": 63,
+                "high": 0.8,
+                "low": 0.7,
+                "mean_probability": 0.7590000000000001,
+                "observed_frequency": 0.5714285714285714
+              },
+              {
+                "count": 81,
+                "high": 0.9,
+                "low": 0.8,
+                "mean_probability": 0.8490925925925926,
+                "observed_frequency": 0.8148148148148148
+              },
+              {
+                "count": 60,
+                "high": 0.95,
+                "low": 0.9,
+                "mean_probability": 0.9213874999999999,
+                "observed_frequency": 0.8333333333333334
+              },
+              {
+                "count": 346,
+                "high": 1.0,
+                "low": 0.95,
+                "mean_probability": 0.9919906069364162,
+                "observed_frequency": 0.9479768786127167
+              }
+            ],
+            "brier": 0.26540585920647153,
+            "favourite_loss_rate": 0.05202312138728324,
+            "favourite_losses": 18,
+            "favourites": 346,
             "mode": "current_config",
             "seats": 649,
-            "sigma_lambda": 0.38,
+            "sigma_lambda_fall": 0.59,
+            "sigma_lambda_rise": 0.28,
             "sigma_seat": 4.9
           }
         ],
         "residual_coverage": {
-          "contender_rate": 0.6584953508030431,
-          "count": 2589,
-          "covered": 1875,
-          "rate": 0.7242178447276941
+          "contender_rate": 0.6981132075471698,
+          "count": 2622,
+          "covered": 2006,
+          "rate": 0.7650648360030511
         },
         "seat_totals": [
           {
             "actual": 411,
             "actual_percentile": 1.0,
-            "central": 333,
+            "central": 358,
             "covered": false,
-            "high": 354.0,
-            "low": 328.0,
-            "mean": 340.64375,
-            "median": 341.0,
+            "high": 384.0,
+            "low": 339.0,
+            "mean": 363.67025,
+            "median": 365.0,
             "party": "Labour",
             "party_id": 1,
-            "sd": 8.004176156076277
+            "sd": 13.698996858803202
           },
           {
             "actual": 121,
             "actual_percentile": 0.0,
-            "central": 223,
+            "central": 193,
             "covered": false,
-            "high": 234.0,
-            "low": 197.0,
-            "mean": 215.7865,
-            "median": 216.0,
+            "high": 218.0,
+            "low": 163.0,
+            "mean": 187.2585,
+            "median": 185.5,
             "party": "Conservative",
             "party_id": 4,
-            "sd": 11.251374038311944
+            "sd": 17.227541256662253
           },
           {
             "actual": 72,
             "actual_percentile": 1.0,
-            "central": 52,
+            "central": 55,
             "covered": false,
-            "high": 59.0,
-            "low": 45.0,
-            "mean": 51.91525,
-            "median": 52.0,
+            "high": 62.0,
+            "low": 48.0,
+            "mean": 55.31575,
+            "median": 55.0,
             "party": "Liberal Democrats",
             "party_id": 5,
-            "sd": 4.271658628390148
+            "sd": 4.1772660841153035
           },
           {
             "actual": 9,
-            "actual_percentile": 0.00575,
-            "central": 17,
+            "actual_percentile": 0.0011250000000000001,
+            "central": 19,
             "covered": false,
-            "high": 20.0,
-            "low": 11.0,
-            "mean": 15.51925,
-            "median": 16.0,
+            "high": 22.0,
+            "low": 13.0,
+            "mean": 17.33725,
+            "median": 17.0,
             "party": "Scottish National Party",
             "party_id": 8,
-            "sd": 2.4589895155327524
+            "sd": 2.809094593903879
           },
           {
             "actual": 7,
@@ -1103,14 +1114,15 @@
             "covered": false,
             "high": 3.0,
             "low": 1.0,
-            "mean": 1.9185,
+            "mean": 1.88025,
             "median": 2.0,
             "party": "Others",
             "party_id": 15,
-            "sd": 0.7898466623338989
+            "sd": 0.7844806801317671
           }
         ],
-        "sigma_lambda": 0.2954317491935546,
+        "sigma_lambda_fall": 0.6208015478191884,
+        "sigma_lambda_rise": 0.2753234253013475,
         "sigma_seat": 4.539728608595282,
         "training_pairs": [
           "2010\u21922015",
@@ -1149,11 +1161,11 @@
       "excess_kurtosis": 22.59931672094157,
       "mean_lambda": 0.33999710314959414,
       "plain_sd": 6.830954345956314,
-      "sigma_lambda": 0.3817599470938242,
       "sigma_seat_raw": 4.902941071320801
     }
   },
   "identity": {
+    "calibration_report_sha256": "33d1f3bf18e334c8524edd56185ececa36d5ddd9fd64017b31e93a19d7d99ef3",
     "config": {
       "chunk_size": 1000,
       "decided_fraction": 0.8,
@@ -1165,37 +1177,42 @@
       "min_polled_share": 0.5,
       "n_eff_cap": 3000.0,
       "p_ref": 0.3,
-      "sigma_lambda": 0.38,
+      "proportional_fall_full": 0.4,
+      "proportional_fall_start": 0.1,
+      "regional_spread_kept": 0.82,
+      "sigma_lambda_fall": 0.59,
+      "sigma_lambda_rise": 0.28,
       "sigma_nat": 2.94,
       "sigma_reg": 1.5,
       "sigma_seat": 4.9,
       "simulations": 10000
     },
-    "config_file_sha256": "a47be0d8ead397a57258ec4f66611665b062bfe804eae7312c65cbe2c6b6f882",
-    "config_hash": "730a3349d3836bc6",
+    "config_file_sha256": "0a08c3e326b0ca2e02fef552da249dde3285b699c5b058a096f305f95cc82d4d",
+    "config_hash": "05ef123ef35a57df",
     "final_polls_sha256": "7a01a6a73185486f3ea8d5646d3b2099b5f6107dad5443f2017fdf00a422b933",
-    "numpy_version": "2.5.3",
+    "numpy_version": "2.5.5",
     "source_sha256": {
-      "models/support/calibration.py": "cf6c67796842e3735d6960c19c46b958943401993f93d70cd68fca51519a022c",
-      "models/support/monte_carlo.py": "c3b6f387b9f21d53273bbfa545c42ef7a6f6e5797e7064de5f20d7a49b9a59ff",
-      "models/support/uncertainty.py": "cc6c70c7e4e9c2c85490373051ad1bd0a3639da5addd54c0972540e8543dc3be",
-      "models/westminster/calibrate_uncertainty.py": "983b06f2114fa699593421030756025f1deda955a7b6d172eb417181ad47357c",
-      "models/westminster/validate_westminster_uncertainty.py": "3f860ee0b5c7af5710242b17df10d56bd295d5e231cdd7d70bcfadda790b9695",
-      "models/westminster/westminster_validation.py": "86aa77428f89787c8e96b5d72759ba4e52b3418adcc71a92ea062c456af343de",
-      "models/westminster/westminster_validation_inputs.py": "a68cc32dcd84a86478cdb7586e761f94e76953029570141b8c743cbc6d56bdb5",
-      "models/westminster/westminster_validation_replay.py": "a068a7d982f05b28326d6f1f636b528df45ca159baeeb35fe8295751becacb7e"
+      "models/support/calibration.py": "f409db15fb5cc0f6f1a03a2243c4afaaf6a739fabd5412514454cb95977736e8",
+      "models/support/monte_carlo.py": "dcea3ccd9830aef44903a06a6741433607ba2b9d928c085895ecc7dbe6a0bc15",
+      "models/support/swing.py": "bf8b28fe1601a19e075d84e3537ce87bb6fbb7256f3d6fd7da3d4c96e347bfda",
+      "models/support/uncertainty.py": "d4ba20ac450a8d4acd7746a0ef2174456f317a6ecfeb3eab29807b3798cb063e",
+      "models/westminster/calibrate_uncertainty.py": "8b39fdbb86a310e740390cdece60f47d0817edf20285f32b8ad252d9deaac5de",
+      "models/westminster/validate_westminster_uncertainty.py": "2933bbf0a1c819d6cea34feb08e4f293245d091000a3705fbdb040fbcafd82c4",
+      "models/westminster/westminster_validation.py": "4e3c7844fa9d70b992e2260a07ae56c4d76c7c9bbd2acd6be2143860a9e3927f",
+      "models/westminster/westminster_validation_inputs.py": "832ac98fb91de2c3fac52493fd71bbbc118200058479fef787ac68c209d1d1e4",
+      "models/westminster/westminster_validation_replay.py": "edf4dab5d322080de54701948bf0b3d15b5be9a1fa3133d7ca5b39d8ae58fab9"
     }
   },
   "limitations": [
     "Conditional conversion diagnostics know actual regional votes. They do not validate the full forecast pipeline or polling windows.",
     "Only four election transitions and nine final-poll elections inform the production baseline.",
-    "Historical conditional draws reproduce the Gaussian calibration experiment that fits the seat and lambda scales; new model components require extending this experiment before claiming validation.",
-    "Current-config reliability uses the deployed scales, rounded to 2 dp; the fitted scales are 4.9029 and 0.3818 (4 dp: swing.pooled.sigma_seat_raw and swing.pooled.sigma_lambda in uncertainty_calibration_report.json)."
+    "Historical conditional draws reproduce the simulation's seat and swing-type errors; new model components require extending this experiment before claiming validation.",
+    "Current-config reliability uses the deployed scales, rounded to 2 dp; the fitted scales are in uncertainty_calibration_report.json (swing.pooled.sigma_seat_raw, swing_types.fall.sigma and swing_types.rise.sigma)."
   ],
   "methods": {
     "national": "Leave one election out; election-weighted RMS of centring-corrected misses; 1.645 Gaussian band; top-two covariance from (I-q1^T)D(I-q1^T)^T.",
     "reliability": "Same conditional model, independent Monte Carlo batches per seat; bins exclude zero-probability non-winners; favourite threshold >=0.95; multiclass Brier summed per seat.",
-    "seat_totals": "Perfect actual regional swing; shared zero-centred lambda; independent centred Gaussian seat errors; refit on other pairs; top five actual parties per election; linear 5/50/95 quantiles.",
+    "seat_totals": "Perfect actual regional swing; the model's rule for large falls, plus one swing-type draw per party; independent centred Gaussian seat errors; seat scale refitted on the other pairs and swing-type spreads on the other elections' measured swing types; top five actual parties per election; linear 5/50/95 quantiles.",
     "tails": "Pooled centring-corrected residuals after each pair's fitted lambda; population excess kurtosis; zero-centred Gaussian tail thresholds."
   },
   "national": {
@@ -1428,10 +1445,10 @@
   "replay": {
     "as_of_date": "2026-10-22",
     "election_id": 104583,
-    "evaluated_config_hash": "730a3349d3836bc6",
-    "evaluated_kernel_version": "pf-westminster-mc-v1",
+    "evaluated_config_hash": "05ef123ef35a57df",
+    "evaluated_kernel_version": "pf-westminster-mc-v3",
     "fixture_sha256": "3cc30b7ac78b03c6bf6b618b3e18f1433a6898ec7fdb441d3c6dfff147a0434c",
-    "input_hash": "cdd6fefd8f68db5f60e926271f898f23dd83b07a313ab5fa91858d7114a79f91",
+    "input_hash": "a0469d1818bc5115b3374114b9210f5c852b9f2985e6bcf09a5ce0d1ce0affc6",
     "input_source": "committed_frozen_inputs",
     "method": "Actual runtime draw_errors/project_seats_vectorised on frozen saved inputs; current settings. Binomial SE for majority and hung; sample SE for tie-split largest-party credit. Five independent seeds measure majority-odds spread.",
     "saved_config_hash": "730a3349d3836bc6",
@@ -1439,25 +1456,25 @@
     "seed_spread": [
       {
         "majority_probabilities": [
-          0.1865,
-          0.1876,
-          0.1867,
-          0.193,
-          0.1882
+          0.1522,
+          0.1552,
+          0.1547,
+          0.1614,
+          0.157
         ],
         "party_id": 1,
-        "sample_sd": 0.0026617663308412354
+        "sample_sd": 0.003423448553724732
       },
       {
         "majority_probabilities": [
-          0.0002,
-          0.0005,
-          0.0006,
-          0.0002,
-          0.0005
+          0.0022,
+          0.002,
+          0.0029,
+          0.0029,
+          0.0025
         ],
         "party_id": 2,
-        "sample_sd": 0.00018708286933869707
+        "sample_sd": 0.00040620192023179785
       },
       {
         "majority_probabilities": [
@@ -1595,128 +1612,128 @@
     "status": "complete",
     "variants": [
       {
-        "hung_mc_se": 0.0039206365554588195,
-        "hung_probability": 0.8103,
+        "hung_mc_se": 0.003640833833066266,
+        "hung_probability": 0.8427,
         "mode": "current_config",
         "parties": [
           {
             "central_outside_interval": false,
-            "central_seats": 300,
-            "central_vote": 25.48098158850933,
-            "high": 359,
-            "largest_mc_se": 0.002390821533021709,
-            "largest_probability": 0.9388,
-            "low": 199,
-            "majority_mc_se": 0.003915880360787341,
-            "majority_probability": 0.1891,
-            "mean_seats": 281.309,
-            "mean_vote": 25.462506304599593,
-            "median_seats": 282,
+            "central_seats": 282,
+            "central_vote": 25.458285545591764,
+            "high": 358,
+            "largest_mc_se": 0.003516989041949394,
+            "largest_probability": 0.8545,
+            "low": 168,
+            "majority_mc_se": 0.003613317589141591,
+            "majority_probability": 0.1544,
+            "mean_seats": 266.2175,
+            "mean_vote": 25.377278832830644,
+            "median_seats": 268,
             "party": "Labour",
             "party_id": 1,
-            "vote_bias": -0.018475283909737072
+            "vote_bias": -0.08100671276111981
           },
           {
             "central_outside_interval": false,
-            "central_seats": 109,
-            "central_vote": 23.225696594935748,
-            "high": 219,
-            "largest_mc_se": 0.002308644783000063,
-            "largest_probability": 0.05685,
-            "low": 51,
-            "majority_mc_se": 0.0002448754785600224,
-            "majority_probability": 0.0006,
-            "mean_seats": 127.2415,
-            "mean_vote": 23.14239237362623,
-            "median_seats": 122,
+            "central_seats": 128,
+            "central_vote": 23.265183353268156,
+            "high": 245,
+            "largest_mc_se": 0.003321441396034969,
+            "largest_probability": 0.12695,
+            "low": 59,
+            "majority_mc_se": 0.0005377350648786073,
+            "majority_probability": 0.0029,
+            "mean_seats": 142.7868,
+            "mean_vote": 23.225206566660972,
+            "median_seats": 137,
             "party": "Reform UK",
             "party_id": 2,
-            "vote_bias": -0.08330422130951831
+            "vote_bias": -0.03997678660718407
           },
           {
             "central_outside_interval": false,
             "central_seats": 6,
-            "central_vote": 0.9457044613360515,
+            "central_vote": 0.9329411441528561,
             "high": 8,
             "largest_mc_se": 0.0,
             "largest_probability": 0.0,
             "low": 4,
             "majority_mc_se": 0.0,
             "majority_probability": 0.0,
-            "mean_seats": 5.8388,
-            "mean_vote": 0.9371496755888135,
+            "mean_seats": 5.9828,
+            "mean_vote": 0.9285523861351559,
             "median_seats": 6,
             "party": "Plaid Cymru",
             "party_id": 3,
-            "vote_bias": -0.008554785747238003
+            "vote_bias": -0.004388758017700223
           },
           {
             "central_outside_interval": false,
-            "central_seats": 113,
-            "central_vote": 20.245875031292023,
-            "high": 173,
-            "largest_mc_se": 0.0006562399066511486,
-            "largest_probability": 0.00435,
-            "low": 60,
+            "central_seats": 108,
+            "central_vote": 20.24775759973285,
+            "high": 184,
+            "largest_mc_se": 0.0013409957408424891,
+            "largest_probability": 0.01855,
+            "low": 47,
             "majority_mc_se": 0.0,
             "majority_probability": 0.0,
-            "mean_seats": 113.1584,
-            "mean_vote": 20.19730141454892,
-            "median_seats": 111,
+            "mean_seats": 113.4632,
+            "mean_vote": 20.23261312351487,
+            "median_seats": 112,
             "party": "Conservative",
             "party_id": 4,
-            "vote_bias": -0.04857361674310212
+            "vote_bias": -0.015144476217979985
           },
           {
             "central_outside_interval": false,
-            "central_seats": 70,
-            "central_vote": 10.813843039840041,
+            "central_seats": 65,
+            "central_vote": 10.756253103056434,
             "high": 78,
             "largest_mc_se": 0.0,
             "largest_probability": 0.0,
-            "low": 55,
+            "low": 33,
             "majority_mc_se": 0.0,
             "majority_probability": 0.0,
-            "mean_seats": 67.3211,
-            "mean_vote": 10.901932906793263,
-            "median_seats": 68,
+            "mean_seats": 59.661,
+            "mean_vote": 10.808315495259817,
+            "median_seats": 62,
             "party": "Liberal Democrats",
             "party_id": 5,
-            "vote_bias": 0.08808986695322218
+            "vote_bias": 0.05206239220338382
           },
           {
             "central_outside_interval": false,
             "central_seats": 5,
-            "central_vote": 10.90387448756827,
-            "high": 11,
+            "central_vote": 10.929244383291476,
+            "high": 13,
             "largest_mc_se": 0.0,
             "largest_probability": 0.0,
-            "low": 3,
+            "low": 4,
             "majority_mc_se": 0.0,
             "majority_probability": 0.0,
-            "mean_seats": 6.091,
-            "mean_vote": 10.83834049965214,
-            "median_seats": 5,
+            "mean_seats": 6.9927,
+            "mean_vote": 10.87699740302935,
+            "median_seats": 6,
             "party": "Green",
             "party_id": 6,
-            "vote_bias": -0.06553398791612963
+            "vote_bias": -0.05224698026212593
           },
           {
             "central_outside_interval": false,
-            "central_seats": 17,
-            "central_vote": 2.2338016831171887,
-            "high": 29,
+            "central_seats": 25,
+            "central_vote": 2.261088998812917,
+            "high": 37,
             "largest_mc_se": 0.0,
             "largest_probability": 0.0,
-            "low": 9,
+            "low": 12,
             "majority_mc_se": 0.0,
             "majority_probability": 0.0,
-            "mean_seats": 18.6262,
-            "mean_vote": 2.220247418882239,
-            "median_seats": 18,
+            "mean_seats": 24.3669,
+            "mean_vote": 2.251288858880103,
+            "median_seats": 24,
             "party": "Scottish National Party",
             "party_id": 8,
-            "vote_bias": -0.013554264234949542
+            "vote_bias": -0.00980013993281359
           },
           {
             "central_outside_interval": false,
@@ -1805,146 +1822,146 @@
           },
           {
             "central_outside_interval": false,
-            "central_seats": 14,
-            "central_vote": 3.7807183457366054,
+            "central_seats": 15,
+            "central_vote": 3.7797411044288283,
             "high": 18,
             "largest_mc_se": 0.0,
             "largest_probability": 0.0,
             "low": 10,
             "majority_mc_se": 0.0,
             "majority_probability": 0.0,
-            "mean_seats": 14.0371,
-            "mean_vote": 3.9325643126355674,
+            "mean_seats": 14.1522,
+            "mean_vote": 3.9321822400158477,
             "median_seats": 14,
             "party": "Others",
             "party_id": 15,
-            "vote_bias": 0.15184596689896201
+            "vote_bias": 0.15244113558701944
           }
         ]
       },
       {
-        "hung_mc_se": 0.004626573678220201,
-        "hung_probability": 0.6896,
+        "hung_mc_se": 0.004346741193123878,
+        "hung_probability": 0.7471,
         "mode": "no_seat_noise",
         "parties": [
           {
             "central_outside_interval": false,
-            "central_seats": 300,
-            "central_vote": 25.48098158850933,
-            "high": 384,
-            "largest_mc_se": 0.0025980475332638754,
-            "largest_probability": 0.9268,
-            "low": 199,
-            "majority_mc_se": 0.004622462979840942,
-            "majority_probability": 0.3094,
-            "mean_seats": 293.9524,
-            "mean_vote": 25.490323267562818,
-            "median_seats": 295,
+            "central_seats": 282,
+            "central_vote": 25.458285545591764,
+            "high": 383,
+            "largest_mc_se": 0.003749400592158705,
+            "largest_probability": 0.8299,
+            "low": 159,
+            "majority_mc_se": 0.0043044237709593605,
+            "majority_probability": 0.2456,
+            "mean_seats": 274.2809,
+            "mean_vote": 25.39980658070546,
+            "median_seats": 276,
             "party": "Labour",
             "party_id": 1,
-            "vote_bias": 0.00934167905348815
+            "vote_bias": -0.05847896488630511
           },
           {
             "central_outside_interval": false,
-            "central_seats": 109,
-            "central_vote": 23.225696594935748,
-            "high": 231,
-            "largest_mc_se": 0.0025016345791415567,
-            "largest_probability": 0.06745,
-            "low": 25,
-            "majority_mc_se": 0.0003160696125855822,
-            "majority_probability": 0.001,
-            "mean_seats": 115.8801,
-            "mean_vote": 23.172540956000276,
-            "median_seats": 109,
+            "central_seats": 128,
+            "central_vote": 23.265183353268156,
+            "high": 261,
+            "largest_mc_se": 0.0035077031513712524,
+            "largest_probability": 0.1443,
+            "low": 34,
+            "majority_mc_se": 0.0008512761009214343,
+            "majority_probability": 0.0073,
+            "mean_seats": 134.6443,
+            "mean_vote": 23.252170580114193,
+            "median_seats": 127,
             "party": "Reform UK",
             "party_id": 2,
-            "vote_bias": -0.05315563893547193
+            "vote_bias": -0.013012773153963764
           },
           {
             "central_outside_interval": false,
             "central_seats": 6,
-            "central_vote": 0.9457044613360515,
+            "central_vote": 0.9329411441528561,
             "high": 7,
             "largest_mc_se": 0.0,
             "largest_probability": 0.0,
             "low": 4,
             "majority_mc_se": 0.0,
             "majority_probability": 0.0,
-            "mean_seats": 6.0126,
-            "mean_vote": 0.9401456177193067,
+            "mean_seats": 6.0633,
+            "mean_vote": 0.9310750026126677,
             "median_seats": 6,
             "party": "Plaid Cymru",
             "party_id": 3,
-            "vote_bias": -0.005558843616744746
+            "vote_bias": -0.0018661415401883819
           },
           {
             "central_outside_interval": false,
-            "central_seats": 113,
-            "central_vote": 20.245875031292023,
-            "high": 180,
-            "largest_mc_se": 0.0007544870277662212,
-            "largest_probability": 0.00575,
-            "low": 50,
+            "central_seats": 108,
+            "central_vote": 20.24775759973285,
+            "high": 193,
+            "largest_mc_se": 0.0015775566134015122,
+            "largest_probability": 0.0258,
+            "low": 35,
             "majority_mc_se": 0.0,
             "majority_probability": 0.0,
-            "mean_seats": 110.97,
-            "mean_vote": 20.217168637690268,
-            "median_seats": 108,
+            "mean_seats": 110.3086,
+            "mean_vote": 20.25631519943476,
+            "median_seats": 107,
             "party": "Conservative",
             "party_id": 4,
-            "vote_bias": -0.02870639360175531
+            "vote_bias": 0.008557599701909169
           },
           {
             "central_outside_interval": false,
-            "central_seats": 70,
-            "central_vote": 10.813843039840041,
-            "high": 78,
+            "central_seats": 65,
+            "central_vote": 10.756253103056434,
+            "high": 79,
             "largest_mc_se": 0.0,
             "largest_probability": 0.0,
-            "low": 60,
+            "low": 32,
             "majority_mc_se": 0.0,
             "majority_probability": 0.0,
-            "mean_seats": 70.5166,
-            "mean_vote": 10.871374151486815,
-            "median_seats": 71,
+            "mean_seats": 62.1921,
+            "mean_vote": 10.78614678395745,
+            "median_seats": 66,
             "party": "Liberal Democrats",
             "party_id": 5,
-            "vote_bias": 0.05753111164677449
+            "vote_bias": 0.02989368090101685
           },
           {
             "central_outside_interval": false,
             "central_seats": 5,
-            "central_vote": 10.90387448756827,
-            "high": 7,
+            "central_vote": 10.929244383291476,
+            "high": 9,
             "largest_mc_se": 0.0,
             "largest_probability": 0.0,
             "low": 4,
             "majority_mc_se": 0.0,
             "majority_probability": 0.0,
-            "mean_seats": 5.1416,
-            "mean_vote": 10.841960115596494,
+            "mean_seats": 5.6391,
+            "mean_vote": 10.879811311863795,
             "median_seats": 5,
             "party": "Green",
             "party_id": 6,
-            "vote_bias": -0.06191437197177585
+            "vote_bias": -0.049433071427680275
           },
           {
             "central_outside_interval": false,
-            "central_seats": 17,
-            "central_vote": 2.2338016831171887,
-            "high": 32,
+            "central_seats": 25,
+            "central_vote": 2.261088998812917,
+            "high": 43,
             "largest_mc_se": 0.0,
             "largest_probability": 0.0,
             "low": 8,
             "majority_mc_se": 0.0,
             "majority_probability": 0.0,
-            "mean_seats": 17.1492,
-            "mean_vote": 2.227121166571215,
-            "median_seats": 17,
+            "mean_seats": 26.2416,
+            "mean_vote": 2.2575226790496594,
+            "median_seats": 25,
             "party": "Scottish National Party",
             "party_id": 8,
-            "vote_bias": -0.006680516545973791
+            "vote_bias": -0.003566319763257386
           },
           {
             "central_outside_interval": false,
@@ -2033,146 +2050,146 @@
           },
           {
             "central_outside_interval": false,
-            "central_seats": 14,
-            "central_vote": 3.7807183457366054,
-            "high": 18,
+            "central_seats": 15,
+            "central_vote": 3.7797411044288283,
+            "high": 19,
             "largest_mc_se": 0.0,
             "largest_probability": 0.0,
             "low": 11,
             "majority_mc_se": 0.0,
             "majority_probability": 0.0,
-            "mean_seats": 14.3775,
-            "mean_vote": 3.8698613197080327,
+            "mean_seats": 14.6301,
+            "mean_vote": 3.8676470945972468,
             "median_seats": 14,
             "party": "Others",
             "party_id": 15,
-            "vote_bias": 0.08914297397142734
+            "vote_bias": 0.08790599016841849
           }
         ]
       },
       {
-        "hung_mc_se": 0.00459426501194696,
-        "hung_probability": 0.6973,
+        "hung_mc_se": 0.004307374954656258,
+        "hung_probability": 0.7539,
         "mode": "no_seat_noise_or_lambda",
         "parties": [
           {
             "central_outside_interval": false,
-            "central_seats": 300,
-            "central_vote": 25.48098158850933,
+            "central_seats": 282,
+            "central_vote": 25.458285545591764,
             "high": 384,
-            "largest_mc_se": 0.0024925017565692207,
-            "largest_probability": 0.93325,
-            "low": 203,
-            "majority_mc_se": 0.0045903895259552865,
-            "majority_probability": 0.3018,
-            "mean_seats": 294.4713,
-            "mean_vote": 25.467616925754776,
-            "median_seats": 296,
+            "largest_mc_se": 0.0037220060562696954,
+            "largest_probability": 0.83325,
+            "low": 161,
+            "majority_mc_se": 0.0042659507732743475,
+            "majority_probability": 0.2392,
+            "mean_seats": 274.0708,
+            "mean_vote": 25.393104255620482,
+            "median_seats": 275,
             "party": "Labour",
             "party_id": 1,
-            "vote_bias": -0.013364662754554502
+            "vote_bias": -0.06518128997128159
           },
           {
             "central_outside_interval": false,
-            "central_seats": 109,
-            "central_vote": 23.225696594935748,
-            "high": 227,
-            "largest_mc_se": 0.0024008823739653223,
-            "largest_probability": 0.06155,
-            "low": 29,
-            "majority_mc_se": 0.0002998649696113236,
-            "majority_probability": 0.0009,
-            "mean_seats": 115.6785,
-            "mean_vote": 23.187930065168572,
-            "median_seats": 108,
+            "central_seats": 128,
+            "central_vote": 23.265183353268156,
+            "high": 263,
+            "largest_mc_se": 0.003477578626761806,
+            "largest_probability": 0.14125,
+            "low": 34,
+            "majority_mc_se": 0.0008277916404506632,
+            "majority_probability": 0.0069,
+            "mean_seats": 133.6621,
+            "mean_vote": 23.263781767764048,
+            "median_seats": 126,
             "party": "Reform UK",
             "party_id": 2,
-            "vote_bias": -0.03776652976717543
+            "vote_bias": -0.0014015855041087377
           },
           {
             "central_outside_interval": false,
             "central_seats": 6,
-            "central_vote": 0.9457044613360515,
+            "central_vote": 0.9329411441528561,
             "high": 7,
             "largest_mc_se": 0.0,
             "largest_probability": 0.0,
             "low": 4,
             "majority_mc_se": 0.0,
             "majority_probability": 0.0,
-            "mean_seats": 6.0489,
-            "mean_vote": 0.9417430936349698,
+            "mean_seats": 6.0482,
+            "mean_vote": 0.931417642637708,
             "median_seats": 6,
             "party": "Plaid Cymru",
             "party_id": 3,
-            "vote_bias": -0.003961367701081686
+            "vote_bias": -0.001523501515148129
           },
           {
             "central_outside_interval": false,
-            "central_seats": 113,
-            "central_vote": 20.245875031292023,
-            "high": 178,
-            "largest_mc_se": 0.0007157843493144232,
-            "largest_probability": 0.0052,
-            "low": 51,
+            "central_seats": 108,
+            "central_vote": 20.24775759973285,
+            "high": 194,
+            "largest_mc_se": 0.0015716939976351057,
+            "largest_probability": 0.0255,
+            "low": 36,
             "majority_mc_se": 0.0,
             "majority_probability": 0.0,
-            "mean_seats": 110.8276,
-            "mean_vote": 20.219061140732286,
+            "mean_seats": 110.7265,
+            "mean_vote": 20.253737997663492,
             "median_seats": 108,
             "party": "Conservative",
             "party_id": 4,
-            "vote_bias": -0.02681389055973682
+            "vote_bias": 0.005980397930642312
           },
           {
             "central_outside_interval": false,
-            "central_seats": 70,
-            "central_vote": 10.813843039840041,
+            "central_seats": 65,
+            "central_vote": 10.756253103056434,
             "high": 79,
             "largest_mc_se": 0.0,
             "largest_probability": 0.0,
-            "low": 62,
+            "low": 35,
             "majority_mc_se": 0.0,
             "majority_probability": 0.0,
-            "mean_seats": 70.7874,
-            "mean_vote": 10.865330079133368,
-            "median_seats": 71,
+            "mean_seats": 62.457,
+            "mean_vote": 10.773543744277067,
+            "median_seats": 66,
             "party": "Liberal Democrats",
             "party_id": 5,
-            "vote_bias": 0.05148703929332754
+            "vote_bias": 0.017290641220633063
           },
           {
             "central_outside_interval": false,
             "central_seats": 5,
-            "central_vote": 10.90387448756827,
-            "high": 6,
+            "central_vote": 10.929244383291476,
+            "high": 8,
             "largest_mc_se": 0.0,
             "largest_probability": 0.0,
             "low": 4,
             "majority_mc_se": 0.0,
             "majority_probability": 0.0,
-            "mean_seats": 4.9304,
-            "mean_vote": 10.848874693619202,
+            "mean_seats": 5.3549,
+            "mean_vote": 10.88893961804304,
             "median_seats": 5,
             "party": "Green",
             "party_id": 6,
-            "vote_bias": -0.05499979394906873
+            "vote_bias": -0.04030476524843607
           },
           {
             "central_outside_interval": false,
-            "central_seats": 17,
-            "central_vote": 2.2338016831171887,
-            "high": 30,
+            "central_seats": 25,
+            "central_vote": 2.261088998812917,
+            "high": 43,
             "largest_mc_se": 0.0,
             "largest_probability": 0.0,
             "low": 8,
             "majority_mc_se": 0.0,
             "majority_probability": 0.0,
-            "mean_seats": 16.8684,
-            "mean_vote": 2.2294512940374034,
-            "median_seats": 17,
+            "mean_seats": 27.0131,
+            "mean_vote": 2.258408599812646,
+            "median_seats": 27,
             "party": "Scottish National Party",
             "party_id": 8,
-            "vote_bias": -0.004350389079785355
+            "vote_bias": -0.002680399000270839
           },
           {
             "central_outside_interval": false,
@@ -2261,25 +2278,25 @@
           },
           {
             "central_outside_interval": false,
-            "central_seats": 14,
-            "central_vote": 3.7807183457366054,
-            "high": 18,
+            "central_seats": 15,
+            "central_vote": 3.7797411044288283,
+            "high": 19,
             "largest_mc_se": 0.0,
             "largest_probability": 0.0,
             "low": 11,
             "majority_mc_se": 0.0,
             "majority_probability": 0.0,
-            "mean_seats": 14.3875,
-            "mean_vote": 3.870487940254649,
-            "median_seats": 14,
+            "mean_seats": 14.6674,
+            "mean_vote": 3.867561606516746,
+            "median_seats": 15,
             "party": "Others",
             "party_id": 15,
-            "vote_bias": 0.08976959451804367
+            "vote_bias": 0.0878205020879177
           }
         ]
       }
     ]
   },
-  "report_hash": "667a14c4ccf7f8c1450c681d6251913cd07033fba33b44db8c40d2dc593ee05f",
+  "report_hash": "c18069c271535db16c293f020e1c9951b22bbec67233f6576b2b248ad13ff2ef",
   "schema": "westminster-validation-v1"
 }

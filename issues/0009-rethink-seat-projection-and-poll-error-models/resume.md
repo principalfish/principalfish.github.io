@@ -19,12 +19,11 @@ If anything differs, stop and tell the user.
 11. 2026-12-26 — Is the ledger complete? → "Go ahead" (Phil). He added: regenerate every stored modelled prediction, overwriting the existing ones, as a live step.
 
 ## The pending decision (exact)
-Review 01, its follow-ups and the Seats note are done and pushed (`3a93cc6c`). Three research agents Phil asked for are running (2026-12-28): adding to the model, different models, and MRP. Their reports go in the chat's scratch folder first; copy them into `analysis/research/` when they finish. If they are missing, the agents have to be rerun.
-Then Phil decides whether any of it changes this issue or becomes a later one, before the live step. Phil has not said in words "keep the model as it is".
+Review 01, its follow-ups and the Seats note are done and pushed (`3a93cc6c`). The three research reports are in `analysis/research/` (start with its `README.md`). With Phil since 2026-12-28: add one more piece before the live step, a shared error per type of contest in the simulation, so the 90% ranges are honest? Recommended: yes; everything else from the research goes to a later issue. If yes: plan the piece, build, check, then piece 9. If no: go on to piece 9.
 Phil is away from the desktop machine, so the builder session and the app's own tools are out of reach; builder work runs as subagents of the planner chat, in the builder's worktree. Tell the old builder it was taken over before it does anything else.
 
 ## What the next session does
-1. Brief Phil on the three reports and get the decision.
+1. Act on Phil's answer to the question above.
 2. Piece 9 as `plan.md` has it, each step on Phil's go-ahead at the time.
 3. Piece 10 (map shading): ask Phil yes or no.
 4. `/publish`, then Phil merges.

@@ -1,8 +1,7 @@
 # Resume point — read this first
 
 ## Where we are
-Piece 1 of 10 is committed and pushed (`5c4de288`, branch `claude/holyrood-forecast-poll-repairs-uncertainty-and-dir-f2b36c`). Piece 2 is not started: Phil has not been briefed on it. Live step L1 (after piece 2) needs its own go-ahead. State `building`.
-State checks: `git log -1 --format=%h` in the builder's worktree prints `5c4de288`; `git status --short` is empty.
+Piece 1 is committed and pushed (`5c4de288`); draft PR 98 is open. The builder (session `local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8`) is waiting, clean worktree, branch `claude/holyrood-forecast-poll-repairs-uncertainty-and-dir-f2b36c`. State `building`.
 
 ## How it got here — decisions already answered, in order
 1. 2026-12-28 — What the site shows → forecast with ranges, and a poll tracker
@@ -17,7 +16,11 @@ State checks: `git log -1 --format=%h` in the builder's worktree prints `5c4de28
 9. 2026-12-28 — Piece 1's diff → "Fix both, then commit" (no second approval unless the re-check finds something new)
 
 ## The pending decision (exact)
-Go-ahead to start piece 2 (refresh stored polls from the page). Next step: the first unticked checkpoint in `plan.md`.
+Start piece 2? Four choices were put to Phil with it, each with a recommendation:
+1. Match a stored poll to the page by pollster, dates and ballot.
+2. Keep a stored sample size the page does not show.
+3. Update a poll that trips a warning, and show the warning.
+4. Removal refuses if the page gives no polls, and lists polls before removing any.
 
 ## Don't
 - Write to the live database, or start a builder, without Phil's go-ahead.

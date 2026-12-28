@@ -1,8 +1,9 @@
 # Resume point — read this first
 
 ## Where we are
-Planned (2026-12-28). `issue.md` is approved and on GitHub; `plan.md` has seven pieces and
-has been shown to Phil. No branch, builder or code yet.
+Piece 1 of 7 is being built (started 2026-12-28) by the builder session
+`local_23c4e180-a9cf-4619-ab2d-c556354fbdf7`. It stops for Phil to look at the maps before
+it commits.
 
 ## How it got here — decisions already answered, in order
 1. 2026-12-28 — find the shape files first, then stop for Phil.
@@ -12,15 +13,15 @@ has been shown to Phil. No branch, builder or code yet.
 4. 2026-12-28 — 1987 → left out for now. Results → Phil downloads the Harvard file. Changes → party totals only. Small parties → seat winners and Referendum.
 5. 2026-12-28 — 1992 → keep, build last. 2010 → party-total changes against 2005.
 6. 2026-12-28 — decisions list → "That's everything". Issue text → "Approve it".
+7. 2026-12-28 — start the builder → "Start piece 1". The filter rule and the hand reviews were put to Phil and drew no objection.
 
 ## The pending decision (exact)
-1. Start the builder on piece 1? It needs no results file.
-2. Region filter rule (plan piece 4): a region filter compares that region, any other filter
-   hides the change columns. Recommended; needed before piece 4.
-3. Phil still has to download the results file; needed before piece 2.
+None until the builder reports. Phil still has to download the results file, needed for
+piece 2.
 
 ## What the next session does
-1. On a go-ahead, follow the planner skill's "Starting the builder".
+1. `planner.py ingest`, check the builder's report against git, then give Phil the review
+   briefing for piece 1.
 
 ## Don't
 - Add shape files to the repo, or write to the live database.

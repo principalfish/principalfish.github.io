@@ -313,8 +313,8 @@ let visibleFacts = 1; // Start with one fact
  *
  * Clears the ``#facts-area`` element and rebuilds it with a timeframe label and one
  * ``event-card`` div per fact.  Facts beyond the current visibleFacts index are given
- * the ``hidden`` class.  Only the first sentence of each fact is shown.  Appends a
- * "Reveal another clue" hint button if more facts remain hidden.
+ * the ``hidden`` class.  Appends a "Reveal another clue" hint button if more facts
+ * remain hidden.
  *
  * @returns {void}
  */
@@ -325,13 +325,10 @@ function renderFacts() {
   const typeLabel = currentChallenge.t.charAt(0).toUpperCase() + currentChallenge.t.slice(1);
   factsArea.innerHTML = `<p class="text-muted text-uppercase small fw-bold">Target Type: ${typeLabel}</p>`;
   currentChallenge.f.forEach((fact, index) => {
-    // Trim to first sentence in the browser
-    const firstSentence = fact.split(/(?<=[.!?])\s+/)[0];
-
     const isHidden = index >= visibleFacts ? "hidden" : "";
     factsArea.innerHTML += `
             <div class="event-card fact-item ${isHidden}" id="fact-${index}">
-                ${firstSentence}
+                ${fact}
             </div>`;
   });
 

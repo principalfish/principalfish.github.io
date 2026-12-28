@@ -12,11 +12,11 @@ The site's Holyrood forecast is hidden, has no ranges, and is built on polls tha
 
 ## Plan
 
-_2026-12-28 · 1 of 10 pieces done · now: piece 2 in progress_
+_2026-12-28 · 1 of 10 pieces done · now: waiting on review of piece 2_
 
 - [x] **1/10 Read the Wikipedia tables properly** · 5c4de288
   Read merged cells and footnoted headings correctly, and warn when a poll looks wrong.
-- [ ] **2/10 Refresh stored polls from the page** · in progress
+- [ ] **2/10 Refresh stored polls from the page** · waiting on you
   Update stored polls from the page with a preview; repairs the 2021 to 2026 polls.
 - [ ] **3/10 Westminster's seat rule, and no list seats for Others** · not started
   Use Westminster's seat rule, and leave Others out of the list seats.

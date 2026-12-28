@@ -1,16 +1,22 @@
 # Resume point — read this first
 
 ## Where we are
-Planning discussion, first round of questions with Phil. No issue.md or plan.md yet; no branch.
+Planning discussion, second round with Phil. No issue.md or plan.md yet; no branch.
 State checks: `python3 ~/.claude/lib/planner.py meta 0011` shows `investigating`, GitHub issue 97.
 
+## How it got here — decisions already answered, in order
+1. 2026-12-28 — What the site shows → forecast with ranges, and a poll tracker
+2. 2026-12-28 — Repair stored polls first → no; fix the importer, import this cycle's polls
+3. 2026-12-28 — Others → left out of list seats
+4. 2026-12-28 — Seat rule → "try" what issue 92 merged; done, see `analysis/trial-of-issue-92.md`
+
 ## The pending decision (exact)
-1. What should the site show when this is done? Recommended: the forecast published with ranges.
-2. Poll repair first, in its own PR? Recommended: yes.
-3. Keep flat swing, and leave Others out of the list seats? Recommended: yes.
+1. Use issue 92's seat rule for Holyrood? Recommended: yes.
+2. Poll average: Westminster's code with Holyrood's own settings? Recommended: yes.
+3. Map shading tickbox, for constituencies only? Recommended: yes.
 
 ## What the next session does
-1. Record the answers in `decisions.md`, then ask about the other Open items there.
+1. Record the answers in `decisions.md`, clear the rest of Open, then draft `issue.md`.
 
 ## Don't
 - Write to the live database, or start a builder, without Phil's go-ahead.

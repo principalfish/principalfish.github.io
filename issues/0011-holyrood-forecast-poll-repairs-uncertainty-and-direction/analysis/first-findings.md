@@ -61,6 +61,9 @@ gives Reform 8 and Others 7, with 10 seats wrong.
 
 ## Seat rule, Others left out
 
+**Superseded by `trial-of-issue-92.md`:** "Westminster's" here applied the rule across
+Scotland, not inside regions as the merged code does.
+
 | Rule | Actual votes: 2016, 2021, 2026 (total) | Polls, 28-day (total) |
 |-|-|-|
 | Flat (today) | 4, 2, 2 (8) | 12, 4, 3 (19) |

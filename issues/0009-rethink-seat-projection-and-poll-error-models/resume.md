@@ -20,11 +20,15 @@ If anything differs, stop and tell the user.
 
 ## The pending decision (exact)
 The model is final for this issue: Phil said "Leave them out" of the shared contest error (2026-12-28). Research is in `analysis/research/`. Code is complete at `3a93cc6c`, CI passed.
-With Phil: the go-ahead for piece 9's first stage only: back up the live database, copy that archive to its own folder, try the restore on a scratch path, and make a fresh dry run of the poll repairs for Phil to read. It changes nothing in the live database. The repairs and the rerun each need their own go-ahead after that.
+Piece 9, stage 1 is done (2026-12-28, Phil: "go ahead"). Nothing was written to the live database.
+- The newest archive already matched the live database. Separate copy: `/home/philiph/dbs/elections-before-rerun-2026-12-28/elections-2026-12-23-090249.db.gz` (sha256 starts `25cf5520`).
+- Restore tried on a scratch copy with `backup.restore_latest(db_path=<scratch>, archive_dir=<that folder>)`: every table the same as live, `integrity_check` ok. To go back for real: stop the console, same call with `db_path` the live database.
+- Fresh dry run: `analysis/piece9-dry-run.txt`, readable page `analysis/piece9-repair-list.md`. Same as 2026-12-27: 198 to repair, 4 to remove.
+With Phil: read the list, then the go-ahead for stage 2 (`repair_westminster_polls.py --database <live> --apply`, run from the build worktree's `data/`). The rerun needs its own go-ahead after that.
 Phil is away from the desktop machine, so the builder session and the app's own tools are out of reach; builder work runs as subagents of the planner chat, in the builder's worktree. Tell the old builder it was taken over before it does anything else.
 
 ## What the next session does
-1. On a yes, run that first stage and show Phil the dry run.
+1. On a yes, apply the repairs; then a dry run should list nothing, and counts outside Westminster polls should be unchanged.
 2. The rest of piece 9 as `plan.md` has it, each step on Phil's go-ahead at the time.
 3. Piece 10 (map shading): ask Phil yes or no.
 4. `/publish`, then Phil merges.

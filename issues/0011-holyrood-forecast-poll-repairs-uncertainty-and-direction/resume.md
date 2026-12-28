@@ -1,7 +1,7 @@
 # Resume point — read this first
 
 ## Where we are
-Piece 2 is written, checked and reviewed, uncommitted, and paused for Phil's review in the builder's worktree (branch `claude/holyrood-forecast-poll-repairs-uncertainty-and-dir-f2b36c`, HEAD `5c4de288`). L1 is not run and needs its own go-ahead. State `building`.
+Piece 2 is written, checked and reviewed, approved by Phil; the builder is adding the stricter removal guard and one test, then commits and pushes, in the builder's worktree (branch `claude/holyrood-forecast-poll-repairs-uncertainty-and-dir-f2b36c`, HEAD `5c4de288`). L1 is not run and needs its own go-ahead. State `building`.
 State checks: `git status --short` there shows seven modified files.
 
 ## How it got here — decisions already answered, in order
@@ -17,9 +17,10 @@ State checks: `git status --short` there shows seven modified files.
 10. 2026-12-28 — Start piece 2, with its four recommendations → "Start piece 2"
 9. 2026-12-28 — Piece 1's diff → "Fix both, then commit" (no second approval unless the re-check finds something new)
 10. 2026-12-28 — Piece 2 and its four choices → "Start piece 2" (recommendations accepted; in `decisions.md`)
+- 2026-12-28 — Piece 2's diff → "Fix both, then commit" (stricter removal guard and the missing test; no second approval unless the re-check finds something new)
 
 ## The pending decision (exact)
-Approve piece 2 for commit and push, and decide the one open finding in `findings.md`: add a second guard to removal (builder's recommendation) or accept the settled rule as it is.
+None. Once the builder reports the commit: tick piece 2, then ask Phil for live step L1 (commands in the builder's review request; the undo reads the right folder but a restore has not been rehearsed).
 
 ## Don't
 - Write to the live database, or start a builder, without Phil's go-ahead.

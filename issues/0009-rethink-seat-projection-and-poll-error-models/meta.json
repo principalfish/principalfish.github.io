@@ -9,7 +9,7 @@
   "gh_issue": 92,
   "build_model": null,
   "created": "2026-12-26 19:43",
-  "updated": "2026-12-28 20:50",
+  "updated": "2026-12-28 20:51",
   "done": "2026-12-28 20:50",
   "local": [
     {
@@ -21,12 +21,14 @@
     {
       "kind": "worktree",
       "name": "/home/philiph/workspace/principalfish.github.io/.claude/worktrees/hopeful-hofstadter-a3a35d",
-      "added": "2026-12-27 07:38"
+      "added": "2026-12-27 07:38",
+      "removed": "2026-12-28 20:51"
     },
     {
       "kind": "branch",
       "name": "claude/hopeful-hofstadter-a3a35d",
-      "added": "2026-12-27 07:38"
+      "added": "2026-12-27 07:38",
+      "removed": "2026-12-28 20:51"
     }
   ],
   "pr": 93

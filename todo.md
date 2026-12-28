@@ -95,6 +95,8 @@ section 12:
 
 ## US forecasts: uncertainty and direction
 
+GitHub issue 96.
+
 Added 2026-12-26 (Phil). Its own issue, after Westminster and Holyrood. Nothing
 planned or started.
 

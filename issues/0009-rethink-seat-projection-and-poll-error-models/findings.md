@@ -227,3 +227,4 @@
 | round | correctness | low | defect | verified | fixed | `electionmapslogic/dom.js:2587` | The legend's party colours ignored the filter |
 | round | coverage | low | test | verified | fixed | `electionmapslogic/tests/dom-certainty.test.js` | No test of which parties the legend shows, or in what order |
 | round | correctness | low | docs | verified | fixed | `electionmapslogic/uncertainty.js:93` | Comment wrong for Others, whose palest step is close to the filter grey |
+| re-check | correctness | low | defect | noted | open | `electionmapslogic/dom.js:2589` | The legend would count uncalled seats; none exist in a saved prediction (all 650 seats have a winner), so it cannot show today |

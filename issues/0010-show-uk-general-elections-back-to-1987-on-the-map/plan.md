@@ -1,0 +1,208 @@
+# Plan: show-uk-general-elections-back-to-1987-on-the-map
+
+**Build model:** claude-opus-5-6
+
+Frontier, because the shape joins, name matching and comparison rules fail quietly when wrong.
+
+## Context
+
+Add the general elections of 1992, 1997, 2001 and 2005 to the Westminster maps. (The slug
+still says 1987; 1987 was dropped and is in `todo.md`.)
+
+### Settled with Phil (2026-12-28)
+
+- Four elections: 1992, 1997, 2001, 2005. Order: 1997, 2001 and 2005 first, 1992 last. One PR.
+- Three new maps: 1992 (651 seats), 1997 (659, used by 1997 and 2001), 2005 (646).
+- Each map file about the size of the stored ones (map-1 is 172 KB, map-2 is 210 KB): aim
+  for 170 to 210 KB.
+- Results: Resul Umit's dataset, downloaded by Phil from https://doi.org/10.7910/DVN/S83HOA
+  and spot-checked against Parliament's pages. **Not yet received.**
+- Changes since last time: party totals compare with the election before (1997 with 1992,
+  2005 with 2001, and 2010 with 2005). Single seats show changes and gains only where both
+  elections share a map, so only 2001 (with 1997) among the new ones. 1992 shows no changes.
+- Named parties: the Referendum Party, plus any party that won a seat. All other small
+  parties go to "Others". Independents and the Speaker who won go to "Other", as today.
+- Regions: today's twelve, for every map.
+- The sources' terms are accepted, and so is the parlconst reconstruction.
+- Small interim boundary changes between 1983 and 1992 are ignored, apart from Milton Keynes
+  and Buckingham.
+
+### Sources
+
+`analysis/boundary-sources.md` has every link, layer id, seat count, licence quote and
+quality check. `analysis/results-sources.md` covers results. Raw downloads never go in the
+repo; the built TopoJSON does.
+
+| Map | Great Britain | Northern Ireland |
+|-|-|-|
+| 1997 | ONS December 2001 shapefile (641) | parlconst 1997 (18) |
+| 2005 | ONS December 2005 shapefile (628) | parlconst 1997 (18) |
+| 1992 | parlconst 1983 for England and Wales, Boundary Commission for Scotland 3rd review (72) | parlconst 1983 (17) |
+
+SHA-256 of the files checked on 2026-12-28 (a later download that differs needs a look first):
+
+- ONS zip: `258111b14b4dcece652cad49f82c3460d28b0c3182be7e8edbe7129d07e19482`
+- Scotland 3rd review zip: `7a8fffdf358a288e1453cec2b1f72609d04d5d788ee6f735ff3a05ec2505f992`
+- parlconst 1983: England south 956674 `e8bc674c2306c1a49c308599a68bd4c91e1b8081b769408fb9a59dadcfb6675c`,
+  midlands 958242 `2db0d5ccd418e685737d80ad6e86e7e80f4abd68019bd6b6cc8ce2211f433329`,
+  north 967565 `378d72016fa898cddff54a6ff2bcad1d4fdb1abc3d02df6d3bed33b166a60b93`,
+  Wales 885986 `183e4fb8e8f527ed5001b73f6df71e69f20db8f0ed2fef450167e9154bd64b0a`,
+  Northern Ireland 919573 `23f10cbe0100e56557bac191ba97392ab6b29b59553785539f7c7229138f8b56`
+- parlconst 1997: Northern Ireland 919580 `7806fd43c01950936fcb6440ad75b7d15753e6c29f0dfecda35c3561e22421f5`
+
+### How the code works today
+
+- `data/importers/results/westminster/import_topojson.py` creates a map, its regions and its
+  seats from `data/inputs/westminster/650map*.json`. It reads object `map`, properties
+  `name` and `region` (keys as in `REGION_DISPLAY_NAMES`).
+- `import_general_elections.py` reads `<year>election.json` files shaped
+  `{seat: {seatInfo: {current, electorate, majority, region}, partyInfo: {key: {total, name}}}}`.
+  It matches seats by name, then by `normalize_name`. It resolves both the "pre" and "post"
+  maps whatever year is asked for.
+- `data/export/naming.py:choose_map_template_filename` returns `650map.json` for **any**
+  Westminster map it doesn't recognise. Unchanged, the new maps would silently get the 2010
+  shapes. The export writes a map file only when it is missing.
+- `data/export/manifest.py:assign_comparison_elections` pairs an election with the previous
+  one of the same type on the same `mapId`. US House alone compares across maps.
+- The page draws party-total changes from the whole comparison election when no filter is on,
+  and from name-matched seats when one is (`state.js:comparisonTotalsInputs`). Seat changes
+  are read directly from `comparisonElectionData.seatsByKey` in the seat popup and seat list
+  (`dom.js`), and in the filters and the vote-share-change shading (`state.js`). The existing
+  `mapMode.seatComparison === false` flag only hides two controls, and it is per map, so it
+  can't separate 1997 from 2001.
+- An election's `source_note` is exported as `sourceNote` and shown under the map as plain
+  text. Westminster elections don't use it yet.
+- `scripts/rebuild_database.py` runs both importers with `--refresh`, so new entries in them
+  are picked up by a full rebuild.
+- Live map ids today are 1, 2, 11, 12 and 21 to 25. New ones are given out by the database at
+  import, and name the exported files (`map-<id>.topo.json`).
+
+## Approach
+
+Follow the existing Westminster route: committed TopoJSON and election JSON in
+`data/inputs/westminster/`, read by the two importers, exported as usual. Two new scripts
+build those inputs from the raw downloads, in the way the US map scripts do (`ogr2ogr`,
+`mapshaper`, a sources module). Comparisons across maps are marked in the manifest by the
+export, and the page obeys that mark in one place.
+
+Rejected:
+
+- **Taking everything from parlconst.org.** ONS shapes are official and already cut to the
+  coast for Great Britain from 1997.
+- **Using `seatComparison: false`.** It is per map and doesn't cover the popup or seat list.
+- **Matching seats by name across maps.** Same name does not mean same boundary: Scotland in
+  2005 reuses names on new seats.
+- **Reading about 2,600 Parliament pages.** One CC0 file is simpler.
+
+## Pieces
+
+1. Build the 1997 and 2005 maps
+   - Files: `data/importers/results/westminster/geometry/__init__.py`, `build_constituency_topojson.py`, `constituency_sources.py` (new); `data/inputs/westminster/constituencies-1997.json`, `constituencies-2005.json` (new); `data/tests/test_build_constituency_topojson.py` (new)
+   - What: a script that takes a folder of raw downloads (`--fetch DIR` gets them), checks them against the recorded hashes, joins Great Britain and Northern Ireland, repairs outlines, simplifies and writes TopoJSON with `name` and `region`. Region comes from the current region covering most of the seat, worked out from map-1's shapes. Names come from ONS, with parlconst's shortened names expanded through a written-out table.
+   - Functions: new; follow `build_house_topojson.py` for structure and reuse `import_topojson.decode_topojson`
+   - Depends on: none (does not need the results file)
+   - Acceptance: 659 and 646 seats, unique names, none empty; each file 170 to 210 KB; every seat has one of the twelve regions
+   - Tests: joins two sources into one set with unique names; fails on a missing, extra or duplicate seat; fails on an unknown shortened name; gives a seat straddling two regions the larger share; refuses a file whose hash differs; both committed files have the right seat count, twelve regions and size
+   - Manual review: look at both maps for gaps, missing islands and odd coastlines. The builder makes a plain HTML page drawing both beside map-1, outside the repo, and says how to open it.
+2. Turn the results file into election inputs
+   - Files: `data/importers/results/westminster/convert_historic_results.py` (new); `data/inputs/westminster/1992election.json`, `1997election.json`, `2001election.json`, `2005election.json` (new); `data/tests/test_convert_historic_results.py` (new)
+   - What: read Phil's file (kept outside the repo) and write the four inputs in the existing shape. Labour Co-op counts as Labour. Named parties are the seat winners and the Referendum Party; other parties are added up as `others`; winning independents and the Speaker become `other`. Seat names match the map names through a written-out table.
+   - Functions: new
+   - Depends on: 1, and the results file from Phil. 1992's names are checked against a list of 651 until piece 6 builds its map.
+   - Acceptance: 651, 659, 659 and 646 seats; every seat on the 1997 and 2005 maps has a result and the reverse; seats won by party equal a published source, named in the script's docs
+   - Tests: Labour Co-op counts as Labour; a small party that won nothing goes to `others` with votes added; a named party keeps its votes where it lost; a winning independent and the Speaker become `other`; votes in equal votes out for each seat; an unmatched seat name stops the run; each committed file has the right seat count and party seat totals; ten seats per election match Parliament's pages (values written into the test)
+3. Import and export the new maps and elections
+   - Files: `data/importers/results/westminster/import_topojson.py`, `import_general_elections.py`; `data/importers/seed/import_parties.py`; `data/export/naming.py`, `data/export/export_elections.py`; `data/tests/test_import_topojson.py`, `test_import_parties.py`, `test_export_naming.py`, `test_elections.py` or a new importer test
+   - What: register the 1997 and 2005 maps and the 1997, 2001 and 2005 elections, each with its date and `source_note`. Add the named parties with colours. Look up only the maps the chosen years need. Choose the template by map name, and stop with an error for an unknown Westminster map instead of using the 2010 shapes.
+   - Functions: `import_file` callers, `ELECTION_SPECS`, `choose_map`, `main`, `PARTY_DEFINITIONS`, `PARTY_KEY_TO_NAME`, `choose_map_template_filename`, `party_key_for_party`
+   - Depends on: 1, 2
+   - Acceptance: on a fresh temporary database, import then export gives three elections on two maps with the right shapes; existing elections' output is unchanged
+   - Tests: importing twice with `--refresh` keeps ids and adds no rows; asking for 2005 alone works without the other maps; each new map gets its own shapes; an unknown Westminster map raises an error; credit and date reach the manifest; new party keys don't clash with `alliance` or `other`
+4. Compare party totals across a boundary change
+   - Files: `data/export/manifest.py`, `electionmaps/data/map-modes.md`; `electionmapslogic/state.js`, `dom.js`, `README.md`; rebuilt bundles for both pages; `data/tests/test_export_elections.py`, `electionmapslogic/tests/state.test.js`, `vote-totals-view.test.js`, `seat.test.js`
+   - What: a UK general election with no earlier one on its map compares with the nearest earlier general election on another map, and its manifest entry gets `comparisonTotalsOnly: true`. With that mark the page shows party-total changes, and no seat shows a change or gain: popup, seat list, Gains filter and vote-share-change shading. All seat lookups go through one accessor that is empty when the mark is set. With only a region filter on, totals compare with that region's seats in the earlier election; with any other filter the change columns are hidden, since there are no matching seats.
+   - Functions: `assign_comparison_elections`, `remove_comparison_for_supplemental_entries`; `seatComparisonHidden`, `comparisonTotalsInputs`, `applyMapFilters`, `renderSeatList`, the seat popup
+   - Depends on: none
+   - Acceptance: 2010 compares with 2005 by totals; 2024, 2019 (both), 2017 and 2015, the EU referendum, Holyrood and US entries are unchanged
+   - Tests: 1997 pairs with 1992 and 2010 with 2005, both marked; 2001 pairs with 1997, unmarked; "2019 (changed boundaries)" still has no comparison; the oldest election has none; Holyrood's oldest on a map still has none; a marked election shows total changes but no gain in popup, list, filter or shading, even where seat names match; a region filter compares that region; a party filter hides the change columns; an unmarked election behaves as before
+5. Put 1997, 2001 and 2005 on the site
+   - Files: `electionmaps/data/map-modes-shell.json`, `electionmaps/data/map-modes.json` (generated), `electionmaps/data/maps/map-<id>.topo.json` (two), `electionmaps/data/results/uk-general-1997.json`, `-2001.json`, `-2005.json`; `data/docs/database.md`, `electionmaps/README.md`
+   - What: back up the live database, import parties, maps and elections, add shell entries for the new map ids, export. Document the new inputs, how to rebuild them, and the credits.
+   - Functions: none
+   - Depends on: 3, 4
+   - Acceptance: three elections open from the list; the export changes only the new files, the manifest and 2010's comparison; every seat drawn has a result
+   - Tests: a check over the committed files that each Westminster election's seats equal its map's seats; the three pages load under jsdom and give the published seat totals
+   - Manual review: run `./server.sh` in the builder's worktree. Open 1997, 2001, 2005 and 2010 on desktop and mobile; check colours, a few seats, changes, the credit line and the length of the list.
+   - Live steps, each needing Phil's own go-ahead: the backup, and the import into the live database
+6. Build the 1992 map
+   - Files: the piece 1 scripts and tests; `data/inputs/westminster/constituencies-1992.json` (new)
+   - What: join parlconst 1983 England and Wales, the Scottish commission's 3rd review and parlconst 1983 Northern Ireland. Trim England and Wales to the ONS coastline. Replace Milton Keynes and Buckingham with three seats: North East Milton Keynes and Milton Keynes South West from the ONS 2001 shapes, and Buckingham as its 1983 shape less Milton Keynes South West. Tidy the slivers (about 2 km²). Expand all shortened names.
+   - Functions: as piece 1
+   - Depends on: 1, 2
+   - Acceptance: 651 seats, unique names, matching the 1992 results one to one; 170 to 210 KB; no overlaps, and no gaps beyond the tolerance written in the test
+   - Tests: a coastal seat loses its sea and keeps its islands; the three rebuilt seats cover the two old ones without overlap; every 1992 result has a seat and the reverse; the committed file has the right count, regions and size
+   - Manual review: look at the map for sea, slivers and gaps, above all around Milton Keynes, the Scottish border and the coast. Same kind of page as piece 1.
+7. Put 1992 on the site
+   - Files: the piece 3 importer and naming files; the piece 5 shell, manifest, map, results and docs files, for 1992
+   - What: register the 1992 map and election, import, export. 1997 gains its party-total changes.
+   - Functions: as piece 3
+   - Depends on: 4, 5, 6
+   - Acceptance: 1992 opens from the list with 651 seats and the published totals; 1997 shows party-total changes against it
+   - Tests: the piece 5 file check covers 1992; the 1992 page loads under jsdom with the published seat totals; 1997's entry is marked totals-only against 1992
+   - Manual review: as piece 5, for 1992 and 1997
+   - Live steps, each needing Phil's own go-ahead: the backup, and the import into the live database
+
+## Checkpoints
+
+- [ ] 1. 1997 and 2005 map files built, right counts and size, seen by Phil
+- [ ] 2. Four election inputs written; seat totals match a published source
+- [ ] 3. Import and export work on a temporary database
+- [ ] 4. Party totals compare across maps with no false seat gains
+- [ ] 5. 1997, 2001 and 2005 on the site, seen by Phil
+- [ ] 6. 1992 map built, seen by Phil
+- [ ] 7. 1992 on the site, seen by Phil
+
+## Verification
+
+After each piece: `./check.sh`, then `git diff --check`. After piece 4, also
+`npm run minify:electionmaps`. After pieces 5 and 7, a scratch export
+(`export_elections.py --output-base /tmp/x`) compared with the committed files.
+
+Seat totals to confirm against a published source before relying on them (written from
+memory while planning; each adds up to the right number of seats):
+
+| | 1992 | 1997 | 2001 | 2005 |
+|-|-|-|-|-|
+| Conservative | 336 | 165 | 166 | 198 |
+| Labour | 271 | 418 | 412 | 355 |
+| Liberal Democrats | 20 | 46 | 52 | 62 |
+| SNP | 3 | 6 | 5 | 6 |
+| Plaid Cymru | 4 | 4 | 4 | 3 |
+| Ulster Unionist | 9 | 10 | 6 | 1 |
+| DUP | 3 | 2 | 5 | 9 |
+| SDLP | 4 | 3 | 3 | 3 |
+| Sinn Féin | 0 | 2 | 4 | 5 |
+| Small parties | 1 | 1 | 1 | 2 |
+| Independent and Speaker | 0 | 2 | 1 | 2 |
+
+Small parties: Ulster Popular Unionists (1992), UK Unionists (1997), Kidderminster Health
+Concern (2001, 2005), Respect (2005).
+
+## Notes
+
+- **Needs Phil's yes:** the region-filter rule in piece 4. The settled choice was "party
+  totals only"; what filters do was not discussed.
+- Pieces 1 and 4 can start without the results file.
+- Raw downloads: https links are in `analysis/boundary-sources.md`. The parlconst layers come
+  from uMap one file at a time; don't fetch them in a tight loop.
+- `ogr2ogr -simplify` works in the units of the source file, so simplifying longitude and
+  latitude data by "25" destroys it. Reproject first, or simplify in mapshaper.
+- parlconst outlines include invalid shapes (14 in 1983, 39 in 1997), misspelt names, and in
+  1997 one seat with no name (not one used here).
+- South Staffordshire voted late in 2005, after a candidate died. Check that the file has it.
+- Seat fields are on the seat, not the election: 1997 and 2001 share a map, so the electorate
+  imported last wins. The existing 2010 to 2019 elections already behave this way.
+- The issue 97 chat may also be writing to the live database. Check with Phil before any live
+  step that nothing else is running.
+- The credit line is plain text. It should name each source, its licence, and that the shapes
+  were simplified, with the exact wording ONS and the Scottish commission ask for.

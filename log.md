@@ -123,3 +123,4 @@
 - 2026-12-28 21:04 · holyrood-forecast-poll-repairs-uncertainty-and-direction (0011) · created (build): Holyrood forecast: poll repairs, uncertainty and direction
 - 2026-12-28 21:04 · show-uk-general-elections-back-to-1987-on-the-map (0010) · GitHub issue #95
 - 2026-12-28 21:05 · holyrood-forecast-poll-repairs-uncertainty-and-direction (0011) · GitHub issue #97
+- 2026-12-28 21:28 · show-uk-general-elections-back-to-1987-on-the-map (0010) · investigating → planned

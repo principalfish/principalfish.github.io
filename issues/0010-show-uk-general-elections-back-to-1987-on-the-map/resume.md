@@ -1,8 +1,8 @@
 # Resume point — read this first
 
 ## Where we are
-Design discussion finished (2026-12-28); the decisions list is closed. Waiting on Phil to
-approve the issue text, and for the results file. No branch or code yet.
+Planned (2026-12-28). `issue.md` is approved and on GitHub; `plan.md` has seven pieces and
+has been shown to Phil. No branch, builder or code yet.
 
 ## How it got here — decisions already answered, in order
 1. 2026-12-28 — find the shape files first, then stop for Phil.
@@ -11,14 +11,16 @@ approve the issue text, and for the results file. No branch or code yet.
 
 4. 2026-12-28 — 1987 → left out for now. Results → Phil downloads the Harvard file. Changes → party totals only. Small parties → seat winners and Referendum.
 5. 2026-12-28 — 1992 → keep, build last. 2010 → party-total changes against 2005.
+6. 2026-12-28 — decisions list → "That's everything". Issue text → "Approve it".
 
 ## The pending decision (exact)
-Approve the issue text shown in chat (title: "Show UK general elections back to 1992 on the
-map"); it replaces the body of GitHub issue 95. Phil also needs to download the results file
-from https://doi.org/10.7910/DVN/S83HOA and say where it is.
+1. Start the builder on piece 1? It needs no results file.
+2. Region filter rule (plan piece 4): a region filter compares that region, any other filter
+   hides the change columns. Recommended; needed before piece 4.
+3. Phil still has to download the results file; needed before piece 2.
 
 ## What the next session does
-1. Check the results file, then draft `issue.md` and `plan.md`.
+1. On a go-ahead, follow the planner skill's "Starting the builder".
 
 ## Don't
 - Add shape files to the repo, or write to the live database.

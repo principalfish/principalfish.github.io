@@ -6,9 +6,9 @@
   "state": "investigating",
   "branch": "holyrood-forecast-poll-repairs-uncertainty-and-direction",
   "base": "master",
-  "gh_issue": null,
+  "gh_issue": 97,
   "build_model": null,
   "created": "2026-12-28 21:04",
-  "updated": "2026-12-28 21:04",
+  "updated": "2026-12-28 21:05",
   "done": null
 }

@@ -1,0 +1,16 @@
+# Findings: holyrood-forecast-poll-repairs-uncertainty-and-direction
+
+## piece 1 · 2026-12-28 · Read the Wikipedia tables properly
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | security | medium | defect | verified | fixed | `data/importers/polls/holyrood/holyrood_wikipedia_import.py:202` | A share of inf or 150 was read and would be stored |
+| round | security | low | defect | verified | fixed | `data/importers/polls/holyrood/holyrood_wikipedia_import.py:223` | A superscript digit in the sample size crashed the import |
+| round | security | low | defect | dropped | - | `data/importers/polls/wikitable.py:32` | Footnote pattern is slow on runs of unclosed brackets — dropped: unchanged moved code, needs hostile markup, and changing it would alter US imports |
+| round | coverage | medium | test | verified | fixed | `data/importers/polls/holyrood/holyrood_wikipedia_import.py` | No test with the party header below the first row |
+| round | coverage | medium | test | verified | fixed | `data/importers/polls/holyrood/holyrood_wikipedia_import.py` | Footnote stripping on the pollster name untested |
+| round | coverage | low | test | verified | fixed | `data/importers/polls/holyrood/holyrood_wikipedia_import.py` | Padding-cell skip in the heading warning untested |
+| round | coverage | low | defect | verified | fixed | `data/importers/polls/holyrood/holyrood_wikipedia_import.py:277` | A total of exactly 106 could warn through float error |
+| round | correctness | low | cleanup | verified | fixed | `data/importers/polls/us/us_polls_common.py:12` | Docstring line not re-wrapped |
+| re-check | security | low | defect | verified | open | `data/importers/polls/holyrood/holyrood_wikipedia_import.py:223` | A sample size of thousands of digits still aborts the import |
+| re-check | coverage | low | test | verified | open | `data/importers/polls/holyrood/holyrood_wikipedia_import.py:202` | No test that a 0% share is kept |

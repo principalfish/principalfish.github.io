@@ -1,8 +1,8 @@
 # Resume point — read this first
 
 ## Where we are
-Planning done. The plan is approved and on GitHub issue 97. The builder (session `local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8`) is on piece 1.
-State checks: `python3 ~/.claude/lib/planner.py meta 0011` shows `planned`, GitHub issue 97.
+Piece 1 is written, checked and reviewed, uncommitted, and paused for Phil's review in the builder's worktree (`.claude/worktrees/holyrood-forecast-poll-repairs-uncertainty-and-dir-f2b36c`, branch `claude/holyrood-forecast-poll-repairs-uncertainty-and-dir-f2b36c`, HEAD `8a68ea3a`). State `building`.
+State checks: `git status --short` there shows four modified files and the new `data/importers/polls/wikitable.py`.
 
 ## How it got here — decisions already answered, in order
 1. 2026-12-28 — What the site shows → forecast with ranges, and a poll tracker
@@ -15,7 +15,7 @@ State checks: `python3 ~/.claude/lib/planner.py meta 0011` shows `planned`, GitH
 8. 2026-12-28 — Start piece 1 → "Start piece 1"
 
 ## The pending decision (exact)
-None. Next step is the first unticked checkpoint in `plan.md`; the builder will ask for a review of piece 1's diff.
+Approve piece 1 for commit and push, and either fix or accept the two low findings still open in `findings.md` (the builder recommends fixing both).
 
 ## Don't
 - Write to the live database, or start a builder, without Phil's go-ahead.

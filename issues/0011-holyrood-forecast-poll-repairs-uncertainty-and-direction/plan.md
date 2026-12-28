@@ -164,3 +164,6 @@ After each piece: `./check.sh` from the repo root, `git diff --check`, and `npm 
 
 - **Not in this issue:** the prediction page's other two faults (its tab is not kept in a link; list seats can look changed when only their order differs), listed in `todo.md`.
 - Both ballots get identical shared errors, though past misses were correlated at 0.73 to 0.84. Piece 6 shows whether the ranges suffer.
+- Piece 1: the grid reader keeps its name, `expand_table_grid` (the plan said `expand_table`), now in `data/importers/polls/wikitable.py`. Its 64-row limit on a merged cell is unchanged (longest today: 15).
+- Piece 1: the importer finds no table on the 2016 and 2021 pages (their headings differ), as before. Piece 6 takes their campaign polls from Wikipedia and will meet this.
+- Piece 1: the coverage check accepted these as not worth a test: the short-table guard in `parse_polls`, the "tied" spelling in the Lead column, and lines in `wikitable.py` that moved unchanged.

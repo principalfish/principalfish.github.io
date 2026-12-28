@@ -131,3 +131,5 @@
 - 2026-12-28 21:32 · holyrood-forecast-poll-repairs-uncertainty-and-direction (0011) · tracking session local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8
 - 2026-12-28 21:37 · show-uk-general-elections-back-to-1987-on-the-map (0010) · branch = claude/show-uk-general-elections-back-to-1987-on-the-map-e43f27
 - 2026-12-28 21:37 · show-uk-general-elections-back-to-1987-on-the-map (0010) · planned → building
+- 2026-12-28 22:04 · holyrood-forecast-poll-repairs-uncertainty-and-direction (0011) · branch = claude/holyrood-forecast-poll-repairs-uncertainty-and-dir-f2b36c
+- 2026-12-28 22:04 · holyrood-forecast-poll-repairs-uncertainty-and-direction (0011) · planned → building

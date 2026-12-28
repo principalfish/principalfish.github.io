@@ -1,7 +1,7 @@
 # Resume point — read this first
 
 ## Where we are
-Piece 1 is written, checked and reviewed, uncommitted, and paused for Phil's review in the builder's worktree (`.claude/worktrees/holyrood-forecast-poll-repairs-uncertainty-and-dir-f2b36c`, branch `claude/holyrood-forecast-poll-repairs-uncertainty-and-dir-f2b36c`, HEAD `8a68ea3a`). State `building`.
+Piece 1 is written, checked and reviewed, approved by Phil; the builder is fixing the two open low findings, then commits and pushes, in the builder's worktree (`.claude/worktrees/holyrood-forecast-poll-repairs-uncertainty-and-dir-f2b36c`, branch `claude/holyrood-forecast-poll-repairs-uncertainty-and-dir-f2b36c`, HEAD `8a68ea3a`). State `building`.
 State checks: `git status --short` there shows four modified files and the new `data/importers/polls/wikitable.py`.
 
 ## How it got here — decisions already answered, in order
@@ -13,9 +13,10 @@ State checks: `git status --short` there shows four modified files and the new `
 6. 2026-12-28 — Seat rule → Westminster's; repair the stored 2021 to 2026 polls, to test on 2026
 7. 2026-12-28 — Issue and plan → approved as drafted
 8. 2026-12-28 — Start piece 1 → "Start piece 1"
+9. 2026-12-28 — Piece 1's diff → "Fix both, then commit" (no second approval unless the re-check finds something new)
 
 ## The pending decision (exact)
-Approve piece 1 for commit and push, and either fix or accept the two low findings still open in `findings.md` (the builder recommends fixing both).
+None. Once the builder reports the commit: tick piece 1, open the draft PR, brief Phil on piece 2.
 
 ## Don't
 - Write to the live database, or start a builder, without Phil's go-ahead.

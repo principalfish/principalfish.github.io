@@ -1,0 +1,116 @@
+contest       1987  1992  1997  2001  2005  2010  2015  2017  2019  2024   mean    sd  +/-
+lab>con       +0.3  +0.4  +1.0  +0.4  -0.3  -0.3  +1.0  -0.2  +0.0  +0.9  +0.34  0.53  7/3
+con>lab       -0.1  -0.9  -0.2  -0.2  +0.4  +0.4  +1.4  -0.1  +0.3  -3.1  -0.22  1.19  4/6
+con>ld        -0.7  -0.9  -0.7  +0.5  +0.8  -0.2  -4.2  -0.2  -1.5  -0.9  -0.80  1.38  2/8
+lab>ld        +1.6  +1.7  +2.3  +0.1  -1.6  +0.5        +5.1  +3.0  +3.1  +1.73  1.95  8/1
+ld>con        +0.1  +1.5  +1.5  +1.0  -1.8  -0.9              -2.5  +3.2  +0.25  1.89  5/3
+lab>snp             -1.2  +0.7  -1.3  -0.4  +0.7                    +1.2  -0.04  1.07  3/3
+snp>lab                                           +0.7  -1.6  -2.2  -1.0  -1.03  1.25  1/3
+ld>lab                    +0.8        -0.5  -2.6                          -0.77  1.69  1/2
+snp>con                                           -2.7        +0.2        -1.27  2.04  1/1
+lab>plaid                       -4.3                                      -4.30  0.00  0/1
+lab>ukip                                          +1.9                    +1.94  0.00  1/0
+con>ukip                                          +0.4                    +0.44  0.00  1/0
+con>snp                                                 -0.7              -0.65  0.00  0/1
+lab>reform                                                          +0.0  +0.02  0.00  1/0
+lab>green                                                           -7.8  -7.79  0.00  0/1
+all 68 mean -0.13 se 0.23
+
+Fixed correction learned from the other nine elections (seats misallocated)
+none                 [7, 24, 27, 17, 14, 9, 16, 7, 10, 82] 213
+mean, 3+ elections   [12, 19, 19, 11, 17, 17, 21, 6, 12, 76] 210
+mean, 5+ elections   [12, 19, 19, 11, 16, 16, 21, 6, 12, 80] 212
+
+Regional sums: projected minus actual regional share, points, largest |gap| and typical, lab/con/ld
+1983→1987 max 0.45 mean 0.13
+1987r→1992 max 1.06 mean 0.28
+1992n→1997 max 1.01 mean 0.34
+1997→2001 max 0.84 mean 0.26
+2001n→2005 max 0.39 mean 0.07
+2005n→2010 max 0.67 mean 0.16
+2010→2015 max 0.8 mean 0.3
+2015→2017 max 0.32 mean 0.12
+2017→2019 max 0.27 mean 0.08
+2019n→2024 max 1.39 mean 0.52
+
+Worked example, 2024: Conservative error by contest (points of regional vote), sums to about zero
+East Midlands {'con>lab': (21, -0.52), 'lab>con': (16, 0.13), 'lab>reform': (8, 0.08), 'lab>other': (1, -0.23), 'con>reform': (1, -0.15)} sum -0.69
+North West England {'lab>con': (32, -0.22), 'lab>reform': (32, -0.66), 'con>lab': (4, 0.06), 'ld>con': (3, -0.2), 'lab>other': (1, -0.0), 'other>green': (1, 0.0)} sum -1.03
+South East England {'con>lab': (27, -1.05), 'con>ld': (24, 0.46), 'ld>con': (19, 0.38), 'lab>con': (17, -0.36), 'lab>ld': (2, 0.14), 'con>other': (1, 0.07), 'green>lab': (1, -0.01)} sum -0.36
+['East Midlands', 'East of England', 'London', 'North East England', 'North West England', 'Scotland', 'South East England', 'South West England', 'Wales', 'West Midlands', 'Yorkshire and The Humber']
+
+shared across the country 1.23 ; extra by region 0.51 cells 213
+regional sums kept seed 1 holding 40 of 50, width 26 1987:5 1992:3 1997:4 2001:3 2005:5 2010:5 2015:4 2017:5 2019:5 2024:1 kept fraction 0.76
+regional sums kept seed 2 holding 39 of 50, width 26 1987:5 1992:3 1997:3 2001:3 2005:5 2010:5 2015:4 2017:5 2019:5 2024:1 kept fraction 0.76
+regional sums kept seed 3 holding 39 of 50, width 25 1987:5 1992:3 1997:3 2001:3 2005:5 2010:5 2015:4 2017:5 2019:5 2024:1 kept fraction 0.76
+not kept seed 1 holding 44 of 50, width 41 1987:5 1992:4 1997:5 2001:4 2005:5 2010:5 2015:5 2017:5 2019:5 2024:1 kept fraction 1.0
+
+1983→1987  misallocated: now 7, past errors added 12
+  con     actual  376  now  374  past-errors  368  range now 362-381        range new 361-384
+  lab     actual  229  now  235  past-errors  240  range now 227-244        range new 223-246
+  ld      actual   22  now   18  past-errors   19  range now 15-24          range new 14-24
+  plaid   actual    3  now    2  past-errors    2  range now 1-3            range new 1-3
+  snp     actual    3  now    4  past-errors    4  range now 2-6            range new 2-6
+
+1987r→1992  misallocated: now 24, past errors added 19
+  con     actual  333  now  356  past-errors  351  range now 338-357 MISS   range new 336-359 MISS
+  lab     actual  271  now  257  past-errors  260  range now 252-269 MISS   range new 250-272
+  ld      actual   20  now   11  past-errors   13  range now 9-20           range new 8-21
+  plaid   actual    4  now    3  past-errors    3  range now 2-3 MISS       range new 2-3 MISS
+  snp     actual    3  now    4  past-errors    4  range now 3-7            range new 3-7
+
+1992n→1997  misallocated: now 27, past errors added 19
+  lab     actual  419  now  405  past-errors  408  range now 392-417 MISS   range new 391-420
+  con     actual  165  now  192  past-errors  184  range now 175-205 MISS   range new 173-205 MISS
+  ld      actual   46  now   34  past-errors   39  range now 32-43 MISS     range new 29-46
+  snp     actual    6  now    6  past-errors    6  range now 4-7            range new 4-7
+  plaid   actual    4  now    4  past-errors    4  range now 3-4            range new 3-4
+
+1997→2001  misallocated: now 17, past errors added 11
+  lab     actual  412  now  403  past-errors  406  range now 388-404 MISS   range new 387-405 MISS
+  con     actual  166  now  181  past-errors  175  range now 176-195 MISS   range new 174-197 MISS
+  ld      actual   52  now   44  past-errors   47  range now 42-52          range new 40-55
+  snp     actual    5  now    6  past-errors    6  range now 5-7            range new 5-8
+  plaid   actual    4  now    5  past-errors    5  range now 4-5            range new 4-5
+
+2001n→2005  misallocated: now 14, past errors added 17
+  lab     actual  356  now  368  past-errors  371  range now 348-366        range new 344-367
+  con     actual  198  now  191  past-errors  187  range now 192-212        range new 191-214
+  ld      actual   62  now   58  past-errors   60  range now 53-64          range new 51-65
+  snp     actual    6  now    5  past-errors    4  range now 2-6            range new 2-6
+  plaid   actual    3  now    5  past-errors    5  range now 3-5            range new 3-5
+
+2005n→2010  misallocated: now 9, past errors added 17
+  con     actual  306  now  299  past-errors  291  range now 286-310        range new 284-314
+  lab     actual  258  now  257  past-errors  260  range now 245-270        range new 241-271
+  ld      actual   57  now   62  past-errors   68  range now 58-71 MISS     range new 56-73
+  snp     actual    6  now    6  past-errors    5  range now 4-7            range new 4-7
+  plaid   actual    3  now    4  past-errors    4  range now 2-5            range new 2-5
+
+2010→2015  misallocated: now 16, past errors added 21
+  con     actual  330  now  323  past-errors  318  range now 313-330        range new 311-331
+  lab     actual  232  now  244  past-errors  249  range now 237-253 MISS   range new 237-255 MISS
+  snp     actual   56  now   59  past-errors   59  range now 52-59          range new 53-59
+  ld      actual    8  now    0  past-errors    0  range now 0-13           range new 0-12
+  plaid   actual    3  now    4  past-errors    4  range now 2-5            range new 2-5
+
+2015→2017  misallocated: now 7, past errors added 6
+  con     actual  317  now  319  past-errors  318  range now 308-326        range new 309-326
+  lab     actual  262  now  264  past-errors  265  range now 259-278        range new 260-277
+  snp     actual   35  now   38  past-errors   37  range now 29-39          range new 29-38
+  ld      actual   12  now    9  past-errors   10  range now 6-14           range new 6-14
+  plaid   actual    4  now    1  past-errors    1  range now 1-4            range new 1-4
+
+2017→2019  misallocated: now 10, past errors added 12
+  con     actual  365  now  356  past-errors  354  range now 348-367        range new 349-369
+  lab     actual  202  now  203  past-errors  205  range now 196-212        range new 194-211
+  snp     actual   48  now   51  past-errors   51  range now 46-53          range new 46-53
+  ld      actual   11  now   17  past-errors   17  range now 10-22          range new 9-22
+  plaid   actual    4  now    3  past-errors    3  range now 2-4            range new 2-4
+
+2019n→2024  misallocated: now 82, past errors added 76
+  lab     actual  411  now  358  past-errors  361  range now 334-380 MISS   range new 336-384 MISS
+  con     actual  121  now  193  past-errors  190  range now 163-217 MISS   range new 160-215 MISS
+  ld      actual   72  now   55  past-errors   58  range now 49-62 MISS     range new 47-64 MISS
+  snp     actual    9  now   19  past-errors   16  range now 13-22 MISS     range new 13-22 MISS
+  reform  actual    5  now    0  past-errors    0  range now 0-17           range new 0-17

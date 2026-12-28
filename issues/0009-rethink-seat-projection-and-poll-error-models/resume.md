@@ -19,7 +19,7 @@ If anything differs, stop and tell the user.
 11. 2026-12-26 — Is the ledger complete? → "Go ahead" (Phil). He added: regenerate every stored modelled prediction, overwriting the existing ones, as a live step.
 
 ## The pending decision (exact)
-Review 01, its follow-ups and the Seats note are done and pushed (`3a93cc6c`). The three research reports are in `analysis/research/` (start with its `README.md`). With Phil since 2026-12-28: add one more piece before the live step, a shared error per type of contest in the simulation, so the 90% ranges are honest? Recommended: yes; everything else from the research goes to a later issue. If yes: plan the piece, build, check, then piece 9. If no: go on to piece 9.
+Review 01, its follow-ups and the Seats note are done and pushed (`3a93cc6c`). The three research reports are in `analysis/research/` (start with its `README.md`). The shared contest error was tested further at Phil's request and gains little once regional totals are held (39 or 40 of 50 against 36). With Phil since 2026-12-28: leave it out and go on to the live step? Recommended: yes. If yes: ask for the go-ahead on piece 9's first stage (backup, separate copy, restore drill, fresh dry run). If no: plan the piece, build, check, then piece 9.
 Phil is away from the desktop machine, so the builder session and the app's own tools are out of reach; builder work runs as subagents of the planner chat, in the builder's worktree. Tell the old builder it was taken over before it does anything else.
 
 ## What the next session does

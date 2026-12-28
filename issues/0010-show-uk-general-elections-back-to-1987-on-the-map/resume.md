@@ -1,29 +1,19 @@
 # Resume point — read this first
 
 ## Where we are
-Piece 1 of 7 is being built (started 2026-12-28) by the builder session
-`local_23c4e180-a9cf-4619-ab2d-c556354fbdf7`. It stops for Phil to look at the maps before
-it commits.
-
-## How it got here — decisions already answered, in order
-1. 2026-12-28 — find the shape files first, then stop for Phil.
-2. 2026-12-28 — go on? → "Plan all five".
-3. 2026-12-28 — map sizes → same ballpark as the stored maps.
-
-4. 2026-12-28 — 1987 → left out for now. Results → Phil downloads the Harvard file. Changes → party totals only. Small parties → seat winners and Referendum.
-5. 2026-12-28 — 1992 → keep, build last. 2010 → party-total changes against 2005.
-6. 2026-12-28 — decisions list → "That's everything". Issue text → "Approve it".
-7. 2026-12-28 — start the builder → "Start piece 1". The filter rule and the hand reviews were put to Phil and drew no objection.
-8. 2026-12-28 — results source, with Harvard down → "Read Parliament's pages".
+Piece 1 is built in the builder's worktree, checked and reviewed, **not committed**: paused
+for Phil's manual review (2026-12-28).
 
 ## The pending decision (exact)
-None until the builder reports on piece 1.
+1. Approve piece 1 after looking at the review page.
+2. Orkney and Shetland: move beside Aberdeenshire as on the stored maps? (recommended: yes)
+3. Cut Lough Neagh and Strangford Lough out as water? (recommended: yes)
+4. Trim the Severn spike off Bristol North West? (recommended: no)
+5. Three low test gaps in `findings.md`: fix them? (recommended: fix all)
 
-## What the next session does
-1. `planner.py ingest`, check the builder's report against git, then give Phil the review
-   briefing for piece 1.
+## Next step
+Piece 1 (first unticked checkpoint): apply the answers, review again, then commit and push.
 
 ## Don't
 - Add shape files to the repo, or write to the live database.
-- Contact site owners or fill in request forms.
-- Touch issue 97 (Holyrood), which another planner chat owns.
+- Start piece 2 or fetch Parliament's pages before Phil's go-ahead.

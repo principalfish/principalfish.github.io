@@ -213,3 +213,13 @@ Concern (2001, 2005), Respect (2005).
   step that nothing else is running.
 - The credit line is plain text. It should name each source, its licence, and that the shapes
   were simplified, with the exact wording ONS and the Scottish commission ask for.
+- Piece 1: simplification scales with seat size instead of one percentage. At a similar file
+  size one percentage left Hackney North with 4 corners.
+- Piece 1: six small islands on each map (0.6 to 2.6 km²) are merged into the coast beside
+  them. On the 2005 map Carna (2.1 km²) is then drawn as Ross, Skye and Lochaber; the ONS
+  2005 file gives it to Inverness.
+- Piece 1: ONS spells "South Holland and the Deepings" in 2005; corrected to "The".
+- Piece 1: the ONS outlines run to low water, so they are not fully cut to the coast (the
+  Severn spike off Bristol North West is in the source).
+- Piece 1: `main` in the build script has no test; it is argument handling around tested
+  functions (accepted in review).

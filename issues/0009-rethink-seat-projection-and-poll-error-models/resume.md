@@ -1,7 +1,7 @@
 # Resume point — read this first
 
 ## Where we are
-Pieces 1 to 8, 11, 12 and 13 are built, reviewed, committed and pushed on `claude/hopeful-hofstadter-a3a35d` (last commit `52eb9dee`, 2026-12-27; Phil's checks of the page may bring more small fixes). The builder has stopped before piece 9 (live) and piece 10 (optional); both need Phil. Nothing has been written to the live database.
+Pieces 1 to 8, 11, 12 and 13 are built, reviewed, committed and pushed on `claude/hopeful-hofstadter-a3a35d` (last commit `3a93cc6c`, 2026-12-28). The builder has stopped before piece 9 (live) and piece 10 (optional); both need Phil. Nothing has been written to the live database.
 State checks: `python3 ~/.claude/lib/planner.py meta 0009` shows `review`; `git log --oneline master..claude/hopeful-hofstadter-a3a35d` lists the pieces.
 If anything differs, stop and tell the user.
 
@@ -19,13 +19,12 @@ If anything differs, stop and tell the user.
 11. 2026-12-26 — Is the ledger complete? → "Go ahead" (Phil). He added: regenerate every stored modelled prediction, overwriting the existing ones, as a live step.
 
 ## The pending decision (exact)
-Review 01 is done and its six fixes are pushed (`8f40ffc3`). Two questions are with Phil (2026-12-28):
-1. Do the five small follow-ups from the re-check (`reviews/01-2026-12-28.md`)? Recommended: yes, before the live step.
-2. Keep the model as it is, after the independent assessment (`reviews/01-independent-2026-12-28.md`)? Recommended: yes.
+Review 01, its follow-ups and the Seats note are done and pushed (`3a93cc6c`). Three research agents Phil asked for are running (2026-12-28): adding to the model, different models, and MRP. Their reports go in the chat's scratch folder first; copy them into `analysis/research/` when they finish. If they are missing, the agents have to be rerun.
+Then Phil decides whether any of it changes this issue or becomes a later one, before the live step. Phil has not said in words "keep the model as it is".
 Phil is away from the desktop machine, so the builder session and the app's own tools are out of reach; builder work runs as subagents of the planner chat, in the builder's worktree. Tell the old builder it was taken over before it does anything else.
 
 ## What the next session does
-1. Act on the two answers.
+1. Brief Phil on the three reports and get the decision.
 2. Piece 9 as `plan.md` has it, each step on Phil's go-ahead at the time.
 3. Piece 10 (map shading): ask Phil yes or no.
 4. `/publish`, then Phil merges.

@@ -204,8 +204,10 @@
 | round | coverage | low | test | dropped | - | `electionmapslogic/state.js:1171` | Singular "seat" untested — dropped: cannot happen in Westminster |
 | round | coverage | low | test | dropped | - | `electionmapslogic/tests/vote-totals-view.test.js:322` | No Holyrood table fixture — dropped: path already tested |
 | round | common-mistakes | low | cleanup | dropped | - | `data/models/support/public_uncertainty.py:259` | Unread values still published — dropped: deliberate and documented |
-| re-check | docs | medium | docs | verified | open | `data/docs/models.md:138` | Says UK range runs never publish the snapshot files |
-| re-check | coverage | low | test | verified | open | `data/models/westminster/run_uns_model.py:562` | Up-front metadata path check untested |
-| re-check | docs | low | docs | verified | open | `data/models/westminster/run_uns_model.py:541` | Docstring omits two cases where nothing is written |
-| re-check | coverage | low | test | verified | open | `data/models/westminster/run_uns_model.py:627` | No test that a stopped run leaves the metadata alone |
-| re-check | docs | low | docs | verified | open | `data/console/templates/range_run_preview.html:30` | Overwrite warning names only the trends file |
+| re-check | docs | medium | docs | verified | fixed | `data/docs/models.md:138` | Says UK range runs never publish the snapshot files |
+| re-check | coverage | low | test | verified | fixed | `data/models/westminster/run_uns_model.py:562` | Up-front metadata path check untested |
+| re-check | docs | low | docs | verified | fixed | `data/models/westminster/run_uns_model.py:541` | Docstring omits two cases where nothing is written |
+| re-check | coverage | low | test | verified | fixed | `data/models/westminster/run_uns_model.py:627` | No test that a stopped run leaves the metadata alone |
+| re-check | docs | low | docs | verified | fixed | `data/console/templates/range_run_preview.html:30` | Overwrite warning names only the trends file |
+| round | docs | low | docs | verified | fixed | `electionmapslogic/maps.css:1241` | Follow-ups: the footer comment left out the new Seats note |
+| manual | user | - | - | - | fixed | `electionmapslogic/uncertainty-view.js` | Phil: a short line at the bottom explaining lopsided seat ranges |

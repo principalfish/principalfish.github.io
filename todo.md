@@ -3,28 +3,15 @@
 Ideas and follow-ups not yet planned. When one is picked up, it goes through
 `/planner build` (or `/quick-build` if small) and comes off this list.
 
-## Pre-2010 historical Westminster maps
+## UK general elections back to 1987 on the map
 
-Added 2026-11-08. Nothing planned or started. Its own issue when picked up.
+GitHub issue 95, written 2026-12-28 (Phil: "write a GH issue to display elections back
+oto 1987"). Replaces the pre-2010 maps note of 2026-11-08. Nothing planned or started.
 
-Add published historical Westminster maps before 2010 to the site: 1997, 2001,
-2005, and maybe 1983–92.
-
-What it needs:
-
-- New TopoJSON boundaries for 1997. Source and licence not researched yet.
-- For 2005, either a hybrid map (England, Wales and NI on 1997 boundaries plus
-  Scotland on 2005, 646 seats) or notional results only, on the 2010 map.
-- A database import of the maps, seats and elections, which the export then
-  publishes.
-- `map-modes-shell.json` entries, and colours for defunct parties.
-- A bundle rebuild and a check of both pages.
-- 1983–92 adds one more boundary set covering three elections.
-
-Reusable work: per-seat 1997/2001/2005-notional results were fetched and audited
-into `data/models/westminster/historical-transitions-v1.json`. That fixture was
-removed from master in `39610fb9`, but it is still in master's history: read it
-with `git show 44dd8336:data/models/westminster/historical-transitions-v1.json`.
+Covers 1987, 1992, 1997, 2001 and 2005. The first question is whether the old boundary
+shapes can be published. Also reusable: per-seat 1997, 2001 and 2005-notional results
+were fetched and audited into a fixture since removed from master; read it with
+`git show 44dd8336:data/models/westminster/historical-transitions-v1.json`.
 
 ## Hover text on the maps
 
@@ -59,8 +46,8 @@ make the next forecast worse.
 
 ## Westminster: shared errors by type of contest
 
-Added 2026-12-28 (Phil: "lets file this as a possible issue to do later"). Left out of
-issue 0009 after testing. Nothing planned or started.
+GitHub issue 94, written 2026-12-28 (Phil: "lets file this as a possible issue to do
+later", then "write up a GH issue with the summary"). Left out of issue 0009 after testing. Nothing planned or started.
 
 The idea: seats of one type, such as Conservative first and Labour second, tend to miss
 together, so the simulation would move them together. It would widen the 90% ranges and

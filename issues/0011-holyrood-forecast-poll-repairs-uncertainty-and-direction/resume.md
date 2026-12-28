@@ -9,11 +9,11 @@ State checks: `python3 ~/.claude/lib/planner.py meta 0011` shows `investigating`
 2. 2026-12-28 — Repair stored polls first → no; fix the importer, import this cycle's polls
 3. 2026-12-28 — Others → left out of list seats
 4. 2026-12-28 — Seat rule → "try" what issue 92 merged; done, see `analysis/trial-of-issue-92.md`
+5. 2026-12-28 — Window → longer than 60 days, a config setting; polls before the last election never count; map shading yes; match Westminster wherever possible
 
 ## The pending decision (exact)
-1. Use issue 92's seat rule for Holyrood? Recommended: yes.
-2. Poll average: Westminster's code with Holyrood's own settings? Recommended: yes.
-3. Map shading tickbox, for constituencies only? Recommended: yes.
+Use issue 92's seat rule for Holyrood, now that it has been explained? Recommended: yes.
+Then: 30-day half-life, and the tracker from 26 June 2026. Both recommended.
 
 ## What the next session does
 1. Record the answers in `decisions.md`, clear the rest of Open, then draft `issue.md`.

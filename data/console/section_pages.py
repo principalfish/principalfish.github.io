@@ -9,7 +9,7 @@ from console.sections import SECTIONS_BY_SLUG
 bp = Blueprint("sections", __name__)
 
 # Actions that are not plain links and so are not in the navigation: Holyrood's
-# one-click import.
+# import form.
 _EXTRAS = {"holyrood": "_holyrood_import_form.html"}
 
 

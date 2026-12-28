@@ -34,7 +34,7 @@ Beyond those:
 | Section | Import | Also |
 |-|-|-|
 | Westminster | **Import poll** at `/westminster/polls/import`: the single-poll import and the **Catch Up from Wikipedia** queue | **By-elections** (`/westminster/by-elections`), **Run date range** (`/westminster/model/range`, see [below](#run-the-model-over-a-date-range)), **Poll coverage** (`/westminster/polls/coverage`), **Uncertainty** (`/westminster/uncertainty`, see [Westminster uncertainty validation](westminster-uncertainty.md)) |
-| Holyrood | **Import Scottish Polls**, a one-click button on the landing page (no import page) | |
+| Holyrood | **Import Scottish Polls**, a form on the landing page (no import page), see [below](#import-holyrood-polls) | |
 | US House | **Auto import** at `/house/polls/import` | **Matchups** (`/house/matchups`), **Results** (`/house/results`) |
 | US Senate | **Auto import** at `/senate/polls/import` | **Matchups** (`/senate/matchups`), **Results** (`/senate/results`), and **Rebuild Current Senate** on the results page (`/senate/results/current-senate`) |
 | US President | **Auto import** at `/president/polls/import` | **Matchup** (`/president/matchup`) |
@@ -81,6 +81,43 @@ The queue lives in memory. Restarting the console, or a code reload under
 If the catch-up skips everything, check its summary's window and already-imported
 count: set an earlier cutoff to include older missing polls, and read its failed,
 no-importer and unreadable-row reports.
+
+## Import Holyrood polls
+
+The form on the **Holyrood** landing page reads the Wikipedia page for the next Scottish
+Parliament election, first the constituency table and then the list table. It stores the
+polls that are new and shows how the page compares with those already stored: changed
+figures (old and new), changed sample sizes, and polls the page no longer has.
+
+- **Preview Scottish poll import** shows the comparison and writes nothing.
+- **Update stored polls that differ from the page** gives them the page's figures and
+  sample size and keeps their ids. A stored sample size stays when the page shows none.
+- **Delete stored polls the page no longer lists** removes them. Preview first: a poll
+  whose dates or pollster were corrected on the page shows as one new and one unlisted.
+  After an election the "next election" page moves on to the following one, so all the
+  previous cycle's polls stored under it would show as unlisted.
+
+Deleting is refused when the page gives no polls, lists none of the polls stored from it,
+or would lose more than 3 and more than a tenth of them, counted for each table. That
+table's run then writes nothing at all, new polls and updates included, and the page
+gives the reason under **Stderr**. A refusal on the constituency table also stops the
+import, so the list table is not imported. A refusal on the list table leaves the
+constituency changes saved. With the delete box ticked, a preview covers both tables and
+reports a refusal in a line starting `REMOVAL WOULD BE REFUSED`; without it, a preview
+says nothing about refusals. Check the Wikipedia page, or import without the delete
+option.
+
+Both options are off by default and apply only to polls stored from that same page. Each
+table is written in one transaction. For an earlier election's page, run the importer
+from `data/` with its `--url`; it writes to the live database unless given `--dry-run`:
+
+```bash
+./election_data/bin/python importers/polls/holyrood/holyrood_wikipedia_import.py \
+  --url https://en.wikipedia.org/wiki/Opinion_polling_for_the_2026_Scottish_Parliament_election \
+  --ballot list --refresh --remove-unlisted --dry-run
+```
+
+`--ballot` is `constituency` unless given.
 
 ## Run the model over a date range
 

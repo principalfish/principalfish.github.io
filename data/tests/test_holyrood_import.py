@@ -9,21 +9,25 @@ or the live database.
 from __future__ import annotations
 
 import re
+import sqlite3
 import sys
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Self
 from urllib.request import Request
 
 import pytest
+from sqlalchemy import select
 
 from core.db import Database
+from core.schema import PollRow
 from importers.polls import wikipedia_common
 from importers.polls.holyrood import holyrood_wikipedia_import as hw_import
 from importers.polls.holyrood.holyrood_wikipedia_import import (
     BALLOT_CONSTITUENCY,
     BALLOT_LIST,
     ParsedScottishPoll,
+    RemovalRefusedError,
     _ensure_pollster,
     _pollster_identifier,
     commit_polls,
@@ -64,6 +68,22 @@ _TABLE_ROW_BASIC = """
   <td>10</td>
   <td>2</td>
   <td>SNP 4</td>
+</tr>
+"""
+
+# The pollster and dates of ``_poll()``, with shares that add up to far too little.
+_TABLE_ROW_ODD = """
+<tr>
+  <td>1–3 Mar 2026</td>
+  <td>Survation</td>
+  <td>1,000</td>
+  <td></td>
+  <td>30</td>
+  <td></td>
+  <td></td>
+  <td></td>
+  <td></td>
+  <td></td>
 </tr>
 """
 
@@ -811,7 +831,10 @@ class TestEnsurePollster:
     def test_creates_a_pollster_when_absent(self, db: Database) -> None:
         seed_holyrood_world(db)
 
-        pollster = _ensure_pollster(db, "survation_holyrood", "Survation (Holyrood)")
+        with db.session() as session:
+            pollster = _ensure_pollster(
+                session, "survation_holyrood", "Survation (Holyrood)"
+            )
 
         assert pollster.identifier == "survation_holyrood"
         assert pollster.name == "Survation (Holyrood)"
@@ -819,11 +842,12 @@ class TestEnsurePollster:
 
     def test_reuses_an_existing_pollster_by_identifier(self, db: Database) -> None:
         seed_holyrood_world(db)
-        first = _ensure_pollster(db, "survation_holyrood", "Survation (Holyrood)")
+        first = db.add_pollster("Survation (Holyrood)", "survation_holyrood")
 
-        # A different display name is passed the second time; reuse must keep
+        # A different display name is passed; reuse must keep
         # the original row rather than creating (or renaming into) a new one.
-        second = _ensure_pollster(db, "survation_holyrood", "A Different Name")
+        with db.session() as session:
+            second = _ensure_pollster(session, "survation_holyrood", "A Different Name")
 
         assert second.id == first.id
         assert second.name == "Survation (Holyrood)"
@@ -888,7 +912,7 @@ class TestCommitPolls:
 
         counts = commit_polls(db, polls, map_name=world.map_name, ballot=ballot)
 
-        assert counts == {"created": 2, "skipped": 0, "unknown_parties": 0}
+        assert counts == _counts(created=2)
         pollsters = db.get_all_pollsters()
         assert len(pollsters) == 1
         assert pollsters[0].identifier == f"survation{identifier_suffix}"
@@ -915,7 +939,7 @@ class TestCommitPolls:
 
         counts = commit_polls(db, [poll], map_name=world.map_name)
 
-        assert counts == {"created": 0, "skipped": 1, "unknown_parties": 0}
+        assert counts == _counts(skipped=1)
         polls_for_map = db.get_polls_for_map(world.map_id)
         assert len(polls_for_map) == 1
         assert polls_for_map[0].id == seeded.id
@@ -953,7 +977,7 @@ class TestCommitPolls:
 
         counts = commit_polls(db, [poll], map_name=world.map_name)
 
-        assert counts == {"created": 1, "skipped": 0, "unknown_parties": 0}
+        assert counts == _counts(created=1)
         assert len(db.get_polls_for_map(world.map_id)) == 2
 
     def test_matching_poll_on_a_different_map_is_not_treated_as_existing(
@@ -983,7 +1007,7 @@ class TestCommitPolls:
 
         counts = commit_polls(db, [poll], map_name=world.map_name)
 
-        assert counts == {"created": 1, "skipped": 0, "unknown_parties": 0}
+        assert counts == _counts(created=1)
         assert len(db.get_polls_for_map(world.map_id)) == 1
         assert len(db.get_polls_for_map(other_map.id)) == 1
 
@@ -1009,7 +1033,7 @@ class TestCommitPolls:
 
         counts = commit_polls(db, [poll], map_name=world.map_name)
 
-        assert counts == {"created": 1, "skipped": 0, "unknown_parties": 0}
+        assert counts == _counts(created=1)
         assert len(db.get_polls_for_map(world.map_id)) == 2
         assert db.get_pollster_by_identifier("panelbase_holyrood") is not None
 
@@ -1021,7 +1045,7 @@ class TestCommitPolls:
 
         counts = commit_polls(db, [poll], map_name=world.map_name)
 
-        assert counts == {"created": 1, "skipped": 0, "unknown_parties": 1}
+        assert counts == _counts(created=1, unknown_parties=1)
         out = capsys.readouterr().out.splitlines()
         assert "  WARNING: party not found in DB: 'Workers Party'" in out
         rows = db.get_rows_for_poll(db.get_polls_for_map(world.map_id)[0].id)
@@ -1034,12 +1058,10 @@ class TestCommitPolls:
 
         counts = commit_polls(db, [poll], map_name=world.map_name)
 
-        assert counts == {"created": 0, "skipped": 0, "unknown_parties": 2}
+        assert counts == _counts(unknown_parties=2)
         assert db.get_polls_for_map(world.map_id) == []
-        # Documented current behaviour, not pinned as a bug: _ensure_pollster
-        # runs before the per-party loop discovers every party is unknown, so
-        # an all-unknown poll still leaves a pollster row with no polls.
-        assert db.get_pollster_by_identifier("survation_holyrood") is not None
+        # A pollster is only created along with its first poll.
+        assert db.get_all_pollsters() == []
 
     def test_dry_run_counts_created_without_writing(
         self, db: Database, capsys: pytest.CaptureFixture[str]
@@ -1054,42 +1076,643 @@ class TestCommitPolls:
 
         counts = commit_polls(db, [poll], map_name=world.map_name, dry_run=True)
 
-        assert counts == {"created": 1, "skipped": 0, "unknown_parties": 0}
+        assert counts == _counts(created=1)
         assert db.get_all_pollsters() == []
         assert db.get_polls_for_map(world.map_id) == []
         out = capsys.readouterr().out.splitlines()
-        assert (
-            "  [dry-run] 2026-03-01–2026-03-03 'Survation' (survation_holyrood) "
-            "n=1500 parties=['Labour']" in out
-        )
+        assert "  2026-03-01 to 2026-03-03 Survation, sample 1,500: Labour 30" in out
 
-    def test_dry_run_does_not_check_for_existing_polls_pins_current_behaviour(
-        self, db: Database
-    ) -> None:
-        """dry_run skips the whole pollster/existing-poll block, so a dry run
-        reports "created" for a poll a real run would skip as a duplicate — the
-        docstring's "already exist ... are skipped" promise does not hold
-        under --dry-run.
-        """
+    def test_dry_run_compares_against_the_stored_polls(self, db: Database) -> None:
         world: HolyroodWorld = seed_holyrood_world(db)
-        add_poll_with_rows(
+        _store(db, world, {"Labour": 29.0})
+
+        counts = commit_polls(db, [_poll()], map_name=world.map_name, dry_run=True)
+
+        assert counts == _counts(skipped=1)
+
+
+# ── refreshing stored polls ──────────────────────────────────────────────────
+
+PAGE_URL = "https://en.wikipedia.org/wiki/This_Page"
+OTHER_URL = "https://en.wikipedia.org/wiki/Another_Page"
+
+
+def _counts(**changed: int) -> dict[str, int]:
+    """The counts commit_polls returns: zero except those given."""
+    names = ("created", "updated", "removed", "skipped", "unknown_parties")
+    return dict.fromkeys(names, 0) | changed
+
+
+def _store(
+    db: Database,
+    world: HolyroodWorld,
+    figures: dict[str, float],
+    *,
+    sample_size: int | None = 1000,
+    source_url: str | None = PAGE_URL,
+    pollster_identifier: str = "survation_holyrood",
+    fieldwork_end: date = date(2026, 3, 3),
+) -> int:
+    """Store a poll with the pollster and dates of ``_poll()``; return its id."""
+    return add_poll_with_rows(
+        db,
+        map_id=world.map_id,
+        pollster_identifier=pollster_identifier,
+        fieldwork_end=fieldwork_end,
+        national={world.party_ids[party]: pct for party, pct in figures.items()},
+        sample_size=sample_size,
+        source_url=source_url,
+    ).id
+
+
+def _dump(db: Database) -> list[str]:
+    """Every row in the database, as SQL."""
+    with sqlite3.connect(db.config.database_path) as conn:
+        return list(conn.iterdump())
+
+
+def _stored_figures(db: Database, world: HolyroodWorld, poll_id: int) -> list[object]:
+    """A stored poll's sample size, then its (party, percentage) rows, sorted."""
+    poll = db.get_poll(poll_id)
+    assert poll is not None
+    names = {party_id: name for name, party_id in world.party_ids.items()}
+    rows = db.get_rows_for_poll(poll_id)
+    return [
+        poll.sample_size,
+        *sorted((names[row.party_id], row.percentage) for row in rows),
+    ]
+
+
+class TestRefreshPolls:
+    """commit_polls with ``refresh`` and ``remove_unlisted``."""
+
+    @pytest.fixture()
+    def world(self, db: Database) -> HolyroodWorld:
+        return seed_holyrood_world(db)
+
+    @staticmethod
+    def _commit(
+        db: Database,
+        world: HolyroodWorld,
+        polls: list[ParsedScottishPoll],
+        *,
+        ballot: str = BALLOT_CONSTITUENCY,
+        dry_run: bool = False,
+        refresh: bool = False,
+        remove_unlisted: bool = False,
+    ) -> dict[str, int]:
+        return commit_polls(
             db,
-            map_id=world.map_id,
-            pollster_identifier="survation_holyrood",
-            pollster_name="Survation (Holyrood)",
-            fieldwork_start=date(2026, 3, 1),
-            fieldwork_end=date(2026, 3, 3),
-            national={world.party_ids["Labour"]: 29.0},
-        )
-        poll = _poll(
-            fieldwork_start=date(2026, 3, 1),
-            fieldwork_end=date(2026, 3, 3),
-            party_percentages={"Labour": 30.0},
+            polls,
+            map_name=world.map_name,
+            source_url=PAGE_URL,
+            ballot=ballot,
+            dry_run=dry_run,
+            refresh=refresh,
+            remove_unlisted=remove_unlisted,
         )
 
-        counts = commit_polls(db, [poll], map_name=world.map_name, dry_run=True)
+    def test_changed_figures_replace_every_row_and_keep_the_id(
+        self, db: Database, world: HolyroodWorld
+    ) -> None:
+        poll_id = _store(db, world, {"Labour": 20.0, "Conservative": 11.0})
+        page = _poll(party_percentages={"Labour": 21.0, "Reform UK": 15.0})
 
-        assert counts == {"created": 1, "skipped": 0, "unknown_parties": 0}
+        counts = self._commit(db, world, [page], refresh=True)
+
+        assert counts == _counts(updated=1)
+        assert [poll.id for poll in db.get_polls_for_map(world.map_id)] == [poll_id]
+        assert _stored_figures(db, world, poll_id) == [
+            1000,
+            ("Labour", 21.0),
+            ("Reform UK", 15.0),
+        ]
+        with db.session() as session:
+            assert len(session.scalars(select(PollRow)).all()) == 2
+
+    def test_a_party_stored_twice_counts_as_changed(
+        self, db: Database, world: HolyroodWorld, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        poll_id = _store(db, world, {"Labour": 30.0})
+        db.add_poll_row(poll_id, world.party_ids["Labour"], 30.0)
+
+        assert self._commit(db, world, [_poll()], refresh=True) == _counts(updated=1)
+        assert "Labour 30 and 30 -> 30" in capsys.readouterr().out
+        assert _stored_figures(db, world, poll_id) == [1000, ("Labour", 30.0)]
+
+    def test_without_refresh_a_differing_poll_is_listed_but_left_alone(
+        self, db: Database, world: HolyroodWorld, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        _store(db, world, {"Labour": 20.0}, sample_size=None)
+        _store(
+            db,
+            world,
+            {"Labour": 30.0},
+            sample_size=None,
+            fieldwork_end=date(2026, 2, 3),
+        )
+        before = _dump(db)
+        sample_only = _poll(
+            fieldwork_start=date(2026, 2, 1), fieldwork_end=date(2026, 2, 3)
+        )
+
+        counts = self._commit(db, world, [_poll(), sample_only])
+
+        assert counts == _counts(skipped=2)
+        assert _dump(db) == before
+        out = capsys.readouterr().out.splitlines()
+        assert "Changed figures (not updated without --refresh): 1" in out
+        assert "Changed sample size only (not updated without --refresh): 1" in out
+
+    @pytest.mark.parametrize(
+        ("stored", "page", "expected"),
+        [(None, 1000, 1000), (900, 1000, 1000), (900, None, 900)],
+        ids=["filled", "corrected", "kept_when_the_page_has_none"],
+    )
+    def test_sample_size(
+        self,
+        db: Database,
+        world: HolyroodWorld,
+        stored: int | None,
+        page: int | None,
+        expected: int,
+    ) -> None:
+        poll_id = _store(db, world, {"Labour": 30.0}, sample_size=stored)
+        rows_before = [row.id for row in db.get_rows_for_poll(poll_id)]
+
+        counts = self._commit(db, world, [_poll(sample_size=page)], refresh=True)
+
+        changed = stored != expected
+        assert counts == _counts(updated=int(changed), skipped=int(not changed))
+        assert _stored_figures(db, world, poll_id) == [expected, ("Labour", 30.0)]
+        assert [row.id for row in db.get_rows_for_poll(poll_id)] == rows_before
+
+    def test_a_sample_size_is_kept_when_only_the_figures_change(
+        self, db: Database, world: HolyroodWorld
+    ) -> None:
+        poll_id = _store(db, world, {"Labour": 20.0}, sample_size=900)
+
+        self._commit(db, world, [_poll(sample_size=None)], refresh=True)
+
+        assert _stored_figures(db, world, poll_id) == [900, ("Labour", 30.0)]
+
+    def test_an_unlisted_poll_is_only_listed_by_default(
+        self, db: Database, world: HolyroodWorld, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        _store(db, world, {"Labour": 30.0})
+        gone = _store(db, world, {"Labour": 25.0}, fieldwork_end=date(2026, 2, 3))
+
+        counts = self._commit(db, world, [_poll()], refresh=True)
+
+        assert counts == _counts(skipped=1)
+        assert db.get_poll(gone) is not None
+        out = capsys.readouterr().out
+        assert (
+            "Stored but no longer on the page (not removed without"
+            " --remove-unlisted): 1\n"
+            f"  #{gone} 2026-02-01 to 2026-02-03 survation_holyrood" in out
+        )
+
+    def test_an_unlisted_poll_is_removed_with_its_rows_when_asked(
+        self, db: Database, world: HolyroodWorld, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        kept = _store(db, world, {"Labour": 29.0})
+        gone = _store(db, world, {"Labour": 25.0}, fieldwork_end=date(2026, 2, 3))
+
+        counts = self._commit(db, world, [_poll()], remove_unlisted=True)
+
+        # Removing does not imply refreshing.
+        assert counts == _counts(removed=1, skipped=1)
+        assert _stored_figures(db, world, kept) == [1000, ("Labour", 29.0)]
+        assert db.get_poll(gone) is None
+        assert not db.get_rows_for_poll(gone)
+        assert f"  #{gone} " in capsys.readouterr().out
+
+    def test_removal_is_refused_when_the_page_gives_no_polls(
+        self, db: Database, world: HolyroodWorld, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        _store(db, world, {"Labour": 30.0})
+        before = _dump(db)
+
+        with pytest.raises(RemovalRefusedError, match="the page gave no polls"):
+            self._commit(db, world, [], remove_unlisted=True)
+        assert _dump(db) == before
+
+        capsys.readouterr()
+        counts = self._commit(db, world, [], dry_run=True, remove_unlisted=True)
+
+        assert counts == _counts()
+        assert _dump(db) == before
+        assert (
+            "REMOVAL WOULD BE REFUSED, and nothing written: the page gave no polls"
+            in capsys.readouterr().out
+        )
+
+    @staticmethod
+    def _store_series(
+        db: Database, world: HolyroodWorld, *, listed: int, unlisted: int
+    ) -> list[ParsedScottishPoll]:
+        """Store polls a day apart; return the page rows for the ``listed`` ones."""
+        page = []
+        for number in range(listed + unlisted):
+            end = date(2025, 1, 3) + timedelta(days=number)
+            _store(db, world, {"Labour": 30.0}, fieldwork_end=end)
+            if number < listed:
+                start = end - timedelta(days=2)
+                page.append(_poll(fieldwork_start=start, fieldwork_end=end))
+        return page
+
+    @pytest.mark.parametrize(
+        ("listed", "unlisted"),
+        [(1, 3), (36, 4), (45, 5)],
+        ids=["three_of_four", "four_of_forty", "five_of_fifty"],
+    )
+    def test_removal_up_to_either_limit_goes_ahead(
+        self, db: Database, world: HolyroodWorld, listed: int, unlisted: int
+    ) -> None:
+        page = self._store_series(db, world, listed=listed, unlisted=unlisted)
+
+        counts = self._commit(db, world, page, remove_unlisted=True)
+
+        assert counts == _counts(removed=unlisted, skipped=listed)
+        assert len(db.get_polls_for_map(world.map_id)) == listed
+
+    @pytest.mark.parametrize(
+        ("listed", "unlisted", "reason"),
+        [
+            (0, 1, "the page lists none of the polls stored from it (1)"),
+            (1, 4, "it would delete 4 of the 5 polls stored from the page"),
+            (35, 4, "it would delete 4 of the 39 polls stored from the page"),
+        ],
+        ids=["none_listed", "four_of_five", "four_of_thirty_nine"],
+    )
+    def test_removal_past_the_limits_is_refused_and_nothing_is_written(
+        self,
+        db: Database,
+        world: HolyroodWorld,
+        capsys: pytest.CaptureFixture[str],
+        listed: int,
+        unlisted: int,
+        reason: str,
+    ) -> None:
+        page = self._store_series(db, world, listed=listed, unlisted=unlisted)
+        # The same run would also store a new poll and refresh the listed ones.
+        for poll in page:
+            poll.party_percentages["Labour"] = 31.0
+        page.append(_poll(pollster_name="Panelbase"))
+        # Polls of the other ballot, another page or another map don't dilute the
+        # share, nor count as listed.
+        labour = {"Labour": 30.0}
+        other_map = db.add_map("Another Map", parliament="holyrood")
+        for day in range(1, 4):
+            end = date(2024, 2, day)
+            _store(db, world, labour, source_url=OTHER_URL, fieldwork_end=end)
+            _store(
+                db,
+                world,
+                labour,
+                pollster_identifier="survation_holyrood_list",
+                fieldwork_end=end,
+            )
+            add_poll_with_rows(
+                db,
+                map_id=other_map.id,
+                pollster_identifier="survation_holyrood",
+                fieldwork_end=end,
+                national={world.party_ids["Labour"]: 30.0},
+                source_url=PAGE_URL,
+            )
+        before = _dump(db)
+
+        with pytest.raises(RemovalRefusedError, match=re.escape(reason)) as caught:
+            self._commit(db, world, page, refresh=True, remove_unlisted=True)
+
+        assert _dump(db) == before
+        assert str(caught.value).startswith("Refused, nothing written: ")
+        assert f"Check that {PAGE_URL} still covers the same election" in str(
+            caught.value
+        )
+
+        capsys.readouterr()
+        counts = self._commit(
+            db, world, page, dry_run=True, refresh=True, remove_unlisted=True
+        )
+
+        assert counts == _counts(skipped=listed)
+        assert _dump(db) == before
+        out = capsys.readouterr().out
+        assert f"Stored but no longer on the page: {unlisted}\n" in out
+        assert f"REMOVAL WOULD BE REFUSED, and nothing written: {reason}" in out
+
+    def test_without_the_removal_option_nothing_is_refused(
+        self, db: Database, world: HolyroodWorld, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        self._store_series(db, world, listed=0, unlisted=5)
+
+        assert self._commit(db, world, [_poll()], refresh=True) == _counts(created=1)
+        assert "REFUSED" not in capsys.readouterr().out
+
+    def test_removal_with_nothing_stored_from_the_page_is_not_refused(
+        self, db: Database, world: HolyroodWorld
+    ) -> None:
+        _store(
+            db,
+            world,
+            {"Labour": 30.0},
+            source_url=OTHER_URL,
+            fieldwork_end=date(2026, 2, 3),
+        )
+
+        counts = self._commit(db, world, [_poll()], remove_unlisted=True)
+
+        assert counts == _counts(created=1)
+
+    @pytest.mark.parametrize(
+        "figures",
+        [{"Labour": 20.0}, {"Workers Party": 4.0}],
+        ids=["same_figures", "only_an_unknown_party"],
+    )
+    def test_a_poll_from_another_page_with_nothing_to_change_shows_only_its_source(
+        self,
+        db: Database,
+        world: HolyroodWorld,
+        capsys: pytest.CaptureFixture[str],
+        figures: dict[str, float],
+    ) -> None:
+        poll_id = _store(db, world, {"Labour": 20.0}, source_url=OTHER_URL)
+
+        self._commit(db, world, [_poll(party_percentages=figures)])
+
+        assert (
+            f"  #{poll_id} 2026-03-01 to 2026-03-03 Survation: stored from {OTHER_URL}"
+        ) in capsys.readouterr().out.splitlines()
+
+    @pytest.mark.parametrize("source_url", [OTHER_URL, None])
+    def test_polls_from_another_page_are_never_touched(
+        self,
+        db: Database,
+        world: HolyroodWorld,
+        capsys: pytest.CaptureFixture[str],
+        source_url: str | None,
+    ) -> None:
+        matching = _store(db, world, {"Labour": 20.0}, source_url=source_url)
+        _store(
+            db,
+            world,
+            {"Labour": 25.0},
+            source_url=source_url,
+            fieldwork_end=date(2026, 2, 3),
+        )
+        before = _dump(db)
+
+        counts = self._commit(db, world, [_poll()], refresh=True, remove_unlisted=True)
+
+        # The page's copy is not stored a second time either.
+        assert counts == _counts(skipped=1)
+        assert _dump(db) == before
+        out = capsys.readouterr().out
+        assert "Stored from another page, left alone: 1" in out
+        source = source_url or "an unrecorded source"
+        assert (
+            f"  #{matching} 2026-03-01 to 2026-03-03 Survation:"
+            f" stored from {source}; Labour 20 -> 30"
+        ) in out.splitlines()
+        assert "no longer on the page" not in out
+
+    @pytest.mark.parametrize(
+        ("ballot", "other_identifier"),
+        [
+            (BALLOT_CONSTITUENCY, "survation_holyrood_list"),
+            (BALLOT_LIST, "survation_holyrood"),
+        ],
+    )
+    def test_the_other_ballot_and_other_maps_are_never_touched(
+        self, db: Database, world: HolyroodWorld, ballot: str, other_identifier: str
+    ) -> None:
+        other_ballot = _store(
+            db, world, {"Labour": 20.0}, pollster_identifier=other_identifier
+        )
+        other_map = add_poll_with_rows(
+            db,
+            map_id=db.add_map("Another Map", parliament="holyrood").id,
+            pollster_identifier=_pollster_identifier("Survation", ballot),
+            fieldwork_end=date(2026, 3, 3),
+            national={world.party_ids["Labour"]: 20.0},
+            source_url=PAGE_URL,
+        ).id
+
+        counts = self._commit(
+            db, world, [_poll()], ballot=ballot, refresh=True, remove_unlisted=True
+        )
+
+        assert counts == _counts(created=1)
+        for poll_id in (other_ballot, other_map):
+            assert _stored_figures(db, world, poll_id) == [1000, ("Labour", 20.0)]
+
+    def test_a_failure_part_way_changes_nothing(
+        self, db: Database, world: HolyroodWorld
+    ) -> None:
+        _store(db, world, {"Labour": 20.0})
+        _store(db, world, {"Labour": 25.0}, fieldwork_end=date(2026, 2, 3))
+        before = _dump(db)
+        # The update, the removal, a new pollster and its poll are all written
+        # before the last poll fails on its reversed fieldwork dates.
+        polls = [
+            _poll(),
+            _poll(pollster_name="Panelbase"),
+            _poll(pollster_name="YouGov", fieldwork_start=date(2026, 3, 9)),
+        ]
+
+        with pytest.raises(ValueError, match="fieldwork"):
+            self._commit(db, world, polls, refresh=True, remove_unlisted=True)
+
+        assert _dump(db) == before
+
+    def test_a_dry_run_shows_each_kind_and_writes_nothing(
+        self, db: Database, world: HolyroodWorld, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        def day(number: int) -> date:
+            return date(2026, 3, number)
+
+        figures = _store(
+            db,
+            world,
+            {"Labour": 20.0, "Conservative": 11.0},
+            sample_size=None,
+            fieldwork_end=day(10),
+        )
+        sample = _store(
+            db, world, {"Labour": 30.0}, sample_size=None, fieldwork_end=day(11)
+        )
+        _store(db, world, {"Labour": 30.0}, fieldwork_end=day(12))
+        gone = _store(db, world, {"Labour": 25.0}, fieldwork_end=day(13))
+        before = _dump(db)
+
+        def on_page(end: int, pollster_name: str = "Survation") -> ParsedScottishPoll:
+            return _poll(
+                pollster_name=pollster_name,
+                fieldwork_start=day(end - 2),
+                fieldwork_end=day(end),
+            )
+
+        odd = on_page(10)
+        odd.problems.append("shares add up to 30, outside 90 to 106")
+        new = on_page(20, "Panelbase")
+        new.problems.append("page gives a lead of 9, shares give 5")
+        polls = [new, odd, on_page(11), on_page(12)]
+        counts = self._commit(
+            db, world, polls, dry_run=True, refresh=True, remove_unlisted=True
+        )
+
+        assert _dump(db) == before
+        assert counts == _counts(created=1, updated=2, removed=1, skipped=1)
+        assert capsys.readouterr().out.splitlines() == [
+            "New polls: 1",
+            "  2026-03-18 to 2026-03-20 Panelbase, sample 1,000: Labour 30",
+            "    WARNING: page gives a lead of 9, shares give 5",
+            "Changed figures: 1",
+            (
+                f"  #{figures} 2026-03-08 to 2026-03-10 Survation:"
+                " Conservative 11 -> none, Labour 20 -> 30, sample none -> 1,000"
+            ),
+            "    WARNING: shares add up to 30, outside 90 to 106",
+            "Changed sample size only: 1",
+            f"  #{sample} 2026-03-09 to 2026-03-11 Survation: sample none -> 1,000",
+            "Stored but no longer on the page: 1",
+            (
+                f"  #{gone} 2026-03-11 to 2026-03-13 survation_holyrood,"
+                " sample 1,000: Labour 25"
+            ),
+            "Unchanged: 1",
+            "Sample sizes to fill or change, in all: 2",
+        ]
+
+    def test_a_poll_with_a_parse_warning_is_still_updated(
+        self, db: Database, world: HolyroodWorld
+    ) -> None:
+        poll_id = _store(db, world, {"Labour": 20.0})
+        [page] = parse_constituency_polls(_make_html(_TABLE_HEADER + _TABLE_ROW_ODD))
+        assert page.problems == ["shares add up to 30, outside 90 to 106"]
+
+        assert self._commit(db, world, [page], refresh=True) == _counts(updated=1)
+        assert _stored_figures(db, world, poll_id) == [1000, ("Labour", 30.0)]
+
+    def test_page_rows_sharing_a_key_do_not_overwrite_each_other(
+        self, db: Database, world: HolyroodWorld, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        polls = [
+            _poll(party_percentages={"Labour": 30.0}),
+            _poll(party_percentages={"Labour": 33.0}),
+        ]
+
+        assert self._commit(db, world, polls) == _counts(created=1, skipped=1)
+        out = capsys.readouterr().out
+        assert (
+            "Same pollster and dates as another row on the page, not stored: 1" in out
+        )
+
+        before = _dump(db)
+        for page in (polls, polls[::-1]):
+            counts = self._commit(db, world, page, refresh=True, remove_unlisted=True)
+            assert counts == _counts(skipped=2)
+            assert _dump(db) == before
+
+    def test_two_stored_polls_sharing_a_key_each_follow_their_own_page_row(
+        self, db: Database, world: HolyroodWorld
+    ) -> None:
+        first = _store(db, world, {"Labour": 30.0})
+        second = _store(db, world, {"Labour": 32.0})
+        # Listed so that pairing by position alone would swap the two polls.
+        polls = [
+            _poll(party_percentages={"Labour": 33.0}),
+            _poll(party_percentages={"Labour": 30.0}),
+        ]
+
+        assert self._commit(db, world, polls, refresh=True) == _counts(
+            updated=1, skipped=1
+        )
+        assert _stored_figures(db, world, first) == [1000, ("Labour", 30.0)]
+        assert _stored_figures(db, world, second) == [1000, ("Labour", 33.0)]
+
+    def test_a_second_stored_copy_is_unlisted(
+        self, db: Database, world: HolyroodWorld, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        wrong = _store(db, world, {"Labour": 29.0})
+        right = _store(db, world, {"Labour": 30.0})
+
+        counts = self._commit(db, world, [_poll()], refresh=True, remove_unlisted=True)
+
+        assert counts == _counts(removed=1, skipped=1)
+        assert db.get_poll(wrong) is None
+        assert db.get_poll(right) is not None
+        assert f"(another copy of #{right})" in capsys.readouterr().out
+
+    def test_of_two_copies_the_one_that_agrees_entirely_is_kept(
+        self, db: Database, world: HolyroodWorld, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        other = _store(db, world, {"Labour": 30.0}, sample_size=900)
+        agrees = _store(db, world, {"Labour": 30.0}, sample_size=1000)
+        before = _dump(db)
+
+        assert self._commit(db, world, [_poll()], refresh=True) == _counts(skipped=1)
+
+        assert _dump(db) == before
+        out = capsys.readouterr().out
+        assert f"  #{other} 2026-03-01 to 2026-03-03 survation_holyrood" in out
+        assert f"(another copy of #{agrees})" in out
+
+    def test_of_two_copies_the_one_with_the_same_figures_is_kept(
+        self, db: Database, world: HolyroodWorld, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        other = _store(db, world, {"Labour": 32.0}, sample_size=1000)
+        same_figures = _store(db, world, {"Labour": 30.0}, sample_size=900)
+
+        assert self._commit(db, world, [_poll()], refresh=True) == _counts(updated=1)
+
+        assert _stored_figures(db, world, other) == [1000, ("Labour", 32.0)]
+        assert _stored_figures(db, world, same_figures) == [1000, ("Labour", 30.0)]
+        out = capsys.readouterr().out
+        assert f"  #{other} 2026-03-01 to 2026-03-03 survation_holyrood" in out
+        assert f"(another copy of #{same_figures})" in out
+
+    def test_repeated_page_rows_of_a_poll_from_another_page_are_not_stored(
+        self, db: Database, world: HolyroodWorld
+    ) -> None:
+        _store(db, world, {"Labour": 20.0}, source_url=OTHER_URL)
+        before = _dump(db)
+        polls = [_poll(), _poll(party_percentages={"Labour": 33.0})]
+
+        counts = self._commit(db, world, polls, refresh=True, remove_unlisted=True)
+
+        assert counts == _counts(skipped=2)
+        assert _dump(db) == before
+
+    def test_a_page_poll_with_no_known_party_leaves_its_stored_poll_alone(
+        self, db: Database, world: HolyroodWorld, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        _store(db, world, {"Labour": 20.0})
+        before = _dump(db)
+        page = _poll(party_percentages={"Workers Party": 4.0})
+
+        counts = self._commit(db, world, [page], refresh=True, remove_unlisted=True)
+
+        assert counts == _counts(unknown_parties=1)
+        assert _dump(db) == before
+        assert (
+            "No party the database has, left alone: 1\n"
+            "  2026-03-01 to 2026-03-03 Survation, sample 1,000: \n"
+        ) in capsys.readouterr().out
+
+    def test_a_page_row_with_no_known_party_does_not_block_a_usable_one(
+        self, db: Database, world: HolyroodWorld
+    ) -> None:
+        poll_id = _store(db, world, {"Labour": 20.0})
+        polls = [_poll(party_percentages={"Workers Party": 4.0}), _poll()]
+
+        counts = self._commit(db, world, polls, refresh=True)
+
+        assert counts == _counts(updated=1, unknown_parties=1)
+        assert _stored_figures(db, world, poll_id) == [1000, ("Labour", 30.0)]
 
 
 # ── main ─────────────────────────────────────────────────────────────────────
@@ -1188,7 +1811,7 @@ class TestMain:
         assert requested == [custom_url]
         out = capsys.readouterr().out.splitlines()
         assert "Parsed 1 list VI polls from Wikipedia table" in out
-        assert "Done: created=1 skipped=0 unknown_parties=0" in out
+        assert "Done: created=1 updated=0 removed=0 skipped=0 unknown_parties=0" in out
         # A non-dry-run commit must not print the dry-run-only message.
         assert "Dry-run: no data written" not in out
         pollster = db.get_pollster_by_identifier("panelbase_holyrood_list")
@@ -1242,3 +1865,84 @@ class TestMain:
             ValueError, match=re.escape("Map not found: 'Not The Seeded Map'")
         ):
             main()
+
+    def test_refresh_and_removal_flags_reach_commit_polls(
+        self,
+        db: Database,
+        only_the_test_database: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        world: HolyroodWorld = seed_holyrood_world(db)
+        changed = _store(
+            db,
+            world,
+            {"Labour": 20.0},
+            source_url=hw_import.WIKI_URL,
+            pollster_identifier="savanta_holyrood",
+            fieldwork_end=date(2026, 2, 3),
+        )
+        gone = _store(db, world, {"Labour": 20.0}, source_url=hw_import.WIKI_URL)
+        html = _make_html(_TABLE_HEADER + _TABLE_ROW_BASIC)
+        monkeypatch.setattr(hw_import, "fetch_html", lambda url: html)
+        monkeypatch.setenv("DATABASE_PATH", str(only_the_test_database))
+        args = ["x.py", "--map-name", world.map_name, "--refresh", "--remove-unlisted"]
+
+        before = _dump(db)
+        monkeypatch.setattr(sys, "argv", [*args, "--dry-run"])
+        main()
+        out = capsys.readouterr().out
+        assert "Would be: created=0 updated=1 removed=1 skipped=0" in out
+        assert _dump(db) == before
+
+        monkeypatch.setattr(sys, "argv", args)
+        main()
+        out = capsys.readouterr().out
+        assert "Done: created=0 updated=1 removed=1 skipped=0" in out
+        poll = db.get_poll(changed)
+        assert poll is not None
+        assert poll.sample_size == 1054
+        assert db.get_poll(gone) is None
+
+    def test_a_refused_removal_exits_with_the_reason_but_a_dry_run_succeeds(
+        self,
+        db: Database,
+        only_the_test_database: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        world: HolyroodWorld = seed_holyrood_world(db)
+        _store(db, world, {"Labour": 20.0}, source_url=hw_import.WIKI_URL)
+        html = _make_html(_TABLE_HEADER + _TABLE_ROW_BASIC)
+        monkeypatch.setattr(hw_import, "fetch_html", lambda url: html)
+        monkeypatch.setenv("DATABASE_PATH", str(only_the_test_database))
+        args = ["x.py", "--map-name", world.map_name, "--remove-unlisted"]
+        before = _dump(db)
+
+        monkeypatch.setattr(sys, "argv", args)
+        with pytest.raises(SystemExit, match="Refused, nothing written: the page"):
+            main()
+        assert "Done:" not in capsys.readouterr().out
+
+        monkeypatch.setattr(sys, "argv", [*args, "--dry-run"])
+        main()
+        out = capsys.readouterr().out
+        assert "REMOVAL WOULD BE REFUSED" in out
+        assert "Would be: created=0 updated=0 removed=0 skipped=0" in out
+        assert _dump(db) == before
+
+    def test_removal_fails_when_the_page_gives_no_polls(
+        self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        reason = "nothing written: the page gave no polls"
+        monkeypatch.setattr(hw_import, "fetch_html", lambda url: "<html></html>")
+        monkeypatch.setattr(sys, "argv", ["x.py", "--remove-unlisted"])
+
+        with pytest.raises(SystemExit, match=f"Refused, {reason}"):
+            main()
+
+        # A dry run succeeds, so the console's preview goes on to the list table.
+        capsys.readouterr()
+        monkeypatch.setattr(sys, "argv", ["x.py", "--remove-unlisted", "--dry-run"])
+        main()
+        assert f"REMOVAL WOULD BE REFUSED, and {reason}" in capsys.readouterr().out

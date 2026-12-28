@@ -50,11 +50,15 @@ register_outputs(bp)
 
 @bp.route("/holyrood/polls/import", methods=["POST"])
 def holyrood_import_polls() -> ResponseReturnValue:
-    """POST /holyrood/polls/import — Import new Holyrood polls from Wikipedia.
+    """POST /holyrood/polls/import — Import Holyrood polls from Wikipedia.
 
-    Imports both the constituency and regional-list ballots. Idempotent — the
-    importer skips polls already in the database. Running the projection model
-    and exporting are now separate steps (see ``run_holyrood_model``).
+    Imports both the constituency and regional-list ballots, each in its own
+    transaction, and shows how the page compares with the stored polls. Stored
+    polls are left alone unless the form ticks ``refresh`` (update them from the
+    page) or ``remove_unlisted`` (delete those the page no longer has). The
+    form's Preview button (``preview``) shows the comparison and writes nothing.
+    Running the projection model and exporting are separate steps (see
+    ``run_holyrood_model``).
 
     The import holds the console's run slot while it runs, so it is refused,
     not queued, while a background job runs.
@@ -67,6 +71,18 @@ def holyrood_import_polls() -> ResponseReturnValue:
     if not HOLYROOD_IMPORT_SCRIPT.exists():
         flash(f"Script not found: {HOLYROOD_IMPORT_SCRIPT}")
         return redirect(url_for("home.home"))
+
+    options = ticked(request.form, "refresh", "remove_unlisted")
+    preview = "preview" in request.form
+    flags = [
+        flag
+        for flag, chosen in (
+            ("--dry-run", preview),
+            ("--refresh", options["refresh"]),
+            ("--remove-unlisted", options["remove_unlisted"]),
+        )
+        if chosen
+    ]
 
     combined_stdout: list[str] = []
     combined_stderr: list[str] = []
@@ -82,7 +98,7 @@ def holyrood_import_polls() -> ResponseReturnValue:
         ]:
             with section_context("holyrood", "import"):
                 result = run_python_script(
-                    HOLYROOD_IMPORT_SCRIPT, *extra_args, timeout=300
+                    HOLYROOD_IMPORT_SCRIPT, *extra_args, *flags, timeout=300
                 )
             combined_stdout.append(f"=== {label} ===\n{result.stdout}")
             if result.stderr:
@@ -92,8 +108,10 @@ def holyrood_import_polls() -> ResponseReturnValue:
                 break
 
     return render_command_result(
-        title="Import Scottish Polls",
-        command="holyrood_wikipedia_import.py (constituency + list)",
+        title="Preview Scottish Poll Import" if preview else "Import Scottish Polls",
+        command=" ".join(
+            ["holyrood_wikipedia_import.py", *flags, "(constituency + list)"]
+        ),
         stdout="\n".join(combined_stdout),
         stderr="\n".join(combined_stderr),
         return_code=return_code,

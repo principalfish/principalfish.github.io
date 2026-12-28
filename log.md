@@ -128,3 +128,4 @@
 - 2026-12-28 21:31 · holyrood-forecast-poll-repairs-uncertainty-and-direction (0011) · investigating → planned
 - 2026-12-28 21:31 · holyrood-forecast-poll-repairs-uncertainty-and-direction (0011) · build_model = claude-opus-5-6
 - 2026-12-28 21:31 · holyrood-forecast-poll-repairs-uncertainty-and-direction (0011) · title = Holyrood forecast: poll repairs, ranges and a poll tracker
+- 2026-12-28 21:32 · holyrood-forecast-poll-repairs-uncertainty-and-direction (0011) · tracking session local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8

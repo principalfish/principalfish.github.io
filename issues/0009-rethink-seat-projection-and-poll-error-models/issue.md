@@ -42,5 +42,5 @@ _2026-12-28 · 12 of 14 pieces done, reviewed · now: piece 9 (live), prediction
 - [x] **9/13 LIVE: repair the stored polls and regenerate every prediction** · 02fa219b
 - [ ] **14/14 The poll tracker shows Seats, Votes or Chances, one at a time** · in progress · added 2026-12-28 by Phil
   Repair the stored polls and regenerate every stored prediction. Runs only on a go-ahead.
-- [ ] **10/13 OPTIONAL: shade the map by how sure each seat is** · not started
+- [ ] **10/13 Shade the map by how sure each seat is** · next, after piece 14
   A tickbox to shade each seat by how sure its winner is. Only if wanted.

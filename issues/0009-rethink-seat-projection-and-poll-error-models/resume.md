@@ -39,7 +39,7 @@ Phil is away from the desktop machine, so the builder session and the app's own 
 ## What the next session does
 1. Finish piece 14: review, show Phil, commit and push on his yes. The plan's ordinary current-date run was not done: the range already ended on the newest poll's date.
 2. The rest of piece 9 as `plan.md` has it, each step on Phil's go-ahead at the time.
-3. Piece 10 (map shading): ask Phil yes or no.
+3. Piece 10 (map shading): Phil said yes; build it after piece 14.
 4. `/publish`, then Phil merges.
 
 ## Don't

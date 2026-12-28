@@ -195,10 +195,10 @@ Alternatives rejected:
    - Tests: none new; it runs tested code. The checks are the acceptance queries.
    - Manual review: the before-and-after table, and the page with the new data.
 
-10. OPTIONAL: shade the map by how sure each seat is
+10. Shade the map by how sure each seat is
     - Files: `EL/dom.js` (fill at `:2456-2482`), `EL/state.js`, `electionmaps/index.html`, `EL/maps.css`, tests, bundles, `electionmaps/data/map-modes.md`
-    - What: A tickbox, "Shade by certainty", off by default. Each seat keeps its winner's colour in four steps by win chance: 90% or more solid, then 75, 60, and under 60% palest, with a legend. **Not started until Phil decides he wants it.**
-    - Depends on: 8
+    - What: A tickbox, "Shade by certainty", off by default. Each seat keeps its winner's colour in four steps by win chance: 90% or more solid, then 75, 60, and under 60% palest, with a legend. The chance used is that of the party whose colour the seat has, even in the few seats where another party is slightly likelier. On the 2026-12-22 forecast the steps hold 225, 153, 122 and 150 seats. Mix the colour with white instead of making it see-through, so the lines between seats and the page behind don't show through. Seats greyed out by a filter, and the vote-share and change maps, are left as they are; hide or disable the box where shading can't apply. (Phil, 2026-12-28: "we'll do shading".)
+    - Depends on: 8, 14 (same files)
     - Acceptance: off leaves the map exactly as it is.
     - Tests: the four steps at their boundaries; off by default; no effect on the US page, Holyrood or past elections.
     - Manual review: whether the palest step is still readable as the party's colour.
@@ -217,7 +217,7 @@ Alternatives rejected:
 - [x] 12. Rerun the model over a date range from the console (runs after 8)
 - [x] 13. Repair two Find Out Now polls and remove four that are not voting-intention polls (runs after 12)
 - [ ] 9. LIVE: repair the stored polls and regenerate every prediction
-- [ ] 10. OPTIONAL: shade the map by how sure each seat is
+- [ ] 10. Shade the map by how sure each seat is
 
 ## Verification
 

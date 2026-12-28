@@ -3,16 +3,6 @@
 Ideas and follow-ups not yet planned. When one is picked up, it goes through
 `/planner build` (or `/quick-build` if small) and comes off this list.
 
-## UK general elections back to 1987 on the map
-
-GitHub issue 95, written 2026-12-28 (Phil: "write a GH issue to display elections back
-oto 1987"). Replaces the pre-2010 maps note of 2026-11-08. Nothing planned or started.
-
-Covers 1987, 1992, 1997, 2001 and 2005. The first question is whether the old boundary
-shapes can be published. Also reusable: per-seat 1997, 2001 and 2005-notional results
-were fetched and audited into a fixture since removed from master; read it with
-`git show 44dd8336:data/models/westminster/historical-transitions-v1.json`.
-
 ## Hover text on the maps
 
 Moved 2026-12-26 from the old `TODO.txt`. Nothing planned or started.

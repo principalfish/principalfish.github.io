@@ -3,6 +3,13 @@
 Ideas and follow-ups not yet planned. When one is picked up, it goes through
 `/planner build` (or `/quick-build` if small) and comes off this list.
 
+## Add the 1987 election to the UK map
+
+Left out of issue 0010 on 2026-12-28 (Phil: "ok lets leave out 1987 for now to save adding
+a new major party"). Needs the SDP-Liberal Alliance as a party. If issue 0010 builds the
+1992 map, 1987 needs only the same 1983 shapes without the 1992 changes to Milton Keynes and
+Buckingham. Sources: issue 0010's `analysis/`.
+
 ## Hover text on the maps
 
 Moved 2026-12-26 from the old `TODO.txt`. Nothing planned or started.

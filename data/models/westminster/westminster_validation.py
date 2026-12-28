@@ -407,7 +407,7 @@ def national_validation(
         ]
         for election in elections
     }
-    rows = []
+    rows: list[dict[str, Any]] = []
     for election in elections:
         sigma = math.sqrt(
             float(

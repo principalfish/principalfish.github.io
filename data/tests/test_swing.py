@@ -343,7 +343,8 @@ def test_historical_validation() -> None:
     draws = np.random.default_rng(5).standard_normal((count, 2))
     fractions = np.clip(draws * [3.0, 1.0], -0.25, 1.5)
     winners = [np.maximum(raw, 0.0).argmax(axis=1) for raw in _pair_shares(fractions)]
-    assert totals[:, 0].tolist() == sum(winner == 0 for winner in winners).tolist()
+    wins = np.sum([winner == 0 for winner in winners], axis=0)
+    assert totals[:, 0].tolist() == wins.tolist()
     assert probabilities[:, 0].tolist() == [(w == 0).mean() for w in winners]
     # Flat, party 1 keeps the first seat 55 to 45. A fraction F for party 1 and G for
     # party 2 make it 55 - 11.25F to 45 - 7.5G.

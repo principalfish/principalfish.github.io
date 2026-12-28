@@ -1193,7 +1193,7 @@ class TestProjectSeatsVectorised:
             zero,
             national_by_region=np.array([[[-12.0, 0.0, 0.0, 0.0, 0.0, 0.0]]]),
             regional=np.array([[[0.0, 4.0, 0.0, 0.0, 0.0, 0.0]]]),
-            seat=np.array([[[0.0, 0.0, -30.0, 0.0, 0.0, 0.0]]]),
+            seat=np.array([[[0.0, 0.0, -30.0, 0.0, 0.0, 0.0]]], dtype=np.float32),
         )
 
         projection = project_seats_vectorised(inputs, errors, FALL_RULE_OFF)

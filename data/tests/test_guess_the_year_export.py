@@ -5,6 +5,7 @@ import json
 import re
 import sqlite3
 import sys
+from itertools import pairwise
 from pathlib import Path
 from types import ModuleType
 
@@ -191,7 +192,7 @@ def test_make_clue_passes_over(year: int, entry: str) -> None:
 
 def test_make_clue_checks_the_whole_century() -> None:
     entry = "A great fire of 1290 destroys much of the old city."
-    assert export.make_clue(entry, Target(1100, "AD", "century")) is None
+    assert export.make_clue(entry, Target(1101, "AD", "century")) is None
     assert export.make_clue(entry, Target(1100, "AD", "year")) is not None
 
 
@@ -238,10 +239,14 @@ def test_build_challenges_keeps_the_order_and_adds_only_when_asked() -> None:
     assert [c["y"] for c in extended] == [1100, 900, 1200]
 
 
-def test_build_challenges_adds_a_decade_once() -> None:
-    entries = {Target(y, "BC", "decade"): _entries("Shalmaneser") for y in (820, 821)}
+def test_build_challenges_shuffles_the_puzzles_it_adds() -> None:
+    names = _entries("Alfred the Great")
+    entries = {Target(y, "AD", "year"): names for y in range(900, 930)}
     built = export.build_challenges(entries, {}, [], add_new=True)
-    assert [c["y"] for c in built] == [820]
+    years = [c["y"] for c in built]
+    assert sorted(years) == list(range(900, 930))
+    assert years != sorted(years)
+    assert export.build_challenges(entries, {}, [], add_new=True) == built
 
 
 def test_build_challenges_needs_three_clues_or_a_fix() -> None:
@@ -256,7 +261,7 @@ def test_build_challenges_needs_three_clues_or_a_fix() -> None:
     assert "Written by hand." in built[0]["f"]
 
 
-def test_read_entries_groups_by_year(tmp_path: Path) -> None:
+def test_read_entries_reads_a_shared_page_once(tmp_path: Path) -> None:
     db_path = tmp_path / "history.db"
     connection = sqlite3.connect(db_path)
     connection.execute(
@@ -265,13 +270,26 @@ def test_read_entries_groups_by_year(tmp_path: Path) -> None:
     )
     connection.executemany(
         "INSERT INTO events (year, era, timeframe_type, event) VALUES (?, ?, ?, ?)",
-        [(5, "AD", "year", "x"), (5, "BC", "year", "y"), (5, "AD", "year", "z")],
+        [
+            (5, "AD", "year", "x"),
+            (5, "BC", "year", "y"),
+            (5, "AD", "year", "z"),
+            (820, "BC", "decade", "820s"),
+            (829, "BC", "decade", "820s"),
+            (1790, "BC", "century", "18th"),
+            (1800, "BC", "century", "18th"),
+            (1801, "BC", "century", "19th"),
+            (1900, "BC", "century", "19th"),
+        ],
     )
     connection.commit()
     connection.close()
     assert export.read_entries(db_path) == {
         Target(5, "AD", "year"): ["x", "z"],
         Target(5, "BC", "year"): ["y"],
+        Target(820, "BC", "decade"): ["820s"],
+        Target(1701, "BC", "century"): ["18th"],
+        Target(1801, "BC", "century"): ["19th"],
     }
 
 
@@ -315,3 +333,24 @@ def test_fixes_are_for_published_puzzles_and_do_not_name_the_answer() -> None:
             assert not years & set(re.findall(r"\d+", clue)), clue
             assert not export.CENTURY.search(clue), clue
             assert not export.NUMBER_WITH_ERA.search(clue), clue
+
+
+def test_published_puzzles_each_have_their_own_answer() -> None:
+    current = json.loads(export.OUTPUT_PATH.read_text(encoding="utf-8"))
+    targets = [Target(c["y"], c["e"], c["t"]) for c in current]
+    assert len(set(targets)) == len(targets)
+    for target in targets:
+        if target.timeframe != "year":
+            first = 1 if target.timeframe == "century" else 0
+            assert target.year % export.SPAN_YEARS[target.timeframe] == first
+
+
+def test_published_order_does_not_clump() -> None:
+    """The game plays the file in order, so it must not be sorted by year.
+
+    In a random order about 7% of neighbours are within a century of each other.
+    """
+    current = json.loads(export.OUTPUT_PATH.read_text(encoding="utf-8"))
+    years = [c["y"] if c["e"] == "AD" else -c["y"] for c in current]
+    close = sum(abs(a - b) <= 100 for a, b in pairwise(years))
+    assert close / len(years) < 0.09

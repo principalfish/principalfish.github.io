@@ -18,5 +18,7 @@ cd guesstheyear && ../data/election_data/bin/python export.py
 ```
 
 An export keeps every puzzle in its place and every clue that is still valid, so running
-it again changes nothing. The daily game picks a puzzle by its position in the file:
-`--add-new`, which adds newly scraped years, changes which puzzle falls on each day.
+it again changes nothing. The order of the file is the order of the daily game, one puzzle
+a day from `DAILY_START` in `script.js`, so don't sort it. `--add-new` puts newly scraped
+years at the end, which leaves the earlier days as they were until the list has been
+played through once.

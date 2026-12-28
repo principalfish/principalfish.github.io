@@ -9,23 +9,25 @@ let guessHistory = [];
 let won = false;
 let currentStreak = 0;
 
+// The day the first puzzle in challenges.json is played.
+const DAILY_START = Date.UTC(2026, 11, 28);
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 /**
- * Compute a deterministic daily challenge index from a date string.
+ * Find the daily challenge for a date.
  *
- * Hashes seedSource character-by-character using a polynomial roll (multiplier 31),
- * then derives a non-negative seed and maps it into [0, challengeCount).
+ * The daily game plays challenges.json in order, one a day from DAILY_START, and starts
+ * again at the end.  The file is already shuffled.
  *
- * @param {string} seedSource - Date string used as the hash input (e.g. today's toDateString()).
+ * @param {Date} date - The day to play; its local calendar date is what counts.
  * @param {number} challengeCount - Total number of available challenges.
- * @returns {number} Index into the challenges array for today's daily challenge.
+ * @returns {number} Index into the challenges array for that day's challenge.
  */
-function getDailyChallengeIndex(seedSource, challengeCount) {
-  const hash = Array.from(seedSource).reduce(
-    (sum, char) => (Math.imul(31, sum) + char.charCodeAt(0)) | 0,
-    0,
-  );
-  const seed = Math.abs(hash * 12 + 912);
-  return seed % challengeCount;
+function getDailyChallengeIndex(date, challengeCount) {
+  const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  const daysPlayed = (day - DAILY_START) / DAY_MS;
+  // A clock set before the start gives a negative number of days.
+  return ((daysPlayed % challengeCount) + challengeCount) % challengeCount;
 }
 
 /**
@@ -119,8 +121,9 @@ async function init() {
       }
     }
     if (mode === "daily") {
-      currentSeed = new Date().toDateString();
-      const dailyIndex = getDailyChallengeIndex(currentSeed, allChallenges.length);
+      const today = new Date();
+      currentSeed = today.toDateString();
+      const dailyIndex = getDailyChallengeIndex(today, allChallenges.length);
       currentChallenge = allChallenges[dailyIndex];
       // 2. NOW CHECK FOR SAVED STATE
       const gameState = loadDailyGameState(currentSeed);

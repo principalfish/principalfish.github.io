@@ -5,8 +5,9 @@ answer away. A year is only taken out where the sentence still reads properly wi
 it; any other entry that names a nearby year is passed over for a different one from
 the same puzzle.
 
-The daily game picks a puzzle by its position in the file, so an export keeps the
-puzzles and their order, along with every clue that is still valid.
+The daily game plays the puzzles in the order of the file, which is shuffled so that
+neighbouring days aren't neighbouring years. An export keeps that order, along with every
+clue that is still valid.
 """
 
 import argparse
@@ -113,12 +114,6 @@ class Target(NamedTuple):
     def __str__(self) -> str:
         """Return the form used as a key in clue-fixes.json, e.g. ``87 AD year``."""
         return f"{self.year} {self.era} {self.timeframe}"
-
-    @property
-    def period(self) -> "Target":
-        """The round year, decade or century this falls in, one puzzle for each."""
-        span = SPAN_YEARS[self.timeframe]
-        return self._replace(year=self.year // span * span)
 
     @property
     def years(self) -> range:
@@ -319,9 +314,10 @@ def pick_clues(target: Target, available: list[str], current: list[str]) -> list
 
 
 def read_entries(db_path: Path) -> dict[Target, list[str]]:
-    """Read the scraped entries for each year, in the order they were scraped.
+    """Read the scraped entries for each puzzle, in the order they were scraped.
 
-    A decade or century page is stored once for every year it covers.
+    A decade or century page is stored once for every year it covers, so only the
+    first of those years is read.
     """
     connection = sqlite3.connect(f"{db_path.as_uri()}?mode=ro", uri=True)
     try:
@@ -333,8 +329,15 @@ def read_entries(db_path: Path) -> dict[Target, list[str]]:
         connection.close()
 
     entries: dict[Target, list[str]] = {}
+    first_years: dict[Target, int] = {}
     for year, era, timeframe, event in rows:
-        entries.setdefault(Target(year, era, timeframe), []).append(event)
+        span = SPAN_YEARS[timeframe]
+        # The 1800s BC are 1800 to 1809, but the 19th century BC is 1801 to 1900.
+        offset = 1 if timeframe == "century" else 0
+        start = (year - offset) // span * span + offset
+        target = Target(start, era, timeframe)
+        if first_years.setdefault(target, year) == year:
+            entries.setdefault(target, []).append(event)
     return entries
 
 
@@ -352,26 +355,23 @@ def build_challenges(
         fixes: Hand-written clues, keyed by ``str(target)``, for the puzzles whose
             entries can't supply enough.
         current: The puzzles already published.
-        add_new: Also add puzzles that aren't in ``current``, at the end.
+        add_new: Also add puzzles that aren't in ``current``, shuffled, at the end.
 
     Raises:
         ExportError: If a published puzzle has fewer than ``MIN_CLUES`` clues.
     """
     current_clues = {Target(c["y"], c["e"], c["t"]): c["f"] for c in current}
-    periods = {target.period for target in current_clues}
-    new_targets = [t for t in entries if t.period not in periods] if add_new else []
+    new_targets = [t for t in entries if t not in current_clues] if add_new else []
+    random.Random(len(current)).shuffle(new_targets)
 
     challenges: list[Challenge] = []
     too_few: list[str] = []
     for target in [*current_clues, *new_targets]:
-        if target not in current_clues and target.period in periods:
-            continue
         clues = [make_clue(entry, target) for entry in entries.get(target, [])]
         # The fixes are used as written, so a harmless number near the answer is fine.
         available = unique_clues([*fixes.get(str(target), []), *clues])
         picked = pick_clues(target, available, current_clues.get(target, []))
         if len(picked) >= MIN_CLUES:
-            periods.add(target.period)
             challenges.append(
                 {"y": target.year, "e": target.era, "t": target.timeframe, "f": picked}
             )
@@ -391,8 +391,7 @@ def main() -> None:
     parser.add_argument(
         "--add-new",
         action="store_true",
-        help="also add puzzles that aren't in the file yet; this changes which "
-        "puzzle falls on each day",
+        help="also add puzzles that aren't in the file yet, after the others",
     )
     args = parser.parse_args()
 

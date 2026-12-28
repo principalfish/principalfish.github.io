@@ -238,3 +238,19 @@
 | round | coverage | low | test | verified | fixed | `electionmapslogic/tests/predict.test.js` | Expanding England was untested with the rule on |
 | round | correctness | nit | docs | verified | fixed | `electionmapslogic/features/polltracker-view.js:49` | Comment line not re-wrapped |
 | round | security | low | defect | dropped | - | `electionmapslogic/features/predict.js:914` | A hand-made link with a null entry throws — dropped: older code, now L3 in `analysis/predict-page-audit.md` |
+
+## piece 16 · 2026-12-28 · Five faults on the prediction page
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | coverage | medium | test | verified | fixed | `electionmapslogic/features/predict.js` | No test that an England row over 100 only through rounding is accepted |
+| round | security | low | defect | verified | fixed | `electionmapslogic/features/predict.js` | A hand-made link with a malformed entry stopped the page loading (audit L3) |
+| round | correctness | low | defect | verified | open | `electionmapslogic/features/predict.js` | Show regions can move the map when a cut to England is larger than a region's share; older behaviour, Phil's choice |
+| round | coverage | low | test | verified | fixed | `electionmapslogic/tests/predict-grid.test.js` | Scaling a region into 100 was untested through the grid |
+| round | coverage | low | test | verified | fixed | `electionmapslogic/tests/predict.test.js` | Re-entering the shown England figure over an over-100 region was untested |
+| round | coverage | low | test | verified | fixed | `electionmapslogic/tests/predict.test.js` | Emptying an England cell while the row stays over 100 was untested |
+| round | coverage | low | test | verified | fixed | `electionmapslogic/tests/predict.test.js` | Out-of-range exact shares in a link were untested |
+| round | coverage | low | test | verified | fixed | `electionmapslogic/tests/predict.test.js` | Exact baseline not asserted when Senate specials or overrides load |
+| round | correctness | low | docs | verified | fixed | `electionmapslogic/features/predict.js` | `setShare` comment missed the rounding exception |
+| round | correctness | low | cleanup | verified | fixed | `electionmapslogic/features/predict.js` | Overlong comment line |
+| round | security | low | defect | dropped | - | `electionmapslogic/features/predict-controller.js:134` | Senate tab change doesn't validate — dropped: Senate only, part of M4, GitHub issue 96 |

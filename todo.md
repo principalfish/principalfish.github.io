@@ -66,6 +66,8 @@ Added 2026-12-28 by the planner; not agreed by Phil. Reports:
 
 ## Holyrood forecast: uncertainty, poll fixes and direction
 
+GitHub issue 97.
+
 Added 2026-12-26 (Phil). Its own issue, after the Westminster one (0009). Nothing
 planned or started; the analysis below is held, not agreed.
 

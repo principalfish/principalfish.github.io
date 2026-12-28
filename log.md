@@ -124,3 +124,4 @@
 - 2026-12-28 21:04 · show-uk-general-elections-back-to-1987-on-the-map (0010) · GitHub issue #95
 - 2026-12-28 21:05 · holyrood-forecast-poll-repairs-uncertainty-and-direction (0011) · GitHub issue #97
 - 2026-12-28 21:28 · show-uk-general-elections-back-to-1987-on-the-map (0010) · investigating → planned
+- 2026-12-28 21:30 · show-uk-general-elections-back-to-1987-on-the-map (0010) · tracking session local_23c4e180-a9cf-4619-ab2d-c556354fbdf7

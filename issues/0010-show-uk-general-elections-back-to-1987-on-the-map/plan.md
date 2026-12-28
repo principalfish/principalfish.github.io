@@ -100,10 +100,11 @@ Rejected:
 1. Build the 1997 and 2005 maps
    - Files: `data/importers/results/westminster/geometry/__init__.py`, `build_constituency_topojson.py`, `constituency_sources.py` (new); `data/inputs/westminster/constituencies-1997.json`, `constituencies-2005.json` (new); `data/tests/test_build_constituency_topojson.py` (new)
    - What: a script that takes a folder of raw downloads (`--fetch DIR` gets them), checks them against the recorded hashes, joins Great Britain and Northern Ireland, repairs outlines, simplifies and writes TopoJSON with `name` and `region`. Region comes from the current region covering most of the seat, worked out from map-1's shapes. Names come from ONS, with parlconst's shortened names expanded through a written-out table.
+   - Map look (Phil, 2026-12-28: "Make all four"): move Orkney and Shetland beside Aberdeenshire, where map-1 has them; cut Lough Neagh and Strangford Lough out as water, as on map-1; cut Bristol North West's spike down the Severn off at the coast with one straight cut, leaving every other coastal seat alone.
    - Functions: new; follow `build_house_topojson.py` for structure and reuse `import_topojson.decode_topojson`
    - Depends on: none (does not need the results file)
    - Acceptance: 659 and 646 seats, unique names, none empty; each file 170 to 210 KB; every seat has one of the twelve regions
-   - Tests: joins two sources into one set with unique names; fails on a missing, extra or duplicate seat; fails on an unknown shortened name; gives a seat straddling two regions the larger share; refuses a file whose hash differs; both committed files have the right seat count, twelve regions and size
+   - Tests: joins two sources into one set with unique names; fails on a missing, extra or duplicate seat; fails on an unknown shortened name; gives a seat straddling two regions the larger share; refuses a file whose hash differs; both committed files have the right seat count, twelve regions and size; Orkney and Shetland sit within map-1's extent; a point in each lough is in no seat; Bristol North West no longer reaches down the Severn, and its neighbours are unchanged; swapping two Northern Ireland names fails without a rebuild; the build fails its test if the Northern Ireland hash check or the finished-map check is removed
    - Manual review: look at both maps for gaps, missing islands and odd coastlines. The builder makes a plain HTML page drawing both beside map-1, outside the repo, and says how to open it.
 2. Read Parliament's results into election inputs
    - Files: `data/importers/results/westminster/fetch_historic_results.py`, `convert_historic_results.py` (new); `data/inputs/westminster/1992election.json`, `1997election.json`, `2001election.json`, `2005election.json` (new); `data/tests/test_fetch_historic_results.py`, `test_convert_historic_results.py` (new)
@@ -137,7 +138,7 @@ Rejected:
    - Live steps, each needing Phil's own go-ahead: the backup, and the import into the live database
 6. Build the 1992 map
    - Files: the piece 1 scripts and tests; `data/inputs/westminster/constituencies-1992.json` (new)
-   - What: join parlconst 1983 England and Wales, the Scottish commission's 3rd review and parlconst 1983 Northern Ireland. Trim England and Wales to the ONS coastline. Replace Milton Keynes and Buckingham with three seats: North East Milton Keynes and Milton Keynes South West from the ONS 2001 shapes, and Buckingham as its 1983 shape less Milton Keynes South West. Tidy the slivers (about 2 km²). Expand all shortened names.
+   - What: join parlconst 1983 England and Wales, the Scottish commission's 3rd review and parlconst 1983 Northern Ireland. Trim England and Wales to the ONS coastline. Replace Milton Keynes and Buckingham with three seats: North East Milton Keynes and Milton Keynes South West from the ONS 2001 shapes, and Buckingham as its 1983 shape less Milton Keynes South West. Tidy the slivers (about 2 km²). Expand all shortened names. Same map look as piece 1: Orkney and Shetland moved, both loughs cut out, no Severn spike.
    - Functions: as piece 1
    - Depends on: 1, 2
    - Acceptance: 651 seats, unique names, matching the 1992 results one to one; 170 to 210 KB; no overlaps, and no gaps beyond the tolerance written in the test
@@ -220,6 +221,8 @@ Concern (2001, 2005), Respect (2005).
   2005 file gives it to Inverness.
 - Piece 1: ONS spells "South Holland and the Deepings" in 2005; corrected to "The".
 - Piece 1: the ONS outlines run to low water, so they are not fully cut to the coast (the
-  Severn spike off Bristol North West is in the source).
+  Severn spike off Bristol North West is in the source). Phil chose to cut that spike off; the
+  smaller extras (Morecambe, Barrow, Boston and others) stay.
+- The credit line should also say that Orkney and Shetland are moved.
 - Piece 1: `main` in the build script has no test; it is argument handling around tested
   functions (accepted in review).

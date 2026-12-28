@@ -13,6 +13,7 @@
 - Start the builder on piece 1 (Phil: "Start piece 1") (2026-12-28)
 - Filters on a totals-only comparison: a region filter compares that region, any other filter hides the change columns. Put to Phil with "I'll go with them unless you object"; no objection was raised when starting piece 1 (2026-12-28)
 - Phil reviews pieces 1, 5, 6 and 7 by hand; put to him on the same terms (2026-12-28)
+- Piece 1 map look (Phil: "Make all four"): move Orkney and Shetland beside Aberdeenshire; cut out Lough Neagh and Strangford Lough; cut off Bristol North West's Severn spike; add the three missing tests. The 1992 map follows the same rules (2026-12-28)
 
 ## Found
 - Shapes exist and can be downloaded for all five elections; seat counts match 650, 651 (after a small build step), 659 and 646. Detail: `analysis/boundary-sources.md` (2026-12-28)

@@ -226,3 +226,8 @@ Concern (2001, 2005), Respect (2005).
 - The credit line should also say that Orkney and Shetland are moved.
 - Piece 1: `main` in the build script has no test; it is argument handling around tested
   functions (accepted in review).
+- Piece 1: matching map-1, the island moves are Orkney 3.10 degrees east and 1.825 south,
+  Shetland 1.955 east and 2.205 south. Fair Isle and North Rona are left off: Fair Isle
+  would land on Orkney, and North Rona alone would make the map about 5% taller.
+- Piece 1: the loughs are the gaps map-1's own seats leave. The Severn cut runs from
+  -2.7208, 51.5021 to -2.7018, 51.5232.

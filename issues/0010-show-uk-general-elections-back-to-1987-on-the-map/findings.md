@@ -13,7 +13,17 @@
 | round | coverage | - | test | dropped | - | `data/tests/test_build_constituency_topojson.py:264` | Islands test skips in CI — dropped: follows the existing US House test pattern |
 | round | security | - | defect | dropped | - | `data/importers/results/westminster/geometry/build_constituency_topojson.py:108` | No size cap, and only the final redirect checked — dropped: not raised as a finding; fixed https URLs and hash check |
 | round | other | low | test | noticed | open | `.github/workflows/ci.yml` | The Python CI job installs neither mapshaper nor GDAL, so tests needing them skip |
-| re-check | coverage | low | test | verified | open | `data/tests/test_build_constituency_topojson.py:430` | Swapping two entries of `NI_SEAT_NAMES` passes every test until the maps are rebuilt |
-| re-check | coverage | low | test | verified | open | `data/importers/results/westminster/geometry/build_constituency_topojson.py:335` | Removing the NI file's hash check from `build_map` fails no test |
-| re-check | coverage | low | test | verified | open | `data/importers/results/westminster/geometry/build_constituency_topojson.py:346` | Removing the `check_built_map` call from `build_map` fails no test |
+| re-check | coverage | low | test | verified | fixed | `data/tests/test_build_constituency_topojson.py:430` | Swapping two entries of `NI_SEAT_NAMES` passes every test until the maps are rebuilt |
+| re-check | coverage | low | test | verified | fixed | `data/importers/results/westminster/geometry/build_constituency_topojson.py:335` | Removing the NI file's hash check from `build_map` fails no test |
+| re-check | coverage | low | test | verified | fixed | `data/importers/results/westminster/geometry/build_constituency_topojson.py:346` | Removing the `check_built_map` call from `build_map` fails no test |
 | re-check | coverage | - | test | dropped | - | `.github/workflows/ci.yml:38` | End-to-end test skips in CI — dropped: outside this change, skip is deliberate |
+| manual | user | - | - | - | fixed | the maps | Move Orkney and Shetland beside Aberdeenshire, as on map-1 |
+| manual | user | - | - | - | fixed | the maps | Cut Lough Neagh and Strangford Lough out as water |
+| manual | user | - | - | - | fixed | `data/importers/results/westminster/geometry/build_constituency_topojson.py` | Cut Bristol North West's Severn spike off at the coast |
+| manual | user | - | test | - | fixed | `data/tests/test_build_constituency_topojson.py` | Add the three missing tests from the re-check |
+| round | coverage | medium | test | verified | fixed | `data/importers/results/westminster/geometry/build_constituency_topojson.py:320` | Nothing checked that `match_2010_look` cuts the water or the Severn spike |
+| round | correctness | low | defect | verified | fixed | `data/importers/results/westminster/geometry/build_constituency_topojson.py:291` | A missing seat in `STRAIGHT_CUTS` was skipped silently |
+| round | coverage | low | test | verified | fixed | `data/importers/results/westminster/geometry/build_constituency_topojson.py:286` | Dropping small islands clear of the water went unnoticed |
+| round | coverage | low | test | verified | fixed | `data/importers/results/westminster/geometry/build_constituency_topojson.py:426` | Removing the zero-area filter went unnoticed |
+| round | coverage | low | test | verified | fixed | `data/importers/results/westminster/geometry/build_constituency_topojson.py:139` | A seat emptied by the water cut was untested |
+| round | coverage | low | test | verified | fixed | `data/importers/results/westminster/geometry/build_constituency_topojson.py:108` | Removing the host check before a download went unnoticed |

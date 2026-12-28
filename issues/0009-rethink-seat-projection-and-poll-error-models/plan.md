@@ -186,6 +186,17 @@ Alternatives rejected:
    - The engine is shared, so the US trackers change the same way.
    - Acceptance and tests: the default view; each radio draws only its own metric; Uncertainty survives switching; the hidden cases for missing data; the reset on reopening.
 
+15. The Westminster "make your own prediction" page follows the forecast's seat rule (added 2026-12-28; Phil: "Yes, do it now")
+   - Files: `electionmapslogic/features/predict.js`, `electionmapslogic/tests/predict.test.js`, `electionmaps/data/map-modes-shell.json` and the same lines in the generated `map-modes.json`, a shared fixture and its Python test, `map-modes.md`, bundles
+   - What:
+     - The rule of `data/models/support/swing.py`, as `project_seat_votes` applies it: for a party with regional baseline P0 and swing D, fall = min(1, -D/P0) when it falls; f = clip((fall - start) / (full - start), 0, 1); seat share = max(0, p0 + D + f * (D * p0/P0 - D)). A rise, a small fall, and a party with no regional baseline move flat, as now.
+     - Votes outside the modelled parties move flat too: the seat's other share plus the region's leftover swing (minus the sum of the modelled swings), not below 0, split between those parties as now. Then every seat is scaled to 100%. The leftover must not be worked out as 100 minus the modelled shares, or a strong party's extra loss would all go to Others.
+     - P0 is the seat's own region's baseline share, also when the swing comes from the collapsed England row, because the forecast gives each region its area's swing in the same way.
+     - Turned on by the manifest (`swingRule` with the two thresholds) for Westminster only. Without it, Holyrood and the US pages project exactly as now.
+     - The title "User Input (uniform swing)" and any wording that says uniform swing for Westminster change to match.
+   - Acceptance: no edits still reproduces the baseline result; the fixture's seats give the same shares in Python and JavaScript; Holyrood and US projections are unchanged; the manifest's thresholds equal `uncertainty_config.json`.
+   - Tests: the thresholds at and either side of 10% and 40%; a strong and a weak seat under a large fall; the extra loss is shared by all parties, not handed to Others; a rise stays flat; a party at 0 in the baseline; the England fallback; the shared fixture on both sides; the threshold match.
+
 9. LIVE: repair the stored polls and regenerate every prediction
    - Files: the live database; `electionmaps/data/results/*`, `electionmaps/data/map-modes.json` if the export changes it
    - What: **Nothing here runs without Phil's go-ahead for each step at the time.** (1) Back up: `cd data && ./election_data/bin/python scripts/backup_db.py`, then copy that archive to its own folder outside `~/dbs/elections`. The restore command takes the newest archive, and an hourly job archives a changed database, so within an hour the newest would be a half-finished run. The way back is `backup.restore_latest(archive_dir=<that folder>)` with the console stopped; try it once on a scratch database path first. (2) Repair the stored polls, national and regional rows, and remove the four polls of piece 13: the repair script with `--apply`, after Phil has seen a fresh dry run. (3) Regenerate all runs, overwriting: `run_uns_model.py --start-date 2024-07-05 --end-date <latest> --continue-on-error`, then one ordinary current-date run. Expect 6 to 8 hours for the 901 dates (24 to 33 seconds each, measured in pieces 3 and 12). It can run from the terminal or from the console's Run date range page. (4) Regenerate `uncertainty_validation_report.json`, which reads the live database (its own go-ahead). (5) Export, check, commit the changed data files by name.
@@ -219,6 +230,7 @@ Alternatives rejected:
 - [x] 9. LIVE: repair the stored polls and regenerate every prediction
 - [x] 14. The poll tracker shows one thing at a time: Seats, Votes or Chances (runs after 9)
 - [x] 10. Shade the map by how sure each seat is
+- [ ] 15. The Westminster "make your own prediction" page follows the forecast's seat rule
 
 ## Verification
 

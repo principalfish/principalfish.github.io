@@ -14,7 +14,7 @@ The Holyrood and US forecasts are separate later issues.
 
 ## Plan
 
-_2026-12-28 · 14 of 14 pieces done, reviewed · now: PR text, then Phil merges_
+_2026-12-28 · 14 of 15 pieces done, reviewed · now: building piece 15 (own-prediction page)_
 
 - [x] **1/13 Backtest harness and frozen baseline** · 50528748
   Score the real model on past elections, and record how today's version does.
@@ -43,4 +43,5 @@ _2026-12-28 · 14 of 14 pieces done, reviewed · now: PR text, then Phil merges_
 - [x] **14/14 The poll tracker shows Seats, Votes or Chances, one at a time** · 1628d5b5 · added 2026-12-28 by Phil
   Repair the stored polls and regenerate every stored prediction. Runs only on a go-ahead.
 - [x] **10/14 Shade the map by how sure each seat is** · bb192df2
+- [ ] **15/15 The Westminster "make your own prediction" page follows the forecast's seat rule** · in progress · added 2026-12-28 by Phil
   A tickbox to shade each seat by how sure its winner is. Only if wanted.

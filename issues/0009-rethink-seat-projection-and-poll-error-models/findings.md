@@ -199,7 +199,7 @@
 | round | common-mistakes | low | test | verified | open | `data/console/westminster/range_run.py:247`, `model.py:288` | No test submits a window of 0 |
 | round | common-mistakes | low | test | verified | open | `data/tests/test_repair_westminster_polls_script.py:634` | An AssertionError would be swallowed by a broad except |
 | round | common-mistakes | low | cleanup | verified | open | `data/models/westminster/run_backtest.py:60` | `--regional-spread` returns before the `try` |
-| round | verifier | low | docs | noticed | open | `data/scripts/repair_westminster_polls.py:7` | Pollsters without a reader are skipped silently |
+| round | other | low | docs | noticed | open | `data/scripts/repair_westminster_polls.py:7` | Pollsters without a reader are skipped silently |
 | round | correctness | low | defect | dropped | - | `data/scripts/repair_westminster_polls.py:326` | Focaldata 219 and 220 never listed — dropped: known and outside the piece |
 | round | coverage | low | test | dropped | - | `electionmapslogic/state.js:1171` | Singular "seat" untested — dropped: cannot happen in Westminster |
 | round | coverage | low | test | dropped | - | `electionmapslogic/tests/vote-totals-view.test.js:322` | No Holyrood table fixture — dropped: path already tested |

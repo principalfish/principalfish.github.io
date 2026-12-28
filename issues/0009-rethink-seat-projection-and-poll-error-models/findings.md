@@ -211,3 +211,11 @@
 | re-check | docs | low | docs | verified | fixed | `data/console/templates/range_run_preview.html:30` | Overwrite warning names only the trends file |
 | round | docs | low | docs | verified | fixed | `electionmapslogic/maps.css:1241` | Follow-ups: the footer comment left out the new Seats note |
 | manual | user | - | - | - | fixed | `electionmapslogic/uncertainty-view.js` | Phil: a short line at the bottom explaining lopsided seat ranges |
+
+## piece 14 · 2026-12-28 · The poll tracker shows Seats, Votes or Chances, one at a time
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | correctness | low | defect | verified | fixed | `electionmapslogic/features/polltracker-view.js:733` | A view chosen while the data loads was lost |
+| round | coverage | low | test | verified | fixed | `electionmapslogic/features/polltracker-view.js:495` | No test covered the % on the axis labels |
+| round | coverage | medium | test | dropped | - | `electionmapslogic/features/polltracker-view.js:171` | Chances' line breaks untested — dropped: an existing test fails without that code |

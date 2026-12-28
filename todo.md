@@ -112,14 +112,25 @@ section 6 and `overview.md`:
   in the nine redrawn states), incumbency or uncontested seats.
 - National polls are compared on a different base from results
   (`data/models/us/_common.py:814-816`).
-- Four fixes were written and never merged; they are in commit `44dd8336`: a Senate
-  swing anchor, the phantom-party fix, a per-cycle Senate roster and poll evidence
-  columns.
+- Four fixes were written, then taken out again in `5a96e52c` with the rest of the US
+  uncertainty work. They can be recovered from commit `44dd8336`: a Senate swing anchor,
+  the phantom-party fix, a per-cycle Senate roster and poll evidence columns.
 - To decide then: what the 2028 President page shows before candidates are known.
 - **Prediction page, Senate only** (audit in issue 0009's `analysis/predict-page-audit.md`, H3, M6 and M4).
   Ohio and Florida are compared with 2022; they should be compared with their 2026
   specials, which the page projects them from. A "Full Senate" link opens on "Seats
   up". The tabs project edits that were never submitted, without the over-100 check.
+- **President forecast stretches every state's lead by about 9%.** National head-to-head
+  polls add up to about 93; the model takes swings from those raw figures, then scales
+  each state back to 100. No state changes hands from this alone. `aggregate_national`
+  in `data/models/us/_common.py` does not rescale, though state polls are rescaled. The
+  House and Senate share that code, so check them too.
+- **President prediction page can't carry a single state's polls.** It knows only
+  regional shares, so Nevada, the one state with a poll, comes out Democrat by 0.1
+  against Republican by 0.7 in the forecast. To decide: should "Use current forecast"
+  keep each state's own difference from its region?
+- **Smaller:** projected seats on the US prediction pages keep notes about the last
+  count, such as "Decided in a runoff" (L2 in the same audit).
 - **Reuse the Westminster parts.** Phil wants the code to work across elections. Map
   shading, the swing rule (`swingRule`), ranges and tracker chances are shared code
   that turns on with the data or a manifest setting.

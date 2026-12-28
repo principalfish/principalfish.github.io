@@ -37,7 +37,7 @@ Stage 4 and the export are done (2026-12-28, Phil: "go ahead with the report and
 Phil is away from the desktop machine, so the builder session and the app's own tools are out of reach; builder work runs as subagents of the planner chat, in the builder's worktree. Tell the old builder it was taken over before it does anything else.
 
 ## What the next session does
-14 pieces are committed and pushed (last: `bb192df2`). All uncommitted work below is reviewed and passes every check, waiting for Phil's yes to commit: the numpy 2.6.0 type fix (CI is red without it), piece 15, and the tracker's four radios with the latest poll line and Beta line changes. The bug review of the whole Predict page is in `analysis/predict-page-audit.md`; Phil has yet to pick which to fix. Under way in the build worktree, uncommitted: the footer's Beta line removed (Phil: "Can go"), and piece 15 (`plan.md`), each to be its own commit on Phil's yes. Then:
+15 pieces are committed and pushed (last: `0ec62902`), with the tracker's four choices, footer changes and the numpy 2.6 type fix. Under way in the build worktree, uncommitted: piece 16 (`plan.md`), to be committed on Phil's yes. Then:
 1. `/publish 0009`: write `pr.md`, Phil approves the text.
 2. Phil looks at the page in a real browser, then merges.
 3. After the merge: poll imports from the main checkout are safe again (the importer fixes are on the branch until then).

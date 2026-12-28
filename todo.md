@@ -87,6 +87,11 @@ section 12:
   should test its own direction.
 - **Untested:** the poll average (28-day half-life over a year) against a faster one,
   and anything end to end, because the fault above blocked a rebuild.
+- **Before Holyrood's prediction page is turned on:** its list seats treat "Others" as
+  one party, so a small edit gives it seats nobody won (HR1 to HR3 in issue 0009's
+  `analysis/predict-page-audit.md`).
+- **Reuse the Westminster parts** (map shading, swing rule, ranges, tracker chances):
+  shared code that turns on with the data or a manifest setting.
 
 ## US forecasts: uncertainty and direction
 
@@ -107,4 +112,10 @@ section 6 and `overview.md`:
   swing anchor, the phantom-party fix, a per-cycle Senate roster and poll evidence
   columns.
 - To decide then: what the 2028 President page shows before candidates are known.
-
+- **Prediction page, Senate only** (audit in issue 0009's `analysis/predict-page-audit.md`, H3, M6 and M4).
+  Ohio and Florida are compared with 2022; they should be compared with their 2026
+  specials, which the page projects them from. A "Full Senate" link opens on "Seats
+  up". The tabs project edits that were never submitted, without the over-100 check.
+- **Reuse the Westminster parts.** Phil wants the code to work across elections. Map
+  shading, the swing rule (`swingRule`), ranges and tracker chances are shared code
+  that turns on with the data or a manifest setting.

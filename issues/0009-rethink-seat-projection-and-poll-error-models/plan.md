@@ -197,6 +197,18 @@ Alternatives rejected:
    - Acceptance: no edits still reproduces the baseline result; the fixture's seats give the same shares in Python and JavaScript; Holyrood and US projections are unchanged; the manifest's thresholds equal `uncertainty_config.json`.
    - Tests: the thresholds at and either side of 10% and 40%; a strong and a weak seat under a large fall; the extra loss is shared by all parties, not handed to Others; a rise stays flat; a party at 0 in the baseline; the England fallback; the shared fixture on both sides; the threshold match.
 
+16. Fix five faults on the "make your own prediction" page (added 2026-12-28; `analysis/predict-page-audit.md` H1, H2, M1, M2, M3 and M4)
+   - Files: `electionmapslogic/features/predict.js`, `predict-view.js`, `predict-controller.js`, their tests, `map-modes.md` if it describes them, bundles
+   - What:
+     1. "Use current forecast" keeps the forecast's exact share in each cell and shows it as a whole number: 45.4 shows 45 and projects as 45.4. Its swing is exact share minus exact baseline. The grid stays whole numbers only: an arrow or a typed value replaces the exact share with that whole number (45.4 shown as 45, down arrow gives 44), whose swing is measured from the rounded baseline as now. A shared link keeps exact shares (two decimals), so it reopens with the same seats; old links still open.
+     2. With the regions shown, the England row (any aggregate row) shows what its regions add up to, weighted by turnout, and follows edits to them. It stays read-only then.
+     3. "Hide regions" only hides them. The regions' shares stay in force, the England row shows their average, and the map, Submit and Share are unchanged. Editing England while hidden moves every region by the same change. Reset still clears everything. A link keeps the hidden regions.
+     4. "Show regions" never makes an accepted prediction invalid. A region whose seeded shares pass 100 holds exact shares scaled to 100, using the same store as 1.
+     5. The Other cell goes negative and red over 100, and the alert gives the true total. Share refuses a prediction over 100 with the same alert. A link over 100 opens with its shares in the grid, the alert, and the starting result on the map.
+   - Built once in the shared model for every parliament, with no Westminster-only branches; anything specific to one parliament is a manifest setting. The Senate-only faults (H3, M6 and the tab part of M4) wait for the US issue.
+   - Acceptance: with the forecast loaded, the page's Westminster seats equal the unrounded projection; no edits gives the baseline exactly; typed whole numbers project as before; Show then Hide then Submit changes nothing.
+   - Tests: each numbered point, in the model and through the grid; link round trips, with old links; Holyrood's two ballots.
+
 9. LIVE: repair the stored polls and regenerate every prediction
    - Files: the live database; `electionmaps/data/results/*`, `electionmaps/data/map-modes.json` if the export changes it
    - What: **Nothing here runs without Phil's go-ahead for each step at the time.** (1) Back up: `cd data && ./election_data/bin/python scripts/backup_db.py`, then copy that archive to its own folder outside `~/dbs/elections`. The restore command takes the newest archive, and an hourly job archives a changed database, so within an hour the newest would be a half-finished run. The way back is `backup.restore_latest(archive_dir=<that folder>)` with the console stopped; try it once on a scratch database path first. (2) Repair the stored polls, national and regional rows, and remove the four polls of piece 13: the repair script with `--apply`, after Phil has seen a fresh dry run. (3) Regenerate all runs, overwriting: `run_uns_model.py --start-date 2024-07-05 --end-date <latest> --continue-on-error`, then one ordinary current-date run. Expect 6 to 8 hours for the 901 dates (24 to 33 seconds each, measured in pieces 3 and 12). It can run from the terminal or from the console's Run date range page. (4) Regenerate `uncertainty_validation_report.json`, which reads the live database (its own go-ahead). (5) Export, check, commit the changed data files by name.
@@ -230,7 +242,8 @@ Alternatives rejected:
 - [x] 9. LIVE: repair the stored polls and regenerate every prediction
 - [x] 14. The poll tracker shows one thing at a time: Seats, Votes or Chances (runs after 9)
 - [x] 10. Shade the map by how sure each seat is
-- [ ] 15. The Westminster "make your own prediction" page follows the forecast's seat rule
+- [x] 15. The Westminster "make your own prediction" page follows the forecast's seat rule
+- [ ] 16. Fix five faults on the prediction page
 
 ## Verification
 

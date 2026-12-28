@@ -1,7 +1,7 @@
 # Resume point — read this first
 
 ## Where we are
-Planning discussion, second round with Phil. No issue.md or plan.md yet; no branch.
+Planning discussion, `issue.md` and `plan.md` drafted, not approved; not on GitHub; no branch.
 State checks: `python3 ~/.claude/lib/planner.py meta 0011` shows `investigating`, GitHub issue 97.
 
 ## How it got here — decisions already answered, in order
@@ -13,7 +13,13 @@ State checks: `python3 ~/.claude/lib/planner.py meta 0011` shows `investigating`
 6. 2026-12-28 — Seat rule → Westminster's; repair the stored 2021 to 2026 polls, to test on 2026
 
 ## The pending decision (exact)
-None. Next: draft `issue.md` and `plan.md` and put them to Phil.
+1. Does Phil approve `issue.md` and `plan.md`?
+2. Tracker's Votes chart: a Constituency / List switch (recommended) or constituency only?
+3. Which `Manual review:` pauses to keep: pieces 6, 8, 9, 10?
+
+## What the next session does
+1. Apply changes, save, put `issue.md` with its `## Plan` checklist on GitHub issue 97, set state `planned`.
+2. Offer to start the builder; start it only on Phil's go-ahead.
 
 ## Don't
 - Write to the live database, or start a builder, without Phil's go-ahead.

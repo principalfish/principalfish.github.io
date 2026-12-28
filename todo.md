@@ -61,6 +61,14 @@ Added 2026-12-28 by the planner; not agreed by Phil. Reports:
   evidence it is more accurate. Measure it after the YouGov polls are repaired.
 - **Published MRP totals beside ours in the console.** Small.
 
+## Holyrood prediction page: two faults before it is turned on
+
+Added 2026-12-28 by the planner, left out of issue 0011 (GitHub 97), which keeps the page
+off. From issue 0009's `analysis/predict-page-audit.md`, HR2 and HR3:
+
+- A shared link does not remember whether the Constituency or List tab was open.
+- A list seat can look changed when only the order of the winners differs.
+
 ## US forecasts: uncertainty and direction
 
 GitHub issue 96.

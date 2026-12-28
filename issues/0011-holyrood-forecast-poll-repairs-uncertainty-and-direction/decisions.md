@@ -18,7 +18,7 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **Half-life of 30 days** for Holyrood, a setting. (Put to Phil on 2026-12-28 as going ahead unless he objects; no objection)
 
 ## Open
-- None
+- The tracker's Votes chart: Holyrood has two votes. Recommend a Constituency / List switch; the alternative is constituency only, labelled.
 
 ## Assumed
 - The tracker starts at the first poll of this cycle, 26 June 2026.
@@ -27,4 +27,4 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - Window for now: every poll since the election, up to a year.
 - One PR for everything.
 - Importing again updates a stored poll that Wikipedia has since corrected; both ballots of the August Survation poll need it.
-- Prediction page faults HR1 to HR3 stay unfixed while that page is off.
+- The prediction code also leaves Others out (HR1), to match the forecast. HR2 and HR3 wait in `todo.md`, as the page stays off.

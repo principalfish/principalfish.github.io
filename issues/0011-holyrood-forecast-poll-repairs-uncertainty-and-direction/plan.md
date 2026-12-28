@@ -1,0 +1,168 @@
+# Plan: holyrood-forecast-poll-repairs-uncertainty-and-direction
+
+**Draft, not yet approved by Phil.**
+
+**Build model:** claude-opus-5-6 (statistical code shared with the live Westminster forecast; mistakes are quiet)
+
+Paths are relative to the repo root. `HR` = `data/models/holyrood/run_holyrood_uns_model.py`, `MC` = `data/models/support/monte_carlo.py`, `UNC` = `data/models/support/uncertainty.py`, `PA` = `data/models/westminster/poll_average.py`, `WIKI` = `data/importers/polls/holyrood/holyrood_wikipedia_import.py`, `EL` = `electionmapslogic`. Line numbers are from `master` at `8a68ea3a`.
+
+## Context
+
+### Settled decisions (from `decisions.md`)
+
+- The site shows the Holyrood forecast with ranges, map shading and a poll tracker. The prediction page stays off.
+- Match Westminster wherever possible; a difference needs a reason.
+- Same seat rule as Westminster, inside each region, with the same settings to start with. Its results are checked and reported, not gated.
+- Others is left out when list seats are shared out.
+- Polls from before the last election never count: nothing before 7 May 2026 counts for 2031.
+- The poll window is longer than Westminster's 60 days and is a setting in a config file. Half-life 30 days, also a setting. For now every poll since the election counts, up to a year.
+- The importer is fixed; the stored 2021 to 2026 polls are repaired, to test the model on 2026; this cycle's polls are imported.
+- Map shading is for the 73 constituencies. A list seat is a place in a region's order, not a contest.
+- GitHub issue 97. One PR.
+- No live step is implied: poll repair, imports, model reruns and exports into the repo each need Phil's go-ahead at the time.
+
+### Assumed
+
+- 2026 is the baseline and 2031 the next election.
+- The tracker starts at this cycle's first poll, 26 June 2026. The one stored forecast (2026-08-24) is replaced by daily ones.
+- Westminster's error sizes are borrowed; three Holyrood elections are too few to fit new ones.
+
+### Evidence
+
+`analysis/first-findings.md` and `analysis/trial-of-issue-92.md`. From polls to the day before, the merged average and rule put 9, 4 and 5 seats wrong in 2016, 2021 and 2026 (18 of 387), against 19 for today's method with Others left out. The 90% ranges held 14 of 16.
+
+### How the code fits together
+
+- **Importer:** `parse_polls` in `WIKI` reads cells by position. A bounded grid reader that resolves merged cells exists in `data/importers/polls/us/us_polls_common.py` (`expand_table`, `Cell`). Stored polls are skipped (`WIKI:415`), and `--dry-run` skips that check, so it reports every poll as new.
+- **Stored polls, 2026 page:** 290, of which 26 are shifted, 3 lack the Greens, 2 are duplicates (ids 669, 798), and none has a sample size. Two shifted polls add up to 101 and 103, so a check on totals does not find them all. Real polls add up to 91 to 105. The page's Lead column is itself wrong in 7 of 304 rows.
+- **Model:** `HR` swings both ballots flat from one Scotland-wide poll average, then `dhondt_allocate_ordered` shares out list seats with Others as one party. The average looks back 365 days with no stop at the last election.
+- **Shared code:** the rule is in `data/models/support/swing.py`; averages and settings in `PA` and `UNC`; the simulation in `MC`, which handles one ballot, first past the post. `UncertaintyConfig.majority_threshold` defaults to 326 and a too-high value passes silently: Holyrood needs 65.
+- **Storing and publishing:** `replace_output(uncertainty=)` in `data/models/support/persistence.py` is generic, but `persist_projection` (`HR:1329`) does not pass ranges. `data/export/uncertainty.py` fixes the file name (`:36`) and election type (`:139`). `data/models/support/trends.py:340,363` keep the latest run and break the line only for `model_uns`. `public_document` needs regional seat totals to add up to the national ones, so both must include list seats.
+- **Site:** most of `EL` is generic. `certaintyAvailable` (`EL/uncertainty.js:126`) needs a chance for every called seat, so 56 list seats would hide the tickbox; the legend ranks parties over all visible seats (`EL/dom.js:2586`). The tracker takes one vote share per party, which is the constituency share for Holyrood.
+
+### Constraints
+
+- Never write to the live database; read it only with SQLite `mode=ro`. `DATABASE_PATH` in the shell does not redirect a script.
+- `data/tests/data_guard.py` fails a run that changes published data files; tests redirect every new default output path.
+- **Westminster's results must not change.** `test_westminster_backtest.py` pins its scores.
+- Every pipeline stage shows its intermediate numbers in the data console.
+- Another issue (0010, UK elections back to 1987) is being planned at the same time and may touch the manifest shell and the importers' results side.
+- Code comments never point to planning documents.
+
+## Approach
+
+Fix the polls first, then the central forecast, then the simulation, then test on past elections before storing or showing anything. The console, site and live run follow.
+
+Rejected:
+
+- **Keeping flat swing:** level with the merged rule on three elections; Phil chose to match Westminster.
+- **Applying the rule across Scotland instead of inside regions:** 20 seats wrong against 18.
+- **Westminster's 60-day window:** one poll on 2026-12-28 and none from 2027-01-18.
+- **A separate repair script:** Holyrood's polls all come from one page, so a refresh in the importer repairs them and handles later corrections too.
+- **Win chances for list seats:** a slot number is not a contest. Regional seat ranges carry that information.
+
+## Pieces
+
+1. Read the Wikipedia tables properly
+   - Files: `WIKI`; a shared table module under `data/importers/polls/`; `data/importers/polls/us/us_polls_common.py`; `data/tests/test_holyrood_import.py`
+   - What: move the grid reader to a module both importers use; read Holyrood rows through it; strip footnotes from headings. Warn when a poll adds up to less than 90 or more than 106, when the Lead column disagrees by more than 1 point, and when a heading is not recognised.
+   - Functions: `parse_polls`, `identify_party_columns`, `expand_table`
+   - Depends on: none
+   - Acceptance: a saved copy of the 2026 page gives 144 polls a ballot, with Reform and the Greens right.
+   - Tests: a merged N/A cell over several rows leaves Reform under Reform (the regression test); "Greens[a]" is read as the Greens; event rows and the last-election row are skipped; an odd total, a lead mismatch and an unknown heading each warn; US imports are unchanged.
+
+2. Refresh stored polls from the page
+   - Files: `WIKI`; `data/console/holyrood/model.py` and its import form; tests
+   - What: a refresh option that updates a stored poll whose figures or sample size differ from the page, keeping its id, in one transaction. It lists stored polls from the same page that the page no longer has, and removes them only with a separate option. A dry run shows new, changed, unchanged and unlisted polls with old and new figures. The console import shows the same preview.
+   - Functions: `commit_polls`, a new comparison step
+   - Depends on: 1
+   - Acceptance: against a read-only copy of the stored polls, the dry run lists the 29 wrong polls, the missing sample sizes and the 2 duplicates, and no other changed figures.
+   - Tests: changed figures replace all of a poll's rows and keep its id; a missing sample size is filled; an unlisted poll is only listed by default; polls from another page are never touched; a failure part-way changes nothing; a dry run writes nothing.
+   - **Live step L1** (after this piece, with a backup): refresh both ballots from the 2026 page and remove the two duplicates.
+
+3. Westminster's seat rule, and no list seats for Others
+   - Files: `HR`; `data/models/holyrood/uncertainty_config.json` (new); `UNC`; tests; `data/docs/models.md`
+   - What: swing constituencies by the shared rule inside each region. A region's list share moves by the Scotland-wide swing, since the region is the whole unit there. Leave Others out of the list allocation. Holyrood gets its own settings file, starting with Westminster's values and a majority of 65.
+   - Functions: `project_constituency_seats`, `project_list_seats`, `dhondt_allocate_ordered`, `load_uncertainty_config`
+   - Depends on: none
+   - Acceptance: with no swing, the 2026 votes give the 2026 result in all eight regions; turning the rule off gives flat swing.
+   - Tests: small, middling and large falls match `swing.py`; a rise is flat; a new party still gains; Others gets no list seat but keeps its votes; the 2026 result reproduces.
+
+4. Shared poll average with Holyrood's settings
+   - Files: `PA` moved to `data/models/support/`; `data/models/holyrood/poll_average_config.json` (new); `HR`; `data/console/holyrood/model.py`; tests; docs
+   - What: use the shared average: half-life, window, the limit on one pollster, the speed-up near polling day. Settings: half-life 30 days, window at least 365. A poll counts only if its fieldwork began after the last election. Remove the repeated defaults in the model and console, and correct the docstring that says 28 days.
+   - Functions: `collect_holyrood_poll_shares`, `PollAveraging.for_run`, `load_poll_average_config`
+   - Depends on: none
+   - Acceptance: a 2026-12-28 run uses only this cycle's polls; changing the file changes the window; Westminster's averages are identical.
+   - Tests: a poll before the last election never counts, whatever the window; settings come from each parliament's own file; no pollster passes the limit; no polls since the election is a clear error, not a zero swing.
+
+5. Two-ballot simulation
+   - Files: a new module in `data/models/support/`; `MC` only where a step must be shared; `HR`; tests
+   - What: simulate both ballots with the same national and regional errors, since past misses moved together (correlation 0.73 to 0.84). Count constituency winners, then share out list seats in every simulation. Report each party's total seats, vote range, chance of a majority and of being largest; seats by region, list seats included; and each constituency's win chances. Sampling error comes from the polls' sample sizes; a poll without one uses a stated default and is flagged.
+   - Functions: a two-ballot runner over `draw_errors`, `project_seats_vectorised` and `summarise`
+   - Depends on: 3, 4
+   - Acceptance: with no error, every simulation equals the central forecast; seats always total 129; 10,000 simulations take seconds.
+   - Tests: the no-error match on both ballots; regional totals add up to the national; the vectorised list allocation matches `dhondt_allocate_ordered` on random votes; the majority line is 65; the same date gives the same result; Westminster's pinned scores do not move.
+
+6. Test on past elections
+   - Files: new Holyrood backtest and its runner in `data/models/holyrood/`; campaign polls for 2016, 2021 and 2026 in `data/inputs/holyrood/`; a committed report; tests; docs
+   - What: run the real model for 2011 to 2016, 2016 to 2021 and 2021 to 2026, given the actual votes and from the campaign polls. Score seats and constituencies wrong and how often the ranges held, against flat swing and today's average. The 2026 polls come from the repaired stored polls; 2016 and 2021 from Wikipedia.
+   - Depends on: 5, and L1 for the 2026 polls
+   - Acceptance: a report of the three elections. If it is clearly worse than the trial (18 of 387 seats wrong, ranges held 14 of 16), stop and take it to Phil.
+   - Tests: the committed scores reproduce; the scoring functions on hand-worked cases.
+   - Manual review: read the report before the forecast is stored or shown.
+
+7. Store and export the ranges
+   - Files: `HR`; `data/export/uncertainty.py`; `data/export/export_elections.py`; `data/models/support/trends.py`; tests; `data/docs/export.md`
+   - What: save the ranges with each run; write `results/holyrood-prediction-uncertainty.json` with an id matching the prediction, and constituency chances in the prediction file. The trends file gains bands, chances and line breaks. Running an older date no longer overwrites the current prediction, and a run over a range of dates writes the prediction for its last date.
+   - Functions: `persist_projection`, `build_result_payload`, `resolve_output_paths`, `sync_uncertainty_file`, `trend_batch`
+   - Depends on: 5
+   - Acceptance: a run into a scratch folder writes files whose ids match; Westminster's export is byte-identical.
+   - Tests: matching ids; list seats carry no chances; an older date leaves the current files alone; a run without ranges removes the ranges file; the trends file keeps the latest run.
+
+8. Console: results, error budget, history and simulations
+   - Files: `data/console/holyrood/`; shared parts of `data/console/westminster/uncertainty/`; templates; `data/console/sections.py`; tests; `data/docs/console.md`
+   - What: the pages Westminster has, for Holyrood: how each average is made up, each error's size, seat results and ranges, the history, a run over dates, single simulations and how one constituency's result is reached, with the list allocation shown round by round. Holyrood keeps its own raw simulation file.
+   - Depends on: 5, 7
+   - Acceptance: every figure on the public page can be traced in the console.
+   - Tests: each page loads with and without a stored run; list votes are not counted seven times; Westminster's pages are unchanged; navigation tests.
+   - Manual review: open the Holyrood pages in the console.
+
+9. The site: ranges, shading and tracker
+   - Files: `EL/uncertainty.js`, `EL/dom.js`, `EL/features/polltracker*.js`, `EL/features/predict.js`; `electionmaps/data/map-modes-shell.json`, `map-modes.md`; both bundles; `data/models/support/trends.py`; Vitest and pytest
+   - What: leave list seats out of the shading and its legend. The tracker's Votes chart gets a Constituency / List switch where the data has both (**to confirm with Phil**), so the trends file carries list shares. Manifest settings for the tracker, its default parties and the ranges file. Leave Others out of the list allocation in the prediction code too, so it matches the forecast. The forecast stays hidden until piece 10.
+   - Depends on: 7
+   - Acceptance: driven headlessly with Holyrood data, the All tab shows ranges, the shading box appears and colours 73 constituencies, and all four tracker charts draw. Westminster and US pages are unchanged.
+   - Tests: shading with list seats that have no chances; the legend's order; ranges on All only; the Votes switch, and no switch for Westminster; Others wins no list seat in the prediction code.
+   - Manual review: with Holyrood test data, look at the shading, ranges and tracker in a browser.
+
+10. Go live
+   - Files: `electionmaps/data/` (exported files), `map-modes-shell.json`; `data/docs/`
+   - What: import this cycle's polls, build a forecast for each day from 26 June 2026, unhide the forecast and export.
+   - Depends on: 1 to 9
+   - Acceptance: the exported forecast matches the stored one, and the tracker runs from 26 June to the latest run.
+   - Tests: the manifest test that Holyrood's forecast is listed and its prediction page is not; the rest is the live run's own checks.
+   - Manual review: open the Holyrood page before it is pushed.
+   - **Live steps,** each with its own go-ahead: **L2** back up, then import this cycle's polls, with the corrected August poll; **L3** run the daily forecasts, replacing the stored one; **L4** export into the repo.
+
+## Checkpoints
+- [ ] 1. The 2026 page is read correctly
+- [ ] 2. The dry run lists exactly the known faults
+- [ ] L1. Stored 2021 to 2026 polls repaired
+- [ ] 3. The 2026 result reproduces, with the shared rule
+- [ ] 4. Only this cycle's polls count
+- [ ] 5. The no-error simulation equals the forecast
+- [ ] 6. Past-election report read by Phil
+- [ ] 7. Prediction, ranges and trends files agree
+- [ ] 8. Console pages traced
+- [ ] 9. Page checked with Holyrood data
+- [ ] 10. Forecast live on the branch (L2, L3, L4)
+
+## Verification
+
+After each piece: `./check.sh` from the repo root, `git diff --check`, and `npm run minify:electionmaps` after any change in `electionmapslogic/`. The coverage tool in `project.md` lists changed lines no test runs. Pieces that touch shared model code also confirm Westminster's pinned scores.
+
+## Notes
+
+- **Not in this issue:** the prediction page's other two faults (its tab is not kept in a link; list seats can look changed when only their order differs), listed in `todo.md`.
+- Both ballots get identical shared errors, though past misses were correlated at 0.73 to 0.84. Piece 6 shows whether the ranges suffer.

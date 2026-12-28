@@ -12,9 +12,9 @@ The site's Holyrood forecast is hidden, has no ranges, and is built on polls tha
 
 ## Plan
 
-_2026-12-28 · 0 of 10 pieces done · now: piece 1 in progress_
+_2026-12-28 · 0 of 10 pieces done · now: waiting on review of piece 1_
 
-- [ ] **1/10 Read the Wikipedia tables properly** · in progress
+- [ ] **1/10 Read the Wikipedia tables properly** · waiting on you
   Read merged cells and footnoted headings correctly, and warn when a poll looks wrong.
 - [ ] **2/10 Refresh stored polls from the page** · not started
   Update stored polls from the page with a preview; repairs the 2021 to 2026 polls.

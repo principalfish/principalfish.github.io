@@ -219,3 +219,11 @@
 | round | correctness | low | defect | verified | fixed | `electionmapslogic/features/polltracker-view.js:733` | A view chosen while the data loads was lost |
 | round | coverage | low | test | verified | fixed | `electionmapslogic/features/polltracker-view.js:495` | No test covered the % on the axis labels |
 | round | coverage | medium | test | dropped | - | `electionmapslogic/features/polltracker-view.js:171` | Chances' line breaks untested — dropped: an existing test fails without that code |
+
+## piece 10 · 2026-12-28 · Shade the map by how sure each seat is
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | correctness | low | defect | verified | fixed | `electionmapslogic/dom.js:2587` | The legend's party colours ignored the filter |
+| round | coverage | low | test | verified | fixed | `electionmapslogic/tests/dom-certainty.test.js` | No test of which parties the legend shows, or in what order |
+| round | correctness | low | docs | verified | fixed | `electionmapslogic/uncertainty.js:93` | Comment wrong for Others, whose palest step is close to the filter grey |

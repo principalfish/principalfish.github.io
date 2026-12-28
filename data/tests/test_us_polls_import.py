@@ -15,14 +15,12 @@ from importers.polls.us import us_polls_common
 from importers.polls.us.us_polls_common import (
     PARTY_SUFFIXES,
     CandidateColumn,
-    Cell,
     ParsedPollRow,
     _reading_percentage,
     candidate_columns,
     classify_table,
     clean_pollster_label,
     detect_columns,
-    expand_table_grid,
     heading_path,
     is_collapsed,
     matchup_label,
@@ -33,6 +31,7 @@ from importers.polls.us.us_polls_common import (
     surname,
 )
 from importers.polls.wikipedia_common import PageTooLargeError
+from importers.polls.wikitable import Cell, expand_table_grid
 
 
 class TestFetchHtml:
@@ -1643,10 +1642,9 @@ class TestPageGridBudget:
     ) -> None:
         # Every expansion counts: read as a poll table, rejected, or refused.
         built: list[int] = []
-        real_expand = us_polls_common.expand_table_grid
 
         def counting_expand(table: Tag, *, max_cells: int) -> list[list[Cell]]:
-            grid = real_expand(table, max_cells=max_cells)
+            grid = expand_table_grid(table, max_cells=max_cells)
             # A refusal may have placed up to max_cells before giving up.
             built.append(len(grid) * len(grid[0]) if grid else max_cells)
             return grid

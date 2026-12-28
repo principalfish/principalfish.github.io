@@ -195,6 +195,13 @@ class TestIdentifyPartyColumns:
     def test_empty_headers(self) -> None:
         assert identify_party_columns([]) == {}
 
+    @pytest.mark.parametrize("heading", ["Greens[a]", "Greens [ a ]", "Greens[1][b]"])
+    def test_a_footnote_on_a_heading_is_ignored(self, heading: str) -> None:
+        assert identify_party_columns(["SNP", heading]) == {
+            0: "Scottish National Party",
+            1: "Scottish Greens",
+        }
+
 
 # ── parse_constituency_polls ──────────────────────────────────────────────────
 
@@ -367,8 +374,7 @@ _ANALYSIS_POLL_ROW = """
 </tr>
 """
 
-# The last-election reference row omits the analysis cell, so every party
-# column shifts left by one and the parsed figures are garbage.
+# A last-election reference row, dated like a poll and with parseable figures.
 _ANALYSIS_ELECTION_ROW = """
 <tr>
   <td>7 May 2026</td>
@@ -405,8 +411,8 @@ class TestElectionReferenceRows:
         assert [p.pollster_name for p in polls] == ["Savanta"]
 
     def test_a_row_one_cell_short_of_the_header_is_still_imported(self) -> None:
-        # Legitimate poll rows are routinely short (16 per table on the 2026
-        # page), so the guard must key off the pollster name, not cell count.
+        # A legitimate poll row can be short of the header, so the guard must
+        # key off the pollster name, not cell count.
         short = """
         <tr>
           <td>1–3 Feb 2026</td>
@@ -437,10 +443,288 @@ class TestElectionReferenceRows:
         }
 
     def test_samplesize_header_is_recognised(self) -> None:
-        # The header renders as "Sample<br/>size", which collapses to
-        # "Samplesize" — previously unmatched, so sizes were never imported.
+        # The header is "Sample<br/>size": the line break must read as a space.
         html = _make_html(_ANALYSIS_HEADER + _ANALYSIS_POLL_ROW)
         assert parse_constituency_polls(html)[0].sample_size == 2036
+
+
+# ── Merged cells, event rows and warnings ─────────────────────────────────────
+
+
+# The shape of the 2026 page: a second header row of colour cells, with
+# "Others" and "Lead" merged down over it.
+_MERGED_HEADER = """
+<tr>
+  <th rowspan="2">Dates<br/>conducted</th>
+  <th rowspan="2">Pollster</th>
+  <th rowspan="2">Client</th>
+  <th rowspan="2">Sample<br/>size</th>
+  <th>SNP</th><th>Con</th><th>Lab</th><th>Lib Dems</th>
+  <th>Greens<sup>[a]</sup></th><th>Alba</th><th>Ref</th>
+  <th rowspan="2">Others</th>
+  <th rowspan="2">Lead</th>
+</tr>
+<tr><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr>
+"""
+
+
+def _merged_row(day: int, pollster: str, *cells: str, alba: str = "") -> str:
+    """One poll row: SNP, Con, Lab, Lib Dems, Greens, then Reform, Others, Lead.
+
+    ``alba`` is the Alba cell's own markup; left out, the row has no Alba cell
+    because one merged down from an earlier row covers it.
+    """
+    before = "".join(f"<td>{cell}</td>" for cell in cells[:5])
+    after = "".join(f"<td>{cell}</td>" for cell in cells[5:])
+    return (
+        f"<tr><td>{day} Apr 2026</td><td>{pollster}</td><td>N/A</td>"
+        f"<td>1,000</td>{before}{alba}{after}</tr>"
+    )
+
+
+_FULL_ROW = ("39%", "12%", "19%", "10%", "2%", "17%", "1%", "20")
+
+
+def _one_poll_page(*cells: str) -> str:
+    """A page holding a single poll with these shares and Lead cell."""
+    return _make_html(
+        _MERGED_HEADER + _merged_row(5, "Survation", *cells, alba="<td>–</td>")
+    )
+
+
+class TestMergedCells:
+    """Cells merged over several rows or columns keep each figure in its column."""
+
+    def test_a_merged_na_cell_over_several_rows_leaves_reform_under_reform(
+        self,
+    ) -> None:
+        na_cell = '<td rowspan="3">N/A</td>'
+        rows = (
+            _merged_row(5, "Survation", *_FULL_ROW, alba=na_cell)
+            + _merged_row(
+                4, "Ipsos", "39%", "10%", "17%", "9%", "3%", "18%", "4%", "21"
+            )
+            + _merged_row(
+                3, "YouGov", "37%", "9%", "18%", "10%", "5%", "20%", "–", "17"
+            )
+            + _merged_row(
+                2,
+                "Norstat",
+                *("36%", "11%", "18%", "9%", "4%", "19%", "1%", "17"),
+                alba="<td>2%</td>",
+            )
+        )
+        polls = parse_constituency_polls(_make_html(_MERGED_HEADER + rows))
+
+        def _column(party: str) -> list[float | None]:
+            return [poll.party_percentages.get(party) for poll in polls]
+
+        assert [p.pollster_name for p in polls] == [
+            "Survation",
+            "Ipsos",
+            "YouGov",
+            "Norstat",
+        ]
+        assert _column("Reform UK") == [17.0, 18.0, 20.0, 19.0]
+        assert _column("Alba Party") == [None, None, None, 2.0]
+        assert _column("Others") == [1.0, 4.0, None, 1.0]
+        assert _column("Scottish Greens") == [2.0, 3.0, 5.0, 4.0]
+
+    def test_a_footnoted_greens_heading_is_read_as_the_greens(self) -> None:
+        (poll,) = parse_constituency_polls(_one_poll_page(*_FULL_ROW))
+        assert poll.party_percentages["Scottish Greens"] == 2.0
+        assert poll.sample_size == 1000
+
+    def test_party_names_below_a_group_row_are_the_header(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        header = """
+        <tr>
+          <th rowspan="2">Dates</th><th rowspan="2">Pollster</th>
+          <th rowspan="2">Sample size</th>
+          <th colspan="4">Parties</th>
+          <th rowspan="2">Lead</th>
+        </tr>
+        <tr><th>SNP</th><th>Lab</th><th>Ref</th><th>Others</th></tr>
+        """
+        row = """
+        <tr><td>5 Apr 2026</td><td>Survation</td><td>1,000</td>
+        <td>40%</td><td>25%</td><td>20%</td><td>15%</td><td>18</td></tr>
+        """
+        (poll,) = parse_constituency_polls(_make_html(header + row))
+        assert poll.party_percentages == {
+            "Scottish National Party": 40.0,
+            "Labour": 25.0,
+            "Reform UK": 20.0,
+            "Others": 15.0,
+        }
+        assert poll.sample_size == 1000
+        # The Lead column is found, and no heading is reported.
+        assert caplog.messages == [
+            (
+                "constituency table: Survation, 2026-04-05 to 2026-04-05: "
+                "page gives a lead of 18, shares give 15"
+            )
+        ]
+
+    def test_a_footnote_on_the_pollster_name_is_removed(self) -> None:
+        row = _merged_row(5, "Survation<sup>[1]</sup>", *_FULL_ROW, alba="<td>–</td>")
+        (poll,) = parse_constituency_polls(_make_html(_MERGED_HEADER + row))
+        assert poll.pollster_name == "Survation"
+
+    @pytest.mark.parametrize("cell", ["inf", "nan", "1e400", "150", "-3"])
+    def test_a_share_that_is_not_0_to_100_is_not_read(self, cell: str) -> None:
+        page = _one_poll_page(*_FULL_ROW[:6], cell, _FULL_ROW[7])
+        (poll,) = parse_constituency_polls(page)
+        assert "Others" not in poll.party_percentages
+        assert poll.party_percentages["Reform UK"] == 17.0
+
+    def test_a_sample_size_with_a_superscript_digit_is_not_read(self) -> None:
+        page = _one_poll_page(*_FULL_ROW).replace("1,000", "1000²")
+        (poll,) = parse_constituency_polls(page)
+        assert poll.sample_size is None
+
+    @pytest.mark.parametrize(
+        ("digits", "expected"), [(7, 9_999_999), (8, None), (30, None), (5000, None)]
+    )
+    def test_an_over_long_sample_size_is_not_read(
+        self, digits: int, expected: int | None
+    ) -> None:
+        page = _one_poll_page(*_FULL_ROW).replace("1,000", "9" * digits)
+        (poll,) = parse_constituency_polls(page)
+        assert poll.sample_size == expected
+
+    def test_a_share_of_zero_is_kept(self) -> None:
+        page = _one_poll_page(*_FULL_ROW[:6], "0%", _FULL_ROW[7])
+        (poll,) = parse_constituency_polls(page)
+        assert poll.party_percentages["Others"] == 0.0
+
+    def test_event_and_last_election_rows_are_skipped(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        event = """
+        <tr><td>1 Apr 2026</td>
+        <td colspan="12">Close of nominations: 73 seats, 5 parties</td></tr>
+        """
+        election = """
+        <tr><td>7 May 2026</td>
+        <td colspan="3">2026 Scottish Parliament election<sup>[1]</sup></td>
+        <td>38.2%</td><td>11.8%</td><td>19.2%</td><td>11.4%</td><td>2.3%</td>
+        <td>N/A</td><td>15.8%</td><td>1.4%</td><td>19</td></tr>
+        """
+        poll_row = _merged_row(5, "Survation", *_FULL_ROW, alba="<td>–</td>")
+        polls = parse_constituency_polls(
+            _make_html(_MERGED_HEADER + election + poll_row + event)
+        )
+        assert [p.pollster_name for p in polls] == ["Survation"]
+        assert caplog.messages == []
+
+
+class TestWarnings:
+    """A suspicious poll or heading is logged, and the poll is still returned."""
+
+    def test_an_ordinary_poll_logs_nothing(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        assert len(parse_constituency_polls(_one_poll_page(*_FULL_ROW))) == 1
+        assert caplog.messages == []
+
+    @pytest.mark.parametrize(
+        ("others", "total"), [("0%", 89), ("1%", 90), ("17%", 106), ("18%", 107)]
+    )
+    def test_a_total_outside_90_to_106_warns(
+        self, caplog: pytest.LogCaptureFixture, others: str, total: int
+    ) -> None:
+        shares = ("36%", "10%", "16%", "9%", "2%", "16%")
+        polls = parse_constituency_polls(_one_poll_page(*shares, others, "20"))
+        assert len(polls) == 1
+        assert sum(polls[0].party_percentages.values()) == total
+        expected = (
+            []
+            if 90 <= total <= 106
+            else [
+                (
+                    "constituency table: Survation, 2026-04-05 to 2026-04-05: "
+                    f"shares add up to {total}, outside 90 to 106"
+                )
+            ]
+        )
+        assert caplog.messages == expected
+
+    def test_decimal_shares_adding_up_to_exactly_106_are_quiet(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        # In floating point these add up to 106.00000000000001.
+        shares = ("34.2%", "0.9%", "23.1%", "23.6%", "8.3%", "15.8%", "0.1%")
+        (poll,) = parse_constituency_polls(_one_poll_page(*shares, "10.6"))
+        assert sum(poll.party_percentages.values()) > 106
+        assert caplog.messages == []
+
+    @pytest.mark.parametrize("lead", ["22", "SNP 18"])
+    def test_a_lead_more_than_a_point_out_warns(
+        self, caplog: pytest.LogCaptureFixture, lead: str
+    ) -> None:
+        page = _one_poll_page(*_FULL_ROW[:-1], lead)
+        assert len(parse_constituency_polls(page)) == 1
+        assert caplog.messages == [
+            (
+                "constituency table: Survation, 2026-04-05 to 2026-04-05: "
+                f"page gives a lead of {lead.removeprefix('SNP ')}, shares give 20"
+            )
+        ]
+
+    @pytest.mark.parametrize("lead", ["19", "20", "SNP 21", "21[b]", "–", ""])
+    def test_a_lead_within_a_point_or_not_given_is_quiet(
+        self, caplog: pytest.LogCaptureFixture, lead: str
+    ) -> None:
+        parse_constituency_polls(_one_poll_page(*_FULL_ROW[:-1], lead))
+        assert caplog.messages == []
+
+    def test_a_decimal_lead_exactly_a_point_out_is_quiet(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        # 38.3 - 19.2 is 19.099999999999998 in floating point.
+        shares = ("38.3%", "12%", "19.2%", "10%", "2%", "17%", "1%")
+        parse_constituency_polls(_one_poll_page(*shares, "20.1"))
+        assert caplog.messages == []
+
+    @pytest.mark.parametrize(("lead", "warnings"), [("Tie", 0), ("3", 1)])
+    def test_a_tie_is_a_lead_of_nothing(
+        self, caplog: pytest.LogCaptureFixture, lead: str, warnings: int
+    ) -> None:
+        shares = ("28%", "12%", "28%", "10%", "4%", "17%", "1%")
+        parse_constituency_polls(_one_poll_page(*shares, lead))
+        assert len(caplog.messages) == warnings
+
+    def test_others_does_not_count_towards_the_lead(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        shares = ("30%", "10%", "18%", "8%", "4%", "8%", "22%")
+        parse_constituency_polls(_one_poll_page(*shares, "12"))
+        assert caplog.messages == []
+
+    def test_an_unknown_heading_warns(self, caplog: pytest.LogCaptureFixture) -> None:
+        header = _TABLE_HEADER.replace("<th>Alba</th>", "<th>Your Party</th>")
+        (poll,) = parse_constituency_polls(_make_html(header + _TABLE_ROW_BASIC))
+        assert caplog.messages == [
+            "constituency table: heading 'Your Party' not recognised; column 9 not read"
+        ]
+        assert "Alba Party" not in poll.party_percentages
+
+    def test_a_row_longer_than_the_header_does_not_warn_of_a_heading(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        row = _TABLE_ROW_BASIC.replace("</tr>", "<td>stray</td></tr>")
+        polls = parse_constituency_polls(_make_html(_TABLE_HEADER + row))
+        assert len(polls) == 1
+        assert caplog.messages == []
+
+    def test_the_pages_other_headings_are_known(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        parse_constituency_polls(_make_html(_ANALYSIS_HEADER))
+        parse_constituency_polls(_make_html(_MERGED_HEADER))
+        assert caplog.messages == []
 
 
 # ── fetch_html ─────────────────────────────────────────────────────────────────

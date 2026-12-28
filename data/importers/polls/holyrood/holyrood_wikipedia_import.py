@@ -17,7 +17,10 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import logging
+import math
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -31,6 +34,9 @@ from importers.polls.wikipedia_common import (
     fetch_html as _fetch_html,
     parse_date_range as parse_date_range,  # noqa: PLC0414 - re-exported for its tests
 )
+from importers.polls.wikitable import FOOTNOTE_RE, Cell, expand_table_grid
+
+logger = logging.getLogger(__name__)
 
 WIKI_URL = (
     "https://en.wikipedia.org/wiki/"
@@ -38,14 +44,12 @@ WIKI_URL = (
 )
 
 # Polling tables carry a reference row for the last election result alongside
-# the polls. That row omits the analysis/client cell, so every party column
-# shifts left and the figures parse as garbage — a "poll" dated election day
-# that then dominates the model's decayed average. Reject it on the pollster
-# cell: a real pollster is never named "… election".
+# the polls. Its figures parse like any other row's, giving a "poll" dated
+# election day that then dominates the model's decayed average. Reject it on
+# the pollster cell: a real pollster is never named "… election".
 #
-# Do NOT filter on cell count instead — legitimate poll rows are routinely one
-# cell short of the header (16 per table on the 2026 page), so a count check
-# would silently drop them.
+# Do NOT filter on cell count instead — legitimate poll rows are often short of
+# the header in the markup, because a merged cell above covers part of them.
 _ELECTION_ROW_RE = re.compile(r"\belection\b", re.IGNORECASE)
 
 DEFAULT_MAP_NAME = "Scottish Parliament Constituencies 2026"
@@ -66,6 +70,26 @@ PARTY_COLUMN_MAP: dict[str, str] = {
     "oth": "Others",
     "others": "Others",
 }
+
+# Headings (lowercased, footnotes out) that name something other than a party,
+# so are not reported as unrecognised. The date and pollster columns are taken
+# by position and need no entry.
+SAMPLE_HEADINGS = frozenset({"n", "sample", "sample size"})
+LEAD_HEADING = "lead"
+_OTHER_HEADINGS = frozenset({"client", "pollsters analysis"})
+
+DATE_COL = 0
+POLLSTER_COL = 1
+
+# A poll whose shares add up to less or more than this has probably been read
+# wrongly. Real Scottish polls, rounded and with small parties left out, run
+# from 91 to 105.
+MIN_POLL_TOTAL = 90.0
+MAX_POLL_TOTAL = 106.0
+
+# How far the page's Lead column may sit from the lead the parsed shares give:
+# rounding alone accounts for a point.
+MAX_LEAD_DIFFERENCE = 1.0
 
 
 @dataclass
@@ -113,11 +137,22 @@ def fetch_html(url: str) -> str:
 # ── Parsing helpers ───────────────────────────────────────────────────────────
 
 
+def _strip_footnotes(text: str) -> str:
+    """Remove footnote markers (``[a]``, ``[1]``) and tidy the whitespace left."""
+    return _clean(FOOTNOTE_RE.sub("", text))
+
+
+def _heading_key(text: str) -> str:
+    """Normalise a column heading for matching: footnotes out, lowercased."""
+    return _strip_footnotes(text).lower()
+
+
 def identify_party_columns(header_cells: list[str]) -> dict[int, str]:
     """Map column indices to canonical party names from table header cells.
 
-    Matches each lowercased, stripped header string against ``PARTY_COLUMN_MAP``
-    keys.  Columns that do not match any known party key are ignored.
+    Matches each heading, lowercased and without its footnote markers
+    (``"Greens[a]"``), against ``PARTY_COLUMN_MAP`` keys.  Columns that do not
+    match any known party key are left out.
 
     Args:
         header_cells: List of header cell text strings (case-insensitive).
@@ -127,7 +162,7 @@ def identify_party_columns(header_cells: list[str]) -> dict[int, str]:
     """
     result: dict[int, str] = {}
     for idx, cell in enumerate(header_cells):
-        key = cell.strip().lower()
+        key = _heading_key(cell)
         if key in PARTY_COLUMN_MAP:
             result[idx] = PARTY_COLUMN_MAP[key]
     return result
@@ -174,14 +209,15 @@ def _parse_percentage(raw: str) -> float | None:
         raw: Raw text of a table cell.
 
     Returns:
-        Float percentage, or ``None`` if the cell is not numeric.
+        Float percentage, or ``None`` if the cell is not a number from 0 to 100
+        (``float`` also accepts "inf", "nan" and "1e400").
     """
-    cleaned = re.sub(r"\[[^\]]+\]", "", raw).strip()
-    cleaned = cleaned.replace("%", "").strip()
+    cleaned = _strip_footnotes(raw).replace("%", "").strip()
     try:
-        return float(cleaned)
+        value = float(cleaned)
     except ValueError:
         return None
+    return value if math.isfinite(value) and 0 <= value <= 100 else None
 
 
 def _parse_sample_size(raw: str) -> int | None:
@@ -193,13 +229,85 @@ def _parse_sample_size(raw: str) -> int | None:
         raw: Raw text of a table cell.
 
     Returns:
-        Integer sample size, or ``None`` if not numeric.
+        Integer sample size, or ``None`` if not a number of at most 7 digits.
     """
-    cleaned = re.sub(r"\[[^\]]+\]", "", raw)
-    cleaned = cleaned.replace(",", "").strip()
-    if cleaned.isdigit():
+    cleaned = _strip_footnotes(raw).replace(",", "").strip()
+    # isdigit() also accepts "²", which int() rejects. No poll has a sample of
+    # eight digits, and int() and SQLite both fail on a long enough number.
+    if cleaned.isdecimal() and len(cleaned) <= 7:
         return int(cleaned)
     return None
+
+
+def _parse_lead(raw: str) -> float | None:
+    """Read the size of the lead from a Lead cell (``"SNP 4"``, ``"4"``, ``"Tie"``).
+
+    Args:
+        raw: Raw text of a Lead cell.
+
+    Returns:
+        The lead in points, or ``None`` if the cell gives none.
+    """
+    text = _strip_footnotes(raw).lower()
+    if text in ("tie", "tied"):
+        return 0.0
+    match = re.search(r"\d+(?:\.\d+)?", text)
+    return float(match.group()) if match else None
+
+
+# ── Checks on what was read ───────────────────────────────────────────────────
+
+
+def _warn_unrecognised_headings(header: Sequence[Cell], ballot: str) -> None:
+    """Warn about each column heading that is neither a party nor a known column.
+
+    Such a column is not read, so a party under a new label would be lost.
+    """
+    known = {*PARTY_COLUMN_MAP, *SAMPLE_HEADINGS, *_OTHER_HEADINGS, LEAD_HEADING}
+    for idx, cell in enumerate(header):
+        if idx in (DATE_COL, POLLSTER_COL) or cell.tag is None:
+            continue
+        if _heading_key(cell.text) not in known:
+            logger.warning(
+                "%s table: heading %r not recognised; column %d not read",
+                ballot,
+                cell.text,
+                idx + 1,
+            )
+
+
+def _poll_problems(shares: dict[str, float], page_lead: float | None) -> list[str]:
+    """Describe what looks wrong with one poll's shares.
+
+    Neither check proves a misreading: the page's own Lead column is sometimes
+    wrong, so callers warn and keep the poll.
+
+    Args:
+        shares: Canonical party name → parsed percentage.
+        page_lead: The lead the page gives, or ``None`` if it gives none.
+
+    Returns:
+        One description per problem; empty when the poll looks right.
+    """
+    problems: list[str] = []
+    # Rounded so that decimal shares adding up to a limit exactly stay inside it.
+    total = round(sum(shares.values()), 2)
+    if not MIN_POLL_TOTAL <= total <= MAX_POLL_TOTAL:
+        problems.append(
+            f"shares add up to {total:g}, outside"
+            f" {MIN_POLL_TOTAL:g} to {MAX_POLL_TOTAL:g}"
+        )
+
+    # "Others" is several parties, so it cannot lead or come second.
+    ranked = sorted(
+        (pct for party, pct in shares.items() if party != "Others"), reverse=True
+    )
+    if page_lead is not None and len(ranked) >= 2:
+        # Rounded so that a one-point gap between decimal shares stays one point.
+        lead = round(ranked[0] - ranked[1], 2)
+        if round(abs(lead - page_lead), 2) > MAX_LEAD_DIFFERENCE:
+            problems.append(f"page gives a lead of {page_lead:g}, shares give {lead:g}")
+    return problems
 
 
 # ── Main parser ───────────────────────────────────────────────────────────────
@@ -224,6 +332,10 @@ def parse_polls(
     depending on ``ballot``, then extracts one :class:`ParsedScottishPoll` per
     data row with a parseable date range.
 
+    Logs a warning, and still returns the poll, when its shares add up to an
+    odd total or disagree with the page's Lead column. A column heading that is
+    not recognised is also logged.
+
     Args:
         html: Full HTML content of the Wikipedia opinion polling page.
         ballot: ``"constituency"`` to parse the constituency VI table,
@@ -238,60 +350,45 @@ def parse_polls(
     if table is None:
         return []
 
+    # Merged cells are resolved, so a column index means the same in every row.
+    grid = expand_table_grid(table)
+
     # --- Identify party columns from the header ---
     party_cols: dict[int, str] = {}
-    header_rows_used = 0
-    all_rows = table.find_all("tr")
-    for hrow in all_rows[:3]:  # Check first three rows for the header
-        cells = [_clean(th.get_text()) for th in hrow.find_all(["th", "td"])]
-        party_cols = identify_party_columns([c.lower() for c in cells])
-        header_rows_used += 1
+    header_row = 0
+    for header_row, row in enumerate(grid[:3]):  # The header is in the first three
+        party_cols = identify_party_columns([cell.text for cell in row])
         if party_cols:
             break
 
     if not party_cols:
         return []
 
-    # --- Detect column layout: date, pollster, (client?), sample size ---
-    # The header row that matched tells us column labels.
-    # Typical layout: 0=dates, 1=pollster, 2=client (optional), n=sample size
-    # We find sample_col by header label, fallback to None.
-    header_cells = [
-        _clean(th.get_text())
-        for th in all_rows[header_rows_used - 1].find_all(["th", "td"])
-    ]
+    header = grid[header_row]
+    _warn_unrecognised_headings(header, ballot)
     sample_col: int | None = None
-    for idx, cell in enumerate(header_cells):
-        # "samplesize" with no space: the header is "Sample<br/>size", and
-        # get_text() joins the lines without a separator before _clean runs.
-        if cell.lower() in ("n", "sample", "sample size", "samplesize"):
+    lead_col: int | None = None
+    for idx, cell in enumerate(header):
+        key = _heading_key(cell.text)
+        if sample_col is None and key in SAMPLE_HEADINGS:
             sample_col = idx
-            break
-
-    date_col = 0
-    pollster_col = 1
+        elif lead_col is None and key == LEAD_HEADING:
+            lead_col = idx
 
     # --- Parse data rows ---
     results: list[ParsedScottishPoll] = []
-    for row in all_rows[header_rows_used:]:
-        cells = [_clean(td.get_text()) for td in row.find_all(["td", "th"])]
-        if not cells or len(cells) < 2:
+    for row in grid[header_row + 1 :]:
+        if len(row) <= POLLSTER_COL:
             continue
 
-        # Skip rows where the first cell contains a year-only heading or election label
-        date_range = (
-            parse_date_range(cells[date_col]) if len(cells) > date_col else None
-        )
+        # Skip repeated header rows and anything else that is not dated
+        date_range = parse_date_range(row[DATE_COL].text)
         if date_range is None:
             continue
 
         fieldwork_start, fieldwork_end = date_range
 
-        pollster_name = (
-            _clean(re.sub(r"\[[^\]]+\]", "", cells[pollster_col]))
-            if len(cells) > pollster_col
-            else ""
-        )
+        pollster_name = _strip_footnotes(row[POLLSTER_COL].text)
         if not pollster_name:
             continue
 
@@ -300,20 +397,30 @@ def parse_polls(
             continue
 
         sample_size = (
-            _parse_sample_size(cells[sample_col])
-            if sample_col is not None and len(cells) > sample_col
-            else None
+            _parse_sample_size(row[sample_col].text) if sample_col is not None else None
         )
 
+        # An event row ("X becomes leader") is one cell merged across the table,
+        # so its text fills every party column and no share is read from it.
         party_percentages: dict[str, float] = {}
         for col_idx, party_name in party_cols.items():
-            if len(cells) > col_idx:
-                pct = _parse_percentage(cells[col_idx])
-                if pct is not None and pct >= 0:
-                    party_percentages[party_name] = pct
+            pct = _parse_percentage(row[col_idx].text)
+            if pct is not None:
+                party_percentages[party_name] = pct
 
         if not party_percentages:
             continue
+
+        page_lead = _parse_lead(row[lead_col].text) if lead_col is not None else None
+        for problem in _poll_problems(party_percentages, page_lead):
+            logger.warning(
+                "%s table: %s, %s to %s: %s",
+                ballot,
+                pollster_name,
+                fieldwork_start,
+                fieldwork_end,
+                problem,
+            )
 
         results.append(
             ParsedScottishPoll(

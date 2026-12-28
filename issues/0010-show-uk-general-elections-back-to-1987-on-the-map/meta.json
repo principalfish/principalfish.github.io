@@ -1,0 +1,14 @@
+{
+  "id": 10,
+  "slug": "show-uk-general-elections-back-to-1987-on-the-map",
+  "title": "Show UK general elections back to 1987 on the map",
+  "mode": "build",
+  "state": "investigating",
+  "branch": "show-uk-general-elections-back-to-1987-on-the-map",
+  "base": "master",
+  "gh_issue": null,
+  "build_model": null,
+  "created": "2026-12-28 21:04",
+  "updated": "2026-12-28 21:04",
+  "done": null
+}

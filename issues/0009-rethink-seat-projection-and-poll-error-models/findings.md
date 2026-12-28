@@ -228,3 +228,13 @@
 | round | coverage | low | test | verified | fixed | `electionmapslogic/tests/dom-certainty.test.js` | No test of which parties the legend shows, or in what order |
 | round | correctness | low | docs | verified | fixed | `electionmapslogic/uncertainty.js:93` | Comment wrong for Others, whose palest step is close to the filter grey |
 | re-check | correctness | low | defect | noted | open | `electionmapslogic/dom.js:2589` | The legend would count uncalled seats; none exist in a saved prediction (all 650 seats have a winner), so it cannot show today |
+
+## piece 15 and page tweaks · 2026-12-28 · The own-prediction page follows the forecast's rule; tracker radios, latest poll line, Beta line, numpy types
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | coverage | low | test | verified | fixed | `data/tests/test_swing.py:262` | Thresholds were checked in the shell manifest only, not the generated one |
+| round | coverage | low | test | verified | fixed | `data/tests/test_swing.py:262` | Nothing asserted that only Westminster has the rule |
+| round | coverage | low | test | verified | fixed | `electionmapslogic/tests/predict.test.js` | Expanding England was untested with the rule on |
+| round | correctness | nit | docs | verified | fixed | `electionmapslogic/features/polltracker-view.js:49` | Comment line not re-wrapped |
+| round | security | low | defect | dropped | - | `electionmapslogic/features/predict.js:914` | A hand-made link with a null entry throws — dropped: older code, now L3 in `analysis/predict-page-audit.md` |

@@ -46,6 +46,9 @@ Made by the planner chat overnight; reasons and alternatives are in [overnight-b
 - 2026-12-28, Phil: "can we just redo everything from jul 2024 with the same methodology?" That is piece 9's rerun of every date. A question about the method, not a go-ahead to run it.
 - 2026-12-28, for Phil's question on the Reform gap: Electoral Calculus headlines the leader in each seat too, not the average, and has the same lopsided range (27 Nov 2026: Reform 61, 90% range 22 to 208, on 21.2%). Sources: electoralcalculus.co.uk `prediction_main.html`, `blogs/ec_expseats_20240620.html`, `blogs/ec_snpparadox_20200709.html`. Phil: "yes short line - at the bottom"; added in `3a93cc6c`.
 - 2026-12-28, Phil: "go ahead" for piece 9's first stage only (backup, restore drill, fresh dry run). Done.
+- 2026-12-28, Phil, on the tracker: "lets just make 4 radios - seats, votes, chances, majority" with the Uncertainty box below on Seats and Votes. Chances is read as the chance of being the largest party.
+- 2026-12-28, Phil, on "Latest poll used": inside the white box on the tracker, off Predict 2029, "only needs to be on current prediction and polltracker".
+- 2026-12-28, hosted CI failed on bb192df2 because pip took numpy 2.6.0 (2.5.5 before), whose types are stricter: 5 mypy errors, 4 of them on master too. Fixed in the code, not pinned.
 - 2026-12-28, Phil, on moving the own-prediction page to the forecast's seat rule before the merge: "Yes, do it now". Piece 15; its todo entry goes.
 - 2026-12-28, Phil, after the preview: "looks good", and the footer's Beta line "Can go".
 - 2026-12-28, Phil, after the preview page of the tracker and the shading: "Commit and push". 1628d5b5 and bb192df2.

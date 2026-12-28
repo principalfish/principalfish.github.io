@@ -57,6 +57,27 @@ the central forecast itself. The question to answer first: have polls missed the
 way often enough to correct for it? A correction learned from too few elections could
 make the next forecast worse.
 
+## Westminster: shared errors by type of contest
+
+Added 2026-12-28 (Phil: "lets file this as a possible issue to do later"). Left out of
+issue 0009 after testing. Nothing planned or started.
+
+The idea: seats of one type, such as Conservative first and Labour second, tend to miss
+together, so the simulation would move them together. It would widen the 90% ranges and
+leave the seat counts alone.
+
+What the ten past elections show, given the actual regional votes:
+
+- The errors point no consistent way (mean -0.13 points over 68, standard error 0.23),
+  so they cannot correct the seat counts: 213 seats wrong, 210 with the average past
+  error added, better in five elections and worse in five.
+- A party's errors in a region nearly cancel, so any version must hold each region's
+  totals. Then ranges catch 39 or 40 of 50, against 36 now. 2024 stays at 1 of 5.
+- There is almost no history for Reform contests.
+
+Worth another look after an election with Reform contests in it. Scripts and results:
+`issues/0009-rethink-seat-projection-and-poll-error-models/analysis/research/check/`.
+
 ## Westminster: ideas from the December 2026 research
 
 Added 2026-12-28 by the planner; not agreed by Phil. Reports:

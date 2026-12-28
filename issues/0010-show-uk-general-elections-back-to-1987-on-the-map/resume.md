@@ -16,8 +16,8 @@ it commits.
 7. 2026-12-28 — start the builder → "Start piece 1". The filter rule and the hand reviews were put to Phil and drew no objection.
 
 ## The pending decision (exact)
-None until the builder reports. Phil still has to download the results file, needed for
-piece 2.
+Where piece 2 gets the results, now Harvard is down until 4 January 2027: read Parliament's
+2,615 pages (recommended; same dataset, works now), or wait for Harvard. Doesn't affect piece 1.
 
 ## What the next session does
 1. `planner.py ingest`, check the builder's report against git, then give Phil the review

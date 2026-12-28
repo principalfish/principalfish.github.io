@@ -193,6 +193,8 @@ Concern (2001, 2005), Respect (2005).
 - The region-filter rule in piece 4 was put to Phil on 2026-12-28 with "I'll go with them
   unless you object", and no objection was raised.
 - Pieces 1 and 4 can start without the results file.
+- Harvard is down until 4 January 2027 (Phil, 2026-12-28). `analysis/results-sources.md` compares the
+  alternatives; Phil's choice is pending. Piece 2 must not start before it.
 - Raw downloads: https links are in `analysis/boundary-sources.md`. The parlconst layers come
   from uMap one file at a time; don't fetch them in a tight loop.
 - `ogr2ogr -simplify` works in the units of the source file, so simplifying longitude and

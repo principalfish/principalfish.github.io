@@ -19,12 +19,13 @@ If anything differs, stop and tell the user.
 11. 2026-12-26 — Is the ledger complete? → "Go ahead" (Phil). He added: regenerate every stored modelled prediction, overwriting the existing ones, as a live step.
 
 ## The pending decision (exact)
-Review 01, its follow-ups and the Seats note are done and pushed (`3a93cc6c`). The three research reports are in `analysis/research/` (start with its `README.md`). The shared contest error was tested further at Phil's request and gains little once regional totals are held (39 or 40 of 50 against 36). With Phil since 2026-12-28: leave it out and go on to the live step? Recommended: yes. If yes: ask for the go-ahead on piece 9's first stage (backup, separate copy, restore drill, fresh dry run). If no: plan the piece, build, check, then piece 9.
+The model is final for this issue: Phil said "Leave them out" of the shared contest error (2026-12-28). Research is in `analysis/research/`. Code is complete at `3a93cc6c`, CI passed.
+With Phil: the go-ahead for piece 9's first stage only: back up the live database, copy that archive to its own folder, try the restore on a scratch path, and make a fresh dry run of the poll repairs for Phil to read. It changes nothing in the live database. The repairs and the rerun each need their own go-ahead after that.
 Phil is away from the desktop machine, so the builder session and the app's own tools are out of reach; builder work runs as subagents of the planner chat, in the builder's worktree. Tell the old builder it was taken over before it does anything else.
 
 ## What the next session does
-1. Act on Phil's answer to the question above.
-2. Piece 9 as `plan.md` has it, each step on Phil's go-ahead at the time.
+1. On a yes, run that first stage and show Phil the dry run.
+2. The rest of piece 9 as `plan.md` has it, each step on Phil's go-ahead at the time.
 3. Piece 10 (map shading): ask Phil yes or no.
 4. `/publish`, then Phil merges.
 

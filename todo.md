@@ -57,6 +57,18 @@ the central forecast itself. The question to answer first: have polls missed the
 way often enough to correct for it? A correction learned from too few elections could
 make the next forecast worse.
 
+## Westminster: ideas from the December 2026 research
+
+Added 2026-12-28 by the planner; not agreed by Phil. Reports:
+`issues/0009-rethink-seat-projection-and-poll-error-models/analysis/research/`.
+
+- **Seat patterns from published MRPs**, averaged, on the site's own poll level. Given
+  the actual votes: 2024 error 81 seats to 24, 2019 level. Two elections of evidence,
+  manual downloads, reuse terms to settle.
+- **Even out standing differences between pollsters.** A steadier tracker line; no
+  evidence it is more accurate. Measure it after the YouGov polls are repaired.
+- **Published MRP totals beside ours in the console.** Small.
+
 ## Holyrood forecast: uncertainty, poll fixes and direction
 
 Added 2026-12-26 (Phil). Its own issue, after the Westminster one (0009). Nothing

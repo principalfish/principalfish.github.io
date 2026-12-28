@@ -217,7 +217,7 @@ function runPredictProjection() {
  *
  * Runs `model.validate()` to find any region whose entered party shares sum above 100%
  * (which would imply a negative residual for "other parties" and produce undefined
- * behaviour in `projectSeatUniformSwing`). On invalid input, surfaces a blocking
+ * behaviour in `projectSeat`). On invalid input, surfaces a blocking
  * `window.alert` listing up to four offending regions with their totals — the cap keeps
  * the dialog readable when many rows are out of bounds — and bails without projecting.
  *
@@ -232,7 +232,7 @@ function runPredictProjection() {
  */
 function handlePredictSubmit() {
   // Validate before projecting — a row whose entered shares exceed 100 produces a
-  // negative residual for "other parties", which projectSeatUniformSwing has no defined
+  // negative residual for "other parties", which projectSeat has no defined
   // behaviour for. Cap the alert at the first 4 offenders so the dialog stays readable.
   const model = state.predictModel;
   if (!model) return;

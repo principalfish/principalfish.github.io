@@ -1,7 +1,8 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import {
   buildBaselineShares,
-  projectSeatUniformSwing,
+  projectSeat,
   dhondtAllocate,
   FPTPPredict,
   AMSPredict,
@@ -80,7 +81,7 @@ describe("buildBaselineShares", () => {
   });
 });
 
-describe("projectSeatUniformSwing", () => {
+describe("projectSeat", () => {
   it("applies a positive swing and lifts the winning party", () => {
     const seat = {
       seat: "A",
@@ -90,7 +91,7 @@ describe("projectSeatUniformSwing", () => {
       turnout: 1000,
     };
     const swings = new Map([["london", new Map([["labour", 20]])]]);
-    const projected = projectSeatUniformSwing(seat, swings, ["labour", "conservative"]);
+    const projected = projectSeat(seat, swings, ["labour", "conservative"]);
     expect(projected.winner).toBe("labour");
     expect(projected.votes.labour).toBeGreaterThan(projected.votes.conservative);
   });
@@ -105,7 +106,7 @@ describe("projectSeatUniformSwing", () => {
     };
     // labour swing -20 frees 20pp of residual; green is the only non-modelled party so absorbs it all.
     const swings = new Map([["london", new Map([["labour", -20]])]]);
-    const projected = projectSeatUniformSwing(seat, swings, ["labour", "conservative"]);
+    const projected = projectSeat(seat, swings, ["labour", "conservative"]);
     expect(Math.round(projected.votes.green)).toBe(400);
     expect(projected.winner).toBe("green");
   });
@@ -119,7 +120,7 @@ describe("projectSeatUniformSwing", () => {
       turnout: 1000,
     };
     const swings = new Map([["london", new Map([["labour", -20]])]]);
-    const projected = projectSeatUniformSwing(seat, swings, ["labour", "conservative"]);
+    const projected = projectSeat(seat, swings, ["labour", "conservative"]);
     expect(Math.round(projected.votes.others)).toBe(200);
     expect(projected.winner).toBe("conservative");
   });
@@ -134,14 +135,14 @@ describe("projectSeatUniformSwing", () => {
     };
     const swings = new Map([["england", new Map([["labour", 30]])]]);
     const agg = aggregateOf("england", ["london"]);
-    const projected = projectSeatUniformSwing(seat, swings, ["labour", "conservative"], agg);
+    const projected = projectSeat(seat, swings, ["labour", "conservative"], agg);
     // labour 40% + aggregate 30 = 70% -> labour now leads.
     expect(projected.winner).toBe("labour");
   });
 
   it("returns an unaltered clone for a zero-turnout seat", () => {
     const seat = { seat: "A", region: "london", winner: "labour", votes: {}, turnout: 0 };
-    const projected = projectSeatUniformSwing(seat, new Map(), ["labour"]);
+    const projected = projectSeat(seat, new Map(), ["labour"]);
     expect(projected.winner).toBe("labour");
     expect(projected.turnout).toBe(0);
   });
@@ -156,7 +157,7 @@ describe("projectSeatUniformSwing", () => {
     };
     // labour 50% + 60 swing = 110%, conservative 50% -> tracked sum 160% -> otherShare clamped to 0.
     const swings = new Map([["london", new Map([["labour", 60]])]]);
-    const projected = projectSeatUniformSwing(seat, swings, ["labour", "conservative"]);
+    const projected = projectSeat(seat, swings, ["labour", "conservative"]);
     expect(projected.votes.others).toBeUndefined();
     // Re-scaled back down to turnout; party shares re-normalise to 100%.
     expect(projected.turnout).toBeCloseTo(1000, 6);
@@ -183,8 +184,230 @@ describe("projectSeatUniformSwing", () => {
         ]),
       ],
     ]);
-    const projected = projectSeatUniformSwing(seat, swings, ["labour", "conservative"]);
+    const projected = projectSeat(seat, swings, ["labour", "conservative"]);
     expect(projected.turnout).toBeCloseTo(1000, 6);
+  });
+});
+
+describe("projectSeat with a swing rule", () => {
+  const parties = ["labour", "conservative", "libdems"];
+  // One seat in a region where Labour has 25%, and the share it is left with after `swing`.
+  const rule = (regionalLabour = 25) => ({
+    proportionalFallStart: 0.1,
+    proportionalFallFull: 0.4,
+    regionalShares: new Map([["london", new Map([["labour", regionalLabour]])]]),
+  });
+  const seatWith = (labour) => ({
+    seat: "A",
+    region: "london",
+    winner: "conservative",
+    votes: { labour, conservative: 1000 - labour },
+    turnout: 1000,
+  });
+  // Conservatives take the points Labour loses, so Others have no leftover swing and the
+  // unscaled Labour share can be read back from its ratio to the Conservative one.
+  const labourAfter = (labour, swing, swingRule) => {
+    const swings = new Map([
+      [
+        "london",
+        new Map([
+          ["labour", swing],
+          ["conservative", -swing],
+        ]),
+      ],
+    ]);
+    const { votes } = projectSeat(seatWith(labour), swings, parties, null, swingRule);
+    return ((votes.labour || 0) / votes.conservative) * (100 - labour / 10 - swing);
+  };
+
+  it.each([
+    // [fall as a fraction of the region's 25%, share left of a seat's 40%]
+    ["below the start", 0.09, 40 - 2.25],
+    ["at the start", 0.1, 40 - 2.5],
+    ["just past the start", 0.13, 40 - 3.25 - 0.1 * (5.2 - 3.25)],
+    ["between", 0.28, 40 - 9.52],
+    ["just short of full", 0.37, 40 - 9.25 - 0.9 * (14.8 - 9.25)],
+    ["at full", 0.4, 40 * 0.6],
+    ["past full", 0.6, 40 * 0.4],
+  ])("strong seat, fall %s", (_label, fall, expected) => {
+    expect(labourAfter(400, -25 * fall, rule())).toBeCloseTo(expected, 9);
+  });
+
+  it("a weak seat keeps the same fraction as a strong one under a large fall", () => {
+    // 60% of the region's share goes: 5% falls to 2%, where the same points would leave 0.
+    expect(labourAfter(50, -15, rule())).toBeCloseTo(2, 9);
+    expect(labourAfter(50, -15, null)).toBe(0);
+  });
+
+  it("a rise adds the same points as without the rule", () => {
+    expect(labourAfter(400, 15, rule())).toBeCloseTo(55, 9);
+    expect(labourAfter(50, 15, rule())).toBeCloseTo(20, 9);
+  });
+
+  it("a party with no baseline share in the region moves by the same points everywhere", () => {
+    expect(labourAfter(400, -15, rule(0))).toBeCloseTo(25, 9);
+  });
+
+  it("a party with no votes in the seat stays on none when it falls and gains when it rises", () => {
+    expect(labourAfter(0, -15, rule())).toBe(0);
+    expect(labourAfter(0, 15, rule())).toBeCloseTo(15, 9);
+  });
+
+  it("shares a seat's extra loss between all its parties, not just Others", () => {
+    const seat = {
+      seat: "A",
+      region: "london",
+      winner: "labour",
+      votes: { labour: 400, conservative: 300, libdems: 200, others: 100 },
+      turnout: 1000,
+    };
+    // Labour loses 10 of the region's 25 (40%), so 16 points here; the 10 regional points
+    // go to Others. That leaves 24 + 30 + 20 + (10 + 10) = 94, scaled up to 100.
+    const swings = new Map([["london", new Map([["labour", -10]])]]);
+    const { votes } = projectSeat(seat, swings, parties, null, rule());
+    expect(votes.labour).toBeCloseTo((24 / 94) * 1000, 9);
+    expect(votes.conservative).toBeCloseTo((30 / 94) * 1000, 9);
+    expect(votes.libdems).toBeCloseTo((20 / 94) * 1000, 9);
+    expect(votes.others).toBeCloseTo((20 / 94) * 1000, 9);
+  });
+
+  it("splits the other share between the unmodelled parties, and never below 0", () => {
+    const seat = {
+      seat: "A",
+      region: "london",
+      winner: "labour",
+      votes: { labour: 400, conservative: 500, independent: 75, others: 25 },
+      turnout: 1000,
+    };
+    const project = (swing) =>
+      projectSeat(
+        seat,
+        new Map([["london", new Map([["conservative", swing]])]]),
+        parties,
+        null,
+        rule(),
+      ).votes;
+    // 6 of the 10 points go: the rest is split 3 to 1, as in the baseline.
+    expect(project(6).independent).toBeCloseTo(30, 9);
+    expect(project(6).others).toBeCloseTo(10, 9);
+    // 15 points are more than the 10 there are: 40 + 65 is scaled down to 100.
+    expect(project(15).independent).toBeUndefined();
+    expect(project(15).others).toBeUndefined();
+    expect(project(15).conservative).toBeCloseTo((65 / 105) * 1000, 9);
+  });
+});
+
+describe("FPTPPredict with Westminster's swing rule", () => {
+  // The shipped Westminster settings, so the thresholds are the ones the page uses.
+  const { predict } = JSON.parse(
+    readFileSync(new URL("../../electionmaps/data/map-modes-shell.json", import.meta.url), "utf8"),
+  ).parliamentFeatures.westminster;
+  // Expected votes come from the forecast's own project_seat_votes
+  // (data/tests/test_swing.py recomputes them).
+  const fixture = JSON.parse(
+    readFileSync(new URL("fixtures/westminster-swing-rule.json", import.meta.url), "utf8"),
+  );
+
+  beforeEach(() => {
+    state.comparisonElectionData = {
+      currentSeats: fixture.seats.map(({ seat, region, votes }) => {
+        const winner = Object.keys(votes).reduce((a, b) => (votes[b] > votes[a] ? b : a));
+        return new Seat({ seat, region, winner, votes });
+      }),
+    };
+    state.currentRegionLabelsByKey = new Map([
+      ["london", "London"],
+      ["scotland", "Scotland"],
+      ["northernireland", "Northern Ireland"],
+    ]);
+  });
+
+  const enterSwings = (model, regionKey, swings) => {
+    Object.entries(swings).forEach(([partyKey, swing]) => {
+      model.setShare(regionKey, partyKey, model.getBaseline(regionKey, partyKey) + swing);
+    });
+  };
+  const expectFixtureVotes = (projected, seats) => {
+    expect(projected.map((seat) => seat.seat)).toEqual(seats.map((seat) => seat.seat));
+    projected.forEach((seat, index) => {
+      const expected = seats[index].projected;
+      expect(Object.keys(seat.votes).sort()).toEqual(Object.keys(expected).sort());
+      Object.entries(expected).forEach(([partyKey, votes]) => {
+        // The forecast rounds each party to a whole vote.
+        expect(Math.abs(seat.votes[partyKey] - votes)).toBeLessThanOrEqual(0.5 + 1e-6);
+      });
+    });
+  };
+
+  it("gives the forecast model's votes in every fixture seat", () => {
+    const model = new FPTPPredict(2029, predict);
+    model.setAggregateExpanded(true);
+    Object.entries(fixture.swings).forEach(([regionKey, swings]) => {
+      enterSwings(model, regionKey, swings);
+    });
+
+    expectFixtureVotes(model.project(), fixture.seats);
+  });
+
+  it("measures a fall entered on the England row against the seat's own region", () => {
+    // A second English region where every party's share differs from London's.
+    const north = new Seat({
+      seat: "North",
+      region: "northeastengland",
+      winner: "labour",
+      votes: { labour: 40000, conservative: 5000, others: 5000 },
+    });
+    state.comparisonElectionData.currentSeats.push(north);
+    state.currentRegionLabelsByKey.set("northeastengland", "North East England");
+    const model = new FPTPPredict(2029, predict);
+    enterSwings(model, "england", fixture.swings.london);
+
+    const isLondon = (seat) => seat.region === "london";
+    expectFixtureVotes(model.project().filter(isLondon), fixture.seats.filter(isLondon));
+  });
+
+  it("keeps every English seat's votes when an England entry is expanded into regions", () => {
+    // No fall is larger than the party's share in either region: an expanded region's entry
+    // stops at 0, while the England row carries the whole swing.
+    const north = (seat, labour, conservative) =>
+      new Seat({
+        seat,
+        region: "northeastengland",
+        winner: labour > conservative ? "labour" : "conservative",
+        votes: { labour, conservative, libdems: 8000, reform: 8000, green: 6000 },
+      });
+    state.comparisonElectionData.currentSeats.push(
+      north("Strong", 20000, 8000),
+      north("Weak", 12000, 16000),
+    );
+    state.currentRegionLabelsByKey.set("northeastengland", "North East England");
+    const model = new FPTPPredict(2029, predict);
+    const swings = { labour: -9, conservative: -4, reform: 13 };
+    enterSwings(model, "england", swings);
+    for (const region of ["london", "northeastengland"])
+      for (const party of ["labour", "conservative"])
+        expect(model.getBaseline(region, party)).toBeGreaterThan(-swings[party]);
+
+    const collapsed = model.project();
+    // Labour falls 9 of 32 points in the North, so its strong seat loses more than its weak one.
+    const [strong, weak] = collapsed.slice(-2).map((seat) => seat.votes.labour);
+    expect(20000 - strong).toBeGreaterThan(12000 - weak + 500);
+    model.setAggregateExpanded(true);
+    model.project().forEach((seat, index) => {
+      const before = collapsed[index];
+      expect(seat.winner).toBe(before.winner);
+      expect(Object.keys(seat.votes).sort()).toEqual(Object.keys(before.votes).sort());
+      Object.entries(before.votes).forEach(([partyKey, votes]) => {
+        expect(seat.votes[partyKey]).toBeCloseTo(votes, 6);
+      });
+    });
+  });
+
+  it("reproduces the baseline result exactly when nothing is entered", () => {
+    const baseline = state.comparisonElectionData.currentSeats;
+    const results = (seats) => seats.map(({ seat, votes, winner }) => ({ seat, votes, winner }));
+
+    expect(results(new FPTPPredict(2029, predict).project())).toEqual(results(baseline));
   });
 });
 
@@ -1045,7 +1268,7 @@ describe("uncalled baseline seats", () => {
   const models = ["democrat", "republican"];
 
   it("projects from the votes counted so far and comes out called", () => {
-    const projected = projectSeatUniformSwing(uncalled(), flipDem, models);
+    const projected = projectSeat(uncalled(), flipDem, models);
     expect(projected.called).toBe(true);
     expect(projected.pctCounted).toBeNull();
     // 46% + 20 = 66% Democrat: the swing runs off the partial count's shares.
@@ -1054,7 +1277,7 @@ describe("uncalled baseline seats", () => {
   });
 
   it("keeps the leader when the swing does not overturn it", () => {
-    const projected = projectSeatUniformSwing(uncalled(), dropDem, models);
+    const projected = projectSeat(uncalled(), dropDem, models);
     expect(projected.called).toBe(true);
     expect(projected.winner).toBe("republican");
   });
@@ -1093,7 +1316,7 @@ describe("uncalled baseline seats", () => {
   });
 
   it("a seat with no votes stays unprojected, uncalled and without a winner", () => {
-    const swung = projectSeatUniformSwing(noVotes(), flipDem, models);
+    const swung = projectSeat(noVotes(), flipDem, models);
     expect(swung.called).toBe(false);
     expect(swung.winner).toBeNull();
     expect(swung.winner).not.toBe("others");
@@ -1119,7 +1342,7 @@ describe("uncalled baseline seats", () => {
 
   it("does not touch the baseline seat itself (the anchor keeps its called:false flags)", () => {
     const base = uncalled();
-    projectSeatUniformSwing(base, flipDem, models);
+    projectSeat(base, flipDem, models);
     cloneBaselineSeat(base);
     expect(base.called).toBe(false);
     expect(base.pctCounted).toBe(62.5);

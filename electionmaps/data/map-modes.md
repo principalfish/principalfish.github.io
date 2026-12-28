@@ -29,7 +29,7 @@ page resolves under `/electionmaps/data/`, and on the US page under
 |-|-|
 | `files.elections.mapsById` | Map ID (a JSON object key) → TopoJSON path, e.g. `"2": "maps/map-2.topo.json"`. Each map identifies a boundary set. |
 | `files.elections.electionsById` | Election ID → results path, e.g. `"current-prediction": "results/prediction-simulation.json"`. |
-| `files.meta` | Parliament key → prediction metadata path. The engine reads `latest_poll_snippet` for the "Latest poll used" note below the map (model elections) and below the poll-tracker chart. |
+| `files.meta` | Parliament key → prediction metadata path. The engine reads `latest_poll_snippet` for the "Latest poll used" note below the map (saved predictions) and below the poll-tracker chart. |
 | `parties` | Array of party records: numeric `id`, canonical string `key`, display `name`, and hex `colour`. Numeric IDs in result files resolve through this list. |
 | `partyKeyAliases` | Alias → canonical party key. String party references are lowercased and stripped of non-alphanumerics for alias lookup; for example, `"reformuk": "reform"`. |
 | `mapModes[mapId].regions` | Array of region records with numeric `id` and display `name`, normally generated from the database. Used to resolve region IDs and label filters. |
@@ -205,8 +205,9 @@ selected seat are kept. A choropleth hides the box and is not shaded.
 
 | Field | Description |
 |-|-|
-| `model` | Engine selector: `fptp` for uniform swing, `ams` for constituency swing plus D'Hondt list allocation, or `senate` for seats-up projections and full-chamber composition. |
+| `model` | Engine selector: `fptp` for first-past-the-post seats that follow their region's swing, `ams` for constituency swing plus D'Hondt list allocation, or `senate` for seats-up projections and full-chamber composition. |
 | `title` | Input-grid heading; defaults to `"User Input"`. |
+| `swingRule` | Optional, `fptp` only. How a party's fall in a region is shared out between its seats. Up to `proportionalFallStart` (the fraction of its regional baseline share it loses) every seat loses the same points; from `proportionalFallFull` every seat loses the same fraction of its share; between the two, a straight-line mix. Omitted or `null` means uniform swing: every seat moves by the same points, whatever the fall. Westminster sets it to match the forecast, and its two values must equal `proportional_fall_start` and `proportional_fall_full` in `data/models/westminster/uncertainty_config.json` (a test checks this). |
 | `modelledPartyKeys` | Canonical party keys whose baseline shares and swings the engine models. |
 | `aggregate` | Optional synthetic aggregate row: `key`, display `label`, and `excludeRegions` (normalized region keys). Westminster's England row excludes Scotland, Wales, and Northern Ireland; US models use a national row. Omitted or `null` means no aggregate row. |
 | `gridSections` | Ordered grid layout. Each section has `id` and ordered `columnKeys`. `containsAggregate` includes the aggregate and its expandable member rows; `extraRegionKeys` and `regionKeys` append explicit region rows in order. `blankRegionHeader` hides the “Region” heading. |

@@ -1,13 +1,15 @@
 // ─── Predict engine ──────────────────────────────────────────────────────────
 //
-// The prediction engine: the projection math (baseline shares, uniform swing, D'Hondt)
+// The prediction engine: the projection math (baseline shares, seat swings, D'Hondt)
 // and the per-parliament PredictModel classes. Deliberately DOM-free — it reads the
 // baseline from the `state` singleton and is otherwise pure, so it can be unit-tested in
 // a plain Node environment. The predict-view glue (action handlers, view activation) lives
 // in predict-controller.js, which imports from here.
 //
-// Predict mode lets the user enter per-region per-party vote shares, computes regional
-// uniform-swing deltas vs. a baseline election, and projects a synthetic future result.
+// Predict mode lets the user enter per-region per-party vote shares, computes each region's
+// swings vs. a baseline election, and projects a synthetic future result. A swing adds the
+// same points in every seat of its region, unless the parliament's config carries a
+// `swingRule` (Westminster), which shares out large falls as the forecast does.
 // The projected seats are wrapped in an ElectionData and assigned to state.electionData
 // so the regular render pipeline (map / seat list / vote totals / subtitle) consumes them
 // unchanged. The original baseline ElectionData becomes state.comparisonElectionData so
@@ -15,6 +17,7 @@
 
 import { state, manifest, Seat } from "../state.js";
 import {
+  clampNumber,
   normalizeRegionKey,
   roundShare,
   base64urlEncode,
@@ -24,18 +27,17 @@ import {
 import { buildSenateChamber, regularSenateClass } from "./senate-chamber.js";
 
 /**
- * Computes baseline regional vote share percentages from a seat array. For each party in
+ * Computes regional vote share percentages from a seat array, unrounded. For each party in
  * `modelledPartyKeys` and each distinct seat region, returns share = (regional party votes
  * / regional turnout) × 100. When `aggregateConfig` is supplied, regions matching its
  * `isMember` predicate also contribute to a synthetic aggregate row keyed by `aggregateConfig.key`
- * (e.g. 'england' for Westminster, 'scotland' for Holyrood). Rounded to integers; if rounding
- * pushes a region's total above 100 the smallest non-zero party is decremented to compensate.
+ * (e.g. 'england' for Westminster, 'scotland' for Holyrood).
  * @param {Seat[]} seats
  * @param {string[]} modelledPartyKeys - Parties to compute shares for (others are ignored).
  * @param {{key: string, isMember: (regionKey: string) => boolean} | null} [aggregateConfig]
  * @returns {Map<string, Map<string, number>>} regionKey → partyKey → share (0–100).
  */
-export function buildBaselineShares(seats, modelledPartyKeys, aggregateConfig = null) {
+function buildRegionalShares(seats, modelledPartyKeys, aggregateConfig = null) {
   // ── Phase 1: accumulate raw votes + turnout per region ──
   // byRegion maps regionKey → { totalVotes (the share denominator), votesByParty (numerators) }.
   // ensureRegion lazily creates a zeroed accumulator the first time a region is seen.
@@ -78,7 +80,7 @@ export function buildBaselineShares(seats, modelledPartyKeys, aggregateConfig = 
     }
   });
 
-  // ── Phase 2: convert each region's accumulated votes into rounded integer percentage shares ──
+  // ── Phase 2: convert each region's accumulated votes into percentage shares ──
   const result = new Map();
   byRegion.forEach((stats, regionKey) => {
     const partyMap = new Map();
@@ -86,8 +88,30 @@ export function buildBaselineShares(seats, modelledPartyKeys, aggregateConfig = 
       const votes = Number(stats.votesByParty.get(partyKey) || 0);
       // share = party votes / regional turnout × 100. The totalVotes>0 guard is defensive — phase 1
       // only accumulates when turnout>0 — but keeps the division safe regardless.
-      const share = stats.totalVotes > 0 ? (votes / stats.totalVotes) * 100 : 0;
-      partyMap.set(partyKey, roundShare(share)); // roundShare clamps to [0,100] and rounds to integer
+      partyMap.set(partyKey, stats.totalVotes > 0 ? (votes / stats.totalVotes) * 100 : 0);
+    });
+    result.set(regionKey, partyMap);
+  });
+
+  return result;
+}
+
+/**
+ * Computes the baseline regional shares shown in the input grid: the unrounded shares
+ * ({@link buildRegionalShares}, same arguments) rounded to integers. If rounding pushes a
+ * region's total above 100 the smallest non-zero party is decremented to compensate.
+ * @param {Seat[]} seats
+ * @param {string[]} modelledPartyKeys - Parties to compute shares for (others are ignored).
+ * @param {{key: string, isMember: (regionKey: string) => boolean} | null} [aggregateConfig]
+ * @returns {Map<string, Map<string, number>>} regionKey → partyKey → share (0–100).
+ */
+export function buildBaselineShares(seats, modelledPartyKeys, aggregateConfig = null) {
+  const result = new Map();
+  buildRegionalShares(seats, modelledPartyKeys, aggregateConfig).forEach((shares, regionKey) => {
+    const partyMap = new Map();
+    // roundShare clamps to [0,100] and rounds to integer.
+    shares.forEach((share, partyKey) => {
+      partyMap.set(partyKey, roundShare(share));
     });
 
     // Independently rounding each party can push the integer total above 100 (e.g. 33.6×3 → 102).
@@ -165,9 +189,46 @@ function projectedStatus(baseSeat) {
 }
 
 /**
+ * How a party's large regional fall is shared out between the seats of the region, matching
+ * the forecast's rule in data/models/support/swing.py. Shares and swings are in points; the
+ * two thresholds are fractions of the party's regional baseline share.
+ * @typedef {object} SwingRule
+ * @property {number} proportionalFallStart - The largest fall that still takes the same
+ *   points from every seat.
+ * @property {number} proportionalFallFull - The fall from which every seat loses the same
+ *   fraction of its share. Between the two the seat's loss moves from one to the other in a
+ *   straight line.
+ * @property {Map<string, Map<string, number>>} regionalShares - Unrounded baseline shares,
+ *   regionKey → partyKey → share (0–100).
+ */
+
+/**
+ * Returns a party's share in a seat after its regional swing, before clamping or scaling.
+ * A rise, a small fall, a party with no baseline share in the region, and every swing when
+ * there is no `swingRule`, add the region's swing unchanged.
+ * @param {number} seatShare - The party's baseline share in the seat.
+ * @param {number} swing - The region's swing in points.
+ * @param {number|undefined} regionalShare - The party's unrounded baseline share in the
+ *   seat's own region.
+ * @param {SwingRule|null} swingRule
+ * @returns {number}
+ */
+function shareAfterSwing(seatShare, swing, regionalShare, swingRule) {
+  const flat = seatShare + swing;
+  if (!swingRule || swing >= 0 || !(regionalShare > 0)) return flat;
+  const { proportionalFallStart: start, proportionalFallFull: full } = swingRule;
+  const fall = Math.min(1, -swing / regionalShare);
+  const fraction = clampNumber((fall - start) / (full - start), 0, 1);
+  return flat + fraction * ((swing * seatShare) / regionalShare - swing);
+}
+
+/**
  * Projects a single seat by applying regional swings to baseline vote shares. Modelled
- * party shares are adjusted by their swing; any remaining share is redistributed pro rata
- * to non-modelled parties (or assigned to 'others' if none exist). Returns a new Seat with
+ * party shares are adjusted by their swing; the other share is split pro rata between the
+ * non-modelled parties (or assigned to 'others' if none exist). Without a `swingRule` that
+ * other share is whatever the modelled parties leave of 100%. With one, it is the seat's
+ * baseline other share plus the points the modelled swings leave over, so a seat's extra
+ * loss is shared by all its parties when the seat is scaled to 100%. Returns a new Seat with
  * updated votes, preserved turnout, and recomputed winner. A baseline seat still uncalled is
  * projected from its votes so far and comes out called; one with no votes comes back unswung,
  * uncalled and with no winner (see {@link projectedStatus}).
@@ -176,13 +237,16 @@ function projectedStatus(baseSeat) {
  * @param {string[]} modelledPartyKeys - Parties whose share is adjusted by swing (rest absorb residue).
  * @param {{key: string, isMember: (regionKey: string) => boolean} | null} [aggregateConfig]
  *   When set, sub-regions whose own swing is unset *or zero* fall back to the aggregate's swing.
+ * @param {SwingRule|null} [swingRule] - How large falls are shared out; null adds every swing
+ *   as the same points in each seat.
  * @returns {Seat}
  */
-export function projectSeatUniformSwing(
+export function projectSeat(
   baseSeat,
   swingsByRegionByParty,
   modelledPartyKeys,
   aggregateConfig = null,
+  swingRule = null,
 ) {
   const totalVotes = baseSeat.turnout;
   if (totalVotes <= 0) return cloneBaselineSeat(baseSeat);
@@ -203,16 +267,27 @@ export function projectSeatUniformSwing(
     return 0;
   };
 
+  // The falls are measured against the seat's own region even when the swing itself comes
+  // from the aggregate row: the forecast applies an area's swing region by region.
+  const regionalShares = swingRule?.regionalShares.get(regionKey);
   let adjustedTrackedSum = 0;
+  let flatTrackedSum = 0;
   const adjustedTrackedShare = new Map();
   modelledPartyKeys.forEach((partyKey) => {
     const baseShare = Seat.voteSharePct(baseSeat, partyKey);
-    const adjusted = Math.max(0, baseShare + resolveSwing(partyKey));
+    const swing = resolveSwing(partyKey);
+    const adjusted = Math.max(
+      0,
+      shareAfterSwing(baseShare, swing, regionalShares?.get(partyKey), swingRule),
+    );
     adjustedTrackedShare.set(partyKey, adjusted);
     adjustedTrackedSum += adjusted;
+    flatTrackedSum += baseShare + swing;
   });
 
-  const otherShare = Math.max(0, 100 - adjustedTrackedSum);
+  // flatTrackedSum leaves out the rule's effect and the clamp at 0, so 100 minus it is the
+  // other parties' baseline share plus their flat swing.
+  const otherShare = Math.max(0, 100 - (swingRule ? flatTrackedSum : adjustedTrackedSum));
   const projected = {};
   adjustedTrackedShare.forEach((share, partyKey) => {
     if (share <= 0) return;
@@ -232,8 +307,8 @@ export function projectSeatUniformSwing(
     }
   }
 
-  // Re-scale so projected votes sum to baseSeat.turnout (rounding inside the share math
-  // can drift by a fraction of a vote).
+  // Re-scale so projected votes sum to baseSeat.turnout: shares clamped at 0 and the swing
+  // rule both move the total away from 100%.
   const projectedSum = Object.values(projected).reduce((s, v) => s + Number(v || 0), 0);
   if (projectedSum > 0 && Math.abs(projectedSum - totalVotes) > 1e-6) {
     const scale = totalVotes / projectedSum;
@@ -372,9 +447,12 @@ class PredictModel {
    *   - `model` {'fptp'|'ams'} — class selector read by `predictModelClassFor` before
    *     construction; the model class itself does not consume this field.
    *   - `title` {string} — heading shown above the predict input grid (e.g. 'User Input
-   *     (uniform swing)'). Read by dom.js via `model.title`; defaults to 'User Input'.
+   *     (forecast swing rule)'). Read by dom.js via `model.title`; defaults to 'User Input'.
    *   - `modelledPartyKeys` {string[]} — parties carried through `buildBaselineShares` and
-   *     `projectSeatUniformSwing`. Any party not in this list is folded into 'other'.
+   *     `projectSeat`. Any party not in this list is folded into 'other'.
+   *   - `swingRule` {{proportionalFallStart: number, proportionalFallFull: number} | null} —
+   *     FPTP-only thresholds of the forecast's rule for large falls (see `SwingRule`).
+   *     Omit / null = every swing adds the same points in each seat.
    *   - `aggregate` {{key: string, label?: string, excludeRegions?: string[]} | null} — synthetic
    *     aggregate-row config (see `#buildAggregateConfig`). Omit / null = no aggregate row.
    *   - `gridSections` {Array<SectionConfig>} — declarative grid layout. Each section has:
@@ -407,6 +485,8 @@ class PredictModel {
     this.regionLabelOverrides = this.config.regionLabelOverrides || {};
     this.gridSectionsConfig = this.config.gridSections || [];
     this.aggregateExpanded = false;
+    /** @type {SwingRule|null} set by FPTPPredict from `config.swingRule`. */
+    this.swingRule = null;
     /** @type {Ballot[]} populated by subclass constructors after super(). */
     this.ballots = [];
   }
@@ -433,8 +513,8 @@ class PredictModel {
    * doesn't exist in the data files. Its baseline shares are computed by summing every
    * `isMember` region's votes/turnout in `buildBaselineShares`; its row appears in the
    * grid courtesy of `buildRowsWithAggregate`. When the user enters values into the
-   * aggregate row, `projectSeatUniformSwing` falls back to that swing for any sub-region
-   * whose own swing is zero, applying the user's national-level intent uniformly.
+   * aggregate row, `projectSeat` falls back to that swing for any sub-region whose own
+   * swing is zero, applying the user's national-level intent to every region.
    *
    * Westminster supplies `{ key: 'england', label: 'England', excludeRegions: ['scotland',
    * 'wales', 'northernireland'] }` so only English regions feed the aggregate. Holyrood
@@ -736,8 +816,9 @@ class PredictModel {
   }
 
   /**
-   * Default projection: a single uniform-swing pass over every baseline seat, driven by the
-   * active input/baseline pair (`currentInputMap` / `currentBaselineMap`). Returns the
+   * Default projection: one pass over every baseline seat, driven by the active
+   * input/baseline pair (`currentInputMap` / `currentBaselineMap`) and following
+   * `this.swingRule` when the parliament has one. Returns the
    * untouched baseline seats when no input differs from baseline (zero swings), so a model
    * with no user edits reproduces the published result exactly. Subclasses with a different
    * electoral system (e.g. AMS's constituency + D'Hondt list two-pass) override this.
@@ -750,7 +831,7 @@ class PredictModel {
     // share Seat instances. Cloning keeps the projected and comparison elections independent.
     if (swings.size === 0) return this.baseSeats.map((seat) => cloneBaselineSeat(seat));
     return this.baseSeats.map((seat) =>
-      projectSeatUniformSwing(seat, swings, this.modelledPartyKeys, this.aggregateConfig),
+      projectSeat(seat, swings, this.modelledPartyKeys, this.aggregateConfig, this.swingRule),
     );
   }
 
@@ -890,10 +971,11 @@ class PredictModel {
    * already carry inputs (e.g. populated by a previous Apply while collapsed) are not
    * overwritten. Only parties the user actually entered on the aggregate row are seeded;
    * untouched parties fall back to each region's own baseline via `getShare`. This mirrors
-   * what the collapsed uniform-swing projection computes, so each region shows its own
-   * distinct prediction and the projected map stays put on expand (up to a possible ~1pp
-   * shift at a party near 0/100, since the seed is an integer-share approximation of the
-   * projection's per-seat swing).
+   * what the collapsed projection computes (it too applies the aggregate's swing in each
+   * region, and measures a fall against that region's own baseline), so each region shows its
+   * own distinct prediction and the projected map stays put on expand. The exception is a
+   * party whose aggregate fall is larger than its share in a region: the seed stops at 0,
+   * while the collapsed projection carries the whole swing.
    *
    * On collapse: drops EVERY sub-region entry from each input map — including the ones that
    * were seeded from the aggregate on a prior expand — and reverts the grid to a single
@@ -1051,13 +1133,16 @@ class PredictModel {
 }
 
 /**
- * FPTP predict: single-ballot uniform-swing model. Used by Westminster (GB regions with
- * an England aggregate + NI), but the class is system-driven, not parliament-driven — any
- * pure first-past-the-post layout can use it. Grid layout, columns, virtual columns, and
- * aggregate handling all come from the manifest's `predict` config.
+ * FPTP predict: single-ballot swing model. Used by Westminster (GB regions with an England
+ * aggregate + NI), the US House and the US presidency, but the class is system-driven, not
+ * parliament-driven — any pure first-past-the-post layout can use it. Grid layout, columns,
+ * virtual columns, and aggregate handling all come from the manifest's `predict` config.
  *
- * Inherits `project()` (base-class uniform-swing default), `serialize` / `deserialize`,
- * and `loadSimulationShares` from `PredictModel`; only needs to supply the ballot.
+ * A swing adds the same points in every seat of its region. A parliament whose config has a
+ * `swingRule` (Westminster) shares out large falls as its forecast does.
+ *
+ * Inherits `project()`, `serialize` / `deserialize`, and `loadSimulationShares` from
+ * `PredictModel`; only needs to supply the ballot and the swing rule.
  */
 export class FPTPPredict extends PredictModel {
   constructor(nextElectionYear, config) {
@@ -1068,6 +1153,12 @@ export class FPTPPredict extends PredictModel {
         baseline: this.baselineFor(this.baseSeats),
       }),
     ];
+    if (this.config.swingRule) {
+      this.swingRule = {
+        ...this.config.swingRule,
+        regionalShares: buildRegionalShares(this.baseSeats, this.modelledPartyKeys),
+      };
+    }
   }
 }
 
@@ -1166,7 +1257,7 @@ export class AMSPredict extends PredictModel {
 
     // Pass 1: project constituency seats with FPTP swing.
     const projectedConst = constBase.map((s) =>
-      projectSeatUniformSwing(s, constSwings, this.modelledPartyKeys, this.aggregateConfig),
+      projectSeat(s, constSwings, this.modelledPartyKeys, this.aggregateConfig),
     );
 
     // Group constituency wins by region to seed the D'Hondt divisors.
@@ -1209,7 +1300,7 @@ export class AMSPredict extends PredictModel {
     const projectedList = [];
     listByRegion.forEach((regionListSeats, rk) => {
       const projectedRegionList = regionListSeats.map((s) =>
-        projectSeatUniformSwing(s, listSwings, this.modelledPartyKeys, this.aggregateConfig),
+        projectSeat(s, listSwings, this.modelledPartyKeys, this.aggregateConfig),
       );
       // List seats in a region share identical totals (each seat duplicates the regional vote);
       // accumulate from the first seat only.
@@ -1389,7 +1480,7 @@ export class SenatePredict extends FPTPPredict {
       swings.size === 0
         ? base.map((seat) => cloneBaselineSeat(seat))
         : base.map((seat) =>
-            projectSeatUniformSwing(seat, swings, this.modelledPartyKeys, this.aggregateConfig),
+            projectSeat(seat, swings, this.modelledPartyKeys, this.aggregateConfig),
           );
     if (this.activeTab !== "chamber") return projectedContested;
     return buildSenateChamber(

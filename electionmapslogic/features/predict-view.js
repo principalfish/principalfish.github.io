@@ -1,6 +1,6 @@
 // ─── Predict (view) ───────────────────────────────────────────────────────────
 //
-// Renders the predict input window (regional uniform-swing grid), its tab strip, and
+// Renders the predict input window (grid of regional vote shares), its tab strip, and
 // wires the action buttons. Extracted from dom.js so it ships only in the bundle of a
 // page whose manifest enables the `predict` feature. The action handlers themselves live
 // in predict-controller.js and are registered here via setPredictActionHandlers.

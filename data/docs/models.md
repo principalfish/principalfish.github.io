@@ -279,6 +279,9 @@ the shares are scaled to sum to 100. Past 40% a bigger fall always lowers the sh
 "Others", Northern Ireland and any party with no baseline share in the region always
 move flat. The two limits are `proportional_fall_start` and `proportional_fall_full` in
 `models/westminster/uncertainty_config.json`, and `--no-uncertainty` runs use them too.
+The site's Westminster prediction page applies the same rule to the shares a reader
+enters, Northern Ireland's included. Its copy of the two limits is `swingRule` in
+`electionmaps/data/map-modes-shell.json`; change both together.
 The rule itself is in `models/support/swing.py`. The console shows both fractions, for
 each region and party, in the uncertainty budget and in a simulated seat's breakdown. In
 the simulation each party also has a

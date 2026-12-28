@@ -7,6 +7,9 @@ and proportional rules all give different answers.
 from __future__ import annotations
 
 import dataclasses
+import json
+from collections import Counter
+from typing import Any
 
 import numpy as np
 import pytest
@@ -39,13 +42,14 @@ from models.support.swing import (
     swing_type_spread,
     total_fraction,
 )
-from models.support.uncertainty import UncertaintyConfig
+from models.support.uncertainty import UncertaintyConfig, load_uncertainty_config
 from models.westminster import run_uns_model
 from models.westminster.westminster_validation import (
     HistoricalPair,
     _conditional_draws,
     historical_validation,
 )
+from tests.data_guard import REPO_ROOT
 from tests.test_monte_carlo import WORLD, world_config
 
 FRACTION = 0.6
@@ -187,6 +191,106 @@ def test_central_projection() -> None:
         1: round(30.48 / 95.48 * 1e8),
         2: round(65 / 95.48 * 1e8),
     }
+
+
+# The site's Westminster prediction page has its own copy of the rule in JavaScript. The
+# fixture holds seats, whole-point regional swings and the vote counts they give;
+# electionmapslogic/tests/predict.test.js projects the same seats.
+PAGE_FIXTURE = (
+    REPO_ROOT / "electionmapslogic/tests/fixtures/westminster-swing-rule.json"
+)
+# The hand-edited source of each page's manifest, and the generated file the page reads.
+MANIFEST_NAMES = ("map-modes-shell.json", "map-modes.json")
+
+
+def _project_page_fixture(fixture: dict[str, Any]) -> dict[str, dict[str, int]]:
+    """Each fixture seat's projected votes by party key, parties on 0 left out."""
+    seats = fixture["seats"]
+    regions = {key: number for number, key in enumerate(fixture["swings"], start=1)}
+    keys = sorted({key for seat in seats for key in seat["votes"]} - {"others"})
+    # The catch-all party must have its real id, which the rule keeps flat.
+    others = next(iter(run_uns_model.PARTY_ID_ALIASES.values()))
+    party_ids = {key: others + number for number, key in enumerate(keys, start=1)}
+    party_ids["others"] = others
+    totals: dict[int, Counter[int]] = {region: Counter() for region in regions.values()}
+    for seat in seats:
+        for key, votes in seat["votes"].items():
+            totals[regions[seat["region"]]][party_ids[key]] += votes
+
+    projected, _ = run_uns_model.project_seat_votes(
+        {
+            number: {party_ids[key]: float(v) for key, v in seat["votes"].items()}
+            for number, seat in enumerate(seats)
+        },
+        {number: regions[seat["region"]] for number, seat in enumerate(seats)},
+        set(party_ids.values()),
+        {
+            # Others take what the named parties' swings leave over, as on the page.
+            regions[region]: {
+                **{party_ids[key]: float(swing) for key, swing in swings.items()},
+                others: -float(sum(swings.values())),
+            }
+            for region, swings in fixture["swings"].items()
+        },
+        {},
+        baseline_region_shares={
+            region: {
+                party: votes / counts.total() * 100 for party, votes in counts.items()
+            }
+            for region, counts in totals.items()
+        },
+        config=load_uncertainty_config(),
+    )
+
+    key_by_id = {number: key for key, number in party_ids.items()}
+    result: dict[str, dict[str, int]] = {seat["seat"]: {} for seat in seats}
+    for row in projected:
+        if row["vote_total"]:
+            votes_by_key = result[seats[row["seat_id"]]["seat"]]
+            votes_by_key[key_by_id[row["party_id"]]] = row["vote_total"]
+    return result
+
+
+def test_prediction_page_fixture() -> None:
+    fixture = json.loads(PAGE_FIXTURE.read_text(encoding="utf-8"))
+
+    projected = _project_page_fixture(fixture)
+
+    assert projected == {seat["seat"]: seat["projected"] for seat in fixture["seats"]}
+
+
+def _predict_settings(page: str, name: str) -> dict[str, dict[str, Any]]:
+    """Each parliament's prediction-page settings in one of a page's manifest files."""
+    manifest = json.loads((REPO_ROOT / page / "data" / name).read_text("utf-8"))
+    return {
+        parliament: features["predict"]
+        for parliament, features in manifest["parliamentFeatures"].items()
+        if features.get("predict")
+    }
+
+
+@pytest.mark.parametrize("name", MANIFEST_NAMES)
+def test_prediction_page_thresholds(name: str) -> None:
+    config = load_uncertainty_config()
+
+    assert _predict_settings("electionmaps", name)["westminster"]["swingRule"] == {
+        "proportionalFallStart": config.proportional_fall_start,
+        "proportionalFallFull": config.proportional_fall_full,
+    }
+
+
+@pytest.mark.parametrize("name", MANIFEST_NAMES)
+def test_only_westminster_prediction_page_has_the_rule(name: str) -> None:
+    settings = {
+        **_predict_settings("electionmaps", name),
+        **_predict_settings("uselectionmaps", name),
+    }
+
+    # Holyrood and the US pages move every seat flat.
+    assert len(settings) > 1
+    assert [key for key, predict in settings.items() if predict.get("swingRule")] == [
+        "westminster"
+    ]
 
 
 def test_simulation() -> None:

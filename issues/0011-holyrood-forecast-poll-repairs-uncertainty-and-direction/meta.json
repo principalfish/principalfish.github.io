@@ -1,0 +1,14 @@
+{
+  "id": 11,
+  "slug": "holyrood-forecast-poll-repairs-uncertainty-and-direction",
+  "title": "Holyrood forecast: poll repairs, uncertainty and direction",
+  "mode": "build",
+  "state": "investigating",
+  "branch": "holyrood-forecast-poll-repairs-uncertainty-and-direction",
+  "base": "master",
+  "gh_issue": null,
+  "build_model": null,
+  "created": "2026-12-28 21:04",
+  "updated": "2026-12-28 21:04",
+  "done": null
+}

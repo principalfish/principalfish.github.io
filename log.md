@@ -120,3 +120,4 @@
 - 2026-12-28 20:50 · rethink-seat-projection-and-poll-error-models (0009) · merged → done
 - 2026-12-28 20:51 · rethink-seat-projection-and-poll-error-models (0009) · cleanup: removed worktree /home/philiph/workspace/principalfish.github.io/.claude/worktrees/hopeful-hofstadter-a3a35d, branch claude/hopeful-hofstadter-a3a35d
 - 2026-12-28 21:04 · show-uk-general-elections-back-to-1987-on-the-map (0010) · created (build): Show UK general elections back to 1987 on the map
+- 2026-12-28 21:04 · holyrood-forecast-poll-repairs-uncertainty-and-direction (0011) · created (build): Holyrood forecast: poll repairs, uncertainty and direction

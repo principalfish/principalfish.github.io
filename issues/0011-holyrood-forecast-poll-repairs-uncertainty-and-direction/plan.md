@@ -144,7 +144,7 @@ Rejected:
    - **Live steps,** each with its own go-ahead: **L2** back up, then import this cycle's polls, with the corrected August poll; **L3** run the daily forecasts, replacing the stored one; **L4** export into the repo.
 
 ## Checkpoints
-- [ ] 1. The 2026 page is read correctly
+- [x] 1. The 2026 page is read correctly
 - [ ] 2. The dry run lists exactly the known faults
 - [ ] L1. Stored 2021 to 2026 polls repaired
 - [ ] 3. The 2026 result reproduces, with the shared rule
@@ -167,3 +167,5 @@ After each piece: `./check.sh` from the repo root, `git diff --check`, and `npm 
 - Piece 1: the grid reader keeps its name, `expand_table_grid` (the plan said `expand_table`), now in `data/importers/polls/wikitable.py`. Its 64-row limit on a merged cell is unchanged (longest today: 15).
 - Piece 1: the importer finds no table on the 2016 and 2021 pages (their headings differ), as before. Piece 6 takes their campaign polls from Wikipedia and will meet this.
 - Piece 1: the coverage check accepted these as not worth a test: the short-table guard in `parse_polls`, the "tied" spelling in the Lead column, and lines in `wikitable.py` that moved unchanged.
+- Piece 1 committed as `5c4de288` (Phil: "Fix both, then commit"). Sample sizes over 7 digits read as none. A sample size of "0" still reads as 0, as before; downstream code treats 0 as missing in the poll bases but the calibration code rejects it.
+- For piece 2, read-only on 2026-12-28: the 290 stored 2021 to 2026 polls (145 a ballot, none with a sample size) all carry the 2026 page's address, and the 2 duplicates are ids 669 and 798. The 4 polls of this cycle carry the next-election page's address, so matching "same page" on the address keeps the two apart.

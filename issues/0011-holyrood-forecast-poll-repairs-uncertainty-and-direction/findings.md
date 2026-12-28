@@ -12,5 +12,7 @@
 | round | coverage | low | test | verified | fixed | `data/importers/polls/holyrood/holyrood_wikipedia_import.py` | Padding-cell skip in the heading warning untested |
 | round | coverage | low | defect | verified | fixed | `data/importers/polls/holyrood/holyrood_wikipedia_import.py:277` | A total of exactly 106 could warn through float error |
 | round | correctness | low | cleanup | verified | fixed | `data/importers/polls/us/us_polls_common.py:12` | Docstring line not re-wrapped |
-| re-check | security | low | defect | verified | open | `data/importers/polls/holyrood/holyrood_wikipedia_import.py:223` | A sample size of thousands of digits still aborts the import |
-| re-check | coverage | low | test | verified | open | `data/importers/polls/holyrood/holyrood_wikipedia_import.py:202` | No test that a 0% share is kept |
+| re-check | security | low | defect | verified | fixed | `data/importers/polls/holyrood/holyrood_wikipedia_import.py:223` | A sample size of thousands of digits still aborts the import |
+| re-check | coverage | low | test | verified | fixed | `data/importers/polls/holyrood/holyrood_wikipedia_import.py:202` | No test that a 0% share is kept |
+| manual | user | low | defect | - | fixed | `data/importers/polls/holyrood/holyrood_wikipedia_import.py:223` | Phil asked for the over-long sample size to be fixed before the commit |
+| manual | user | low | test | - | fixed | `data/tests/test_holyrood_import.py:597` | Phil asked for a test that a 0% share is kept |

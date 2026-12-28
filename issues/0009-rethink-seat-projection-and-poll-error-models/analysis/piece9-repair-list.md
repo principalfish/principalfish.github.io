@@ -10,7 +10,7 @@ Fresh list made 2026-12-28 from the live database, which was only read. It is id
 |-|-|-|
 | YouGov | 99 | These had no national figures at all, only regions. The repair adds them. The model already used the YouGov regions. |
 | Opinium | 42 | SNP and Plaid Cymru were stored as 0. The repair adds them, and their shares in Scotland and Wales. |
-| BMG | 16 | The shares included people who did not say how they would vote, so they added up to too little. The repair uses the shares of people who chose a party. |
+| BMG | 16 | In most, the shares included undecided voters, so they added up to too little. The repair uses the final voting figures. In 1794, 2155 and 2271, Restore Britain had been left out of Other. |
 | Survation | 16 | Some had Restore Britain left out of Other. Others had no figures for some English regions. |
 | More in Common | 16 | Restore Britain had been left out. The repair adds it to Other. |
 | Ipsos | 7 | Five polls had other columns, such as housing type, stored as regions, and one had the Welsh figure for Plaid under Scotland. National figures move to the likely-to-vote table, as you chose. |

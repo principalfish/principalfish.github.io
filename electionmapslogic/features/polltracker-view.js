@@ -1,6 +1,6 @@
 // ─── Poll tracker (view) ──────────────────────────────────────────────────────
 //
-// Renders the poll-tracker SVG chart, its party/metric/range controls, and the
+// Renders the poll-tracker SVG chart, its party/view/range controls, and the
 // poll-tracker view activation. Extracted from dom.js so it ships only in the bundle of a
 // page whose manifest enables the `pollTracker` feature — the page entry imports this
 // module and wires its controls. DOM + d3 chart code; reads the shared `state`/`manifest`.
@@ -30,56 +30,40 @@ const POLLTRACKER_LINE_STROKE_WIDTH = 2.1;
 const POLLTRACKER_HIT_STROKE_WIDTH = 14;
 const POLLTRACKER_EMPTY_CLASS = "maps-polltracker-empty";
 const POLLTRACKER_GRID_LINE_CLASS = "maps-polltracker-grid-line";
-// How far a rotated, end-anchored date label ("2026-10-01" at the axis font) reaches left of
-// its tick; a tick nearer the SVG's left edge than this would have its label clipped.
-const POLLTRACKER_X_LABEL_OVERHANG = 56;
 
 // Wrapper element that the poll tracker SVG chart and tooltip overlay are mounted into.
 const pollTrackerChartWrap = document.getElementById("mapsPollTrackerChartWrap");
 // Container for the per-party checkbox toggles, built once per page load.
 const pollTrackerPartyControls = document.getElementById("mapsPollTrackerPartyControls");
-// Metric checkbox — when checked, the chart paints solid lines for seats on the left axis.
-const pollTrackerMetricSeatsInput = document.getElementById("mapsPollTrackerMetricSeats");
-// Metric checkbox — when checked, the chart paints dashed lines for vote % on the right axis.
-const pollTrackerMetricVotesInput = document.getElementById("mapsPollTrackerMetricVotes");
-// Checkbox — when checked, the chart shades 90% bands and the tooltip lists 90% ranges. The seat
-// lines are the map count either way.
+// Checkbox, shared by Seats and Votes — when checked, the chart shades 90% bands and the tooltip
+// lists the 90% range. The seat lines are the map count either way.
 const pollTrackerShowUncertaintyInput = document.getElementById("mapsPollTrackerShowUncertainty");
-let chartMode = "totals";
+// The one view drawn: "seats", "votes" or "chances".
+let chartView = "seats";
+// The measure the Chances view draws: "pMaj" (majority) or "pLargest" (largest party).
 let chanceMetric = "pMaj";
 
 /**
- * Attaches a change handler to a poll tracker metric radio/checkbox so the chart re-renders
- * when the metric (seats vs vote %) is switched. No-op if null or already wired.
- * @param {HTMLInputElement|null} inputEl - The input element to wire.
- * @returns {void}
- */
-function wirePollTrackerMetricInput(inputEl) {
-  if (!inputEl || inputEl.dataset.wired === "true") return;
-  inputEl.addEventListener("change", () => {
-    if (state.view === "polltracker") renderPollTracker();
-  });
-  inputEl.dataset.wired = "true";
-}
-
-/**
- * Wires the seats and vote-% metric inputs (via wirePollTrackerMetricInput) and all
- * [data-polltracker-range] buttons so clicking a range button updates the active button
- * and re-renders the chart. Guards individual buttons against double-wiring via dataset flag.
+ * Wires the Uncertainty box, the view and chance-measure radios, and all
+ * [data-polltracker-range] buttons so each change re-renders the chart; clicking a range button
+ * also updates the active button. Guards each control against double-wiring via a dataset flag.
  * @returns {void}
  */
 export function wirePollTrackerControls() {
-  wirePollTrackerMetricInput(pollTrackerMetricSeatsInput);
-  wirePollTrackerMetricInput(pollTrackerMetricVotesInput);
-  wirePollTrackerMetricInput(pollTrackerShowUncertaintyInput);
-  // View (Seats & votes / Chances) and chance measure (Majority / Largest party) are
-  // radio groups; the chosen radio's data attribute names the mode.
+  if (pollTrackerShowUncertaintyInput && pollTrackerShowUncertaintyInput.dataset.wired !== "true") {
+    pollTrackerShowUncertaintyInput.addEventListener("change", () => {
+      if (state.view === "polltracker") renderPollTracker();
+    });
+    pollTrackerShowUncertaintyInput.dataset.wired = "true";
+  }
+  // View (Seats / Votes / Chances) and chance measure (Majority / Largest party) are radio
+  // groups; the chosen radio's data attribute names the choice.
   for (const attribute of ["data-polltracker-view", "data-polltracker-chance"]) {
     document.querySelectorAll(`[${attribute}]`).forEach((radio) => {
       if (radio.dataset.wired === "true") return;
       radio.addEventListener("change", () => {
         if (!radio.checked) return;
-        if (attribute === "data-polltracker-view") chartMode = radio.getAttribute(attribute);
+        if (attribute === "data-polltracker-view") chartView = radio.getAttribute(attribute);
         else chanceMetric = radio.getAttribute(attribute);
         if (state.view === "polltracker") renderPollTracker();
       });
@@ -127,60 +111,64 @@ export function renderPollTracker() {
     renderPollTrackerPartyControls();
     partyControlsRendered = true;
   }
-  renderPollTrackerUncertaintyControls();
+  renderPollTrackerViewControls();
   renderPollTrackerChart();
 }
 
-function renderPollTrackerUncertaintyControls() {
-  const capabilities = pollTrackerCapabilities(state.pollTrackerData);
-  const offered = capabilities.bands || capabilities.chances;
-  const shown = offered && pollTrackerUncertaintyShown();
-  // Chances sit behind the Uncertainty box, so unticking it leaves that view.
-  if (!capabilities.chances || !shown) chartMode = "totals";
-  const chances = chartMode === "chances";
-  document.getElementById("mapsPollTrackerView").classList.toggle("is-uncertainty-shown", shown);
-  document.getElementById("mapsPollTrackerViewControls").hidden = !(shown && capabilities.chances);
+/**
+ * Shows the controls the data and the selected view call for, and the note: Chances is offered
+ * when the data has any, the Uncertainty box on Seats or Votes when that metric has bands, and
+ * the chance measures on Chances only.
+ * @returns {void}
+ */
+function renderPollTrackerViewControls() {
+  const chances = chartView === "chances";
+  document.getElementById("mapsPollTrackerChancesOption").hidden = !pollTrackerCapabilities(
+    state.pollTrackerData,
+  ).chances;
+  document.getElementById("mapsPollTrackerUncertaintyToggle").hidden = !pollTrackerBandsAvailable();
   document.getElementById("mapsPollTrackerChanceControls").hidden = !chances;
-  document.getElementById("mapsPollTrackerMetrics").hidden = chances;
-  document.getElementById("mapsPollTrackerUncertaintyToggle").hidden = !offered;
   for (const [attribute, selected] of [
-    ["data-polltracker-view", chartMode],
+    ["data-polltracker-view", chartView],
     ["data-polltracker-chance", chanceMetric],
   ]) {
-    // Keeps the radios in step with the mode (e.g. falling back to totals when the
-    // data has no chances).
+    // Keeps the radios in step when opening a tracker resets the choices.
     document.querySelectorAll(`[${attribute}]`).forEach((radio) => {
       radio.checked = radio.getAttribute(attribute) === selected;
     });
   }
   const note = document.getElementById("mapsPollTrackerUncertaintyNote");
-  note.hidden = !shown;
-  note.textContent = shown
-    ? pollTrackerUncertaintyNote(capabilities, {
-        chances,
-        seats: pollTrackerMetricSeatsInput?.checked,
-        votes: pollTrackerMetricVotesInput?.checked,
-      })
-    : "";
+  const noted = chances || pollTrackerUncertaintyShown();
+  note.hidden = !noted;
+  note.textContent = noted ? pollTrackerUncertaintyNote(chartView) : "";
 }
 
 /**
- * Whether the user wants uncertainty shown (bands and tooltip ranges).
- * Defaults to shown when the toggle is missing, so a page without it keeps the original
- * behaviour.
+ * Whether the selected view has 90% bands to show. Never on Chances, which has none.
+ * @returns {boolean}
+ */
+function pollTrackerBandsAvailable() {
+  const { seatBands, voteBands } = pollTrackerCapabilities(state.pollTrackerData);
+  return (chartView === "seats" && seatBands) || (chartView === "votes" && voteBands);
+}
+
+/**
+ * Whether the bands and tooltip range are drawn: the Uncertainty box is ticked and the selected
+ * view has bands. The box keeps its tick while hidden, so the choice returns with it.
  * @returns {boolean}
  */
 function pollTrackerUncertaintyShown() {
-  return pollTrackerShowUncertaintyInput ? pollTrackerShowUncertaintyInput.checked : true;
+  return Boolean(pollTrackerShowUncertaintyInput?.checked) && pollTrackerBandsAvailable();
 }
 
 /**
- * The parsed data the chart draws: unticked, the series with no segment breaks; ticked, the
- * series broken at each segment boundary so a run's bands never join across one.
+ * The parsed data the chart draws: plain Seats or Votes lines use the series with no segment
+ * breaks; with bands shown, and on Chances, the series is broken at each segment boundary so
+ * one run's values never join another's across it.
  * @returns {{timeline: Array, seriesByParty: Map}}
  */
 function pollTrackerDrawnData() {
-  return pollTrackerUncertaintyShown()
+  return chartView === "chances" || pollTrackerUncertaintyShown()
     ? state.pollTrackerData
     : (state.pollTrackerData.continuous ?? state.pollTrackerData);
 }
@@ -199,8 +187,9 @@ function polltrackerSelectedParties() {
 
 /**
  * Renders the poll tracker D3 SVG chart into pollTrackerChartWrap.
- * Draws solid lines for seats (left axis) and dashed lines for vote % (right axis), one pair per
- * selected party. Respects the current date-range selection and includes a crosshair tooltip on hover.
+ * Draws the selected view's metric against one left axis, one line per selected party (and the
+ * dotted hung line on Chances). Respects the current date-range selection and includes a
+ * crosshair tooltip on hover.
  * @returns {void}
  */
 function renderPollTrackerChart() {
@@ -210,18 +199,18 @@ function renderPollTrackerChart() {
 
   // Read inputs.
   const selectedParties = polltrackerSelectedParties();
-  const chances = chartMode === "chances";
-  const seatsEnabled = !chances && Boolean(pollTrackerMetricSeatsInput?.checked);
-  const votePctEnabled = chances || Boolean(pollTrackerMetricVotesInput?.checked);
+  const chances = chartView === "chances";
+  const withBands = pollTrackerUncertaintyShown();
+  // Chances are plotted as percentages in votePct (see chanceSeries).
+  const valueKey = chartView === "seats" ? "seats" : "votePct";
 
-  // Bail with a friendly message if there's no data, or if the user
-  //    has deselected everything (no parties, or no metric).
+  // Bail with a friendly message if there's no data, or if the user has deselected every party.
   if (!pollTrackerDrawnData().timeline.length) {
     pollTrackerChartWrap.innerHTML = `<div class="${POLLTRACKER_EMPTY_CLASS}">No poll tracker data available.</div>`;
     return;
   }
-  if ((!selectedParties.length && !chances) || !(seatsEnabled || votePctEnabled)) {
-    pollTrackerChartWrap.innerHTML = `<div class="${POLLTRACKER_EMPTY_CLASS}">Select at least one party and one metric (Seats/Vote %).</div>`;
+  if (!selectedParties.length && !chances) {
+    pollTrackerChartWrap.innerHTML = `<div class="${POLLTRACKER_EMPTY_CLASS}">Select at least one party.</div>`;
     return;
   }
 
@@ -229,7 +218,7 @@ function renderPollTrackerChart() {
   const { visibleTimeline, windowStart } = pollTrackerWindow(chances);
 
   // Resolve responsive SVG dimensions and reserved margins.
-  const { width, height, margin, innerWidth, innerHeight } = pollTrackerDimensions(seatsEnabled);
+  const { width, height, margin, innerWidth, innerHeight } = pollTrackerDimensions();
 
   // Build the SVG canvas, plot group, tooltip overlay, and the crosshair line.
   const { svg, plot, tooltip, crosshairLine } = pollTrackerScaffold(
@@ -239,41 +228,28 @@ function renderPollTrackerChart() {
     innerHeight,
   );
 
-  // Compute scales, per-party windowed series, and line generators.
+  // Compute scales, per-party windowed series, and the line generator.
   const { x, useTimeScale } = pollTrackerXScale(visibleTimeline, innerWidth);
   const ordinarySeries = pollTrackerSelectedSeries(selectedParties, windowStart);
   const selectedSeries = chances
     ? chanceSeries(ordinarySeries, chanceMetric, state.pollTrackerData.hung.slice(windowStart))
     : ordinarySeries;
-  const { ySeats, yVotePct } = chances
-    ? { ySeats: null, yVotePct: d3.scaleLinear().domain([0, 100]).range([innerHeight, 0]) }
-    : pollTrackerYScales(selectedSeries, innerHeight, pollTrackerUncertaintyShown());
-  const { seatsLine, votePctLine } = pollTrackerLineGenerators({
-    useTimeScale,
-    x,
-    visibleTimeline,
-    ySeats,
-    yVotePct,
-  });
+  const y = chances
+    ? d3.scaleLinear().domain([0, 100]).range([innerHeight, 0])
+    : pollTrackerYScale(selectedSeries, innerHeight, withBands);
+  const xAt = (index) => (useTimeScale ? x(visibleTimeline[index].dateValue) : x(index));
+  // `.defined(...)` skips nulls, so a line breaks (rather than connects through) before a party
+  // first appears in the data and at a segment boundary.
+  const line = d3
+    .line()
+    .defined((value) => Number.isFinite(value))
+    .x((_value, index) => xAt(index))
+    .y((value) => y(value));
 
   // Paint background grid and axes.
-  pollTrackerDrawGrid(plot, { seatsEnabled, ySeats, yVotePct, innerWidth });
-  pollTrackerDrawXAxis(plot, {
-    x,
-    useTimeScale,
-    visibleTimeline,
-    innerHeight,
-    marginLeft: margin.left,
-  });
-  pollTrackerDrawYAxes(plot, {
-    seatsEnabled,
-    votePctEnabled,
-    ySeats,
-    yVotePct,
-    innerWidth,
-    innerHeight,
-    chances,
-  });
+  pollTrackerDrawGrid(plot, { y, innerWidth });
+  pollTrackerDrawXAxis(plot, { x, useTimeScale, visibleTimeline, innerHeight });
+  pollTrackerDrawYAxis(plot, { y, innerWidth, innerHeight });
 
   // Construct tooltip handlers closed over the current render's scales and DOM refs.
   const { showTrackerTooltip, hideTrackerTooltip } = pollTrackerTooltipHandlers({
@@ -287,30 +263,21 @@ function renderPollTrackerChart() {
     useTimeScale,
     x,
     visibleTimeline,
+    withBands,
   });
 
-  // Paint the lines and legend, then mount the SVG.
-  if (!chances && pollTrackerUncertaintyShown()) {
-    const xAt = (index) => (useTimeScale ? x(visibleTimeline[index].dateValue) : x(index));
-    if (seatsEnabled) drawPollTrackerBands(plot, selectedSeries, xAt, ySeats, d3.area, "seats");
-    if (votePctEnabled) drawPollTrackerBands(plot, selectedSeries, xAt, yVotePct, d3.area, "votes");
-  }
+  // Paint the bands, lines and legend, then mount the SVG.
+  if (withBands) drawPollTrackerBands(plot, selectedSeries, xAt, y, d3.area, chartView);
   pollTrackerDrawLines(plot, {
     selectedSeries,
-    seatsEnabled,
-    votePctEnabled,
-    seatsLine,
-    votePctLine,
+    valueKey,
+    line,
+    xAt,
+    y,
     showTrackerTooltip,
     hideTrackerTooltip,
-    useTimeScale,
-    x,
-    visibleTimeline,
-    ySeats,
-    yVotePct,
-    chances,
   });
-  pollTrackerDrawLegend(svg, { width, margin, chances });
+  if (chances) pollTrackerDrawChancesLegend(svg, { width, margin });
   pollTrackerChartWrap.appendChild(svg.node());
 }
 
@@ -341,10 +308,7 @@ function pollTrackerWindow(chances = false) {
 
 /**
  * Resolves chart dimensions: responsive width (760px floor, 8px gutter), fixed height,
- * and reserved margins for axes/labels. Only the Seats axis is drawn on the left, so without it
- * (vote % only, or the chances view) the left margin is a small gutter rather than an empty
- * axis column.
- * @param {boolean} seatsEnabled - Whether the left Seats axis is drawn.
+ * and reserved margins for the left and bottom axes and their labels.
  * @returns {{
  *   width: number,
  *   height: number,
@@ -353,10 +317,10 @@ function pollTrackerWindow(chances = false) {
  *   innerHeight: number
  * }}
  */
-function pollTrackerDimensions(seatsEnabled) {
+function pollTrackerDimensions() {
   const width = Math.max(760, pollTrackerChartWrap.clientWidth - 8);
   const height = 520;
-  const margin = { top: 14, right: 84, bottom: 58, left: seatsEnabled ? 70 : 16 };
+  const margin = { top: 14, right: 16, bottom: 58, left: 70 };
   return {
     width,
     height,
@@ -445,69 +409,39 @@ function pollTrackerSelectedSeries(selectedParties, windowStart) {
 }
 
 /**
- * Builds the two Y scales. Each metric gets 8% headroom (`* 1.08`); vote-% is capped at 100.
+ * Builds the Seats or Votes y scale, with 8% headroom (`* 1.08`); vote % is capped at 100.
  * `.nice()` rounds the domain to friendly tick boundaries. The bands' upper edges count towards
  * the domain only while the bands are drawn.
  * @param {Array<{seats: Array<number|null>, votePct: Array<number|null>, seatHi: Array<number|null>, voteHi: Array<number|null>}>} selectedSeries
  * @param {number} innerHeight
  * @param {boolean} withBands - Whether the 90% bands are drawn
- * @returns {{ySeats: object, yVotePct: object}}
+ * @returns {object}
  */
-function pollTrackerYScales(selectedSeries, innerHeight, withBands) {
-  const maxOf = (key, bandKey) =>
+function pollTrackerYScale(selectedSeries, innerHeight, withBands) {
+  const seats = chartView === "seats";
+  const [key, bandKey] = seats ? ["seats", "seatHi"] : ["votePct", "voteHi"];
+  const max =
     d3.max(
       selectedSeries.flatMap((series) =>
         (withBands ? [...series[key], ...series[bandKey]] : series[key]).filter(Number.isFinite),
       ),
     ) || 1;
-  const seatsMax = maxOf("seats", "seatHi");
-  const votePctMax = maxOf("votePct", "voteHi");
-  return {
-    ySeats: d3
-      .scaleLinear()
-      .domain([0, seatsMax * 1.08])
-      .nice()
-      .range([innerHeight, 0]),
-    yVotePct: d3
-      .scaleLinear()
-      .domain([0, Math.min(100, votePctMax * 1.08)])
-      .nice()
-      .range([innerHeight, 0]),
-  };
+  return d3
+    .scaleLinear()
+    .domain([0, seats ? max * 1.08 : Math.min(100, max * 1.08)])
+    .nice()
+    .range([innerHeight, 0]);
 }
 
 /**
- * Builds d3.line generators for each metric. `.defined(...)` skips null gaps so lines break
- * (rather than connect through) on dates before the party first appears in the data.
- * @param {{useTimeScale: boolean, x: object, visibleTimeline: Array<{dateValue: Date}>, ySeats: object, yVotePct: object}} args
- * @returns {{seatsLine: object, votePctLine: object}}
- */
-function pollTrackerLineGenerators({ useTimeScale, x, visibleTimeline, ySeats, yVotePct }) {
-  const xAt = (_value, index) => (useTimeScale ? x(visibleTimeline[index]?.dateValue) : x(index));
-  return {
-    seatsLine: d3
-      .line()
-      .defined((value) => Number.isFinite(value))
-      .x(xAt)
-      .y((value) => ySeats(value)),
-    votePctLine: d3
-      .line()
-      .defined((value) => Number.isFinite(value))
-      .x(xAt)
-      .y((value) => yVotePct(value)),
-  };
-}
-
-/**
- * Paints the background grid. Uses whichever Y axis is currently enabled — extends its tick marks
- * across the full plot width as horizontal grid lines (no tick labels). The grid is always a
- * left axis at x = 0 with inward ticks, so its lines run from 0 to innerWidth for either scale.
+ * Paints the background grid: a left axis whose inward ticks extend across the full plot width
+ * as horizontal grid lines (no tick labels).
  * @param {object} plot - d3 selection for the plot group
- * @param {{seatsEnabled: boolean, ySeats: object, yVotePct: object, innerWidth: number}} args
+ * @param {{y: object, innerWidth: number}} args
  * @returns {void}
  */
-function pollTrackerDrawGrid(plot, { seatsEnabled, ySeats, yVotePct, innerWidth }) {
-  const gridAxis = d3.axisLeft(seatsEnabled ? ySeats : yVotePct).ticks(6);
+function pollTrackerDrawGrid(plot, { y, innerWidth }) {
+  const gridAxis = d3.axisLeft(y).ticks(6);
   plot
     .append("g")
     .attr("class", POLLTRACKER_AXIS_CLASS)
@@ -519,32 +453,23 @@ function pollTrackerDrawGrid(plot, { seatsEnabled, ySeats, yVotePct, innerWidth 
 /**
  * Paints the X axis with rotated date labels. Tick density caps at ~105px per tick.
  * The 1-entry fallback emits a single tick reading the only date.
- * With the narrow left gutter (no Seats axis), ticks whose label would run past the SVG's left
- * edge are dropped rather than clipped; the wide Seats gutter always has room for them.
  * @param {object} plot
- * @param {{x: object, useTimeScale: boolean, visibleTimeline: Array<{dateKey: string}>, innerHeight: number, marginLeft: number}} args
+ * @param {{x: object, useTimeScale: boolean, visibleTimeline: Array<{dateKey: string}>, innerHeight: number}} args
  * @returns {void}
  */
-function pollTrackerDrawXAxis(plot, { x, useTimeScale, visibleTimeline, innerHeight, marginLeft }) {
+function pollTrackerDrawXAxis(plot, { x, useTimeScale, visibleTimeline, innerHeight }) {
   const innerWidth = x.range()[1];
   const maxTicksByWidth = Math.max(4, Math.floor(innerWidth / 105));
-  const timeAxis = d3.axisBottom(x);
-  if (marginLeft < POLLTRACKER_X_LABEL_OVERHANG) {
-    timeAxis.tickValues(
-      x
-        .ticks(maxTicksByWidth)
-        .filter((tick) => marginLeft + x(tick) >= POLLTRACKER_X_LABEL_OVERHANG),
-    );
-  } else {
-    timeAxis.ticks(maxTicksByWidth);
-  }
   const xAxisGroup = plot
     .append("g")
     .attr("class", POLLTRACKER_AXIS_CLASS)
     .attr("transform", `translate(0,${innerHeight})`)
     .call(
       useTimeScale
-        ? timeAxis.tickFormat((value) => d3.timeFormat("%Y-%m-%d")(value))
+        ? d3
+            .axisBottom(x)
+            .ticks(maxTicksByWidth)
+            .tickFormat((value) => d3.timeFormat("%Y-%m-%d")(value))
         : d3
             .axisBottom(x)
             .tickValues([0])
@@ -559,47 +484,24 @@ function pollTrackerDrawXAxis(plot, { x, useTimeScale, visibleTimeline, innerHei
 }
 
 /**
- * Paints the Y axes and their labels. Left = "Seats" (when seats enabled), right = "Vote %"
- * (when votes enabled), bottom = "Date" always. Vote % ticks formatted with a `%` suffix.
+ * Paints the left y axis with the selected view's label, and the "Date" label. Vote % and
+ * probability ticks are formatted with a `%` suffix.
  * @param {object} plot
- * @param {{seatsEnabled: boolean, votePctEnabled: boolean, ySeats: object, yVotePct: object, innerWidth: number, innerHeight: number}} args
+ * @param {{y: object, innerWidth: number, innerHeight: number}} args
  * @returns {void}
  */
-function pollTrackerDrawYAxes(
-  plot,
-  { seatsEnabled, votePctEnabled, ySeats, yVotePct, innerWidth, innerHeight, chances },
-) {
-  if (seatsEnabled) {
-    plot.append("g").attr("class", POLLTRACKER_AXIS_CLASS).call(d3.axisLeft(ySeats).ticks(7));
-    plot
-      .append("text")
-      .attr("class", POLLTRACKER_AXIS_LABEL_CLASS)
-      .attr("transform", "rotate(-90)")
-      .attr("x", -innerHeight / 2)
-      .attr("y", -52)
-      .attr("text-anchor", "middle")
-      .text("Seats");
-  }
-  if (votePctEnabled) {
-    plot
-      .append("g")
-      .attr("class", POLLTRACKER_AXIS_CLASS)
-      .attr("transform", `translate(${innerWidth},0)`)
-      .call(
-        d3
-          .axisRight(yVotePct)
-          .ticks(7)
-          .tickFormat((value) => `${Number(value).toFixed(1)}%`),
-      );
-    plot
-      .append("text")
-      .attr("class", POLLTRACKER_AXIS_LABEL_CLASS)
-      .attr("transform", "rotate(90)")
-      .attr("x", innerHeight / 2)
-      .attr("y", -(innerWidth + 56))
-      .attr("text-anchor", "middle")
-      .text(chances ? "Probability %" : "Vote %");
-  }
+function pollTrackerDrawYAxis(plot, { y, innerWidth, innerHeight }) {
+  const axis = d3.axisLeft(y).ticks(7);
+  if (chartView !== "seats") axis.tickFormat((value) => `${Number(value).toFixed(1)}%`);
+  plot.append("g").attr("class", POLLTRACKER_AXIS_CLASS).call(axis);
+  plot
+    .append("text")
+    .attr("class", POLLTRACKER_AXIS_LABEL_CLASS)
+    .attr("transform", "rotate(-90)")
+    .attr("x", -innerHeight / 2)
+    .attr("y", -52)
+    .attr("text-anchor", "middle")
+    .text({ seats: "Seats", votes: "Vote %", chances: "Probability %" }[chartView]);
   plot
     .append("text")
     .attr("class", POLLTRACKER_AXIS_LABEL_CLASS)
@@ -611,7 +513,7 @@ function pollTrackerDrawYAxes(
 
 /**
  * Returns mousemove/mouseleave handlers for the poll tracker tooltip.
- * @param {{svg: object, tooltip: HTMLElement, crosshairLine: object, margin: object, innerWidth: number, width: number, height: number, useTimeScale: boolean, x: function, visibleTimeline: Array}} args
+ * @param {{svg: object, tooltip: HTMLElement, crosshairLine: object, margin: object, innerWidth: number, width: number, height: number, useTimeScale: boolean, x: function, visibleTimeline: Array, withBands: boolean}} args
  * @returns {{showTrackerTooltip: function, hideTrackerTooltip: function}}
  */
 function pollTrackerTooltipHandlers({
@@ -625,6 +527,7 @@ function pollTrackerTooltipHandlers({
   useTimeScale,
   x,
   visibleTimeline,
+  withBands,
 }) {
   const showTrackerTooltip = (event, series) => {
     const [pointerX] = d3.pointer(event, svg.node());
@@ -660,7 +563,10 @@ function pollTrackerTooltipHandlers({
     tooltip.innerHTML = `
       <div class="maps-polltracker-tooltip-party"><span class="maps-party-swatch" style="background:${partyColour}"></span>${escapeHtml(series.partyName)}</div>
       <div>${timelinePoint?.dateKey || ""}</div>
-      ${pollTrackerTooltipValues(series, index, { ranges: pollTrackerUncertaintyShown() })
+      ${pollTrackerTooltipValues(series, index, {
+        metric: chartView,
+        ranges: withBands,
+      })
         .map(([label, value]) => `<div>${escapeHtml(label)}: ${escapeHtml(value)}</div>`)
         .join("")}
     `;
@@ -678,117 +584,73 @@ function pollTrackerTooltipHandlers({
 }
 
 /**
- * Draws the per-series lines. For each series + each enabled metric we paint TWO paths:
- *   - the visible coloured line (solid for seats, dashed for vote %)
+ * Draws the per-series lines. For each series we paint TWO paths:
+ *   - the visible coloured line (solid, or dotted for the hung chance)
  *   - a thicker invisible "hit area" line on top, which catches mousemove/mouseleave for the tooltip.
  * This keeps thin visible lines easy to hover without making the visible stroke fat.
  *
  * A d3 line through a single point paints nothing (no segments), so a series whose visible
  * window holds exactly one reading — a brand-new tracker with one model run, or a party that
  * only appeared on the final day — would be invisible. Those lone readings get an explicit
- * point marker instead (filled dot for seats, hollow dot for vote %, echoing solid vs dashed).
+ * dot instead.
  * @param {object} plot
- * @param {{selectedSeries: Array, seatsEnabled: boolean, votePctEnabled: boolean, seatsLine: object, votePctLine: object, showTrackerTooltip: function, hideTrackerTooltip: function, useTimeScale: boolean, x: object, visibleTimeline: Array<{dateValue: Date}>, ySeats: object, yVotePct: object}} args
+ * @param {{selectedSeries: Array, valueKey: string, line: function, xAt: function, y: function, showTrackerTooltip: function, hideTrackerTooltip: function}} args
  * @returns {void}
  */
 function pollTrackerDrawLines(
   plot,
-  {
-    selectedSeries,
-    seatsEnabled,
-    votePctEnabled,
-    seatsLine,
-    votePctLine,
-    showTrackerTooltip,
-    hideTrackerTooltip,
-    useTimeScale,
-    x,
-    visibleTimeline,
-    ySeats,
-    yVotePct,
-    chances,
-  },
+  { selectedSeries, valueKey, line, xAt, y, showTrackerTooltip, hideTrackerTooltip },
 ) {
-  const xAt = (index) => (useTimeScale ? x(visibleTimeline[index]?.dateValue) : x(index));
-  const drawLonePoint = (series, values, yScale, hollow) => {
-    const definedIndices = values
-      .map((value, index) => (Number.isFinite(value) ? index : -1))
-      .filter((index) => index >= 0);
-    definedIndices
-      .filter((index) => !Number.isFinite(values[index - 1]) && !Number.isFinite(values[index + 1]))
-      .forEach((index) => {
-        plot
-          .append("circle")
-          .attr("cx", xAt(index))
-          .attr("cy", yScale(values[index]))
-          .attr("r", 4.5)
-          .attr("fill", hollow ? "#fff" : series.colour)
-          .attr("stroke", series.colour)
-          .attr("stroke-width", 2)
-          .on("mousemove", (event) => showTrackerTooltip(event, series))
-          .on("mouseleave", hideTrackerTooltip);
-      });
-  };
-
   selectedSeries.forEach((series) => {
-    if (seatsEnabled) {
+    const values = series[valueKey];
+    plot
+      .append("path")
+      .datum(values)
+      .attr("fill", "none")
+      .attr("stroke", series.colour)
+      .attr("stroke-width", POLLTRACKER_LINE_STROKE_WIDTH)
+      .attr("stroke-dasharray", series.isHung ? "2 4" : null)
+      .attr("d", line);
+    plot
+      .append("path")
+      .datum(values)
+      .attr("fill", "none")
+      .attr("stroke", "transparent")
+      .attr("stroke-width", POLLTRACKER_HIT_STROKE_WIDTH)
+      .attr("d", line)
+      .on("mousemove", (event) => showTrackerTooltip(event, series))
+      .on("mouseleave", hideTrackerTooltip);
+    values.forEach((value, index) => {
+      if (!Number.isFinite(value)) return;
+      if (Number.isFinite(values[index - 1]) || Number.isFinite(values[index + 1])) return;
       plot
-        .append("path")
-        .datum(series.seats)
-        .attr("fill", "none")
+        .append("circle")
+        .attr("cx", xAt(index))
+        .attr("cy", y(value))
+        .attr("r", 4.5)
+        .attr("fill", series.colour)
         .attr("stroke", series.colour)
-        .attr("stroke-width", POLLTRACKER_LINE_STROKE_WIDTH)
-        .attr("d", seatsLine);
-      plot
-        .append("path")
-        .datum(series.seats)
-        .attr("fill", "none")
-        .attr("stroke", "transparent")
-        .attr("stroke-width", POLLTRACKER_HIT_STROKE_WIDTH)
-        .attr("d", seatsLine)
+        .attr("stroke-width", 2)
         .on("mousemove", (event) => showTrackerTooltip(event, series))
         .on("mouseleave", hideTrackerTooltip);
-      drawLonePoint(series, series.seats, ySeats, false);
-    }
-    if (votePctEnabled) {
-      plot
-        .append("path")
-        .datum(series.votePct)
-        .attr("fill", "none")
-        .attr("stroke", series.colour)
-        .attr("stroke-width", POLLTRACKER_LINE_STROKE_WIDTH)
-        .attr("stroke-dasharray", chances ? (series.isHung ? "2 4" : null) : "6 4")
-        .attr("d", votePctLine);
-      plot
-        .append("path")
-        .datum(series.votePct)
-        .attr("fill", "none")
-        .attr("stroke", "transparent")
-        .attr("stroke-width", POLLTRACKER_HIT_STROKE_WIDTH)
-        .attr("d", votePctLine)
-        .on("mousemove", (event) => showTrackerTooltip(event, series))
-        .on("mouseleave", hideTrackerTooltip);
-      drawLonePoint(series, series.votePct, yVotePct, true);
-    }
+    });
   });
 }
 
 /**
- * Paints the top-right legend explaining the line styles.
+ * Paints the top-right legend explaining the Chances view's line styles.
  * @param {object} svg
  * @param {{width: number, margin: {top: number, right: number}}} args
  * @returns {void}
  */
-function pollTrackerDrawLegend(svg, { width, margin, chances }) {
+function pollTrackerDrawChancesLegend(svg, { width, margin }) {
   const legend = svg
     .append("g")
     .attr("transform", `translate(${width - margin.right},${margin.top - 2})`);
   legend
     .append("text")
     .text(
-      chances
-        ? `Solid = ${chanceMetric === "pLargest" ? "Largest-party" : "Majority"} chance, Dotted = Hung`
-        : "Solid = Seats, Dashed = Vote %",
+      `Solid = ${chanceMetric === "pLargest" ? "Largest-party" : "Majority"} chance, Dotted = Hung`,
     )
     .attr("fill", "#334155")
     .attr("text-anchor", "end")
@@ -854,6 +716,10 @@ export async function activatePollTrackerMode() {
   const version = ++activationVersion;
   const parliament = state.currentParliament;
   document.body.classList.add("maps-polltracker-mode");
+  // Reset before the fetch, so a view chosen while the data loads is kept.
+  chartView = "seats";
+  chanceMetric = "pMaj";
+  if (pollTrackerShowUncertaintyInput) pollTrackerShowUncertaintyInput.checked = false;
 
   const dataPath = manifest.parliamentFeatures[state.currentParliament].polltrackerDataPath;
   const data = await fetchJson(`${DATA_BASE}/${dataPath}`);
@@ -868,7 +734,5 @@ export async function activatePollTrackerMode() {
     continuous: parsePollTrackerData(data, { segmentBreaks: false }),
   };
   partyControlsRendered = false;
-  chartMode = "totals";
-  chanceMetric = "pMaj";
   renderPollTracker();
 }

@@ -632,7 +632,9 @@ class TestRemovals:
         assert "    3 to remove: " in out
 
         def must_not_read(poll: StoredPoll) -> SourcePoll:
-            raise AssertionError(f"poll {poll.id} was downloaded before the refusal")
+            # Not an AssertionError: the script reports an Exception from a reader
+            # against its poll and carries on.
+            pytest.fail(f"poll {poll.id} was downloaded before the refusal")
 
         with pytest.raises(RuntimeError, match=f"nothing written: poll {other} is"):
             repair.run(_path(db), is_apply=True, read=must_not_read)

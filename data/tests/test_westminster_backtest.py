@@ -867,6 +867,18 @@ def test_the_command_compares_the_regional_spread_versions(
     assert "Chosen: stretched" in lines
 
 
+def test_the_spread_comparison_fails_cleanly_on_a_bad_input(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def fail() -> dict[str, ElectionPair]:
+        raise BacktestError("pairs.json is not a valid pairs file")
+
+    monkeypatch.setattr(run_backtest, "load_pairs", fail)
+    assert run_backtest.main(["--regional-spread"]) == 1
+    error = capsys.readouterr().err
+    assert error == "Backtest failed: pairs.json is not a valid pairs file\n"
+
+
 def test_the_spread_comparison_does_not_write_scores(tmp_path: Path) -> None:
     output = tmp_path / "scores.json"
     with pytest.raises(SystemExit):

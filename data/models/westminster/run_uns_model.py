@@ -538,6 +538,9 @@ def reset_existing_model_outputs(
 def run_retrospective(db: Database, args: argparse.Namespace) -> None:
     """Run daily UNS simulations across a date range for retrospective backfill.
 
+    The latest-poll metadata is written for the last date that worked, when no later
+    run is stored.
+
     Args:
         db: Open Database instance.
         args: Parsed CLI arguments containing start_date, end_date, lookback_days,
@@ -556,6 +559,8 @@ def run_retrospective(db: Database, args: argparse.Namespace) -> None:
     validate_date_range(start_date, end_date)
     if args.lookback_days is not None:
         validate_day_count(args.lookback_days, "--lookback-days")
+    if not args.dry_run:
+        validate_output_target(TREND_CACHE_META_JSON, database=database_file(db))
     poll_average = load_poll_average_config()
     first = SimulationConfig(
         map_name=args.map_name,
@@ -590,6 +595,7 @@ def run_retrospective(db: Database, args: argparse.Namespace) -> None:
         success_count = 0
         failed_count = 0
         failures: list[tuple[str, str]] = []
+        last_success: tuple[SimulationConfig, LatestPollUsage | None] | None = None
 
         while current <= end_date:
             try:
@@ -598,8 +604,11 @@ def run_retrospective(db: Database, args: argparse.Namespace) -> None:
                     keep_raw=current == end_date
                     and not getattr(args, "no_raw_sims", False),
                 )
-                election_name, projected_votes, _, _, _ = run_simulation(db, cfg)
+                election_name, projected_votes, _, _, latest_poll_usage = (
+                    run_simulation(db, cfg)
+                )
                 success_count += 1
+                last_success = cfg, latest_poll_usage
 
                 if args.progress_every > 0 and success_count % args.progress_every == 0:
                     print(
@@ -632,6 +641,9 @@ def run_retrospective(db: Database, args: argparse.Namespace) -> None:
             print("FAILURES")
             for when, message in failures:
                 print(f"{when}\t{message}")
+
+        if last_success is not None and not args.dry_run:
+            _write_meta_if_latest_run(db, *last_success)
 
         if failures:
             raise HistoryRecomputationError(failures)
@@ -2106,6 +2118,28 @@ def run_simulation(
     )
 
 
+def _write_meta_if_latest_run(
+    db: Database, cfg: SimulationConfig, latest_poll_usage: LatestPollUsage | None
+) -> None:
+    """Write the trend metadata for ``cfg``'s date, or say why it was left alone.
+
+    The meta file describes the current prediction, so it is written only when the
+    date is the scope's latest dated run.
+    """
+    keeper = latest_saved_run(
+        database_file(db), westminster_uns_scope(_output_map_id(db, cfg.map_name))
+    )
+    if keeper is not None and keeper[1] == cfg.as_of_date:
+        write_trend_cache_meta(cfg.as_of_date, cfg.since_date, latest_poll_usage)
+        return
+    latest_date = keeper[1].isoformat() if keeper is not None else "none"
+    print(
+        f"Trend metadata not written: {cfg.as_of_date.isoformat()} is not "
+        f"the latest dated run (latest: {latest_date}); the metadata is left "
+        "unchanged."
+    )
+
+
 def main(db_factory: Callable[[], Database] | None = None) -> None:
     """CLI entry point: parse arguments and run single-date or retrospective simulation.
 
@@ -2293,24 +2327,7 @@ def main(db_factory: Callable[[], Database] | None = None) -> None:
         )
 
     if not cfg.dry_run:
-        # The meta file describes the current prediction: write it only when
-        # this date is the scope's latest dated run.
-        keeper = latest_saved_run(
-            database_file(db), westminster_uns_scope(_output_map_id(db, cfg.map_name))
-        )
-        if keeper is not None and keeper[1] == cfg.as_of_date:
-            write_trend_cache_meta(
-                cfg.as_of_date,
-                cfg.since_date,
-                latest_poll_usage,
-            )
-        else:
-            latest_date = keeper[1].isoformat() if keeper is not None else "none"
-            print(
-                f"Trend metadata not written: {cfg.as_of_date.isoformat()} is not "
-                f"the latest dated run (latest: {latest_date}); the metadata is left "
-                "unchanged."
-            )
+        _write_meta_if_latest_run(db, cfg, latest_poll_usage)
 
 
 if __name__ == "__main__":

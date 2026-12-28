@@ -367,6 +367,21 @@ class TestModelRunExecute:
         assert "--since-days-back" not in command
         assert "--half-life-days" not in command
 
+    def test_a_window_of_zero_days_is_passed_on(
+        self,
+        app: Flask,
+        db: Database,
+        westminster_world: WestminsterWorld,
+        recording_runner: _RecordingRunner,
+    ) -> None:
+        form = _valid_form(westminster_world, as_of_days_back="0", since_days_back="0")
+
+        app.test_client().post("/westminster/model", data=form)
+
+        (command,) = recording_runner.calls
+        assert command[command.index("--as-of-days-back") + 1] == "0"
+        assert command[command.index("--since-days-back") + 1] == "0"
+
     def test_full_command_reflects_non_default_form_values(
         self,
         app: Flask,

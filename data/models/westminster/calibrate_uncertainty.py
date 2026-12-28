@@ -717,7 +717,7 @@ def report_json(
                 "u = (y − a − λ̂(b − a)) / s(p̂); σ_seat = 1.4826 × MAD(u). "
                 "σ_seat pooled over every pair's u. "
                 "p̂ = max(0, p⁰ + a + λ̂(b − a)) renormalised over the seat's "
-                "parties, as the engine projects; a cell with p̂ = 0, or with "
+                "parties, with no rule for large falls; a cell with p̂ = 0, or with "
                 "s(p̂) = 0 or no finite centring ratio, is left out of u."
             ),
             "centring_method": (

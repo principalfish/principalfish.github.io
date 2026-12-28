@@ -568,6 +568,13 @@ class TestRun:
         # The preview counts this map's predictions, and the command names no map.
         assert args.map_name == WESTMINSTER_MAP_NAME
 
+    def test_a_window_of_zero_days_is_passed_on(self) -> None:
+        form = _form(*RANGE.values(), lookback_days="0")
+
+        command = range_run.model_command(form, dry_run=False)
+
+        assert command[-2:] == ["--lookback-days", "0"]
+
     def test_the_range_run_is_the_one_previewed(
         self,
         app: Flask,

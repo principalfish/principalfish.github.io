@@ -54,12 +54,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         "campaign polls",
     )
     args = parser.parse_args(argv)
-    if args.regional_spread:
-        if args.json:
-            parser.error("--json does not apply to --regional-spread")
-        print(compare_spread_versions(BacktestSettings.current()))
-        return 0
+    if args.regional_spread and args.json:
+        parser.error("--json does not apply to --regional-spread")
     try:
+        if args.regional_spread:
+            print(compare_spread_versions(BacktestSettings.current()))
+            return 0
         baseline = json.loads(args.baseline.read_text(encoding="utf-8"))
         report = run(args.extra_pairs, BacktestSettings.current())
     except (OSError, ValueError) as err:

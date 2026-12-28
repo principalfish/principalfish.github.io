@@ -19,7 +19,7 @@ import sqlite3
 import sys
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
-from contextlib import closing, suppress
+from contextlib import closing, nullcontext, suppress
 from dataclasses import replace
 from datetime import date, timedelta
 from pathlib import Path
@@ -30,6 +30,7 @@ import pytest
 
 from core.db import Database
 from core.schema import ElectionType, Poll
+from models.support.history import HistoryRecomputationError
 from models.support.io import OutputPublicationError
 from models.support.uncertainty import UncertaintyConfig, load_uncertainty_config
 from models.westminster import run_uns_model
@@ -2785,6 +2786,10 @@ class TestRunRetrospective:
             "LOOKBACK_DAYS=30 HALF_LIFE_DAYS=7.0",
             "DRY_RUN=False",
             "SUCCESS=2 FAILED=0",
+            (
+                "Trend metadata not written: 2026-06-10 is not the latest dated run "
+                "(latest: 2026-06-11); the metadata is left unchanged."
+            ),
         ]
         assert _model_uns_elections(only_the_test_database) == [
             ("UNS 2026-06-09", 32),
@@ -2873,6 +2878,77 @@ class TestRunRetrospective:
         assert not any(line.startswith("RESET") for line in lines)
         assert not any(line.startswith("PROGRESS") for line in lines)
         assert "SUCCESS=2 FAILED=0" in lines
+
+    @pytest.mark.parametrize(
+        ("stored", "failing", "extra", "described"),
+        [
+            pytest.param([], None, [], "2026-06-11", id="ends-on-the-latest-run"),
+            # The date is the latest stored run, so only the dry run stops the write.
+            pytest.param(["2026-06-11"], None, ["--dry-run"], None, id="dry-run"),
+            pytest.param(["2026-06-12"], None, [], None, id="later-run-stored"),
+            pytest.param([], "2026-06-11", [], "2026-06-10", id="last-date-failed"),
+            pytest.param(
+                ["2026-06-11"], "2026-06-11", [], None, id="failed-date-keeps-its-run"
+            ),
+        ],
+    )
+    def test_metadata_describes_the_last_date_that_worked_if_it_is_the_latest(
+        self,
+        db: Database,
+        westminster_world: WestminsterWorld,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        only_the_test_database: Path,
+        stored: list[str],
+        failing: str | None,
+        extra: list[str],
+        described: str | None,
+    ) -> None:
+        _, meta_json = _guard_writes(tmp_path, monkeypatch, only_the_test_database)
+        world = westminster_world
+        _seed_swing_poll(db, world, date(2026, 6, 8))
+        # Used by 2026-06-11 only, so each date has its own latest poll.
+        _seed_swing_poll(db, world, date(2026, 6, 11), pollster="pollster_b")
+        for day in stored:
+            _seed_model_run(db, world, f"UNS {day}", 1)
+        old = {"latest_poll_snippet": "an earlier run's"}
+        _write_json(meta_json, old)
+        args = _retrospective_args(
+            monkeypatch,
+            world,
+            "--start-date",
+            "2026-06-09",
+            "--end-date",
+            "2026-06-11",
+            "--lookback-days",
+            "30",
+            "--continue-on-error",
+            *extra,
+        )
+        real_run = run_uns_model.run_simulation
+
+        def run(database: Database, cfg: SimulationConfig, **kwargs: Any) -> Any:
+            if cfg.as_of_date.isoformat() == failing:
+                raise RuntimeError("calculation failed")
+            return real_run(database, cfg, **kwargs)
+
+        monkeypatch.setattr(run_uns_model, "run_simulation", run)
+        with (
+            pytest.raises(HistoryRecomputationError, match="2026-06-11")
+            if failing
+            else nullcontext()
+        ):
+            run_uns_model.run_retrospective(db, args)
+
+        meta = _read_json(meta_json)
+        if described is None:
+            assert meta == old
+            return
+        as_of = date.fromisoformat(described)
+        poll_end = "2026-06-11" if described == "2026-06-11" else "2026-06-08"
+        assert meta["as_of_date"] == described
+        assert meta["since_date"] == (as_of - timedelta(days=30)).isoformat()
+        assert meta["latest_poll"]["fieldwork_end"] == poll_end
 
     def test_a_run_whose_reader_has_gone_stops_after_the_date_in_hand(
         self,
@@ -3180,9 +3256,9 @@ class TestMain:
             in out
         )
         assert "SUCCESS=2 FAILED=0" in out
-        # The single-date path (its summary and the meta file) never runs.
+        # The single-date path, which prints its own summary, never runs.
         assert "UNS simulation complete" not in out
-        assert not meta_json.exists()
+        assert _read_json(meta_json)["as_of_date"] == "2026-06-10"
         assert [name for name, _ in _model_uns_elections(only_the_test_database)] == [
             "UNS 2026-06-09",
             "UNS 2026-06-10",

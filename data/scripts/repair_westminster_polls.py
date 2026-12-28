@@ -11,6 +11,10 @@ own rows are listed by id (``KNOWN_FAULTY_POLLS``). Each one's own source file i
 downloaded and parsed again with today's importer, and the differences are printed by
 poll id. ``--poll`` reads the named polls again whether or not a fault shows.
 
+Only polls from the pollsters in ``READERS`` are checked. Any other pollster's
+(Focaldata, Deltapoll, Techne and Lord Ashcroft) are skipped without a message, even
+when ``--poll`` names one.
+
 A poll is left alone, with the reason, when its file can't be read, belongs to
 another poll, or still gives figures that fail the same tests. Rows are only ever
 changed under the existing poll id, and no poll is added.

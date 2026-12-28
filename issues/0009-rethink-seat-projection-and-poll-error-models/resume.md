@@ -1,7 +1,7 @@
 # Resume point — read this first
 
 ## Where we are
-Pieces 1 to 8, 11, 12 and 13 are built, reviewed, committed and pushed on `claude/hopeful-hofstadter-a3a35d` (last commit `3a93cc6c`, 2026-12-28). The builder has stopped before piece 9 (live) and piece 10 (optional); both need Phil. The poll repairs were applied to the live database on 2026-12-28; the stored predictions are still the old ones.
+Pieces 1 to 8, 11, 12 and 13 are built, reviewed, committed and pushed on `claude/hopeful-hofstadter-a3a35d` (last commit `3a93cc6c`, 2026-12-28). The builder has stopped before piece 9 (live) and piece 10 (optional); both need Phil. The poll repairs were applied to the live database on 2026-12-28; the rerun of the stored predictions started the same day and may be part-done.
 State checks: `python3 ~/.claude/lib/planner.py meta 0009` shows `review`; `git log --oneline master..claude/hopeful-hofstadter-a3a35d` lists the pieces.
 If anything differs, stop and tell the user.
 
@@ -27,12 +27,16 @@ Piece 9, stage 1 is done (2026-12-28, Phil: "go ahead").
 Stage 2 is done (2026-12-28 12:19, Phil: "Apply them"): 198 polls repaired, 4 removed.
 - What was applied matched the approved list line for line. A fresh dry run has nothing left to do; `integrity_check` ok; no foreign key problems or orphan rows.
 - Against a full snapshot taken just before: only `polls` (1,794 to 1,790), `poll_rows` (43,210 to 43,534) and `poll_bases` (3,482 to 3,782) changed, only for the 202 listed polls, all on map 2 (Westminster). Every other table is identical, `votes` and `model_uncertainty` included. Comparison script: `analysis/piece9-compare.py`.
-- The separate copy above is from before the repair. The repaired database has no archive yet: make one with `scripts/backup_db.py` just before the rerun.
-With Phil: the go-ahead for stage 3, the rerun of every date (6 to 8 hours, machine on and awake, console idle, no imports).
+- The separate copy above is from before the repair. The repaired database is archived as `elections-2026-12-28-123259.db.gz`, with a separate copy in `after-repair/` inside that folder.
+Stage 3 is running (started 2026-12-28 12:33, Phil: "Start it now"), about 7 hours, detached from the chat.
+- Script, log and process id: `rerun.sh`, `rerun.log`, `rerun.pid` in `/home/philiph/dbs/elections-before-rerun-2026-12-28/`. One core, low priority, because Phil's planet survey shares the machine.
+- It leaves out `--continue-on-error`, so it stops itself at the first failed date. The log ends with `EXIT 0` when all is well.
+- New config hash `05ef123ef35a57df`, kernel `pf-westminster-mc-v3`. If it was killed, find the first date with another hash and run `rerun.sh <that date>`.
+- It also rewrites `model_output_trends.json` and its meta file in the build worktree at the end; those are committed only in stage 5.
 Phil is away from the desktop machine, so the builder session and the app's own tools are out of reach; builder work runs as subagents of the planner chat, in the builder's worktree. Tell the old builder it was taken over before it does anything else.
 
 ## What the next session does
-1. On a yes, archive the repaired database, then start the rerun as `plan.md` piece 9 has it.
+1. When the rerun ends, run the ordinary current-date run and the acceptance checks in `plan.md` piece 9, and make the before-and-after table for Phil ("before" comes from the pre-repair copy).
 2. The rest of piece 9 as `plan.md` has it, each step on Phil's go-ahead at the time.
 3. Piece 10 (map shading): ask Phil yes or no.
 4. `/publish`, then Phil merges.

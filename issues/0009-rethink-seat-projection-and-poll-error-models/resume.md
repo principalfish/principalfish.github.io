@@ -28,7 +28,8 @@ Stage 2 is done (2026-12-28 12:19, Phil: "Apply them"): 198 polls repaired, 4 re
 - What was applied matched the approved list line for line. A fresh dry run has nothing left to do; `integrity_check` ok; no foreign key problems or orphan rows.
 - Against a full snapshot taken just before: only `polls` (1,794 to 1,790), `poll_rows` (43,210 to 43,534) and `poll_bases` (3,482 to 3,782) changed, only for the 202 listed polls, all on map 2 (Westminster). Every other table is identical, `votes` and `model_uncertainty` included. Comparison script: `analysis/piece9-compare.py`.
 - The separate copy above is from before the repair. The repaired database is archived as `elections-2026-12-28-123259.db.gz`, with a separate copy in `after-repair/` inside that folder.
-Stage 3 is done (2026-12-28, 12:33 to 18:19, Phil: "Start it now"): 901 dates, 0 failed, acceptance checks pass. Before-and-after table for Phil: `analysis/piece9-before-after.md`. Latest date, Labour 335 → 306: 335 → 316 from the model, 316 → 306 from the poll repairs. With Phil: that table, then the go-ahead for the validation report and the export.
+Stage 3 is done (2026-12-28, 12:33 to 18:19, Phil: "Start it now"): 901 dates, 0 failed, acceptance checks pass. Before-and-after table for Phil: `analysis/piece9-before-after.md`. Latest date, Labour 335 → 306: 335 → 316 from the model, 316 → 306 from the poll repairs. Of Labour's 29 lost seats, 18 are in Scotland.
+Stage 4 and the export are done (2026-12-28, Phil: "go ahead with the report and export"). The build worktree holds four changed, uncommitted files: `data/models/westminster/uncertainty_validation_report.json` (past seat totals inside the range 12 → 14 of 20) and, in `electionmaps/data/results/`, `model_output_trends.json`, `prediction-simulation.json`, `prediction-uncertainty.json`. No US, Holyrood or past-election file changed. With Phil: the go-ahead to commit and push those four by name; he has not seen the page in a browser.
 - Script, log and process id: `rerun.sh`, `rerun.log`, `rerun.pid` in `/home/philiph/dbs/elections-before-rerun-2026-12-28/`. One core, low priority, because Phil's planet survey shares the machine.
 - It leaves out `--continue-on-error`, so it stops itself at the first failed date. The log ends with `EXIT 0` when all is well.
 - New config hash `05ef123ef35a57df`, kernel `pf-westminster-mc-v3`. If it was killed, find the first date with another hash and run `rerun.sh <that date>`.
@@ -36,7 +37,7 @@ Stage 3 is done (2026-12-28, 12:33 to 18:19, Phil: "Start it now"): 901 dates, 0
 Phil is away from the desktop machine, so the builder session and the app's own tools are out of reach; builder work runs as subagents of the planner chat, in the builder's worktree. Tell the old builder it was taken over before it does anything else.
 
 ## What the next session does
-1. On Phil's yes, regenerate the validation report and export into the build worktree; commit the data files by name only once Phil has looked. The plan's ordinary current-date run was not done: the range already ended on the newest poll's date.
+1. On Phil's yes, commit the four data files by name on the build branch and push. The plan's ordinary current-date run was not done: the range already ended on the newest poll's date.
 2. The rest of piece 9 as `plan.md` has it, each step on Phil's go-ahead at the time.
 3. Piece 10 (map shading): ask Phil yes or no.
 4. `/publish`, then Phil merges.

@@ -14,7 +14,7 @@ The Holyrood and US forecasts are separate later issues.
 
 ## Plan
 
-_2026-12-28 · 11 of 13 pieces done, reviewed · now: piece 9 (live), polls repaired, every date rerun; before-and-after table with Phil_
+_2026-12-28 · 11 of 13 pieces done, reviewed · now: piece 9 (live), predictions rerun and exported on the build machine, not committed; waiting for Phil_
 
 - [x] **1/13 Backtest harness and frozen baseline** · 50528748
   Score the real model on past elections, and record how today's version does.

@@ -40,7 +40,7 @@ _2026-12-28 · 12 of 14 pieces done, reviewed · now: piece 9 (live), prediction
   Add Restore Britain to two Find Out Now polls, and remove four stored polls that are not standard voting-intention polls. Dry run only.
 - [x] **Review fixes (round 1)** · 8f40ffc3, 3a93cc6c
 - [x] **9/13 LIVE: repair the stored polls and regenerate every prediction** · 02fa219b
-- [ ] **14/14 The poll tracker always shows its ranges, with Chances as the tick box** · in progress · added 2026-12-28 by Phil
+- [ ] **14/14 The poll tracker shows Seats, Votes or Chances, one at a time** · in progress · added 2026-12-28 by Phil
   Repair the stored polls and regenerate every stored prediction. Runs only on a go-ahead.
 - [ ] **10/13 OPTIONAL: shade the map by how sure each seat is** · not started
   A tickbox to shade each seat by how sure its winner is. Only if wanted.

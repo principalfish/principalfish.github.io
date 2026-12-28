@@ -176,16 +176,15 @@ Alternatives rejected:
    - Acceptance: a dry run on a scratch copy lists the two extra repairs and the four removals, and writes nothing; its output replaces `analysis/piece7-dry-run.txt` or sits beside it.
    - Tests: a Find Out Now workbook with both labels gives one summed Others figure; the removal dry run writes nothing; `--apply` on a temporary database removes the four with their rows and bases, and a second run does nothing; an id whose URL does not match is refused; a national sum under 90 is refused and a Lord Ashcroft poll still imports.
 
-14. The poll tracker always shows its ranges, and Chances becomes the tick box (added 2026-12-28; Phil: "make polltracker show uncertainty by default, and have \"Chances\"" "as the toggle")
-   - Files: `electionmapslogic/fragments/polltracker.html`, `electionmapslogic/features/polltracker-view.js`, `electionmapslogic/features/polltracker-uncertainty.js`, the tracker's rules in `maps.css`, their tests, both bundles
+14. The poll tracker shows one thing at a time: Seats, Votes or Chances (added 2026-12-28; Phil: "Radio group - Seats, Votes, Chances / First 2 have uncertainty toggle (Defaulting to off) / we dont have seats + votes on the same graph any more")
+   - Files: `electionmapslogic/fragments/polltracker.html`, `electionmapslogic/features/polltracker-view.js`, `electionmapslogic/features/polltracker-uncertainty.js`, the tracker's rules in the maps CSS, their tests, both bundles
    - What:
-     - Remove the Uncertainty tick box. Where the data has bands, the 90% bands, the tooltip ranges and the note are always shown.
-     - Replace the "Seats & votes / Chances" radios with one tick box, "Chances", in the place the Uncertainty box had. Unticked by default; hidden when the data has no chances. Ticked, the chart draws the chance lines, the Majority / Largest party choice appears, and the Seats and Vote % boxes hide, as the Chances view does now. Unticking goes back to the bands with the same boxes ticked as before.
-     - Opening another tracker resets it to unticked, as now.
-     - Remove what this leaves unused (the unbroken `continuous` copy of the series, if nothing else reads it). Data with no bands or chances looks as it does now.
-   - The engine is shared, so any US tracker with ranges changes the same way.
-   - Acceptance: on first open the Westminster tracker shows bands and an unticked Chances box; ticking and unticking it switches as above; no other control changes.
-   - Tests: bands and note on first open with no click; the Chances box switches both ways and keeps the metric choice; hidden without chance data; data without bands draws plain lines with no note; the reset on reopening.
+     - One radio group: Seats (selected on first open), Votes, Chances. The Seats and Vote % tick boxes and the old view switch go.
+     - Seats and Votes have one shared Uncertainty tick box, unticked by default, whose state carries over between them. Ticked, it adds the 90% bands, tooltip ranges and note for the selected metric. Chances hides it and shows Majority / Largest party.
+     - One y axis per view, on the left. Seat and vote lines are both solid; the tooltip lists only the selected metric.
+     - Chances is offered whenever the data has chances, the Uncertainty box whenever it has bands. Opening another tracker resets to Seats, unticked, Majority.
+   - The engine is shared, so the US trackers change the same way.
+   - Acceptance and tests: the default view; each radio draws only its own metric; Uncertainty survives switching; the hidden cases for missing data; the reset on reopening.
 
 9. LIVE: repair the stored polls and regenerate every prediction
    - Files: the live database; `electionmaps/data/results/*`, `electionmaps/data/map-modes.json` if the export changes it

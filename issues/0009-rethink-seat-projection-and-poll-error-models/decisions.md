@@ -46,6 +46,7 @@ Made by the planner chat overnight; reasons and alternatives are in [overnight-b
 - 2026-12-28, Phil: "can we just redo everything from jul 2024 with the same methodology?" That is piece 9's rerun of every date. A question about the method, not a go-ahead to run it.
 - 2026-12-28, for Phil's question on the Reform gap: Electoral Calculus headlines the leader in each seat too, not the average, and has the same lopsided range (27 Nov 2026: Reform 61, 90% range 22 to 208, on 21.2%). Sources: electoralcalculus.co.uk `prediction_main.html`, `blogs/ec_expseats_20240620.html`, `blogs/ec_snpparadox_20200709.html`. Phil: "yes short line - at the bottom"; added in `3a93cc6c`.
 - 2026-12-28, Phil: "go ahead" for piece 9's first stage only (backup, restore drill, fresh dry run). Done.
+- 2026-12-28, Phil, on the poll tracker, replacing the entry below: "Radio group - Seats, Votes, Chances", the first two with an uncertainty toggle "Defaulting to off", and no more seats and votes on the same graph. Piece 14.
 - 2026-12-28, Phil, extra task: the poll tracker shows its uncertainty by default, with "Chances" as the toggle. Read as: the Uncertainty tick box goes, the ranges are always drawn, and one Chances tick box replaces the view switch. Piece 14.
 - 2026-12-28, Phil: "Commit and push" the accuracy report and the three prediction files. Pushed as 02fa219b.
 - 2026-12-28, Phil, on the rerun of all 901 dates beside the planet survey: "Start it now". One core at low priority.

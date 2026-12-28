@@ -41,6 +41,7 @@ WESTMINSTER_MODULES = sorted(
 SCRIPTS = [
     "build_final_poll_errors.py",
     "calibrate_uncertainty.py",
+    "fit_swing_types.py",
     "validate_westminster_uncertainty.py",
 ]
 

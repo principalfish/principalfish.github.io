@@ -4,13 +4,13 @@
   "fieldwork_end": "2026-06-30",
   "party_percentages": {
     "Conservative": 18,
-    "Labour": 28,
-    "Reform UK": 24,
-    "Liberal Democrats": 10,
+    "Labour": 24,
+    "Reform UK": 26,
+    "Liberal Democrats": 11,
     "Scottish National Party": 3,
     "Plaid Cymru": 2,
     "Green": 13,
-    "Other": 0
+    "Other": 3
   },
   "party_region_percentages": {
     "Conservative": {
@@ -70,12 +70,12 @@
       "North excl Scotland": 9
     },
     "Other": {
-      "Wales": 0,
+      "Wales": 5,
       "Scotland": 0,
       "London": 0,
-      "South excl London": 0,
-      "Midlands incl East of England": 0,
-      "North excl Scotland": 0
+      "South excl London": 3,
+      "Midlands incl East of England": 3,
+      "North excl Scotland": 6
     }
   }
 }

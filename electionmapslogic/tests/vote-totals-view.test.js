@@ -23,8 +23,8 @@ const shell = readFileSync(new URL("../shell.html", import.meta.url), "utf8");
 
 /**
  * Stored simulations for Labour and Reform nationally and in London. Each party's uniform-swing
- * count (summary below) and its median `s[1]` differ from its whole seats `m`, so a stray count
- * or median shows up in the table text.
+ * count (summary below) differs from its simulated median `s[1]`, mean and whole seats `m`, so a
+ * stray simulated number shows up in the table text.
  */
 function payload() {
   return {
@@ -35,8 +35,8 @@ function payload() {
     basis: "Nowcast: if an election were held today.",
     national: {
       parties: {
-        1: { v: [21.7, 29.3], s: [199, 282, 359], m: 280, pm: 0.19, pl: 0.94 },
-        2: { v: [19.2, 27.1], s: [114, 120, 130], m: 118, pm: 0, pl: 0.06 },
+        1: { v: [21.7, 29.3], s: [199, 282, 359], mean: 279.6, m: 280, pm: 0.19, pl: 0.94 },
+        2: { v: [19.2, 27.1], s: [114, 120, 130], mean: 118.4, m: 118, pm: 0, pl: 0.06 },
       },
       hung: 0.81,
     },
@@ -52,7 +52,7 @@ function payload() {
   };
 }
 
-/** Uniform-swing totals: Labour 300, Reform 109, Green 3 (Green has no stored simulations). */
+/** The map count: Labour 300, Reform 109, Green 3 (Green has no stored simulations). */
 const summary = {
   totalVotes: 1000,
   totalSeats: 650,
@@ -158,8 +158,6 @@ describe.skipIf(!JSDOM)("actual vote totals table", () => {
     state.view = "election";
     state.currentParliament = "westminster";
     state.currentElection = { model: true, mapId: 2 };
-    // Most tests read the ticked view; the unticked (default) table has its own tests.
-    state.showModelledUncertainty = true;
     state.electionData = new module.ElectionData({ seats: [], uncertaintyId: "saved-run" });
     state.electionData.uncertainty = decodeUncertainty(
       payload(),
@@ -174,163 +172,103 @@ describe.skipIf(!JSDOM)("actual vote totals table", () => {
     vi.unstubAllGlobals();
   });
 
+  /** The visible header cells: the range header stays in the markup, hidden, without ranges. */
   const header = () =>
-    [...document.querySelectorAll("#mapsVoteTotalsTable thead th")].map((th) => th.textContent);
+    [...document.querySelectorAll("#mapsVoteTotalsTable thead th")]
+      .filter((th) => !th.hidden)
+      .map((th) => th.textContent);
   const table = () =>
     [...document.querySelectorAll("#mapsVoteTotalsBody tr")].map((tr) =>
       [...tr.cells].map((td) => td.textContent),
     );
-  const MAP_COLOURS = "Map colours show each seat's uniform-swing winner.";
-  const mapNote = () => document.getElementById("mapsMapColourNote");
-  /** The note in a mean view: the map-colour sentence alone, never "needn't add up". */
-  const shownNote = () => {
-    expect(mapNote().hidden).toBe(false);
-    expect(mapNote().textContent).toBe(MAP_COLOURS);
-    expect(document.getElementById("mapsSeatMedianNote")).toBeNull();
-    expect(document.body.textContent).not.toMatch(/needn't add up|simulated medians/);
-  };
-  const noNote = () => {
-    expect(mapNote().hidden).toBe(true);
-    expect(mapNote().textContent).toBe("");
-    expect(document.body.textContent).not.toMatch(/needn't add up|simulated medians/);
-  };
   const describedBy = () =>
     document.getElementById("mapsVoteTotalsTable").getAttribute("aria-describedby");
   const PLAIN_HEADER = ["Party", "Seats", "±", "Votes", "Vote %", "±"];
+  const RANGE_HEADER = ["Party", "Seats", "90% range", "±", "Votes", "Vote %", "±"];
 
-  it("ticked: shows each party's whole seats and ranges, with ± from them and a dash without them", () => {
+  const london = {
+    totalVotes: 100,
+    totalSeats: 75,
+    parties: [
+      { party: "labour", seats: 60, votes: 70 },
+      { party: "reform", seats: 1, votes: 30 },
+    ],
+  };
+  const london2024 = {
+    totalVotes: 100,
+    parties: [
+      { party: "labour", seats: 59, votes: 60 },
+      { party: "reform", seats: 0, votes: 10 },
+    ],
+  };
+
+  it("shows the map count with each party's seat range beside it, and a dash without one", () => {
     renderVoteTotals(summary, comparison);
-    expect(header()).toEqual(PLAIN_HEADER);
+    expect(header()).toEqual(RANGE_HEADER);
     expect(table()).toEqual([
-      ["Labour", "280 (199–359)", "-131", "600", "60.00 (21.7–29.3%)", "+10.00"],
-      ["Reform UK", "118 (114–130)", "+113", "380", "38.00 (19.2–27.1%)", "+18.00"],
-      ["Green", "—", "", "20", "2.00", "-8.00"],
+      ["Labour", "300", "199–359", "-111", "600", "60.00", "+10.00"],
+      ["Reform UK", "109", "114–130", "+104", "380", "38.00", "+18.00"],
+      ["Green", "3", "—", "-1", "20", "2.00", "-8.00"],
     ]);
-    // No uniform-swing count or median anywhere: not in a cell and not in a hover title.
-    const html = document.getElementById("mapsVoteTotalsTable").outerHTML;
-    expect(html).not.toMatch(/>300<|>109<|>282<|>120<|title="[^"]*(300|109|[Uu]niform)/);
-    expect(document.getElementById("mapsUncertaintyToggle")).toBeNull();
-  });
-
-  it("unticked (the default): the uniform-swing table, with ± against 2024 and no ranges or note", () => {
-    state.showModelledUncertainty = false;
-    renderVoteTotals(summary, comparison);
-    expect(header()).toEqual(PLAIN_HEADER);
-    expect(table()).toEqual([
-      ["Labour", "300", "-111", "600", "60.00", "+10.00"],
-      ["Reform UK", "109", "+104", "380", "38.00", "+18.00"],
-      ["Green", "3", "-1", "20", "2.00", "-8.00"],
-    ]);
-    noNote();
-    expect(describedBy()).toBe("mapsSenateForecastComparison");
-    // Ticking and unticking again switch the same table in place.
-    state.showModelledUncertainty = true;
-    renderVoteTotals(summary, comparison);
-    expect(table()[0]).toEqual([
-      "Labour",
-      "280 (199–359)",
-      "-131",
-      "600",
-      "60.00 (21.7–29.3%)",
-      "+10.00",
-    ]);
-    shownNote();
-    state.showModelledUncertainty = false;
-    renderVoteTotals(summary, comparison);
-    expect(table()[0]).toEqual(["Labour", "300", "-111", "600", "60.00", "+10.00"]);
-    noNote();
-  });
-
-  it("unticked: the region view is that region's uniform-swing count", () => {
-    state.showModelledUncertainty = false;
-    state.mapFilters.region = "london";
-    const london = {
-      totalVotes: 100,
-      totalSeats: 75,
-      parties: [
-        { party: "labour", seats: 60, votes: 70 },
-        { party: "reform", seats: 1, votes: 30 },
-      ],
-    };
-    const london2024 = {
-      totalVotes: 100,
-      parties: [
-        { party: "labour", seats: 59, votes: 60 },
-        { party: "reform", seats: 0, votes: 10 },
-      ],
-    };
-    renderVoteTotals(london, london2024);
-    expect(table()).toEqual([
-      ["Labour", "60", "+1", "70", "70.00", "+10.00"],
-      ["Reform UK", "1", "+1", "30", "30.00", "+20.00"],
-    ]);
-    noNote();
-  });
-
-  it("notes only the map colours under the table, since the whole seats add up", () => {
-    renderVoteTotals(summary, comparison);
-    shownNote();
     expect(describedBy()).toBe(
-      "mapsSenateForecastComparison mapsUncertaintyBasis mapsMapColourNote",
+      "mapsSenateForecastComparison mapsUncertaintyBasis mapsUncertaintySeatsNote",
     );
+    // No simulated mean, median or vote-share range in the table.
+    const html = document.getElementById("mapsVoteTotalsTable").outerHTML;
+    expect(html).not.toMatch(/28[02]\b|279\.6|118|120|21\.7|29\.3/);
   });
 
-  it("hides the map-colour note with the table when the card collapses", () => {
+  it("shows the same seats, changes and shares whether or not the ranges have loaded", () => {
+    const stored = state.electionData.uncertainty;
+    const withoutRange = () => table().map((row) => row.filter((_, index) => index !== 2));
+    renderVoteTotals(summary, comparison);
+    const ranged = withoutRange();
+    state.electionData.uncertainty = null;
+    renderVoteTotals(summary, comparison);
+    expect(header()).toEqual(PLAIN_HEADER);
+    expect(table()).toEqual(ranged);
+    expect(document.querySelectorAll("#mapsVoteTotalsBody .seat-range-col")).toHaveLength(0);
+    // The column returns with the ranges.
+    state.electionData.uncertainty = stored;
+    renderVoteTotals(summary, comparison);
+    expect(header()).toEqual(RANGE_HEADER);
+  });
+
+  it("keeps the range cells on one line and tightens the table on a phone", () => {
     const css = readFileSync(new URL("../maps.css", import.meta.url), "utf8");
-    const collapsedRule = css.match(
-      /#mapsVoteTotalsCard\.maps-vote-totals--collapsed[^{}]+\{[^}]+\}/,
-    )?.[0];
-    expect(mapNote().classList.contains("maps-map-colour-note")).toBe(true);
-    expect(collapsedRule).toContain(".maps-map-colour-note");
-    expect(collapsedRule).toContain("display: none;");
-    expect(css).not.toContain("maps-seat-median-note");
+    expect(css).toMatch(/\.maps-table td\.seat-range-col \{\s*white-space: nowrap;/);
+    expect(css).toMatch(/@media \(max-width: 480px\) \{\s*\.maps-table:has\(td\.seat-range-col\)/);
+    const table = document.getElementById("mapsVoteTotalsTable");
+    expect(table.parentElement.classList.contains("maps-vote-table-scroll")).toBe(true);
   });
 
-  it("sorts Seats by the whole seats, breaking ties by name", () => {
+  it("sorts Seats by the map count, breaking ties by vote share", () => {
     state.voteTotals.sort = { key: "seats", direction: "desc" };
-    // Reform's uniform-swing count and median lead, but Labour's whole seats do.
-    state.electionData.uncertainty.national.parties.reform.s = [100, 290, 400];
-    const swapped = {
+    const seats = (labour, reform) => ({
       ...summary,
       parties: [
-        { party: "labour", seats: 100, votes: 300 },
-        { party: "reform", seats: 400, votes: 700 },
+        { party: "labour", seats: labour, votes: 300 },
+        { party: "reform", seats: reform, votes: 700 },
       ],
-    };
-    renderVoteTotals(swapped, null);
-    expect(table().map((row) => row[0])).toEqual(["Labour", "Reform UK"]);
-    // Equal whole seats: Reform's larger vote share and median do not put it first.
-    state.electionData.uncertainty.national.parties.reform.m = 280;
-    renderVoteTotals(swapped, null);
-    expect(table().map((row) => row[0])).toEqual(["Labour", "Reform UK"]);
+    });
+    // Labour's simulated seats lead; Reform's map count does.
+    renderVoteTotals(seats(100, 400), null);
+    expect(table().map((row) => row[0])).toEqual(["Reform UK", "Labour"]);
+    renderVoteTotals(seats(280, 280), null);
+    expect(table().map((row) => row[0])).toEqual(["Reform UK", "Labour"]);
     state.voteTotals.sort = { key: "seats", direction: "asc" };
-    renderVoteTotals(swapped, null);
+    renderVoteTotals(seats(100, 400), null);
     expect(table().map((row) => row[0])).toEqual(["Labour", "Reform UK"]);
   });
 
-  it("uses one region's whole seats, with ± against that region's 2024 seats", () => {
+  it("shows one region's map count with that region's ranges, against its 2024 seats", () => {
     state.mapFilters.region = "london";
-    const london = {
-      totalVotes: 100,
-      totalSeats: 75,
-      parties: [
-        { party: "labour", seats: 60, votes: 70 },
-        { party: "reform", seats: 1, votes: 30 },
-      ],
-    };
-    const london2024 = {
-      totalVotes: 100,
-      parties: [
-        { party: "labour", seats: 59, votes: 60 },
-        { party: "reform", seats: 0, votes: 10 },
-      ],
-    };
     renderVoteTotals(london, london2024);
+    expect(header()).toEqual(RANGE_HEADER);
     expect(table()).toEqual([
-      ["Labour", "47 (40–55)", "-12", "70", "70.00 (30–40%)", "+10.00"],
-      ["Reform UK", "6 (2–9)", "+6", "30", "30.00 (10–20.5%)", "+20.00"],
+      ["Labour", "60", "40–55", "+1", "70", "70.00", "+10.00"],
+      ["Reform UK", "1", "2–9", "+1", "30", "30.00", "+20.00"],
     ]);
-    shownNote();
   });
 
   it.each([
@@ -338,7 +276,7 @@ describe.skipIf(!JSDOM)("actual vote totals table", () => {
     ["majorityMin", 1],
     ["gainsOnly", true],
     ["upcoming", "2026"],
-  ])("keeps the uniform-swing count under plain Seats in the %s-filtered view", (filter, value) => {
+  ])("keeps the map count and hides the range column in the %s-filtered view", (filter, value) => {
     state.mapFilters[filter] = value;
     renderVoteTotals(summary, comparison);
     expect(header()).toEqual(PLAIN_HEADER);
@@ -348,7 +286,6 @@ describe.skipIf(!JSDOM)("actual vote totals table", () => {
       ["3", "-1"],
     ]);
     expect(table().flat().join(" ")).not.toMatch(/[–—]/);
-    noNote();
     expect(describedBy()).toBe("mapsSenateForecastComparison mapsUncertaintyBasis");
   });
 
@@ -356,7 +293,6 @@ describe.skipIf(!JSDOM)("actual vote totals table", () => {
     function expectPlain() {
       expect(header()).toEqual(PLAIN_HEADER);
       expect(document.getElementById("mapsVoteTotalsBody").innerHTML).toBe(PLAIN_BODY);
-      noNote();
       expect(describedBy()).toBe("mapsSenateForecastComparison");
     }
     const empty = { totalVotes: 0, parties: [] };
@@ -391,7 +327,6 @@ describe.skipIf(!JSDOM)("actual vote totals table", () => {
       renderVoteTotals(summary, empty);
       expect(header()).toEqual(["Party", "EV", "±", "Votes", "Vote %", "±"]);
       expect(document.getElementById("mapsVoteTotalsBody").innerHTML).toBe(PLAIN_BODY);
-      noNote();
     });
   });
 });

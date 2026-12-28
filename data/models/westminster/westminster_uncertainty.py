@@ -9,12 +9,14 @@ from dataclasses import asdict, dataclass, field, replace
 import numpy as np
 
 from models.support.monte_carlo import (
+    ErrorDraws,
     FloatArray,
     SimulationInputs,
     SimulationRun,
     centring_sd_ratio,
     deterministic_projection,
     share_scale_array,
+    swing_terms,
 )
 from models.support.persistence import UncertaintyPayload
 from models.support.poll_bases import ResolvedN
@@ -26,6 +28,7 @@ from models.support.uncertainty import (
     effective_n,
     weighted_average_variance,
 )
+from models.westminster.poll_average import PollAveraging
 
 PollKey = tuple[int | None, int]
 NI_REGION_NAME = "Northern Ireland"
@@ -37,10 +40,21 @@ NI_POLLING_EXCLUSION = (
 
 @dataclass(frozen=True, slots=True)
 class PollSample:
-    """One poll's weight and respondent-count derivation for an average."""
+    """One poll's share, weight and respondent-count derivation for an average.
+
+    ``weight`` is the poll's weight in the average and ``uncapped_weight`` what it was
+    before the limit on one pollster's share of the weight; ``capped`` is about
+    ``n_eff``, not the weight. ``share`` is the percentage averaged. ``area_share`` is the figure the poll
+    published for a wider area containing the region, which ``share`` was worked out
+    from, and None when it published the region itself.
+    """
 
     poll_id: int
+    pollster: str
     weight: float
+    uncapped_weight: float
+    share: float
+    area_share: float | None
     source: str | None
     basis: str | None
     resolved_n: int | None
@@ -56,13 +70,18 @@ class PollSample:
 
 def poll_sample(
     poll_id: int,
+    pollster: str,
     weight: float,
     resolved: ResolvedN,
     config: UncertaintyConfig,
     *,
+    share: float,
+    area_share: float | None,
     ashcroft_party_total: float | None,
 ) -> PollSample:
     """Resolve effective n, using Ashcroft's observed decided fraction once.
+
+    *weight* is the weight before pollsters are limited.
 
     Ashcroft's party shares include undecideds in their denominator. Dividing
     shares by their total changes the base to that same fraction of the
@@ -78,7 +97,11 @@ def poll_sample(
     uncapped = None if adjusted is None else adjusted / config.design_effect
     return PollSample(
         poll_id=poll_id,
+        pollster=pollster,
         weight=weight,
+        uncapped_weight=weight,
+        share=share,
+        area_share=area_share,
         source=resolved.source,
         basis=resolved.basis,
         resolved_n=resolved.n,
@@ -95,11 +118,33 @@ def poll_sample(
 
 @dataclass(frozen=True, slots=True)
 class WestminsterPollAggregation(PollAggregation[PollKey]):
-    """Existing deterministic averages with optional uncertainty evidence."""
+    """Existing deterministic averages with optional uncertainty evidence.
+
+    ``averaging`` holds the settings behind them, or None for averages made without
+    the limit on one pollster's weight.
+    """
 
     samples: dict[PollKey, tuple[PollSample, ...]] = field(default_factory=dict)
     uncertainty_config: UncertaintyConfig | None = None
     excluded_regions: dict[int, str] = field(default_factory=dict)
+    averaging: PollAveraging | None = None
+
+    @property
+    def published_averages(self) -> dict[PollKey, float]:
+        """The averages of what the polls published.
+
+        A region inside a wider area has the area's figure here. Empty for an
+        aggregation collected without uncertainty, which keeps no samples.
+        """
+        return {
+            key: sum(
+                sample.weight
+                * (sample.share if sample.area_share is None else sample.area_share)
+                for sample in samples
+            )
+            / sum(sample.weight for sample in samples)
+            for key, samples in self.samples.items()
+        }
 
     def sampling(self) -> dict[PollKey, AverageVariance]:
         """Calculate V using every weight in each average, or fail explicitly.
@@ -166,6 +211,7 @@ def exclude_polling_regions(
         region_variance=np.where(mask, inputs.region_variance, 0.0),
         region_polled=inputs.region_polled & mask,
         region_fallback=inputs.region_fallback & mask,
+        region_fall_rule=inputs.region_fall_rule & mask,
         region_proportional=inputs.region_proportional & mask,
     )
 
@@ -194,6 +240,7 @@ def uncertainty_payload(
     aggregation: WestminsterPollAggregation,
     sampling: Mapping[PollKey, AverageVariance],
     baseline_national: Mapping[int, float],
+    polled_averages: Mapping[PollKey, float],
 ) -> UncertaintyPayload:
     """Attach reproducible error budgets to the engine's existing JSON blocks.
 
@@ -201,14 +248,26 @@ def uncertainty_payload(
     ``*_sd`` describes the errors actually applied. Combined SD and swing
     bands concern shared polling error, before seat noise, lambda, clamping
     and renormalisation; the simulation's outcome intervals include all of
-    those. National shared SDs aggregate regional errors using baseline
-    turnout, retaining the correlation of the single national draw.
+    those. ``fall_fraction`` and ``proportional_fraction`` say how the central
+    swing is spread over a region's seats, and ``swing_type_sd`` is the SD of
+    the party's random addition to that fraction there; each simulation works
+    out its own. They are absent nationally, as the rule works region by
+    region. A region's average has three stages, all but the last None where
+    the region has no crossbreak for the party: ``published_average``, with a
+    wide area's figure in each of its regions; ``crossbreak_average``, from
+    *polled_averages*, with each region given its area's swing instead; and
+    ``poll_average``, the figure the swing is taken from, after the English
+    regions' spread is restored. National
+    shared SDs aggregate regional errors using baseline turnout, retaining the
+    correlation of the single national draw. The national budget's ``poll_average``
+    is the half-life, window and settings the averages were made with.
     """
     scales = run.scales
     averages = aggregation.averages
+    published = aggregation.published_averages
     national = run.summary.national_json()
     region_blocks = run.summary.regions_json()
-    projected = deterministic_projection(inputs).share[0]
+    projected = deterministic_projection(inputs, config).share[0]
     regional_systematic = _centred_sd(
         scales.regional_systematic_sd, scales.regional_weight
     )
@@ -340,7 +399,11 @@ def uncertainty_payload(
         "parties": national_budget,
         "shared_error_scope": "turnout-weighted regional errors before seat projection",
         "sampling_assumption": "independent regions; national fallback remains regional",
+        "poll_average": None
+        if aggregation.averaging is None
+        else aggregation.averaging.to_json(),
     }
+    central = swing_terms(inputs, ErrorDraws.zeros(inputs), config)
     regions: dict[str, object] = {}
     for r, region in enumerate(inputs.region_ids):
         existing = region_blocks[str(region)]
@@ -373,6 +436,11 @@ def uncertainty_payload(
             )
             entry.update(
                 {
+                    "published_average": published.get((region, party)),
+                    "crossbreak_average": polled_averages.get((region, party)),
+                    "fall_fraction": float(central.fall[0, r, k]),
+                    "proportional_fraction": float(central.fraction[0, r, k]),
+                    "swing_type_sd": float(central.spread[0, r, k]),
                     "national_centring_weight": float(
                         scales.national_region_weight[r, k]
                     ),
@@ -386,6 +454,8 @@ def uncertainty_payload(
                 entry.update(
                     {
                         "poll_average": None,
+                        "published_average": None,
+                        "crossbreak_average": None,
                         "sampling_source": "excluded",
                         "polling_exclusion": aggregation.excluded_regions[region],
                     }

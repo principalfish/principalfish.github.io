@@ -13,12 +13,14 @@ import argparse
 import csv
 import inspect
 import json
+import os
 import re
 import sqlite3
 import sys
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
-from contextlib import closing
+from contextlib import closing, nullcontext, suppress
+from dataclasses import replace
 from datetime import date, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -28,9 +30,14 @@ import pytest
 
 from core.db import Database
 from core.schema import ElectionType, Poll
+from models.support.history import HistoryRecomputationError
 from models.support.io import OutputPublicationError
-from models.support.uncertainty import load_uncertainty_config
+from models.support.uncertainty import UncertaintyConfig, load_uncertainty_config
 from models.westminster import run_uns_model
+from models.westminster.poll_average import (
+    PollAverageConfig,
+    load_poll_average_config,
+)
 from models.westminster.run_uns_model import (
     PARTY_ID_ALIASES,
     LatestPollUsage,
@@ -375,6 +382,30 @@ class TestComputeRegionDiffs:
 # ── project_seat_votes ────────────────────────────────────────────────────────
 
 
+def _project(
+    seat_votes: dict[int, dict[int, float]],
+    region_by_seat: dict[int, int | None],
+    party_universe: set[int],
+    region_swings: dict[int, dict[int, float]],
+    party_names: dict[int, str],
+) -> tuple[list[dict[str, Any]], Counter[str]]:
+    """Project with every seat in one region, whose baseline is the seats' own total."""
+    totals: Counter[int] = Counter()
+    for votes in seat_votes.values():
+        totals.update(votes)
+    turnout = sum(totals.values()) or 1.0
+    shares = {party: value / turnout * 100 for party, value in totals.items()}
+    return project_seat_votes(
+        seat_votes,
+        region_by_seat,
+        party_universe,
+        region_swings,
+        party_names,
+        baseline_region_shares=dict.fromkeys(region_swings, shares),
+        config=UncertaintyConfig(),
+    )
+
+
 class TestProjectSeatVotes:
     """Tests for project_seat_votes — UNS seat-level vote projection."""
 
@@ -385,7 +416,7 @@ class TestProjectSeatVotes:
         region_swings = {99: {10: 0.0, 20: 0.0}}
         party_names = {10: "Labour", 20: "Conservative"}
 
-        projected, winners = project_seat_votes(
+        projected, winners = _project(
             seat_votes, region_by_seat, party_universe, region_swings, party_names
         )
         elected = [r for r in projected if r["elected"]]
@@ -405,7 +436,7 @@ class TestProjectSeatVotes:
         region_swings = {99: {10: 25.0, 20: -25.0}}
         party_names = {10: "Labour", 20: "Conservative"}
 
-        _, winners = project_seat_votes(
+        _, winners = _project(
             seat_votes, region_by_seat, party_universe, region_swings, party_names
         )
         assert winners["Labour"] == 1
@@ -419,7 +450,7 @@ class TestProjectSeatVotes:
         region_swings = {99: {10: -20.0, 20: 0.0}}
         party_names = {10: "Labour", 20: "Conservative"}
 
-        projected, _ = project_seat_votes(
+        projected, _ = _project(
             seat_votes, region_by_seat, party_universe, region_swings, party_names
         )
         for row in projected:
@@ -432,7 +463,7 @@ class TestProjectSeatVotes:
         region_swings: dict[int, dict[int, float]] = {}
         party_names = {10: "Labour", 20: "Conservative"}
 
-        projected, winners = project_seat_votes(
+        projected, winners = _project(
             seat_votes, region_by_seat, party_universe, region_swings, party_names
         )
         assert projected == []
@@ -448,7 +479,7 @@ class TestProjectSeatVotes:
         region_swings = {99: {10: 0.0, 20: 0.0}}
         party_names = {10: "Labour", 20: "Conservative"}
 
-        _, winners = project_seat_votes(
+        _, winners = _project(
             seat_votes, region_by_seat, party_universe, region_swings, party_names
         )
         assert winners["Labour"] == 1
@@ -458,7 +489,7 @@ class TestProjectSeatVotes:
         seat_votes = {1: {10: 6000.0, 20: 4000.0}}
         region_swings = {99: {10: -70.0, 20: -50.0}}
 
-        projected, winners = project_seat_votes(
+        projected, winners = _project(
             seat_votes, {1: 99}, {10, 20}, region_swings, {10: "Labour"}
         )
 
@@ -472,12 +503,35 @@ class TestProjectSeatVotes:
     def test_seat_with_no_share_in_the_universe_is_skipped(self) -> None:
         # The seat's only party is outside the universe, so even the baseline
         # fallback sums to zero.
-        projected, winners = project_seat_votes(
+        projected, winners = _project(
             {1: {10: 6000.0}}, {1: 99}, {30}, {99: {30: -5.0}}, {30: "Green"}
         )
 
         assert projected == []
         assert sum(winners.values()) == 0
+
+    def test_only_a_named_party_loses_a_large_fall_in_proportion(self) -> None:
+        # Both parties average 20% of the region and lose half of it. The named one
+        # halves in each seat; "Others" loses ten points in each.
+        others = 15
+        seat_votes = {
+            1: {10: 3000.0, 20: 4000.0, others: 3000.0},
+            2: {10: 1000.0, 20: 8000.0, others: 1000.0},
+        }
+        swings = {99: {10: -10.0, 20: 20.0, others: -10.0}}
+
+        projected, _ = _project(
+            seat_votes, {1: 99, 2: 99}, {10, 20, others}, swings, {}
+        )
+
+        votes = {
+            (row["seat_id"], row["party_id"]): row["vote_total"] for row in projected
+        }
+        # Seat 1: 15 / 60 / 20 of 95. Seat 2: 5 / 100 / 0 of 105.
+        assert votes[(1, 10)] == round(15 / 95 * 10000)
+        assert votes[(1, others)] == round(20 / 95 * 10000)
+        assert votes[(2, 10)] == round(5 / 105 * 10000)
+        assert votes[(2, others)] == 0
 
 
 # ── Database helpers: shared seeding ──────────────────────────────────────────
@@ -1130,7 +1184,15 @@ class TestAggregatePollShares:
         }
 
         result = run_uns_model.collect_poll_shares(
-            db, world.map_id, _SINCE, _AS_OF, 7.0, weights, {}
+            db,
+            world.map_id,
+            _SINCE,
+            _AS_OF,
+            7.0,
+            weights,
+            {},
+            baseline=None,
+            poll_average=load_poll_average_config(),
         )
         _, _, latest = _aggregate(db, world, pollster_weight_by_id=weights)
 
@@ -2724,6 +2786,10 @@ class TestRunRetrospective:
             "LOOKBACK_DAYS=30 HALF_LIFE_DAYS=7.0",
             "DRY_RUN=False",
             "SUCCESS=2 FAILED=0",
+            (
+                "Trend metadata not written: 2026-06-10 is not the latest dated run "
+                "(latest: 2026-06-11); the metadata is left unchanged."
+            ),
         ]
         assert _model_uns_elections(only_the_test_database) == [
             ("UNS 2026-06-09", 32),
@@ -2813,6 +2879,149 @@ class TestRunRetrospective:
         assert not any(line.startswith("PROGRESS") for line in lines)
         assert "SUCCESS=2 FAILED=0" in lines
 
+    @pytest.mark.parametrize(
+        ("stored", "failing", "extra", "described"),
+        [
+            pytest.param([], None, [], "2026-06-11", id="ends-on-the-latest-run"),
+            # The date is the latest stored run, so only the dry run stops the write.
+            pytest.param(["2026-06-11"], None, ["--dry-run"], None, id="dry-run"),
+            pytest.param(["2026-06-12"], None, [], None, id="later-run-stored"),
+            pytest.param([], "2026-06-11", [], "2026-06-10", id="last-date-failed"),
+            pytest.param(
+                ["2026-06-11"], "2026-06-11", [], None, id="failed-date-keeps-its-run"
+            ),
+        ],
+    )
+    def test_metadata_describes_the_last_date_that_worked_if_it_is_the_latest(
+        self,
+        db: Database,
+        westminster_world: WestminsterWorld,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        only_the_test_database: Path,
+        stored: list[str],
+        failing: str | None,
+        extra: list[str],
+        described: str | None,
+    ) -> None:
+        _, meta_json = _guard_writes(tmp_path, monkeypatch, only_the_test_database)
+        world = westminster_world
+        _seed_swing_poll(db, world, date(2026, 6, 8))
+        # Used by 2026-06-11 only, so each date has its own latest poll.
+        _seed_swing_poll(db, world, date(2026, 6, 11), pollster="pollster_b")
+        for day in stored:
+            _seed_model_run(db, world, f"UNS {day}", 1)
+        old = {"latest_poll_snippet": "an earlier run's"}
+        _write_json(meta_json, old)
+        args = _retrospective_args(
+            monkeypatch,
+            world,
+            "--start-date",
+            "2026-06-09",
+            "--end-date",
+            "2026-06-11",
+            "--lookback-days",
+            "30",
+            "--continue-on-error",
+            *extra,
+        )
+        real_run = run_uns_model.run_simulation
+
+        def run(database: Database, cfg: SimulationConfig, **kwargs: Any) -> Any:
+            if cfg.as_of_date.isoformat() == failing:
+                raise RuntimeError("calculation failed")
+            return real_run(database, cfg, **kwargs)
+
+        monkeypatch.setattr(run_uns_model, "run_simulation", run)
+        with (
+            pytest.raises(HistoryRecomputationError, match="2026-06-11")
+            if failing
+            else nullcontext()
+        ):
+            run_uns_model.run_retrospective(db, args)
+
+        meta = _read_json(meta_json)
+        if described is None:
+            assert meta == old
+            return
+        as_of = date.fromisoformat(described)
+        poll_end = "2026-06-11" if described == "2026-06-11" else "2026-06-08"
+        assert meta["as_of_date"] == described
+        assert meta["since_date"] == (as_of - timedelta(days=30)).isoformat()
+        assert meta["latest_poll"]["fieldwork_end"] == poll_end
+
+    def test_a_metadata_path_on_the_database_is_refused_before_any_run(
+        self,
+        db: Database,
+        westminster_world: WestminsterWorld,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        only_the_test_database: Path,
+    ) -> None:
+        _guard_writes(tmp_path, monkeypatch, only_the_test_database)
+        monkeypatch.setattr(
+            run_uns_model, "TREND_CACHE_META_JSON", only_the_test_database
+        )
+        args = _retrospective_args(
+            monkeypatch,
+            westminster_world,
+            "--start-date",
+            "2026-06-09",
+            "--end-date",
+            "2026-06-10",
+        )
+
+        with pytest.raises(ValueError, match="destination is the database"):
+            run_uns_model.run_retrospective(db, args)
+
+        assert _model_uns_elections(only_the_test_database) == []
+
+    def test_a_run_whose_reader_has_gone_stops_after_the_date_in_hand(
+        self,
+        db: Database,
+        westminster_world: WestminsterWorld,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        only_the_test_database: Path,
+    ) -> None:
+        # The console reads a run's output through a pipe that closes with it.
+        trend_json, _ = _guard_writes(tmp_path, monkeypatch, only_the_test_database)
+        world = westminster_world
+        _seed_swing_poll(db, world, date(2026, 6, 8))
+        args = _retrospective_args(
+            monkeypatch,
+            world,
+            "--start-date",
+            "2026-06-09",
+            "--end-date",
+            "2026-06-12",
+            "--continue-on-error",
+            "--progress-every",
+            "1",
+        )
+        reader, writer = os.pipe()
+        output = os.fdopen(writer, "w")
+        real_run = run_uns_model.run_simulation
+
+        def close_reader_then_run(*call: Any, **kwargs: Any) -> Any:
+            # What was printed before the first date has already arrived.
+            assert os.read(reader, 100).startswith(b"RESET")
+            os.close(reader)
+            return real_run(*call, **kwargs)
+
+        with monkeypatch.context() as patch, pytest.raises(BrokenPipeError):
+            patch.setattr(sys, "stdout", output)
+            patch.setattr(run_uns_model, "run_simulation", close_reader_then_run)
+            run_uns_model.run_retrospective(db, args)
+        # Closing tries once more to send what the pipe refused.
+        with suppress(BrokenPipeError):
+            output.close()
+
+        assert _model_uns_elections(only_the_test_database) == [("UNS 2026-06-09", 32)]
+        assert [entry["as_of_date"] for entry in _read_json(trend_json)] == [
+            "2026-06-09"
+        ]
+
     def test_invalid_baseline_is_rejected_even_with_continue_on_error(
         self,
         db: Database,
@@ -2887,6 +3096,10 @@ class _FixedDate(date):
         return cls(2026, 6, 15)
 
 
+def _polling_day_on_30_june() -> PollAverageConfig:
+    return replace(load_poll_average_config(), polling_day=date(2026, 6, 30))
+
+
 class TestParseArgs:
     """Tests for parse_args — the CLI flags and their defaults."""
 
@@ -2895,19 +3108,20 @@ class TestParseArgs:
             "map_name": "UK Constituencies post 2022",
             # The one test tied to the CLI default; the rest pass it explicitly.
             "baseline_election_name": run_uns_model.BASELINE_ELECTION_NAME,
-            "half_life_days": 15.0,
+            # None takes the values from poll_average_config.json, date by date.
+            "half_life_days": None,
             "simulations": None,
             "no_uncertainty": False,
             "no_raw_sims": False,
             "dry_run": False,
             "as_of_days_back": 0,
-            "since_days_back": 60,
+            "since_days_back": None,
             "as_of_date": None,
             "since_date": None,
             "output_csv": None,
             "start_date": None,
             "end_date": None,
-            "lookback_days": 60,
+            "lookback_days": None,
             "reset_existing": True,
             "continue_on_error": False,
             "progress_every": 25,
@@ -2968,19 +3182,35 @@ class TestBuildConfigFromArgs:
         )
 
     @pytest.mark.parametrize(
-        ("argv", "as_of_date", "since_date"),
+        ("argv", "as_of_date", "since_date", "explicit"),
         [
-            ([], date(2026, 6, 15), date(2026, 4, 16)),
+            # The last item: whether the half-life, then the window, was asked for.
+            ([], date(2026, 6, 15), date(2026, 4, 16), (False, False)),
+            # The automatic window counts from the as-of date, not from today.
+            (
+                ["--as-of-days-back", "90"],
+                date(2026, 3, 17),
+                date(2026, 1, 16),
+                (False, False),
+            ),
+            (
+                ["--half-life-days", "1e308"],
+                date(2026, 6, 15),
+                date.min,
+                (True, False),
+            ),
             (
                 ["--as-of-days-back", "2", "--since-days-back", "10"],
                 date(2026, 6, 13),
                 date(2026, 6, 5),
+                (False, True),
             ),
             # Equal dates are allowed.
             (
                 ["--as-of-days-back", "0", "--since-days-back", "0"],
                 date(2026, 6, 15),
                 date(2026, 6, 15),
+                (False, True),
             ),
         ],
     )
@@ -2990,10 +3220,12 @@ class TestBuildConfigFromArgs:
         argv: list[str],
         as_of_date: date,
         since_date: date,
+        explicit: tuple[bool, bool],
     ) -> None:
         cfg = self._build(monkeypatch, *argv)
 
         assert (cfg.as_of_date, cfg.since_date) == (as_of_date, since_date)
+        assert (cfg.is_half_life_explicit, cfg.is_window_explicit) == explicit
         assert cfg.dry_run is False
         assert cfg.output_csv is None
 
@@ -3050,9 +3282,9 @@ class TestMain:
             in out
         )
         assert "SUCCESS=2 FAILED=0" in out
-        # The single-date path (its summary and the meta file) never runs.
+        # The single-date path, which prints its own summary, never runs.
         assert "UNS simulation complete" not in out
-        assert not meta_json.exists()
+        assert _read_json(meta_json)["as_of_date"] == "2026-06-10"
         assert [name for name, _ in _model_uns_elections(only_the_test_database)] == [
             "UNS 2026-06-09",
             "UNS 2026-06-10",
@@ -3215,6 +3447,114 @@ class TestMain:
             ("UNS 2026-06-09", 32),
         ]
         assert _read_json(meta_json)["as_of_date"] == "2026-06-09"
+
+    @pytest.mark.parametrize(
+        ("flags", "half_lives", "since"),
+        [
+            # 23, 22 and 21 days before polling day.
+            (
+                [],
+                ["10.02", "9.76", "9.5"],
+                ["2026-04-27", "2026-04-29", "2026-05-02"],
+            ),
+            # An explicit half-life holds for every date, and sets the window.
+            (
+                ["--half-life-days", "10"],
+                ["10.0"] * 3,
+                ["2026-04-28", "2026-04-29", "2026-04-30"],
+            ),
+            # An explicit window leaves the half-life automatic.
+            (
+                ["--since-days-back", "30"],
+                ["10.02", "9.76", "9.5"],
+                ["2026-05-08", "2026-05-09", "2026-05-10"],
+            ),
+        ],
+    )
+    def test_a_known_polling_day_speeds_up_each_date_on_its_own(
+        self,
+        db: Database,
+        westminster_world: WestminsterWorld,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        only_the_test_database: Path,
+        flags: list[str],
+        half_lives: list[str],
+        since: list[str],
+    ) -> None:
+        _, meta_json = _guard_writes(tmp_path, monkeypatch, only_the_test_database)
+        # The run is asked for on 12 June; the latest poll moves it to the 9th.
+        monkeypatch.setattr(run_uns_model, "date", _FixedDate)
+        monkeypatch.setattr(
+            run_uns_model, "load_poll_average_config", _polling_day_on_30_june
+        )
+        world = westminster_world
+        _seed_swing_poll(db, world, date(2026, 6, 9))
+        _seed_model_run(db, world, "UNS 2026-06-06", 1)
+
+        _run_main(db, monkeypatch, world, *flags)
+
+        lines = capsys.readouterr().out.splitlines()
+        assert [
+            line.removeprefix("Half-life days: ")
+            for line in lines
+            if line.startswith("Half-life days")
+        ] == half_lives
+        assert [
+            line.removeprefix("Since date: ")
+            for line in lines
+            if line.startswith("Since date")
+        ] == since
+        assert _read_json(meta_json)["since_date"] == since[-1]
+
+    def test_a_retrospective_range_speeds_up_date_by_date(
+        self,
+        db: Database,
+        westminster_world: WestminsterWorld,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        only_the_test_database: Path,
+    ) -> None:
+        _guard_writes(tmp_path, monkeypatch, only_the_test_database)
+        monkeypatch.setattr(
+            run_uns_model, "load_poll_average_config", _polling_day_on_30_june
+        )
+        used: list[tuple[int, float, int]] = []
+        explicit: list[tuple[bool, bool]] = []
+
+        def record(_db: Database, cfg: SimulationConfig) -> tuple[Any, ...]:
+            window = (cfg.as_of_date - cfg.since_date).days
+            used.append((cfg.as_of_date.day, cfg.half_life_days, window))
+            explicit.append((cfg.is_half_life_explicit, cfg.is_window_explicit))
+            return "", [], [], Counter(), None
+
+        monkeypatch.setattr(run_uns_model, "run_simulation", record)
+        dates = ("--start-date", "2026-06-29", "--end-date", "2026-07-01", "--dry-run")
+
+        _run_main(db, monkeypatch, westminster_world, *dates)
+        _run_main(
+            db,
+            monkeypatch,
+            westminster_world,
+            *dates,
+            "--lookback-days",
+            "60",
+            "--half-life-days",
+            "15",
+        )
+
+        assert used == [
+            (29, pytest.approx(4 + 11 / 42), 21),
+            (30, 4.0, 21),
+            (1, 15.0, 60),
+            (29, 15.0, 60),
+            (30, 15.0, 60),
+            (1, 15.0, 60),
+        ]
+        assert explicit == [(False, False)] * 3 + [(True, True)] * 3
+        assert "LOOKBACK_DAYS=auto HALF_LIFE_DAYS=auto" in capsys.readouterr().out
 
     def test_meta_is_rerun_when_as_of_already_ran(
         self,
@@ -3520,7 +3860,9 @@ def test_retrospective_publishes_committed_first_date_after_middle_failure(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    trend, _ = _guard_writes(tmp_path, monkeypatch, only_the_test_database)
+    trend, meta_json = _guard_writes(tmp_path, monkeypatch, only_the_test_database)
+    old_meta = {"latest_poll_snippet": "an earlier run's"}
+    _write_json(meta_json, old_meta)
     world = westminster_world
     # A run with no polls is left out of the trends, so give the first date one.
     _seed_swing_poll(db, world, date(2026, 6, 1))
@@ -3547,6 +3889,7 @@ def test_retrospective_publishes_committed_first_date_after_middle_failure(
         sqlite_path=only_the_test_database, map_id=world.map_id
     ) == {date(2026, 6, 1)}
     assert [entry["as_of_date"] for entry in _read_json(trend)] == ["2026-06-01"]
+    assert _read_json(meta_json) == old_meta
 
 
 def test_poll_metadata_failure_requires_model_rerun(

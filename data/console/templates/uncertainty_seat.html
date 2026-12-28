@@ -30,7 +30,7 @@
           <td>{{ labels.parties.get(party|string, party) }}</td>
           <td class="num">{{ fmt(central.get('shares', {}).get(party|string, 0)) }}</td>
           <td class="num">{{ item.get('v', 'Below compact storage threshold; interval not retained')|round_display }}</td>
-          <td class="num">{{ wins[k] }} / {{ fmt(100 * wins[k] / draws.lam|length, '.2f') }}%</td>
+          <td class="num">{{ wins[k] }} / {{ fmt(100 * wins[k] / draws.count, '.2f') }}%</td>
           <td class="num">{% if reference %}{{ fmt(reference.rows[k].seat_raw_sd) }} / {{ fmt(reference.rows[k].seat_sd) }}{% else %}not stored{% endif %}</td>
         </tr>
       {% endfor %}

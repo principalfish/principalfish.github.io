@@ -15,11 +15,15 @@ What is fitted (``models.support.calibration`` has the formulas):
 - **σ_nat** from ``uk_final_poll_errors.json`` (final-poll averages and GB
   results, 1992-2024, from Mark Pack's PollBase; built by
   ``models/westminster/build_final_poll_errors.py``), each election weighted equally.
-- **λ̂, σ_λ and σ_seat** from the four same-boundary pairs of general
+- **σ_λ for falling and for rising parties** from the swing types measured at the ten
+  past elections of the backtest (``models/westminster/fit_swing_types.py``). Four of
+  those come from a local file that is not in the repository, and the run stops without
+  it.
+- **λ̂ and σ_seat** from the four same-boundary pairs of general
   elections in the database: 2010→2015, 2015→2017 and 2017→2019 on the old
   map, and the 2019 notional result → 2024 on the new one. Regional shares
-  are the seat results summed by region. σ_λ and σ_seat are pooled over the
-  pairs; each pair's own values are in the report.
+  are the seat results summed by region. σ_seat is pooled over the pairs; each
+  pair's own values are in the report.
 - **decided_fraction** from the national ``poll_bases`` (decided bases ÷
   ``polls.sample_size``).
 
@@ -55,6 +59,8 @@ from models.support.calibration import (
     PARAMETER_NOTES,
     POLLBASE_CREDIT,
     POLLBASE_URL,
+    SWING_TYPE_MIN_MOVE,
+    SWING_TYPE_MIN_SHARE,
     CalibrationError,
     DecidedFractionFit,
     ElectionVotes,
@@ -64,9 +70,12 @@ from models.support.calibration import (
     PairFit,
     PollBaseRecord,
     PooledSwingFit,
+    SwingTypeCase,
+    SwingTypeSpreads,
     build_pair_cells,
     decided_fraction_fit,
     fit_pair,
+    fit_swing_type_spreads,
     load_final_poll_table,
     national_centring,
     national_error_fit,
@@ -76,11 +85,18 @@ from models.support.calibration import (
     residual_summary,
 )
 from models.support.io import write_text_files
+from models.support.swing import MAX_FRACTION, MIN_FRACTION
 from models.support.uncertainty import (
     UNCERTAINTY_CONFIG_PATH,
     UncertaintyConfig,
     UncertaintyConfigError,
     load_uncertainty_config,
+)
+from models.westminster.backtest import EXTRA_PAIRS_PATH, BacktestError
+from models.westminster.fit_swing_types import (
+    case_lines,
+    load_fit_pairs,
+    measure_swing_types,
 )
 from models.westminster.run_uns_model import (
     PARTY_ID_ALIASES as PARTY_ID_ALIASES,  # noqa: PLC0414 - re-exported for westminster_validation
@@ -127,6 +143,14 @@ DB_PARTY_NAMES: Mapping[str, str] = {
 }
 NORTHERN_IRELAND = "Northern Ireland"
 WESTMINSTER_PARLIAMENT = "westminster"
+# Party key -> name of the parties whose swing types are measured.
+SWING_TYPE_PARTIES: Mapping[str, str] = {
+    "con": "Conservative",
+    "lab": "Labour",
+    "ld": "Liberal Democrats",
+    "green": "Green",
+    "ukip": "UKIP",
+}
 
 CONFIG_DIGITS = 2
 
@@ -358,6 +382,8 @@ class Calibration:
     cross_checks: tuple[CrossCheck, ...]
     pairs: tuple[PairFit, ...]
     pooled: PooledSwingFit
+    swing_types: tuple[SwingTypeCase, ...]
+    spreads: SwingTypeSpreads
     decided: DecidedFractionFit
 
 
@@ -365,6 +391,7 @@ def calibrate(
     conn: sqlite3.Connection,
     elections: Sequence[FinalPollElection],
     base_config: UncertaintyConfig,
+    swing_types: Sequence[SwingTypeCase],
 ) -> Calibration:
     """Run every fit and build the calibrated config.
 
@@ -372,6 +399,7 @@ def calibrate(
         conn: The database, read-only.
         elections: The curated final-poll table.
         base_config: The settings kept for everything not calibrated.
+        swing_types: The measured swing types (``measure_swing_types``).
 
     Returns:
         The fits and the new config: σ_nat and σ_seat in engine units (each
@@ -386,12 +414,14 @@ def calibrate(
     centring = national_centring(elections, national.errors, base_config)
     pairs = fit_pairs(conn, base_config)
     pooled = pool_pairs(pairs)
+    spreads = fit_swing_type_spreads(swing_types)
     decided = decided_fraction_fit(load_poll_base_records(conn))
     # The config holds raw (engine) σs: each residual ÷ its own centring ratio.
     config = dataclasses.replace(
         base_config,
         sigma_nat=round(centring.sigma_nat_raw, CONFIG_DIGITS),
-        sigma_lambda=round(pooled.sigma_lambda, CONFIG_DIGITS),
+        sigma_lambda_fall=round(spreads.fall, CONFIG_DIGITS),
+        sigma_lambda_rise=round(spreads.rise, CONFIG_DIGITS),
         sigma_seat=round(pooled.sigma_seat_raw, CONFIG_DIGITS),
         decided_fraction=round(decided.value, CONFIG_DIGITS),
     )
@@ -404,6 +434,8 @@ def calibrate(
         cross_checks=tuple(cross_check_results(conn, elections)),
         pairs=tuple(pairs),
         pooled=pooled,
+        swing_types=tuple(swing_types),
+        spreads=spreads,
         decided=decided,
     )
 
@@ -424,13 +456,12 @@ def derivations(calibration: Calibration) -> dict[str, str]:
         calibration: The run.
 
     Returns:
-        Setting name -> line, for the four calibrated settings.
+        Setting name -> line, for the calibrated settings.
     """
     config = calibration.config
     national = calibration.national
     years = [election.year for election in calibration.elections]
     pairs = calibration.pairs
-    per_pair_lambda = ", ".join(f"{pair.label} {pair.lam:+.2f}" for pair in pairs)
     per_pair_seat = ", ".join(f"{pair.label} {pair.spread.sd:.2f}" for pair in pairs)
     centring = calibration.centring
     pooled = calibration.pooled
@@ -451,12 +482,7 @@ def derivations(calibration: Calibration) -> dict[str, str]:
             f"(at that election's results; median {_median(centring.contenders)} "
             f"for the two largest parties, {_median(centring.others)} for the rest)."
         ),
-        "sigma_lambda": (
-            f"{config.sigma_lambda}: how far the swing type (0 uniform, 1 "
-            f"proportional) moves between elections. RMS of λ̂ over {len(pairs)} "
-            f"same-boundary pairs ({per_pair_lambda}); their mean "
-            f"{calibration.pooled.mean_lambda:+.2f} is reported, not applied."
-        ),
+        **swing_type_derivations(config, calibration.swing_types),
         "sigma_seat": (
             f"{config.sigma_seat} pt (raw, engine units): the seat noise drawn for "
             f"a party on 30%. Realised {pooled.spread.sd:.2f} = 1.4826 × MAD of "
@@ -474,6 +500,28 @@ def derivations(calibration: Calibration) -> dict[str, str]:
             f"weighted-only bases (Find Out Now) left out."
         ),
     }
+
+
+def swing_type_derivations(
+    config: UncertaintyConfig, cases: Sequence[SwingTypeCase]
+) -> dict[str, str]:
+    """Return :func:`derivations`' lines for the two swing-type SDs."""
+    lines = {}
+    for name, is_fall, direction in (
+        ("sigma_lambda_fall", True, "falling"),
+        ("sigma_lambda_rise", False, "rising"),
+    ):
+        group = [case for case in cases if case.is_fall == is_fall]
+        measured = ", ".join(
+            f"{case.party} {case.election} {case.measured:+.2f} against {case.rule:.2f}"
+            for case in group
+        )
+        lines[name] = (
+            f"{getattr(config, name)}: how far a {direction} party's swing type (0 "
+            f"uniform, 1 proportional) lands from what the rule for large falls gives. "
+            f"RMS of measured less rule over {len(group)} cases ({measured})."
+        )
+    return lines
 
 
 def _parameter_line(name: str, value: object) -> str:
@@ -505,6 +553,51 @@ def _residuals_json(values: Sequence[float]) -> dict[str, object]:
         "counts": list(summary.counts),
         "below": summary.below,
         "above": summary.above,
+    }
+
+
+def swing_types_json(
+    cases: Sequence[SwingTypeCase], spreads: SwingTypeSpreads
+) -> dict[str, object]:
+    """Return the report's swing-type section: every case and the two fits."""
+
+    def group(is_fall: bool, sigma: float) -> dict[str, object]:
+        chosen = [case for case in cases if case.is_fall == is_fall]
+        return {
+            "cases": len(chosen),
+            "mean_measured": _r(statistics.fmean(case.measured for case in chosen)),
+            "mean_deviation": _r(statistics.fmean(case.deviation for case in chosen)),
+            "sigma": _r(sigma),
+        }
+
+    return {
+        "method": (
+            f"Every named party on at least {SWING_TYPE_MIN_SHARE:g}% of the Great "
+            f"Britain vote whose share then moved by {SWING_TYPE_MIN_MOVE:g} points or "
+            "more, at ten elections. Measured: λ̂ over the seats it stood in both "
+            "times (0: every seat moved like its region; 1: in proportion to its "
+            "strength). Rule: the fraction the model gives those same regional "
+            "falls, 0 for a rise. σ_λ = RMS of measured less rule, falls and rises "
+            "apart, as each party's draw is added to the rule. The engine then keeps "
+            f"the total between {MIN_FRACTION:g} and {MAX_FRACTION:g}, so the errors it "
+            "simulates average a little off zero and spread less than σ_λ."
+        ),
+        "cases": [
+            {
+                "election": case.election,
+                "party": case.party,
+                "name": SWING_TYPE_PARTIES.get(case.party, case.party),
+                "national_swing": _r(case.national_swing),
+                "cells": case.cells,
+                # Enough digits for a page rounding them to two to round correctly.
+                "measured": _r(case.measured, 6),
+                "rule": _r(case.rule, 6),
+                "deviation": _r(case.deviation, 6),
+            }
+            for case in cases
+        ],
+        "fall": group(True, spreads.fall),
+        "rise": group(False, spreads.rise),
     }
 
 
@@ -622,9 +715,9 @@ def report_json(
                 "Per pair, y = p¹ − p⁰ (seat), a = P¹ − P⁰ (region), "
                 "b = a·p⁰/P⁰; λ̂ = Σ(y − a)(b − a) / Σ(b − a)²; "
                 "u = (y − a − λ̂(b − a)) / s(p̂); σ_seat = 1.4826 × MAD(u). "
-                "σ_λ = RMS of the per-pair λ̂; σ_seat pooled over every pair's u. "
+                "σ_seat pooled over every pair's u. "
                 "p̂ = max(0, p⁰ + a + λ̂(b − a)) renormalised over the seat's "
-                "parties, as the engine projects; a cell with p̂ = 0, or with "
+                "parties, with no rule for large falls; a cell with p̂ = 0, or with "
                 "s(p̂) = 0 or no finite centring ratio, is left out of u."
             ),
             "centring_method": (
@@ -647,7 +740,6 @@ def report_json(
                     "cross": _r(pair.sums.cross, 2),
                     "lever_squares": _r(pair.sums.lever_squares, 2),
                     "lambda": _r(pair.lam),
-                    "lambda2": _r(pair.lam * pair.lam),
                     "residual_median": _r(pair.spread.median),
                     "mad": _r(pair.spread.mad),
                     "sigma_seat_realised": _r(pair.spread.sd),
@@ -677,8 +769,6 @@ def report_json(
             ],
             "pooled": {
                 "pairs": len(calibration.pairs),
-                "mean_lambda2": _r(pooled.sigma_lambda**2),
-                "sigma_lambda": _r(pooled.sigma_lambda),
                 "mean_lambda": _r(pooled.mean_lambda),
                 "cells": pooled.cells,
                 "residual_median": _r(pooled.spread.median),
@@ -694,6 +784,7 @@ def report_json(
                 ),
             },
         },
+        "swing_types": swing_types_json(calibration.swing_types, calibration.spreads),
         "decided_fraction": {
             "method": (
                 "National unweighted decided base ÷ polls.sample_size for each "
@@ -809,10 +900,7 @@ def table_lines(calibration: Calibration, names: Mapping[int, str]) -> list[str]
     pooled = calibration.pooled
     lines += [
         "",
-        (
-            f"σ_λ (RMS of per-pair λ̂) = {pooled.sigma_lambda:.3f}; "
-            f"mean λ̂ = {pooled.mean_lambda:+.3f} (information only)"
-        ),
+        f"mean λ̂ = {pooled.mean_lambda:+.3f} (information only)",
         (
             f"σ_seat pooled = {pooled.spread.sd:.3f} over {pooled.cells} cells "
             f"(median u {pooled.spread.median:+.3f}, MAD {pooled.spread.mad:.3f})"
@@ -821,6 +909,13 @@ def table_lines(calibration: Calibration, names: Mapping[int, str]) -> list[str]
             f"σ_seat raw (each u ÷ its ratio) = {pooled.sigma_seat_raw:.3f}; median "
             f"ratio contenders {_median(pooled.contender_ratios)}, others "
             f"{_median(pooled.other_ratios)}"
+        ),
+        "",
+        "Swing type per party against the rule for large falls:",
+        *case_lines(calibration.swing_types),
+        (
+            f"σ_λ falling {calibration.spreads.fall:.3f}, "
+            f"rising {calibration.spreads.rise:.3f} (RMS of the deviations)"
         ),
         "",
         "decided_fraction (decided base ÷ sample size):",
@@ -882,16 +977,29 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--report", type=Path, default=CALIBRATION_REPORT_PATH, help="Report to write."
     )
+    parser.add_argument(
+        "--extra-pairs",
+        type=Path,
+        default=EXTRA_PAIRS_PATH,
+        help="The four election pairs kept out of the repository.",
+    )
     args = parser.parse_args(argv)
     db_path = DatabaseConfig.from_env().database_path
     print(f"database (read-only): {db_path}")
     try:
         table = load_final_poll_table(args.final_polls)
         base_config = load_uncertainty_config(args.config)
+        swing_types = measure_swing_types(load_fit_pairs(args.extra_pairs), base_config)
         with closing(open_database(db_path, read_only=True)) as conn:
-            calibration = calibrate(conn, table.elections, base_config)
+            calibration = calibrate(conn, table.elections, base_config, swing_types)
             names = party_names(conn)
-    except (CalibrationError, UncertaintyConfigError, sqlite3.Error, OSError) as err:
+    except (
+        BacktestError,
+        CalibrationError,
+        UncertaintyConfigError,
+        sqlite3.Error,
+        OSError,
+    ) as err:
         print(f"error: {err}")
         return 1
     for line in table_lines(calibration, names):

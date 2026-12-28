@@ -170,7 +170,11 @@
       ],
       "predict": {
         "model": "fptp",
-        "title": "User Input (uniform swing)",
+        "title": "User Input (forecast swing rule)",
+        "swingRule": {
+          "proportionalFallStart": 0.1,
+          "proportionalFallFull": 0.4
+        },
         "modelledPartyKeys": [
           "labour",
           "conservative",

@@ -1,12 +1,12 @@
 // ─── Predict (view) ───────────────────────────────────────────────────────────
 //
-// Renders the predict input window (regional uniform-swing grid), its tab strip, and
+// Renders the predict input window (grid of regional vote shares), its tab strip, and
 // wires the action buttons. Extracted from dom.js so it ships only in the bundle of a
 // page whose manifest enables the `predict` feature. The action handlers themselves live
 // in predict-controller.js and are registered here via setPredictActionHandlers.
 
 import { state, manifest } from "../state.js";
-import { escapeHtml, clampNumber } from "../utils.js";
+import { escapeHtml } from "../utils.js";
 
 const predictWindow = document.getElementById("mapsPredictWindow");
 const predictGrid = document.getElementById("mapsPredictGrid");
@@ -117,8 +117,8 @@ export function renderPredict() {
  * diffing for the typical 2-tab case and lets `renderPredict` be a pure repaint.
  *
  * Each tab button carries an inline click handler that:
- * 1. Calls `model.setActiveTab(key)` to swap which input map is read/written by
- *    `currentInputMap` / `currentBaselineMap`.
+ * 1. Calls `model.setActiveTab(key)` to swap which ballot's shares are read and
+ *    written.
  * 2. Re-invokes `renderPredict` so the grid surfaces the active tab's inputs.
  *
  * @param {object} model - The predict model (must expose `tabs`, `activeTab`,
@@ -133,7 +133,7 @@ function renderPredictTabs(model) {
     btn.className = `maps-predict-tab-btn${model.activeTab === key ? " active" : ""}`;
     btn.textContent = label;
     btn.addEventListener("click", () => {
-      // Switching ballot re-routes share reads/writes via currentInputMap; re-render so
+      // Switching ballot re-routes the model's share reads/writes; re-render so
       // the grid surfaces the active tab's inputs instead of the previous tab's.
       model.setActiveTab(key);
       renderPredict();
@@ -152,40 +152,38 @@ function renderPredictTabs(model) {
  * row per region from the section's `regions` list, and an 'other' total cell at the
  * end of every body row showing the implied share of unmodelled parties.
  *
- * Three live event handlers are wired per render pass:
+ * Two event handlers are wired per render pass:
  * - **Aggregate toggle** (only on `row.isAggregate` rows when an aggregate is configured).
  *   Clicking the "Show regions" / "Hide regions" button delegates to
- *   `model.setAggregateExpanded`, which propagates the aggregate's user inputs onto
- *   each empty sub-region (on expand) or drops sub-region inputs (on collapse), then
- *   re-renders the grid so the new row layout appears.
- * - **Numeric input change** (every editable share cell). Fires on blur / Enter, clamps
- *   the entered value into `[0, 100]`, rounds to integer, persists via `model.setShare`,
- *   and updates the row's 'other' cell so the displayed residual stays consistent.
- *   Aggregate-row inputs are `disabled` while expanded — sub-rows are the source of
- *   truth in that state.
- * - **Closure-scoped `refreshOther`** — invoked by each input's change handler to
- *   surface the negative-residual styling when the user's entered shares sum above 100.
+ *   `model.setAggregateExpanded`, then re-renders the grid so the new row layout appears.
+ * - **Numeric input change** (every editable share cell). Fires on blur / Enter and passes the
+ *   entered number to `model.setShare`, or an emptied cell to `model.clearShare`. Aggregate-row
+ *   inputs are `disabled` while expanded — sub-rows are the source of truth in that state.
  *
- * The closure-scoped `otherCellByRegion` map keeps a reference to each row's 'other'
- * cell so input handlers can repaint it directly without re-rendering the entire grid.
+ * The closure-scoped `refresh` repaints every cell from the model, once after the grid is built
+ * and again after each change: one entry can alter other cells, as an aggregate row and its
+ * regions follow each other. A row whose shares pass 100 gets a negative 'other' cell in the
+ * over-limit style.
  *
  * @param {object} model - The predict model (must expose `gridSections`, `regions`,
- *   `getShare`, `getOtherShare`, `setShare`, `resolveColumnPartyKey`, plus
+ *   `getShare`, `getOtherShare`, `setShare`, `clearShare`, `resolveColumnPartyKey`, plus
  *   `aggregateExpanded` / `setAggregateExpanded` if `aggregateConfig` is set).
  * @returns {void}
  */
 function renderPredictGrid(model) {
   predictGrid.innerHTML = "";
-  const otherCellByRegion = new Map();
+  const inputs = [];
+  const otherCells = [];
 
-  /** Repaints a region's 'other' cell from `model.getOtherShare`, toggling the
-   * negative-residual style when entered shares sum above 100 (other < 0). */
-  const refreshOther = (regionKey) => {
-    const cell = otherCellByRegion.get(regionKey);
-    if (!cell) return;
-    const other = model.getOtherShare(regionKey);
-    cell.textContent = String(other);
-    cell.classList.toggle("maps-predict-grid-total-over", other < 0);
+  const refresh = () => {
+    inputs.forEach((input) => {
+      input.value = String(model.getShare(input.dataset.regionKey, input.dataset.partyKey));
+    });
+    otherCells.forEach(({ cell, regionKey }) => {
+      const other = model.getOtherShare(regionKey);
+      cell.textContent = String(other);
+      cell.classList.toggle("maps-predict-grid-total-over", other < 0);
+    });
   };
 
   model.gridSections().forEach((section) => {
@@ -247,9 +245,8 @@ function renderPredictGrid(model) {
         toggle.className = "maps-predict-expand-btn";
         toggle.textContent = model.aggregateExpanded ? "Hide regions" : "Show regions";
         toggle.addEventListener("click", () => {
-          // Toggle drives input-map propagation inside the model (aggregate→subs on
-          // expand, drop subs on collapse); re-render rebuilds rows from model.regions()
-          // so the new layout is reflected in the DOM.
+          // Re-render rebuilds the rows from model.regions(), so the new layout is reflected
+          // in the DOM.
           model.setAggregateExpanded(!model.aggregateExpanded);
           renderPredict();
         });
@@ -278,39 +275,26 @@ function renderPredictGrid(model) {
         input.className = "maps-predict-grid-input";
         input.dataset.regionKey = row.regionKey;
         input.dataset.partyKey = partyKey;
-        input.value = String(model.getShare(row.regionKey, partyKey));
         if (row.isAggregate && model.aggregateExpanded) {
           input.disabled = true;
         } else {
           input.addEventListener("change", () => {
             // 'change' fires on blur / Enter. An empty cell means "revert to baseline": clear
-            // the override and redisplay the baseline value, rather than coercing the blank to
-            // 0% (clampNumber('') is 0, which would silently pin the party to zero). Otherwise
-            // clamp + round before persisting so the model only ever holds [0, 100] integer
-            // shares. Either way refresh the row's 'other' cell so the implied total stays
-            // consistent.
-            if (input.value.trim() === "") {
-              model.clearShare(row.regionKey, partyKey);
-              input.value = String(model.getShare(row.regionKey, partyKey));
-              refreshOther(row.regionKey);
-              return;
-            }
-            const next = clampNumber(input.value, 0, 100);
-            input.value = String(Math.round(next));
-            model.setShare(row.regionKey, partyKey, next);
-            refreshOther(row.regionKey);
+            // the entry rather than coercing the blank to 0% (clampNumber('') is 0, which would
+            // silently pin the party to zero).
+            if (input.value.trim() === "") model.clearShare(row.regionKey, partyKey);
+            else model.setShare(row.regionKey, partyKey, input.value);
+            refresh();
           });
         }
+        inputs.push(input);
         td.appendChild(input);
         tr.appendChild(td);
       });
 
       const otherTd = document.createElement("td");
       otherTd.className = "maps-predict-grid-total";
-      const initialOther = model.getOtherShare(row.regionKey);
-      otherTd.textContent = String(initialOther);
-      otherTd.classList.toggle("maps-predict-grid-total-over", initialOther < 0);
-      otherCellByRegion.set(row.regionKey, otherTd);
+      otherCells.push({ cell: otherTd, regionKey: row.regionKey });
       tr.appendChild(otherTd);
       tbody.appendChild(tr);
     });
@@ -319,6 +303,7 @@ function renderPredictGrid(model) {
     wrap.appendChild(table);
     predictGrid.appendChild(wrap);
   });
+  refresh();
 }
 
 /**

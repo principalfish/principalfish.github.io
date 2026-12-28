@@ -1,12 +1,12 @@
-import { activeUncertainty, uncertaintyHeadline } from "./uncertainty.js";
+import { simulatedChances } from "./uncertainty.js";
 
-/** Append the simulated seats and odds line, in the headline area. */
+/** Append the simulated chances line below the map result, in the headline area. */
 export function renderUncertaintyHeader(container, summary, labelParty) {
-  const odds = uncertaintyHeadline(summary, labelParty);
-  if (!odds) return;
+  const chances = simulatedChances(summary, labelParty);
+  if (!chances) return;
   const span = document.createElement("span");
   span.className = "maps-subtitle-uncertainty";
-  span.textContent = odds;
+  span.textContent = chances;
   container.appendChild(span);
 }
 
@@ -24,28 +24,18 @@ export function renderUncertaintyBasis(container, summary) {
   container.appendChild(basis);
 }
 
-/** Append the beta warning after the reading note, whenever a simulation is shown. */
-export function renderUncertaintyBeta(container, summary) {
-  if (!summary) return;
-  const beta = document.createElement("span");
-  beta.className = "maps-map-footer-beta";
-  beta.textContent = "Beta: this model is new and may change significantly.";
-  container.appendChild(beta);
-}
-
 /**
- * Show the "Show with modelled uncertainty" checkbox only when the view has a stored simulation
- * (a saved run's summary), ticked from the reader's choice.
+ * Append the note on reading a party's seats beside its 90% range, hidden while the totals table
+ * has no range column. The table names it in aria-describedby by its id while it shows.
  */
-export function renderModelledUncertaintyToggle(control, input, state) {
-  if (control) control.hidden = !activeUncertainty(state);
-  if (input) input.checked = Boolean(state.showModelledUncertainty);
-}
-
-/** Record the reader's choice for the rest of the page's life, then redraw what it switches. */
-export function wireModelledUncertaintyToggle(input, state, onChange) {
-  input?.addEventListener("change", () => {
-    state.showModelledUncertainty = input.checked;
-    onChange();
-  });
+export function renderUncertaintySeatsNote(container, summary, hidden) {
+  if (!summary) return;
+  const note = document.createElement("span");
+  note.id = "mapsUncertaintySeatsNote";
+  note.className = "maps-map-footer-seats";
+  note.textContent =
+    "Seats shows who leads now. A party close behind in many seats can have a range that " +
+    "stretches much higher.";
+  note.hidden = hidden;
+  container.appendChild(note);
 }

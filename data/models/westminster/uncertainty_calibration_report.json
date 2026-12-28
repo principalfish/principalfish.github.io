@@ -80,28 +80,60 @@
       "derivation": "4.9 pt (raw, engine units): the seat noise drawn for a party on 30%. Realised 4.41 = 1.4826 × MAD of 11304 residuals u (seat change left after the fitted swing type, scaled by s(predicted share)) pooled over 4 pairs (per pair: 2010→2015 4.32, 2015→2017 4.18, 2017→2019 3.65, 2019n→2024 5.71); the raw value takes each u first divided by its own cell's share of a raw error kept after the engine's centring (median 0.822 for a seat's two leading parties, 0.962 for the rest)."
     },
     {
-      "name": "sigma_lambda",
-      "value": 0.38,
+      "name": "proportional_fall_start",
+      "value": 0.1,
+      "unit": "fraction of the regional share",
+      "source": "setting",
+      "meaning": "Largest fall with every seat still losing the same points; beyond it a party loses more where it was strong. 1 switches the rule off.",
+      "derivation": "0.1 fraction of the regional share: Largest fall with every seat still losing the same points; beyond it a party loses more where it was strong. 1 switches the rule off. (setting; not fitted here)."
+    },
+    {
+      "name": "proportional_fall_full",
+      "value": 0.4,
+      "unit": "fraction of the regional share",
+      "source": "setting",
+      "meaning": "Fall from which a party's losses are fully proportional to its strength in each seat.",
+      "derivation": "0.4 fraction of the regional share: Fall from which a party's losses are fully proportional to its strength in each seat. (setting; not fitted here)."
+    },
+    {
+      "name": "sigma_lambda_fall",
+      "value": 0.59,
       "unit": "λ (0 uniform, 1 proportional)",
       "source": "calibrated",
-      "meaning": "SD of the swing-type factor shared by all seats in a simulation.",
-      "derivation": "0.38: how far the swing type (0 uniform, 1 proportional) moves between elections. RMS of λ̂ over 4 same-boundary pairs (2010→2015 +0.24, 2015→2017 +0.44, 2017→2019 +0.12, 2019n→2024 +0.57); their mean +0.34 is reported, not applied."
+      "meaning": "SD of the random swing-type error of a party that falls in the region: one draw per party per simulation, added to the proportional fraction the size of the fall gives.",
+      "derivation": "0.59: how far a falling party's swing type (0 uniform, 1 proportional) lands from what the rule for large falls gives. RMS of measured less rule over 11 cases (ld 1983→1987 -0.20 against 0.29, ld 1987r→1992 +0.24 against 0.62, con 1992n→1997 +0.51 against 0.64, lab 1997→2001 +1.51 against 0.02, lab 2001n→2005 +0.99 against 0.16, lab 2005n→2010 +0.41 against 0.59, ld 2010→2015 +0.43 against 1.00, green 2015→2017 +0.66 against 1.00, ukip 2015→2017 +0.83 against 1.00, lab 2017→2019 +0.16 against 0.39, con 2019n→2024 +0.83 against 0.98)."
+    },
+    {
+      "name": "sigma_lambda_rise",
+      "value": 0.28,
+      "unit": "λ (0 uniform, 1 proportional)",
+      "source": "calibrated",
+      "meaning": "The same for a party that rises, which moves flat but for this error.",
+      "derivation": "0.28: how far a rising party's swing type (0 uniform, 1 proportional) lands from what the rule for large falls gives. RMS of measured less rule over 9 cases (lab 1983→1987 +0.57 against 0.00, lab 1987r→1992 +0.29 against 0.00, lab 1992n→1997 +0.07 against 0.00, ld 2001n→2005 -0.23 against 0.00, con 2005n→2010 -0.32 against 0.00, ukip 2010→2015 +0.23 against 0.00, lab 2015→2017 +0.22 against 0.00, con 2015→2017 -0.05 against 0.00, ld 2017→2019 -0.04 against 0.00)."
     },
     {
       "name": "lambda_min_share",
       "value": 1.0,
       "unit": "points",
       "source": "setting",
-      "meaning": "Smallest regional baseline at which a party's swing can be proportional (Others always additive).",
-      "derivation": "1.0 points: Smallest regional baseline at which a party's swing can be proportional (Others always additive). (setting; not fitted here)."
+      "meaning": "Smallest regional baseline at which a party gets a random λ (never Others). Large falls are proportional whatever the baseline.",
+      "derivation": "1.0 points: Smallest regional baseline at which a party gets a random λ (never Others). Large falls are proportional whatever the baseline. (setting; not fitted here)."
+    },
+    {
+      "name": "regional_spread_kept",
+      "value": 0.82,
+      "unit": "fraction",
+      "source": "setting",
+      "meaning": "Share of the English regions' true distance from the England figure that crossbreaks show, measured on the 2017, 2019 and 2024 campaign polls. Averages are stretched by 1 over it; 1 leaves them unchanged.",
+      "derivation": "0.82 fraction: Share of the English regions' true distance from the England figure that crossbreaks show, measured on the 2017, 2019 and 2024 campaign polls. Averages are stretched by 1 over it; 1 leaves them unchanged. (setting; not fitted here)."
     },
     {
       "name": "min_polled_share",
       "value": 0.5,
       "unit": "points",
       "source": "setting",
-      "meaning": "Regional poll average below which a party counts as not polled there.",
-      "derivation": "0.5 points: Regional poll average below which a party counts as not polled there. (setting; not fitted here)."
+      "meaning": "Regional poll average, before the spread correction, below which a party counts as not polled there.",
+      "derivation": "0.5 points: Regional poll average, before the spread correction, below which a party counts as not polled there. (setting; not fitted here)."
     },
     {
       "name": "simulations",
@@ -871,7 +903,7 @@
     ]
   },
   "swing": {
-    "method": "Per pair, y = p¹ − p⁰ (seat), a = P¹ − P⁰ (region), b = a·p⁰/P⁰; λ̂ = Σ(y − a)(b − a) / Σ(b − a)²; u = (y − a − λ̂(b − a)) / s(p̂); σ_seat = 1.4826 × MAD(u). σ_λ = RMS of the per-pair λ̂; σ_seat pooled over every pair's u. p̂ = max(0, p⁰ + a + λ̂(b − a)) renormalised over the seat's parties, as the engine projects; a cell with p̂ = 0, or with s(p̂) = 0 or no finite centring ratio, is left out of u.",
+    "method": "Per pair, y = p¹ − p⁰ (seat), a = P¹ − P⁰ (region), b = a·p⁰/P⁰; λ̂ = Σ(y − a)(b − a) / Σ(b − a)²; u = (y − a − λ̂(b − a)) / s(p̂); σ_seat = 1.4826 × MAD(u). σ_seat pooled over every pair's u. p̂ = max(0, p⁰ + a + λ̂(b − a)) renormalised over the seat's parties, with no rule for large falls; a cell with p̂ = 0, or with s(p̂) = 0 or no finite centring ratio, is left out of u.",
     "centring_method": "The engine draws a raw N(0, (σ_seat·s(p̂))²) per party and centres it with weights p̂ normalised, so a party keeps only a fraction of its raw SD (monte_carlo.centring_sd_ratio), worked out per seat × party at the seat's predicted shares. Each u is divided by its own ratio before the same robust spread, per pair and pooled: σ_seat raw = 1.4826 × MAD(u ÷ ratio).",
     "speaker_seats": {
       "2010 General Election": "Buckingham",
@@ -898,7 +930,6 @@
         "cross": 14159.44,
         "lever_squares": 59374.54,
         "lambda": 0.2385,
-        "lambda2": 0.0569,
         "residual_median": -0.4029,
         "mad": 2.9128,
         "sigma_seat_realised": 4.3186,
@@ -1093,7 +1124,6 @@
         "cross": 13813.26,
         "lever_squares": 31596.31,
         "lambda": 0.4372,
-        "lambda2": 0.1911,
         "residual_median": -0.0977,
         "mad": 2.8171,
         "sigma_seat_realised": 4.1766,
@@ -1288,7 +1318,6 @@
         "cross": 2666.69,
         "lever_squares": 22665.27,
         "lambda": 0.1177,
-        "lambda2": 0.0138,
         "residual_median": -0.2697,
         "mad": 2.4648,
         "sigma_seat_realised": 3.6543,
@@ -1483,7 +1512,6 @@
         "cross": 20659.16,
         "lever_squares": 36456.67,
         "lambda": 0.5667,
-        "lambda2": 0.3211,
         "residual_median": -0.6715,
         "mad": 3.8505,
         "sigma_seat_realised": 5.7088,
@@ -1664,8 +1692,6 @@
     ],
     "pooled": {
       "pairs": 4,
-      "mean_lambda2": 0.1457,
-      "sigma_lambda": 0.3818,
       "mean_lambda": 0.34,
       "cells": 11304,
       "residual_median": -0.3248,
@@ -1746,6 +1772,223 @@
       }
     }
   },
+  "swing_types": {
+    "method": "Every named party on at least 3% of the Great Britain vote whose share then moved by 2 points or more, at ten elections. Measured: λ̂ over the seats it stood in both times (0: every seat moved like its region; 1: in proportion to its strength). Rule: the fraction the model gives those same regional falls, 0 for a rise. σ_λ = RMS of measured less rule, falls and rises apart, as each party's draw is added to the rule. The engine then keeps the total between -0.25 and 1.5, so the errors it simulates average a little off zero and spread less than σ_λ.",
+    "cases": [
+      {
+        "election": "1983→1987",
+        "party": "lab",
+        "name": "Labour",
+        "national_swing": 3.2613,
+        "cells": 633,
+        "measured": 0.574157,
+        "rule": 0.0,
+        "deviation": 0.574157
+      },
+      {
+        "election": "1983→1987",
+        "party": "ld",
+        "name": "Liberal Democrats",
+        "national_swing": -2.9313,
+        "cells": 633,
+        "measured": -0.197117,
+        "rule": 0.291037,
+        "deviation": -0.488154
+      },
+      {
+        "election": "1987r→1992",
+        "party": "lab",
+        "name": "Labour",
+        "national_swing": 3.6657,
+        "cells": 631,
+        "measured": 0.28619,
+        "rule": 0.0,
+        "deviation": 0.28619
+      },
+      {
+        "election": "1987r→1992",
+        "party": "ld",
+        "name": "Liberal Democrats",
+        "national_swing": -4.7974,
+        "cells": 629,
+        "measured": 0.235716,
+        "rule": 0.618419,
+        "deviation": -0.382703
+      },
+      {
+        "election": "1992n→1997",
+        "party": "lab",
+        "name": "Labour",
+        "national_swing": 9.1898,
+        "cells": 640,
+        "measured": 0.073993,
+        "rule": 0.0,
+        "deviation": 0.073993
+      },
+      {
+        "election": "1992n→1997",
+        "party": "con",
+        "name": "Conservative",
+        "national_swing": -11.3449,
+        "cells": 640,
+        "measured": 0.507134,
+        "rule": 0.639891,
+        "deviation": -0.132757
+      },
+      {
+        "election": "1997→2001",
+        "party": "lab",
+        "name": "Labour",
+        "national_swing": -2.3873,
+        "cells": 638,
+        "measured": 1.505018,
+        "rule": 0.017847,
+        "deviation": 1.487171
+      },
+      {
+        "election": "2001n→2005",
+        "party": "lab",
+        "name": "Labour",
+        "national_swing": -5.8493,
+        "cells": 628,
+        "measured": 0.994064,
+        "rule": 0.164309,
+        "deviation": 0.829755
+      },
+      {
+        "election": "2001n→2005",
+        "party": "ld",
+        "name": "Liberal Democrats",
+        "national_swing": 3.8047,
+        "cells": 626,
+        "measured": -0.234547,
+        "rule": 0.0,
+        "deviation": -0.234547
+      },
+      {
+        "election": "2005n→2010",
+        "party": "lab",
+        "name": "Labour",
+        "national_swing": -6.4748,
+        "cells": 630,
+        "measured": 0.413988,
+        "rule": 0.58593,
+        "deviation": -0.171942
+      },
+      {
+        "election": "2005n→2010",
+        "party": "con",
+        "name": "Conservative",
+        "national_swing": 3.6676,
+        "cells": 630,
+        "measured": -0.324977,
+        "rule": 0.0,
+        "deviation": -0.324977
+      },
+      {
+        "election": "2010→2015",
+        "party": "ld",
+        "name": "Liberal Democrats",
+        "national_swing": -15.5056,
+        "cells": 631,
+        "measured": 0.430614,
+        "rule": 1.0,
+        "deviation": -0.569386
+      },
+      {
+        "election": "2010→2015",
+        "party": "ukip",
+        "name": "UKIP",
+        "national_swing": 9.7145,
+        "cells": 530,
+        "measured": 0.225814,
+        "rule": 0.0,
+        "deviation": 0.225814
+      },
+      {
+        "election": "2015→2017",
+        "party": "lab",
+        "name": "Labour",
+        "national_swing": 9.8468,
+        "cells": 631,
+        "measured": 0.220834,
+        "rule": 0.0,
+        "deviation": 0.220834
+      },
+      {
+        "election": "2015→2017",
+        "party": "con",
+        "name": "Conservative",
+        "national_swing": 5.7628,
+        "cells": 631,
+        "measured": -0.05375,
+        "rule": 0.0,
+        "deviation": -0.05375
+      },
+      {
+        "election": "2015→2017",
+        "party": "green",
+        "name": "Green",
+        "national_swing": -2.1884,
+        "cells": 445,
+        "measured": 0.655865,
+        "rule": 1.0,
+        "deviation": -0.344135
+      },
+      {
+        "election": "2015→2017",
+        "party": "ukip",
+        "name": "UKIP",
+        "national_swing": -10.9921,
+        "cells": 377,
+        "measured": 0.830731,
+        "rule": 1.0,
+        "deviation": -0.169269
+      },
+      {
+        "election": "2017→2019",
+        "party": "lab",
+        "name": "Labour",
+        "national_swing": -8.1283,
+        "cells": 630,
+        "measured": 0.161645,
+        "rule": 0.386476,
+        "deviation": -0.22483
+      },
+      {
+        "election": "2017→2019",
+        "party": "ld",
+        "name": "Liberal Democrats",
+        "national_swing": 4.2855,
+        "cells": 609,
+        "measured": -0.043817,
+        "rule": 0.0,
+        "deviation": -0.043817
+      },
+      {
+        "election": "2019n→2024",
+        "party": "con",
+        "name": "Conservative",
+        "national_swing": -20.3585,
+        "cells": 630,
+        "measured": 0.827748,
+        "rule": 0.984419,
+        "deviation": -0.156671
+      }
+    ],
+    "fall": {
+      "cases": 11,
+      "mean_measured": 0.5787,
+      "mean_deviation": -0.0294,
+      "sigma": 0.5938
+    },
+    "rise": {
+      "cases": 9,
+      "mean_measured": 0.0804,
+      "mean_deviation": 0.0804,
+      "sigma": 0.2753
+    }
+  },
   "decided_fraction": {
     "method": "National unweighted decided base ÷ polls.sample_size for each Westminster poll with both; the mean over polls (a pollster weighs by its poll count), rounded to 2 dp.",
     "value": 0.7987,
@@ -1815,8 +2058,12 @@
     "sigma_nat": 2.94,
     "sigma_reg": 1.5,
     "sigma_seat": 4.9,
-    "sigma_lambda": 0.38,
+    "proportional_fall_start": 0.1,
+    "proportional_fall_full": 0.4,
+    "sigma_lambda_fall": 0.59,
+    "sigma_lambda_rise": 0.28,
     "lambda_min_share": 1.0,
+    "regional_spread_kept": 0.82,
     "min_polled_share": 0.5,
     "simulations": 10000,
     "chunk_size": 1000,

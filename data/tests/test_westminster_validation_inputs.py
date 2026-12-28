@@ -9,6 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 
 from models.support.monte_carlo import SimulationFileError, config_hash
@@ -42,6 +43,11 @@ def test_frozen_fixture_has_verified_original_identity_and_aggregate_inputs() ->
         "cdd6fefd8f68db5f60e926271f898f23dd83b07a313ab5fa91858d7114a79f91"
     )
     assert frozen.region_names[22] == "Scotland"
+    # The rule for large falls postdates the archive: every party but Others that had
+    # a share in the region.
+    inputs = frozen.inputs
+    named = np.array([party != 15 for party in inputs.party_ids])
+    assert (inputs.region_fall_rule == (named & (inputs.region_baseline > 0))).all()
     assert frozen.party_names[1] == "Labour"
     assert not frozen.inputs.seat_baseline.flags.writeable
     assert not frozen.inputs.seat_turnout.flags.writeable

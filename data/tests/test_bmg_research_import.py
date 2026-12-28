@@ -1676,6 +1676,83 @@ class TestFinalHeadlineAndSample:
             for party, values in legacy.party_region_percentages.items()
         }
 
+    def test_a_small_party_is_added_to_other(self) -> None:
+        final = dict(_NATIONAL_FRACTIONS)
+        final["Restore Britain"] = 0.05
+
+        parsed = bmg.parse_poll(_staged_vi_workbook(final), source_url=_XLSX_URL)
+
+        other = parsed.party_region_percentages["Other"][bmg.NATIONAL_KEY]
+        assert other == round(_NATIONAL_FRACTIONS["Other"] * 100) + 5
+
+    def test_a_small_party_is_added_to_other_in_the_regions(self) -> None:
+        fractions = {**_NATIONAL_FRACTIONS, "Restore Britain": 0.05}
+        workbook = _counted_workbook(
+            _counted_table(_FINAL_BASE, _FINAL_UNWEIGHTED, _FINAL_WEIGHTED, fractions)
+        )
+
+        parsed = bmg.parse_poll(workbook, source_url=_XLSX_URL)
+
+        other = parsed.party_region_percentages["Other"]
+        assert other["London"] == round(_NATIONAL_FRACTIONS["Other"] * 100) + 5
+
+    @pytest.mark.parametrize(
+        "kind",
+        ["national", "regional"],
+    )
+    def test_a_repeated_label_is_rejected(self, kind: str) -> None:
+        rows = [_row({2: _VI_MARKER}), *_national_block(_NATIONAL_FRACTIONS)]
+        if kind == "national":
+            rows += _national_block({"Labour": 0.3})
+        rows = _wrap_with_regional_trailer(rows)
+        if kind == "regional":
+            labour = {"Labour": _REGIONAL_FRACTIONS["Labour"]}
+            rows += _regional_block(_REGION_COLUMNS, labour)
+        workbook = build_workbook({"Methodology": _methodology_sheet(), "Tables": rows})
+
+        with pytest.raises(ValueError, match=f"Duplicate BMG {kind} row: Labour"):
+            bmg.parse_poll(workbook, source_url=_XLSX_URL)
+
+    def test_a_short_national_row_warns_with_the_unmapped_label(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        final = dict.fromkeys(_NATIONAL_FRACTIONS, 0.12)
+        final["New Party"] = 0.04
+
+        bmg.parse_poll(_staged_vi_workbook(final), source_url=_XLSX_URL)
+
+        assert "BMG Research: national shares sum to 96" in caplog.text
+        assert "(unmapped labels: 'New Party')" in caplog.text
+
+    def test_a_national_total_below_90_is_refused(self) -> None:
+        final = dict.fromkeys(_NATIONAL_FRACTIONS, 0.11)
+        final["New Party"] = 0.12
+
+        with pytest.raises(ValueError, match=r"sum to 88, below 90 .*'New Party'"):
+            bmg.parse_poll(_staged_vi_workbook(final), source_url=_XLSX_URL)
+
+    def test_question_with_an_extra_party_is_passed_over(self) -> None:
+        # Real: July 2025 asked the question twice, the second time with a party
+        # that didn't exist yet, and each run ends in a final-base table.
+        final_base = "Base: Not sure and prefer not to say removed"
+        counts = {3: 1000, **dict.fromkeys(_BASE_REGION_COLUMNS.values(), 90)}
+        extra = _counted_table(
+            final_base, counts, counts, dict.fromkeys(_NATIONAL_FRACTIONS, 0.125)
+        )
+        extra[0] = _row(
+            {
+                2: f"{_VI_MARKER}NEW: the same question again, but this time "
+                "including an additional political party."
+            }
+        )
+        workbook = _counted_workbook(_counted_table(final_base, counts, counts), extra)
+
+        labour = bmg.parse_poll(
+            workbook, source_url=_XLSX_URL
+        ).party_region_percentages["Labour"]
+
+        assert labour[bmg.NATIONAL_KEY] == labour["London"] == 32.0
+
     def test_duplicate_explicit_final_tables_fail(self) -> None:
         workbook = _staged_vi_workbook()
         sheet = workbook["Tables"]

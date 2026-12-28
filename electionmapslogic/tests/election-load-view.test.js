@@ -40,23 +40,23 @@ try {
   /* Without jsdom the browser suites below are skipped. */
 }
 
-// The page's own header (electionmaps/index.html) holds the title, subtitle, modelled-uncertainty
-// checkbox and countdown the engine renders into; the shell holds the rest.
+// The page's own header (electionmaps/index.html) holds the title, subtitle and countdown the
+// engine renders into; the shell holds the rest.
 const header = `<header class="maps-header"><h1 class="maps-title"></h1>
   <p id="mapsSubtitle" class="maps-subtitle"></p>
-  <label id="mapsModelledUncertainty" hidden><input id="mapsModelledUncertaintyInput" type="checkbox" />
-  Show with modelled uncertainty</label><p id="mapsElectionCountdown" hidden></p></header>`;
+  <p id="mapsElectionCountdown" hidden></p></header>`;
 const shell = header + readFileSync(new URL("../shell.html", import.meta.url), "utf8");
 
-const HEADLINE = "Labour 280 seats (199–359) · majority 19%";
+const CHANCES = "In 10,000 simulations: hung parliament 81% · Labour largest party 94%";
 const BASIS =
   "Nowcast: if an election were held today. 90% ranges and probabilities from 10,000 " +
   "simulations, conditional on current polls and the model's error assumptions.";
-const BETA = "Beta: this model is new and may change significantly.";
+const SEATS_NOTE =
+  "Seats shows who leads now. A party close behind in many seats can have a range that " +
+  "stretches much higher.";
 const LATEST = "Latest poll used: Opinium (2026-10-28 to 2026-10-30)";
-const SIMULATED = "Current prediction · Hung parliament likely (81%) · Labour largest party (94%)";
-// The one-seat uniform-swing projection the main line shows without uncertainty.
-const UNIFORM_SWING = "Current prediction · Labour majority: 1";
+// The one-seat map's own result, which leads whether or not the simulations have loaded.
+const MAP_RESULT = "Current prediction · Labour majority: 1";
 
 function mapModes() {
   return {
@@ -227,19 +227,20 @@ describe.skipIf(!JSDOM)("actual election load", () => {
     expect(errors).toEqual([]);
   });
 
-  const headline = () => document.querySelector("#mapsSubtitle .maps-subtitle-uncertainty");
+  const chances = () => document.querySelector("#mapsSubtitle .maps-subtitle-uncertainty");
   const mainLine = () => document.querySelector("#mapsSubtitle .maps-subtitle-main");
   const basisNote = () => document.getElementById("mapsUncertaintyBasis");
+  const seatsNote = () => document.getElementById("mapsUncertaintySeatsNote");
   const lines = (id) =>
     [...document.getElementById(id).children].map((node) => [node.className, node.textContent]);
   const subtitleLines = () => lines("mapsSubtitle");
   const footerLines = () => lines("mapsMapFooter");
   const footer = () => document.getElementById("mapsMapFooter");
-  const checkbox = () => document.getElementById("mapsModelledUncertaintyInput");
-  const checkboxShown = () => !document.getElementById("mapsModelledUncertainty").hidden;
-  const seatsColumn = () =>
-    [...document.querySelectorAll("#mapsVoteTotalsBody tr")].map((tr) => tr.cells[1].textContent);
-  const mapNote = () => document.getElementById("mapsMapColourNote");
+  const rangeHeader = () => document.getElementById("mapsVoteTotalsRangeHeader");
+  const column = (index) =>
+    [...document.querySelectorAll("#mapsVoteTotalsBody tr")].map(
+      (tr) => tr.cells[index].textContent,
+    );
   const describedBy = () =>
     document.getElementById("mapsVoteTotalsTable").getAttribute("aria-describedby");
   const popupBands = () => [
@@ -247,96 +248,120 @@ describe.skipIf(!JSDOM)("actual election load", () => {
   ];
   const popupRows = () => [...document.querySelectorAll("#mapsSeatPopupList .maps-popup-row")];
   const openSeatPopup = () => document.querySelector("#mapsSeatList .maps-seat-row").click();
-  /** Tick or untick "Show with modelled uncertainty" as a reader would. */
-  const tick = (checked = true) => {
-    checkbox().checked = checked;
-    checkbox().dispatchEvent(new dom.window.Event("change"));
-  };
-  /** The default, unticked view: master's uniform-swing page. */
-  const expectUniformSwingView = () => {
-    expect(mainLine().textContent).toBe(UNIFORM_SWING);
-    expect(headline()).toBeNull();
-    expect(seatsColumn()).toEqual(["1", "0"]);
-    expect(mapNote().hidden).toBe(true);
+  /** No simulated figure anywhere: the page of an election without stored simulations. */
+  const expectNoSimulation = () => {
+    expect(chances()).toBeNull();
+    expect(rangeHeader().hidden).toBe(true);
+    expect(document.querySelectorAll("#mapsVoteTotalsBody .seat-range-col")).toHaveLength(0);
+    expect(column(1)).toEqual(["1", "0"]);
     expect(basisNote()).toBeNull();
+    expect(seatsNote()).toBeNull();
+    expect(describedBy()).toBe("mapsSenateForecastComparison");
   };
-  /** The ticked view: the simulation-led subtitle, mean seats with ranges and the map note. */
-  const expectSimulatedView = () => {
-    expect(mainLine().textContent).toBe(SIMULATED);
-    expect(headline().textContent).toBe(HEADLINE);
-    expect(seatsColumn()).toEqual(["280 (199–359)", "118 (114–130)"]);
-    expect(mapNote().hidden).toBe(false);
-    expect(mapNote().textContent).toBe("Map colours show each seat's uniform-swing winner.");
+  /** The saved run: the map's result, its seats with their ranges, and the chances. */
+  const expectRanges = () => {
+    expect(subtitleLines()).toEqual([
+      ["maps-subtitle-main", MAP_RESULT],
+      ["maps-subtitle-uncertainty", CHANCES],
+    ]);
+    expect(rangeHeader().hidden).toBe(false);
+    expect(column(1)).toEqual(["1", "0"]);
+    expect(column(2)).toEqual(["199–359", "114–130"]);
+    expect(seatsNote().hidden).toBe(false);
+    expect(describedBy()).toContain("mapsUncertaintySeatsNote");
   };
 
-  describe("Show with modelled uncertainty", () => {
-    it("opens unticked on the uniform-swing view and records the route", async () => {
+  describe("a saved run with stored simulations", () => {
+    it("opens on the map result with ranges and chances, and records the route", async () => {
       await boot();
       await startApp();
       expect(state.electionData.uncertainty.national.hung).toBe(0.81);
-      expect(checkboxShown()).toBe(true);
-      expect(checkbox().checked).toBe(false);
-      expectUniformSwingView();
-      expect(document.getElementById("mapsUncertaintyToggle")).toBeNull();
+      expectRanges();
       expect(document.querySelectorAll("#mapContent .maps-region-path")).toHaveLength(1);
       expect(dom.window.location.search).toBe("?view=election&election=current-prediction");
     });
 
-    it("ticking shows the simulated subtitle, mean seats with ranges and the note; unticking restores", async () => {
+    it("shows no simulated mean or median seat number anywhere on the page", async () => {
       await boot();
       await startApp();
-      tick();
-      expect(state.showModelledUncertainty).toBe(true);
-      expectSimulatedView();
-      // The table shows the exported whole seats, not the median or the uniform-swing count.
-      expect(document.getElementById("mapsSeatMedianNote")).toBeNull();
-      tick(false);
-      expect(state.showModelledUncertainty).toBe(false);
-      expectUniformSwingView();
+      openSeatPopup();
+      expect(document.body.textContent).not.toMatch(/\b(280|282|118|120)\b/);
     });
 
-    it("resizes the right panel to the map area when the footer's height changes", async () => {
+    it("leads with the map result before the simulations arrive", async () => {
+      const held = pending();
+      serve({ "data/results/uncertainty.json": () => held.promise });
       await boot();
-      await startApp();
-      const stage = document.querySelector(".maps-stage");
+      const loading = startApp();
+      await vi.waitFor(() =>
+        expect(fetchJson).toHaveBeenCalledWith("data/results/uncertainty.json"),
+      );
+      expect(mainLine().textContent).toBe(MAP_RESULT);
+      expectNoSimulation();
+      held.resolve(uncertainty());
+      await loading;
+      expectRanges();
+    });
+
+    it("resizes the right panel to the map area once the ranges arrive", async () => {
+      const held = pending();
+      serve({ "data/results/uncertainty.json": () => held.promise });
+      await boot();
+      const loading = startApp();
+      await vi.waitFor(() =>
+        expect(fetchJson).toHaveBeenCalledWith("data/results/uncertainty.json"),
+      );
       const panel = document.querySelector(".maps-panel-right");
       // The stage grows with the footer, so a sync before the footer re-renders reads the old height.
-      stage.getBoundingClientRect = () => ({ height: 600 + footer().childElementCount * 35 });
-      tick();
+      document.querySelector(".maps-stage").getBoundingClientRect = () => ({
+        height: 600 + footer().childElementCount * 35,
+      });
+      held.resolve(uncertainty());
+      await loading;
       expect(panel.style.height).toBe("670px");
       expect(panel.style.maxHeight).toBe("670px");
-      tick(false);
-      expect(panel.style.height).toBe("600px");
-      expect(panel.style.maxHeight).toBe("600px");
     });
 
-    it("keeps the choice across a region change and back", async () => {
+    it("keeps the national subtitle across a region change, where the table is the region's", async () => {
+      const payload = uncertainty();
+      payload.regions[17] = { parties: { 1: { s: [0, 1, 1] } } };
+      serve({ "data/results/uncertainty.json": payload });
       await boot();
       await startApp();
-      tick();
       const region = document.getElementById("mapsFilterRegion");
       region.value = [...region.options].find((option) => option.value !== "all").value;
       region.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
       expect(state.mapFilters.region).not.toBe("all");
-      expect(checkbox().checked).toBe(true);
-      expect(mainLine().textContent).toBe(SIMULATED);
+      expect(mainLine().textContent).toBe(MAP_RESULT);
+      expect(chances().textContent).toBe(CHANCES);
+      expect(column(1)).toEqual(["1", "0"]);
+      expect(column(2)).toEqual(["0–1", "—"]);
       region.value = "all";
       region.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
-      expectSimulatedView();
+      expectRanges();
     });
 
-    it("starts unticked on a fresh load and stores nothing in the browser", async () => {
+    it("hides the range column and its note under a party filter and brings them back", async () => {
       await boot();
       await startApp();
-      tick();
-      expect(dom.window.localStorage).toHaveLength(0);
-      expect(dom.window.sessionStorage).toHaveLength(0);
-      dom.window.close();
-      vi.resetModules();
-      await boot();
-      await startApp();
-      expect(checkbox().checked).toBe(false);
-      expectUniformSwingView();
+      const panel = document.querySelector(".maps-panel-right");
+      document.querySelector(".maps-stage").getBoundingClientRect = () => ({
+        height: seatsNote().hidden ? 600 : 635,
+      });
+      const party = document.getElementById("mapsFilterParty");
+      party.value = "labour";
+      party.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
+      expect(state.mapFilters.party).toBe("labour");
+      expect(rangeHeader().hidden).toBe(true);
+      expect(seatsNote().hidden).toBe(true);
+      expect(panel.style.height).toBe("600px");
+      expect(describedBy()).toBe("mapsSenateForecastComparison mapsUncertaintyBasis");
+      expect(column(1)).toEqual(["1", "0"]);
+      expect(mainLine().textContent).toBe(MAP_RESULT);
+      party.value = "all";
+      party.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
+      expectRanges();
+      expect(panel.style.height).toBe("635px");
     });
 
     it("ignores results that arrive after the election changes", async () => {
@@ -353,7 +378,7 @@ describe.skipIf(!JSDOM)("actual election load", () => {
       await loading;
       expect(state.electionData).toBeNull();
       expect(fetchJson).not.toHaveBeenCalledWith("data/results/uncertainty.json");
-      expect(headline()).toBeNull();
+      expect(chances()).toBeNull();
       expect(dom.window.location.search).toBe("");
     });
 
@@ -361,7 +386,6 @@ describe.skipIf(!JSDOM)("actual election load", () => {
       const held = pending();
       serve({ "data/results/uncertainty.json": () => held.promise });
       await boot();
-      state.showModelledUncertainty = true;
       const loading = startApp();
       await vi.waitFor(() =>
         expect(fetchJson).toHaveBeenCalledWith("data/results/uncertainty.json"),
@@ -371,107 +395,92 @@ describe.skipIf(!JSDOM)("actual election load", () => {
       held.resolve(uncertainty());
       await loading;
       expect(loaded.uncertainty).toBeNull();
-      expect(headline()).toBeNull();
-      expect(mainLine().textContent).toBe(UNIFORM_SWING);
+      expect(chances()).toBeNull();
+      expect(mainLine().textContent).toBe(MAP_RESULT);
       expect(dom.window.location.search).toBe("");
     });
   });
 
   describe("footer below the map", () => {
-    it("shows the latest poll in both modes and the nowcast note only when ticked", async () => {
+    it("leaves the simulation's notes out of the poll tracker", async () => {
       serve({ "data/results/meta.json": { latest_poll_snippet: LATEST } });
       await boot();
       await startApp();
-      // The subtitle no longer carries the latest poll or the reading note.
-      expect(subtitleLines()).toEqual([["maps-subtitle-main", UNIFORM_SWING]]);
-      expect(footer().hidden).toBe(false);
+      expect(seatsNote().hidden).toBe(false);
+      state.view = "polltracker";
+      const { renderHeader } = await import("../dom.js");
+      renderHeader();
       expect(footerLines()).toEqual([["maps-map-footer-latest", LATEST]]);
-      expect(describedBy()).not.toContain("mapsUncertaintyBasis");
-      tick();
-      expect(subtitleLines()).toEqual([
-        ["maps-subtitle-main", SIMULATED],
-        ["maps-subtitle-uncertainty", HEADLINE],
-      ]);
+    });
+
+    it("says nothing below the reader's own prediction, which uses no polls", async () => {
+      serve({ "data/results/meta.json": { latest_poll_snippet: LATEST } });
+      await boot();
+      await startApp();
+      expect(footer().hidden).toBe(false);
+      state.view = "predict";
+      const { renderHeader } = await import("../dom.js");
+      renderHeader();
+      expect(footerLines()).toEqual([]);
+      expect(footer().hidden).toBe(true);
+    });
+
+    it("shows the latest poll, the nowcast note and the Seats note, with no beta line", async () => {
+      serve({ "data/results/meta.json": { latest_poll_snippet: LATEST } });
+      await boot();
+      await startApp();
+      expect(footer().hidden).toBe(false);
       expect(footerLines()).toEqual([
         ["maps-map-footer-latest", LATEST],
         ["maps-map-footer-basis", BASIS],
-        ["maps-map-footer-beta", BETA],
+        ["maps-map-footer-seats", SEATS_NOTE],
       ]);
-      expect(describedBy().split(" ")).toContain("mapsUncertaintyBasis");
+      expect(describedBy()).toBe(
+        "mapsSenateForecastComparison mapsUncertaintyBasis mapsUncertaintySeatsNote",
+      );
       expect(basisNote().textContent).toBe(BASIS);
-      tick(false);
-      expect(footerLines()).toEqual([["maps-map-footer-latest", LATEST]]);
-      expect(basisNote()).toBeNull();
+      expect(footer().textContent).not.toMatch(/beta/i);
     });
 
-    it("holds only the nowcast note when ticked without a latest-poll line, else hides", async () => {
-      await boot();
-      await startApp();
-      expect(footer().hidden).toBe(true);
-      tick();
-      expect(footer().hidden).toBe(false);
-      expect(footerLines()).toEqual([
-        ["maps-map-footer-basis", BASIS],
-        ["maps-map-footer-beta", BETA],
-      ]);
-      tick(false);
-      expect(footer().hidden).toBe(true);
-      expect(footerLines()).toEqual([]);
-    });
-
-    it("keeps the latest poll, with no checkbox or note, without uncertainty", async () => {
+    it("keeps the map result and latest poll, with no note, when the summary is missing", async () => {
       serve({
         "data/results/meta.json": { latest_poll_snippet: LATEST },
         "data/results/uncertainty.json": () => Promise.reject(new Error("missing")),
       });
       await boot();
       await startApp();
-      expect(subtitleLines()).toEqual([["maps-subtitle-main", UNIFORM_SWING]]);
+      expect(state.electionData.uncertainty).toBeNull();
+      expect(subtitleLines()).toEqual([["maps-subtitle-main", MAP_RESULT]]);
       expect(footerLines()).toEqual([["maps-map-footer-latest", LATEST]]);
-      expect(checkboxShown()).toBe(false);
-      expect(basisNote()).toBeNull();
-      expect(describedBy()).not.toContain("mapsUncertaintyBasis");
+      expectNoSimulation();
     });
   });
 
-  describe("main subtitle line", () => {
-    it("keeps the uniform-swing line for a saved model without uncertainty", async () => {
-      serve({ "data/results/uncertainty.json": () => Promise.reject(new Error("missing")) });
-      await boot();
-      state.showModelledUncertainty = true;
-      await startApp();
-      expect(state.electionData.uncertainty).toBeNull();
-      expect(mainLine().textContent).toBe(UNIFORM_SWING);
-      expect(headline()).toBeNull();
-    });
-
-    it("keeps the uniform-swing view, with no checkbox, for a historical election even if ticked", async () => {
+  describe("views without stored simulations", () => {
+    it("leaves a historical election's subtitle, table and footer as they were", async () => {
       serve({ "data/results/meta.json": { latest_poll_snippet: LATEST } });
       await boot("?parliament=westminster&election=2024-general");
-      state.showModelledUncertainty = true;
       await startApp();
-      expect(mainLine().textContent).toBe("2024 General Election · Labour majority: 1");
-      expect(seatsColumn()).toEqual(["1", "0"]);
-      expect(mapNote().hidden).toBe(true);
-      expect(headline()).toBeNull();
-      expect(basisNote()).toBeNull();
-      expect(checkboxShown()).toBe(false);
-      // A historical election shows no latest poll, as before.
+      expect(subtitleLines()).toEqual([
+        ["maps-subtitle-main", "2024 General Election · Labour majority: 1"],
+      ]);
+      expectNoSimulation();
+      // A historical election shows no latest poll.
       expect(footer().hidden).toBe(true);
     });
 
-    it("returns to the uniform-swing line, and hides the checkbox, in predict view", async () => {
+    it("drops the chances and note in predict view", async () => {
       await boot();
       await startApp();
-      tick();
-      expect(mainLine().textContent).toBe(SIMULATED);
+      expect(chances().textContent).toBe(CHANCES);
       state.view = "predict";
       const { renderHeader } = await import("../dom.js");
-      renderHeader(state.electionData.summary.text);
-      expect(mainLine().textContent).toBe(UNIFORM_SWING);
-      expect(headline()).toBeNull();
-      expect(checkboxShown()).toBe(false);
+      renderHeader("Current prediction · Labour majority: 1");
+      expect(subtitleLines()).toEqual([
+        ["maps-subtitle-main", "Current prediction · Labour majority: 1"],
+      ]);
       expect(basisNote()).toBeNull();
+      expect(seatsNote()).toBeNull();
     });
 
     it("keeps the summary line on a US-style model election with no uncertainty path", async () => {
@@ -514,9 +523,7 @@ describe.skipIf(!JSDOM)("actual election load", () => {
       expect(fetchJson).not.toHaveBeenCalledWith(expect.stringContaining("uncertainty"));
       expect(mainLine().textContent).toBe(state.electionData.summary.text);
       expect(mainLine().textContent).toBe("2026 Prediction · Democratic majority: 1");
-      expect(headline()).toBeNull();
-      expect(basisNote()).toBeNull();
-      expect(checkboxShown()).toBe(false);
+      expectNoSimulation();
     });
 
     it("inserts party names as text, not markup", async () => {
@@ -525,33 +532,24 @@ describe.skipIf(!JSDOM)("actual election load", () => {
       serve({ "data/map-modes.json": modes });
       await boot();
       await startApp();
-      tick();
-      expect(mainLine().textContent).toBe(
-        "Current prediction · Hung parliament likely (81%) · <b>Labour</b> & co largest party (94%)",
-      );
+      expect(mainLine().textContent).toBe("Current prediction · <b>Labour</b> & co majority: 1");
       expect(mainLine().children).toHaveLength(0);
-      expect(headline().textContent.startsWith("<b>Labour</b> & co 280 seats")).toBe(true);
-      expect(headline().children).toHaveLength(0);
+      expect(chances().textContent).toContain("<b>Labour</b> & co largest party 94%");
+      expect(chances().children).toHaveLength(0);
     });
   });
 
   describe("seat popup band", () => {
-    it("shows vote % and change only while unticked, and each band and win chance when ticked", async () => {
+    it("shows each party's range and win chance as soon as it opens", async () => {
       await boot();
       await startApp();
       openSeatPopup();
       expect(document.getElementById("mapsSeatPopup").hidden).toBe(false);
       expect(popupRows()).toHaveLength(2);
-      expect(popupBands()).toHaveLength(0);
-      // Ticking refreshes the open popup in place.
-      tick();
       expect(popupBands().map((node) => node.textContent)).toEqual([
         "(48.5–61.25%) · win 87%",
         "(30–41%) · win <1%",
       ]);
-      tick(false);
-      expect(popupRows()).toHaveLength(2);
-      expect(popupBands()).toHaveLength(0);
     });
 
     it("escapes the band text as text, not markup", async () => {
@@ -561,7 +559,6 @@ describe.skipIf(!JSDOM)("actual election load", () => {
       }));
       await boot();
       await startApp();
-      tick();
       openSeatPopup();
       const [band] = popupBands();
       expect(band.textContent).toBe("win <1% & <b>bold</b>");
@@ -572,7 +569,6 @@ describe.skipIf(!JSDOM)("actual election load", () => {
     it("leaves the band out in predict view", async () => {
       await boot();
       await startApp();
-      tick();
       openSeatPopup();
       expect(popupBands()).toHaveLength(2);
       // A predict projection refreshes the open popup in place.
@@ -585,7 +581,6 @@ describe.skipIf(!JSDOM)("actual election load", () => {
 
     it("leaves the band out when the election is not a model", async () => {
       await boot("?parliament=westminster&election=2024-general");
-      state.showModelledUncertainty = true;
       await startApp();
       expect(state.currentElection.model).toBeUndefined();
       openSeatPopup();
@@ -597,7 +592,6 @@ describe.skipIf(!JSDOM)("actual election load", () => {
       serve({ "data/results/prediction.json": results([]) });
       await boot();
       await startApp();
-      tick();
       openSeatPopup();
       expect(popupRows()).toHaveLength(2);
       expect(popupBands()).toHaveLength(0);

@@ -277,12 +277,14 @@ class TestModelRunFormRoute:
     def test_preselects_the_poll_weighting_defaults(
         self, app: Flask, db: Database
     ) -> None:
-        # The daily run and run_uns_model.py's backfill defaults use the same
-        # weighting: a 60-day window and a 15-day half-life.
+        # A number here would be passed as a flag, which overrides the settings file
+        # and its shorter half-life near a polling day.
         body = app.test_client().get("/westminster/model").get_data(as_text=True)
 
-        assert '<option value="60" selected>' in _select_block(body, "since_days_back")
-        assert '<option value="15.0" selected>' in _select_block(body, "half_life_days")
+        for field in ("since_days_back", "half_life_days"):
+            block = _select_block(body, field)
+            assert '<option value="" selected>Automatic (' in block
+            assert block.count(" selected>") == 1
 
     def test_without_elections_renders_empty_dropdowns(
         self, app: Flask, db: Database
@@ -346,6 +348,39 @@ class TestModelRunExecute:
         assert _pre_after_heading(body, "h4", "Stdout") == "ran run_uns_model.py"
         assert _pre_after_heading(body, "h4", "Stderr") == "(no stderr)"
         assert "Simulation JSON Export" not in body
+
+    def test_automatic_weighting_passes_no_flags(
+        self,
+        app: Flask,
+        db: Database,
+        westminster_world: WestminsterWorld,
+        recording_runner: _RecordingRunner,
+    ) -> None:
+        form = _valid_form(westminster_world, since_days_back="", half_life_days="")
+
+        response = app.test_client().post(
+            "/westminster/model", data=form, follow_redirects=True
+        )
+
+        assert response.status_code == 200
+        (command,) = recording_runner.calls
+        assert "--since-days-back" not in command
+        assert "--half-life-days" not in command
+
+    def test_a_window_of_zero_days_is_passed_on(
+        self,
+        app: Flask,
+        db: Database,
+        westminster_world: WestminsterWorld,
+        recording_runner: _RecordingRunner,
+    ) -> None:
+        form = _valid_form(westminster_world, as_of_days_back="0", since_days_back="0")
+
+        app.test_client().post("/westminster/model", data=form)
+
+        (command,) = recording_runner.calls
+        assert command[command.index("--as-of-days-back") + 1] == "0"
+        assert command[command.index("--since-days-back") + 1] == "0"
 
     def test_full_command_reflects_non_default_form_values(
         self,

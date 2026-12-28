@@ -1,0 +1,223 @@
+{
+  "description": "Ten made-up Westminster seats, whole-point regional swings, and the vote counts project_seat_votes gives with the committed uncertainty_config.json. Each region's baseline is the sum of its seats here, and others take the leftover swing.",
+  "swings": {
+    "london": {
+      "labour": -20,
+      "conservative": -6,
+      "libdems": -1,
+      "green": 5,
+      "reform": 21
+    },
+    "scotland": {
+      "labour": -9,
+      "conservative": -7,
+      "snp": -2,
+      "green": 4,
+      "reform": 17
+    },
+    "northernireland": {
+      "sinnfein": 3,
+      "dup": -4,
+      "alliance": 2,
+      "uu": -8,
+      "sdlp": -1
+    }
+  },
+  "seats": [
+    {
+      "seat": "London strong Labour",
+      "region": "london",
+      "votes": {
+        "labour": 27900,
+        "conservative": 4100,
+        "libdems": 2300,
+        "green": 6100,
+        "reform": 2600,
+        "others": 3000
+      },
+      "projected": {
+        "labour": 14410,
+        "conservative": 2404,
+        "libdems": 2069,
+        "green": 9444,
+        "reform": 13783,
+        "others": 3890
+      }
+    },
+    {
+      "seat": "London marginal",
+      "region": "london",
+      "votes": {
+        "labour": 17200,
+        "conservative": 16900,
+        "libdems": 3900,
+        "green": 2700,
+        "reform": 5400,
+        "others": 600
+      },
+      "projected": {
+        "labour": 7980,
+        "conservative": 13733,
+        "libdems": 3467,
+        "green": 5085,
+        "reform": 15357,
+        "others": 1078
+      }
+    },
+    {
+      "seat": "London weak Labour",
+      "region": "london",
+      "votes": {
+        "labour": 5100,
+        "conservative": 19800,
+        "libdems": 16700,
+        "green": 1900,
+        "reform": 6200
+      },
+      "projected": {
+        "labour": 2073,
+        "conservative": 14247,
+        "libdems": 14338,
+        "green": 3880,
+        "reform": 14722,
+        "others": 440
+      }
+    },
+    {
+      "seat": "London no Liberal Democrat",
+      "region": "london",
+      "votes": {
+        "labour": 18800,
+        "conservative": 7300,
+        "green": 4900,
+        "reform": 7900,
+        "others": 5200
+      },
+      "projected": {
+        "labour": 8733,
+        "conservative": 5129,
+        "green": 7184,
+        "reform": 17351,
+        "others": 5703
+      }
+    },
+    {
+      "seat": "Scotland strong Conservative",
+      "region": "scotland",
+      "votes": {
+        "labour": 5200,
+        "conservative": 17600,
+        "libdems": 3100,
+        "reform": 4300,
+        "snp": 14900,
+        "others": 700
+      },
+      "projected": {
+        "labour": 2848,
+        "conservative": 11419,
+        "libdems": 3153,
+        "green": 1863,
+        "reform": 12293,
+        "snp": 14224
+      }
+    },
+    {
+      "seat": "Scotland weak Conservative",
+      "region": "scotland",
+      "votes": {
+        "labour": 20900,
+        "conservative": 1900,
+        "libdems": 1300,
+        "reform": 2700,
+        "snp": 13200,
+        "green": 2900,
+        "others": 900
+      },
+      "projected": {
+        "labour": 15014,
+        "conservative": 982,
+        "libdems": 1272,
+        "green": 4551,
+        "reform": 9925,
+        "snp": 12056
+      }
+    },
+    {
+      "seat": "Scotland no Others",
+      "region": "scotland",
+      "votes": {
+        "labour": 14100,
+        "conservative": 5600,
+        "libdems": 9800,
+        "reform": 3400,
+        "snp": 12700
+      },
+      "projected": {
+        "labour": 9419,
+        "conservative": 3245,
+        "libdems": 9338,
+        "green": 1738,
+        "reform": 10626,
+        "snp": 11232
+      }
+    },
+    {
+      "seat": "Northern Ireland strong DUP",
+      "region": "northernireland",
+      "votes": {
+        "sinnfein": 4300,
+        "dup": 20600,
+        "alliance": 6100,
+        "uu": 4900,
+        "sdlp": 1200,
+        "others": 5900
+      },
+      "projected": {
+        "sinnfein": 5470,
+        "dup": 18268,
+        "alliance": 6810,
+        "uu": 2560,
+        "sdlp": 753,
+        "others": 9139
+      }
+    },
+    {
+      "seat": "Northern Ireland strong SDLP",
+      "region": "northernireland",
+      "votes": {
+        "sinnfein": 9800,
+        "dup": 3100,
+        "alliance": 4900,
+        "uu": 1700,
+        "sdlp": 20100,
+        "others": 2300
+      },
+      "projected": {
+        "sinnfein": 10375,
+        "dup": 1518,
+        "alliance": 5384,
+        "uu": 852,
+        "sdlp": 18467,
+        "others": 5304
+      }
+    },
+    {
+      "seat": "Northern Ireland strong UUP",
+      "region": "northernireland",
+      "votes": {
+        "sinnfein": 8800,
+        "dup": 10700,
+        "alliance": 3300,
+        "uu": 15200,
+        "others": 4100
+      },
+      "projected": {
+        "sinnfein": 10913,
+        "dup": 9795,
+        "alliance": 4492,
+        "uu": 8801,
+        "others": 8099
+      }
+    }
+  ]
+}

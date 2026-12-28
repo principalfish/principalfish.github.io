@@ -1,0 +1,674 @@
+{
+ "settings": {
+  "uncertainty": {
+   "design_effect": 1.5,
+   "n_eff_cap": 3000.0,
+   "interval": 0.9,
+   "p_ref": 0.3,
+   "decided_fraction": 0.8,
+   "likely_voters_fraction": 0.9,
+   "sigma_nat": 2.94,
+   "sigma_reg": 1.5,
+   "sigma_seat": 4.9,
+   "proportional_fall_start": 1.0,
+   "proportional_fall_full": 2.0,
+   "sigma_lambda": 0.38,
+   "lambda_min_share": 1.0,
+   "min_polled_share": 0.5,
+   "simulations": 2000,
+   "chunk_size": 1000,
+   "majority_threshold": 326
+  },
+  "lookback_days": 60,
+  "half_life_days": 15.0,
+  "seed": 1
+ },
+ "given_votes": {
+  "elections": {
+   "1983→1987": {
+    "misallocated": 7,
+    "actual": {
+     "con": 376,
+     "lab": 229,
+     "ld": 22,
+     "plaid": 3,
+     "snp": 3
+    },
+    "projected": {
+     "con": 373,
+     "lab": 235,
+     "ld": 19,
+     "snp": 4,
+     "plaid": 2
+    },
+    "ranges": {
+     "con": [
+      363,
+      372,
+      380
+     ],
+     "lab": [
+      227,
+      235,
+      243
+     ],
+     "ld": [
+      16,
+      20,
+      24
+     ],
+     "plaid": [
+      2,
+      2,
+      3
+     ],
+     "snp": [
+      2,
+      4,
+      6
+     ]
+    },
+    "ranges_hit": 5
+   },
+   "1987r→1992": {
+    "misallocated": 22,
+    "actual": {
+     "con": 333,
+     "lab": 271,
+     "ld": 20,
+     "plaid": 4,
+     "snp": 3
+    },
+    "projected": {
+     "con": 354,
+     "lab": 257,
+     "ld": 13,
+     "snp": 4,
+     "plaid": 3
+    },
+    "ranges": {
+     "con": [
+      337,
+      346,
+      355
+     ],
+     "lab": [
+      250,
+      260,
+      269
+     ],
+     "ld": [
+      12,
+      18,
+      23
+     ],
+     "plaid": [
+      2,
+      3,
+      3
+     ],
+     "snp": [
+      2,
+      5,
+      7
+     ]
+    },
+    "ranges_hit": 2
+   },
+   "1992n→1997": {
+    "misallocated": 40,
+    "actual": {
+     "lab": 419,
+     "con": 165,
+     "ld": 46,
+     "snp": 6,
+     "plaid": 4,
+     "other": 1
+    },
+    "projected": {
+     "lab": 395,
+     "con": 205,
+     "ld": 31,
+     "snp": 6,
+     "plaid": 4
+    },
+    "ranges": {
+     "lab": [
+      389,
+      398,
+      407
+     ],
+     "con": [
+      188,
+      198,
+      208
+     ],
+     "ld": [
+      31,
+      37,
+      42
+     ],
+     "snp": [
+      3,
+      5,
+      7
+     ],
+     "plaid": [
+      3,
+      4,
+      4
+     ]
+    },
+    "ranges_hit": 2
+   },
+   "1997→2001": {
+    "misallocated": 17,
+    "actual": {
+     "lab": 412,
+     "con": 166,
+     "ld": 52,
+     "snp": 5,
+     "plaid": 4,
+     "other": 2
+    },
+    "projected": {
+     "lab": 403,
+     "con": 181,
+     "ld": 44,
+     "snp": 6,
+     "plaid": 5,
+     "other": 2
+    },
+    "ranges": {
+     "lab": [
+      388,
+      396,
+      404
+     ],
+     "con": [
+      176,
+      186,
+      195
+     ],
+     "ld": [
+      42,
+      47,
+      53
+     ],
+     "snp": [
+      5,
+      6,
+      7
+     ],
+     "plaid": [
+      4,
+      5,
+      5
+     ]
+    },
+    "ranges_hit": 3
+   },
+   "2001n→2005": {
+    "misallocated": 16,
+    "actual": {
+     "lab": 356,
+     "con": 198,
+     "ld": 62,
+     "snp": 6,
+     "plaid": 3,
+     "other": 3
+    },
+    "projected": {
+     "lab": 370,
+     "con": 189,
+     "ld": 58,
+     "plaid": 5,
+     "snp": 5,
+     "other": 1
+    },
+    "ranges": {
+     "lab": [
+      350,
+      359,
+      367
+     ],
+     "con": [
+      192,
+      201,
+      210
+     ],
+     "ld": [
+      52,
+      58,
+      65
+     ],
+     "snp": [
+      2,
+      4,
+      6
+     ],
+     "plaid": [
+      3,
+      4,
+      5
+     ]
+    },
+    "ranges_hit": 5
+   },
+   "2005n→2010": {
+    "misallocated": 13,
+    "actual": {
+     "con": 306,
+     "lab": 258,
+     "ld": 57,
+     "snp": 6,
+     "plaid": 3,
+     "green": 1,
+     "other": 1
+    },
+    "projected": {
+     "con": 294,
+     "lab": 262,
+     "ld": 62,
+     "snp": 6,
+     "plaid": 4,
+     "other": 4
+    },
+    "ranges": {
+     "con": [
+      280,
+      292,
+      304
+     ],
+     "lab": [
+      251,
+      263,
+      275
+     ],
+     "ld": [
+      58,
+      64,
+      71
+     ],
+     "snp": [
+      4,
+      5,
+      7
+     ],
+     "plaid": [
+      2,
+      4,
+      5
+     ]
+    },
+    "ranges_hit": 3
+   },
+   "2010→2015": {
+    "misallocated": 16,
+    "actual": {
+     "con": 330,
+     "lab": 232,
+     "snp": 56,
+     "ld": 8,
+     "plaid": 3,
+     "green": 1,
+     "ukip": 1,
+     "other": 1
+    },
+    "projected": {
+     "con": 316,
+     "lab": 247,
+     "snp": 55,
+     "ld": 9,
+     "plaid": 3,
+     "green": 1,
+     "other": 1
+    },
+    "ranges": {
+     "con": [
+      304,
+      315,
+      325
+     ],
+     "lab": [
+      238,
+      247,
+      256
+     ],
+     "snp": [
+      48,
+      52,
+      55
+     ],
+     "ld": [
+      3,
+      13,
+      25
+     ],
+     "plaid": [
+      2,
+      3,
+      4
+     ]
+    },
+    "ranges_hit": 2
+   },
+   "2015→2017": {
+    "misallocated": 4,
+    "actual": {
+     "con": 317,
+     "lab": 262,
+     "snp": 35,
+     "ld": 12,
+     "plaid": 4,
+     "green": 1,
+     "other": 1
+    },
+    "projected": {
+     "con": 319,
+     "lab": 262,
+     "snp": 37,
+     "ld": 10,
+     "plaid": 2,
+     "green": 1,
+     "other": 1
+    },
+    "ranges": {
+     "con": [
+      309,
+      317,
+      325
+     ],
+     "lab": [
+      257,
+      267,
+      276
+     ],
+     "snp": [
+      29,
+      34,
+      39
+     ],
+     "ld": [
+      7,
+      11,
+      14
+     ],
+     "plaid": [
+      1,
+      2,
+      3
+     ]
+    },
+    "ranges_hit": 4
+   },
+   "2017→2019": {
+    "misallocated": 11,
+    "actual": {
+     "con": 365,
+     "lab": 202,
+     "snp": 48,
+     "ld": 11,
+     "plaid": 4,
+     "green": 1,
+     "other": 1
+    },
+    "projected": {
+     "con": 355,
+     "lab": 204,
+     "snp": 51,
+     "ld": 17,
+     "plaid": 3,
+     "green": 1,
+     "other": 1
+    },
+    "ranges": {
+     "con": [
+      348,
+      357,
+      366
+     ],
+     "lab": [
+      197,
+      205,
+      214
+     ],
+     "snp": [
+      46,
+      49,
+      52
+     ],
+     "ld": [
+      5,
+      15,
+      23
+     ],
+     "plaid": [
+      2,
+      3,
+      4
+     ]
+    },
+    "ranges_hit": 5
+   },
+   "2019n→2024": {
+    "misallocated": 110,
+    "actual": {
+     "lab": 411,
+     "con": 121,
+     "ld": 72,
+     "snp": 9,
+     "other": 6,
+     "reform": 5,
+     "plaid": 4,
+     "green": 4
+    },
+    "projected": {
+     "lab": 333,
+     "con": 223,
+     "ld": 52,
+     "snp": 17,
+     "plaid": 4,
+     "other": 2,
+     "green": 1
+    },
+    "ranges": {
+     "lab": [
+      325,
+      337,
+      347
+     ],
+     "con": [
+      191,
+      214,
+      234
+     ],
+     "ld": [
+      44,
+      52,
+      60
+     ],
+     "snp": [
+      11,
+      16,
+      20
+     ],
+     "reform": [
+      0,
+      3,
+      22
+     ]
+    },
+    "ranges_hit": 1
+   }
+  },
+  "totals": {
+   "committed_six": 171,
+   "committed_six_ranges_hit": 18,
+   "committed_six_ranges": 30,
+   "all_ten": 256,
+   "landslides": 150,
+   "other_eight": 106,
+   "without_2024": 146
+  }
+ },
+ "end_to_end": {
+  "elections": {
+   "2017": {
+    "misallocated": 54,
+    "actual": {
+     "con": 317,
+     "lab": 262,
+     "snp": 35,
+     "ld": 12,
+     "plaid": 4,
+     "green": 1,
+     "other": 1
+    },
+    "projected": {
+     "con": 359,
+     "lab": 212,
+     "snp": 47,
+     "ld": 9,
+     "plaid": 3,
+     "green": 1,
+     "other": 1
+    },
+    "ranges": {
+     "con": [
+      319,
+      362,
+      404
+     ],
+     "lab": [
+      173,
+      211,
+      251
+     ],
+     "snp": [
+      36,
+      44,
+      50
+     ],
+     "ld": [
+      4,
+      9,
+      16
+     ],
+     "plaid": [
+      2,
+      3,
+      4
+     ]
+    },
+    "ranges_hit": 2
+   },
+   "2019": {
+    "misallocated": 12,
+    "actual": {
+     "con": 365,
+     "lab": 202,
+     "snp": 48,
+     "ld": 11,
+     "plaid": 4,
+     "green": 1,
+     "other": 1
+    },
+    "projected": {
+     "con": 358,
+     "lab": 206,
+     "snp": 44,
+     "ld": 19,
+     "plaid": 3,
+     "green": 1,
+     "other": 1
+    },
+    "ranges": {
+     "con": [
+      307,
+      351,
+      393
+     ],
+     "lab": [
+      176,
+      213,
+      252
+     ],
+     "snp": [
+      37,
+      45,
+      50
+     ],
+     "ld": [
+      5,
+      19,
+      29
+     ],
+     "plaid": [
+      2,
+      3,
+      5
+     ]
+    },
+    "ranges_hit": 5
+   },
+   "2024": {
+    "misallocated": 58,
+    "actual": {
+     "lab": 411,
+     "con": 121,
+     "ld": 72,
+     "snp": 9,
+     "other": 6,
+     "reform": 5,
+     "plaid": 4,
+     "green": 4
+    },
+    "projected": {
+     "lab": 461,
+     "con": 92,
+     "ld": 54,
+     "snp": 17,
+     "plaid": 4,
+     "other": 3,
+     "green": 1
+    },
+    "ranges": {
+     "lab": [
+      380,
+      449,
+      509
+     ],
+     "con": [
+      51,
+      102,
+      171
+     ],
+     "ld": [
+      33,
+      48,
+      65
+     ],
+     "snp": [
+      7,
+      16,
+      26
+     ],
+     "reform": [
+      0,
+      5,
+      22
+     ]
+    },
+    "ranges_hit": 4
+   }
+  },
+  "totals": {
+   "misallocated": 124,
+   "misallocated_without_2024": 66,
+   "ranges_hit": 11,
+   "ranges_hit_without_2024": 7,
+   "ranges": 15
+  }
+ }
+}

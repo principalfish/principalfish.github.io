@@ -16,15 +16,16 @@ from models.support.monte_carlo import (
     DrawsMeta,
     SimulationDraws,
     SimulationFileError,
-    _proportional_swing,
     deterministic_projection,
     load_draws,
+    swing_terms,
 )
 from models.support.simulation_replay import (
     ReplayedSimulation,
     input_fingerprint,
     replay_simulation,
 )
+from models.support.swing import share_after_swing, swing_beyond_flat
 
 
 @lru_cache(maxsize=2)
@@ -51,7 +52,7 @@ def raw_run(path: Path, run: RunRecord) -> SimulationDraws:
         or meta.as_of_date != run.as_of
         or draws.seed != national.get("seed")
         or draws.config_hash != national.get("config_hash")
-        or len(draws.lam) != national.get("simulations")
+        or draws.count != national.get("simulations")
         or set(map(str, draws.party_ids)) != set(mapping(national.get("parties")))
     ):
         raise SimulationFileError(
@@ -74,7 +75,13 @@ def raw_run(path: Path, run: RunRecord) -> SimulationDraws:
         raise SimulationFileError(
             "Raw inputs do not match this stored run; a same-date rerun replaced it."
         )
-    for array in (draws.vote, draws.lam, draws.e_nat, draws.e_reg, draws.margin):
+    for array in (
+        draws.vote,
+        draws.swing_type,
+        draws.e_nat,
+        draws.e_reg,
+        draws.margin,
+    ):
         if not np.isfinite(array).all():
             raise SimulationFileError("Raw file contains non-finite values")
     if (draws.seats < 0).any() or not (
@@ -151,9 +158,10 @@ def _check_outcomes(draws: SimulationDraws, run: RunRecord) -> None:
             )
     if run.stored.seats:
         for s, seat in enumerate(draws.seat_ids):
-            wins = np.bincount(
-                draws.winner[:, s], minlength=len(draws.party_ids)
-            ) / len(draws.lam)
+            wins = (
+                np.bincount(draws.winner[:, s], minlength=len(draws.party_ids))
+                / draws.count
+            )
             stored = mapping(run.stored.seats.get(str(seat)))
             if any(
                 round(float(wins[k]), 4) != mapping(stored.get(str(p))).get("w", 0)
@@ -177,7 +185,7 @@ def filter_draws(
     draws: SimulationDraws, args: Mapping[str, str], threshold: int | None
 ) -> NDArray[np.bool_]:
     """Combine all requested predicates; reject invalid filters, never ignore them."""
-    mask = np.ones(len(draws.lam), dtype=bool)
+    mask = np.ones(draws.count, dtype=bool)
     for name in ("majority", "largest"):
         if not args.get(name):
             continue
@@ -231,8 +239,8 @@ def comparison(draws: SimulationDraws, selected: NDArray[np.bool_]) -> dict[str,
         "count": count,
         "total": len(selected),
         "percent": 100 * count / len(selected),
-        "lambda_all": mean(draws.lam),
-        "lambda_selected": mean(draws.lam[selected]),
+        "swing_type_all": mean(draws.swing_type),
+        "swing_type_selected": mean(draws.swing_type[selected]),
         "national_all": mean(draws.e_nat),
         "national_selected": mean(draws.e_nat[selected]),
         "regional_all": mean(draws.e_reg),
@@ -289,31 +297,38 @@ def seat_decomposition(
         raise SimulationFileError("Seat is not in this simulation run") from err
     r = int(inputs.seat_region[s])
     base = inputs.seat_baseline[s]
-    swing = inputs.region_swing[r]
-    proportional = _proportional_swing(inputs)[s]
-    lam = float(result.errors.swing_type[0])
-    lambda_term = (proportional - swing) * lam
+    config = draws.replay.config
+    terms = swing_terms(inputs, result.errors, config)
+    region_swing, fraction = terms.region_swing[0, r], terms.fraction[0, r]
+    proportional = terms.proportional[0, s]
     national = result.errors.national_by_region[0, r]
     regional = result.errors.regional[0, r]
     noise = result.errors.seat[0, s]
-    x = lambda_term + (base + swing)
-    x += national + regional
+    swing_type_term = swing_beyond_flat(region_swing, proportional, fraction)
+    x = share_after_swing(base, region_swing, proportional, fraction)
     x += noise
     clamped = np.maximum(x, 0)
     scales = result.scales
     q = scales.seat_weight[s]
     raw = scales.seat_sd[s]
     applied = np.sqrt(np.maximum(0, raw**2 * (1 - 2 * q) + q**2 * (raw**2).sum()))
-    central = deterministic_projection(inputs).share[0, s]
+    central = deterministic_projection(inputs, config).share[0, s]
     rows = [
         {
             "party": str(party),
             "baseline": float(base[k]),
-            "uniform": float(swing[k]),
-            "proportional": float(proportional[k]),
-            "lambda_term": float(lambda_term[k]),
+            "uniform": float(inputs.region_swing[r, k]),
             "national": float(national[k]),
             "regional": float(regional[k]),
+            "region_swing": float(region_swing[k]),
+            "fall_fraction": float(terms.fall[0, r, k]),
+            "rule_fraction": float(terms.rule_fraction[0, r, k]),
+            "swing_type_draw": float(result.errors.swing_type[0, k]),
+            "swing_type_sd": float(terms.spread[0, r, k]),
+            "swing_type_error": float(terms.random[0, r, k]),
+            "proportional_fraction": float(fraction[k]),
+            "proportional": float(proportional[k]),
+            "swing_type_term": float(swing_type_term[k]),
             "seat": float(noise[k]),
             "seat_raw_sd": float(raw[k]),
             "seat_sd": float(applied[k]),
@@ -326,7 +341,6 @@ def seat_decomposition(
     ]
     return {
         "rows": rows,
-        "lambda": lam,
         "region": str(inputs.region_ids[r]),
         "fallback": bool(clamped.sum() <= 0),
         "winner": str(inputs.party_ids[int(result.projection.winner[0, s])]),

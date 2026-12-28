@@ -23,6 +23,7 @@ from importers.polls.bases import (
     plan_poll_bases,
     replace_poll_bases,
 )
+from importers.polls.sanity import check_national_total
 from importers.polls.types import PollImportResult
 
 DEFAULT_PDF_URL = (
@@ -387,7 +388,8 @@ def _parse_party_percentages(pdf_text: str) -> dict[str, float]:
     Raises:
         ValueError: If any required party (Conservative, Labour, Liberal
             Democrats, Reform UK, Green, Scottish National Party, Plaid Cymru,
-            Other) is missing after parsing.
+            Other) is missing after parsing, or the shares sum to less than
+            ``sanity.MIN_NATIONAL_TOTAL``.
     """
 
     def _extract(text: str) -> dict[str, float]:
@@ -444,6 +446,7 @@ def _parse_party_percentages(pdf_text: str) -> dict[str, float]:
     missing = sorted(required_parties - set(result.keys()))
     if missing:
         raise ValueError(f"Missing expected party rows in PDF: {missing}")
+    check_national_total("Techne", result, None)
 
     return result
 

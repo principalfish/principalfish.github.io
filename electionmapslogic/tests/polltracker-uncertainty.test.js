@@ -27,25 +27,17 @@ describe("poll tracker uncertainty display", () => {
   it("finds optional capabilities while retaining valid zero probabilities", () => {
     expect(
       pollTrackerCapabilities({ seriesByParty: new Map([["1", series]]), hung: [0, null] }),
-    ).toEqual({ bands: true, seatBands: false, voteBands: true, seatMeans: false, chances: true });
+    ).toEqual({ seatBands: false, voteBands: true, chances: true });
     expect(
       pollTrackerCapabilities({
         seriesByParty: new Map([["1", { seats: [2], votePct: [3] }]]),
         hung: [],
       }),
     ).toEqual({
-      bands: false,
       seatBands: false,
       voteBands: false,
-      seatMeans: false,
       chances: false,
     });
-    expect(
-      pollTrackerCapabilities({
-        seriesByParty: new Map([["1", { ...series, seatMean: [null, 297.4] }]]),
-        hung: [],
-      }).seatMeans,
-    ).toBe(true);
   });
 
   it("finds the first entry with any hung, majority or largest-party chance", () => {
@@ -75,14 +67,17 @@ describe("poll tracker uncertainty display", () => {
   });
 
   it("shows vote intervals at two decimals and chances as whole percentages without inventing missing values", () => {
-    expect(pollTrackerTooltipValues(series, 0)).toEqual([
-      ["Seats", "300"],
+    expect(pollTrackerTooltipValues(series, 0, { metric: "votes" })).toEqual([
       ["Vote %", "40.12%"],
       ["90% vote range", "35.12–45.99%"],
     ]);
-    expect(pollTrackerTooltipValues(series, 1)).toEqual([
-      ["Seats", "Unavailable"],
+    // Seats alone, with no seat range in this data.
+    expect(pollTrackerTooltipValues(series, 0, { metric: "seats" })).toEqual([["Seats", "300"]]);
+    expect(pollTrackerTooltipValues(series, 1, { metric: "votes" })).toEqual([
       ["Vote %", "Unavailable"],
+    ]);
+    expect(pollTrackerTooltipValues(series, 1, { metric: "seats" })).toEqual([
+      ["Seats", "Unavailable"],
     ]);
     expect(pollTrackerTooltipValues(chanceSeries([series], "pMaj", [0])[0], 0)).toEqual([
       ["Majority chance", "12%"],
@@ -98,26 +93,6 @@ describe("poll tracker uncertainty display", () => {
       "88%",
       "Unavailable",
       ">99%",
-    ]);
-  });
-
-  it("labels a drawn simulated mean as the mean, at 1 dp, and the election result as plain seats", () => {
-    const tracked = {
-      ...series,
-      seats: [411, 297.4, 305],
-      seatMean: [null, 297.4, 305],
-      seatLo: [null, 238, 240],
-      seatHi: [null, 389, 390],
-    };
-    expect(pollTrackerTooltipValues(tracked, 0)[0]).toEqual(["Seats", "411"]);
-    expect(pollTrackerTooltipValues(tracked, 1).slice(0, 1)).toEqual([
-      ["Seats (simulated mean)", "297.4"],
-    ]);
-    expect(pollTrackerTooltipValues(tracked, 1)).toContainEqual(["90% seat range", "238–389"]);
-    // With uncertainty hidden the tooltip reads the plain uniform-swing seats, whatever means exist.
-    expect(pollTrackerTooltipValues(tracked, 2, { ranges: false })).toEqual([
-      ["Seats", "305"],
-      ["Vote %", "0.00%"],
     ]);
   });
 
@@ -298,52 +273,33 @@ describe("poll tracker uncertainty display", () => {
     });
   });
 
-  it("formats seat ranges as counts and explains only enabled band metrics", () => {
+  it("formats seat ranges as counts and explains only the drawn metric's bands", () => {
     const row = { ...series, seatLo: [220], seatHi: [376] };
-    expect(pollTrackerTooltipValues(row, 0)).toContainEqual(["90% seat range", "220–376"]);
-    const capabilities = { seatBands: true, voteBands: true };
-    expect(pollTrackerUncertaintyNote(capabilities, { seats: true, votes: true })).toContain(
-      "90% seat and vote-share ranges",
+    expect(pollTrackerTooltipValues(row, 0, { metric: "seats" })).toEqual([
+      ["Seats", "300"],
+      ["90% seat range", "220–376"],
+    ]);
+    expect(pollTrackerUncertaintyNote("seats")).toMatch(
+      /^Seat lines show the seats each party wins on the map\. Shaded bands show 90% seat ranges \(trailing average over up to 5 model updates\)/,
     );
-    expect(pollTrackerUncertaintyNote(capabilities, { seats: true, votes: true })).toContain(
-      "trailing average over up to 5 model updates",
+    expect(pollTrackerUncertaintyNote("votes")).toMatch(/^Shaded bands show 90% vote-share ranges/);
+    expect(pollTrackerUncertaintyNote("chances")).toMatch(
+      /^Chances of being the largest party if an election were held/,
     );
-    expect(pollTrackerUncertaintyNote(capabilities, { seats: true, votes: false })).toContain(
-      "90% seat ranges",
+    expect(pollTrackerUncertaintyNote("majority")).toMatch(
+      /^Chances of a majority if an election were held/,
     );
-    expect(pollTrackerUncertaintyNote(capabilities, { seats: false, votes: true })).toContain(
-      "90% vote-share ranges",
-    );
-    expect(pollTrackerUncertaintyNote(capabilities, { chances: true })).not.toContain(
-      "Shaded bands",
-    );
+    expect(pollTrackerUncertaintyNote("chances")).not.toContain("Shaded bands");
     expect(pollTrackerTooltipValues(chanceSeries([row], "pMaj", [0])[0], 0)).toHaveLength(1);
   });
 
-  it("reads plain seats and Vote % with no ranges when uncertainty is hidden, a missing value as zero", () => {
+  it("reads plain seats or Vote % with no range when uncertainty is hidden, a missing value as zero", () => {
     const row = { ...series, seatLo: [220], seatHi: [376] };
-    expect(pollTrackerTooltipValues(row, 0, { ranges: false })).toEqual([
-      ["Seats", "300"],
-      ["Vote %", "40.12%"],
-    ]);
-    expect(pollTrackerTooltipValues(row, 1, { ranges: false })).toEqual([
-      ["Seats", "0"],
-      ["Vote %", "0.00%"],
-    ]);
-    expect(pollTrackerTooltipValues(row, 0, { ranges: true })).toContainEqual([
-      "90% seat range",
-      "220–376",
-    ]);
-  });
-
-  it("names the seat line in the ticked note only when seats are drawn and the data has means", () => {
-    const capabilities = { seatBands: true, voteBands: true, seatMeans: true };
-    expect(pollTrackerUncertaintyNote(capabilities, { seats: true, votes: false })).toMatch(
-      /^Seat lines show the simulated mean seats\. Shaded bands show 90% seat ranges/,
-    );
-    expect(pollTrackerUncertaintyNote(capabilities, { seats: false, votes: true })).not.toContain(
-      "Seat lines",
-    );
-    expect(pollTrackerUncertaintyNote(capabilities, { chances: true })).toContain("Chances");
+    const plain = (index, metric) =>
+      pollTrackerTooltipValues(row, index, { metric, ranges: false });
+    expect(plain(0, "seats")).toEqual([["Seats", "300"]]);
+    expect(plain(0, "votes")).toEqual([["Vote %", "40.12%"]]);
+    expect(plain(1, "seats")).toEqual([["Seats", "0"]]);
+    expect(plain(1, "votes")).toEqual([["Vote %", "0.00%"]]);
   });
 });

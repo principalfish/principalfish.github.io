@@ -9,25 +9,9 @@ helpers, ``extract_workbook``, ``build_import_plan``'s region handling,
 ``_cli_preview`` and ``main``.
 
 Every workbook below is built synthetically with ``build_workbook``, shaped to
-fit the columns/labels the parsing functions match on. Investigating this
-module surfaced three bugs, all pinned (not fixed) below:
+fit the columns/labels the parsing functions match on. One bug is pinned (not
+fixed) below:
 
-- ``PARTY_NAME_MAP`` has no raw label mapping to "Scottish National Party" or
-  "Plaid Cymru" at all, so a HeadlineVI row for either party -- however it
-  might be spelled -- can never be recognised; both always fall through to
-  the post-scan zero-fill. The live DB shows exactly 0.0 for every one of
-  the 455 stored Scottish National Party ``poll_rows`` and every one of the
-  455 stored Plaid Cymru ``poll_rows`` for pollster "opinium" (910 rows
-  total; 13 rows/poll x 35 polls, each party counted separately). This is
-  not merely the party being absent from the source: summing each poll's
-  stored regional shares (every party, per region) shows Scotland totals
-  only 61-74% (mean 68.3%, with "Other" separately averaging just ~3.1%
-  there) and Wales totals only 69-89% (mean 79%) -- both short of 100% by
-  roughly what SNP/Plaid Cymru typically poll in those regions -- while
-  every English region and the national total sit at ~99.7-100%. So the
-  real source sheets almost certainly do carry rows for both parties, and
-  this module actively drops them, rather than Opinium's HeadlineVI table
-  simply never listing them.
 - ``parse_poll``'s "weighted base row" search matches any label containing
   both "base:" and "weighted" (case-insensitively). Since "unweighted"
   itself contains "weighted" as a substring, an "(Unweighted)" row anywhere
@@ -53,11 +37,6 @@ module surfaced three bugs, all pinned (not fixed) below:
   create a duplicate, since the changed ``sample_size`` would no longer
   match ``_find_existing_poll``'s lookup -- the same hazard piece 16 noted
   for Ipsos.
-
-A third bug, found by reading the code rather than live data (its trigger
-condition -- a parties table missing "Scottish National Party" or
-"Plaid Cymru" -- cannot occur against the live DB, since the real party
-importer always seeds both), is pinned in ``TestBuildImportPlanRaises``.
 """
 
 from __future__ import annotations
@@ -107,7 +86,7 @@ _MACRO_HEADERS: tuple[str, ...] = (
 
 # Raw workbook party label -> (Total, North, Mids, London, South, Wales,
 # Scotland, Northern Ireland). Every value is unique across the whole grid
-# (2..49), so a swapped row or column can't coincidentally reproduce another
+# (2..65), so a swapped row or column can't coincidentally reproduce another
 # cell's expected value. Values start at 2, not 1, because _to_percentage
 # treats anything in [0.0, 1.0] as a fraction (multiplying by 100), and 1.0
 # sits exactly on that boundary.
@@ -119,6 +98,8 @@ _PARTY_VALUES: Mapping[str, tuple[float, ...]] = MappingProxyType(
         "Reform": (26.0, 27.0, 28.0, 29.0, 30.0, 31.0, 32.0, 33.0),
         "Green": (34.0, 35.0, 36.0, 37.0, 38.0, 39.0, 40.0, 41.0),
         "Other": (42.0, 43.0, 44.0, 45.0, 46.0, 47.0, 48.0, 49.0),
+        "SNP": (50.0, 51.0, 52.0, 53.0, 54.0, 55.0, 56.0, 57.0),
+        "Plaid Cymru": (58.0, 59.0, 60.0, 61.0, 62.0, 63.0, 64.0, 65.0),
     }
 )
 
@@ -204,16 +185,14 @@ class TestPartyNameMap:
             "Reform": "Reform UK",
             "Reform UK": "Reform UK",
             "Green": "Green",
+            "SNP": "Scottish National Party",
+            "Scottish National Party": "Scottish National Party",
+            "Plaid Cymru": "Plaid Cymru",
+            "Restore": "Other",
+            "Restore Britain": "Other",
+            "Your Party": "Other",
             "Other": "Other",
         }
-
-    def test_snp_and_plaid_cymru_have_no_raw_label_mapping_to_them(self) -> None:
-        # Foundational fact behind the pinned bug in
-        # TestParsePollOptionalPartyRecognition below: no raw label maps to
-        # either party, so a HeadlineVI row for either can never be
-        # recognised, however it's spelled.
-        assert "Scottish National Party" not in op.PARTY_NAME_MAP.values()
-        assert "Plaid Cymru" not in op.PARTY_NAME_MAP.values()
 
 
 # ── _month_number ─────────────────────────────────────────────────────────
@@ -1092,7 +1071,7 @@ class TestParsePollPartyRows:
         early_parties = [
             [raw, *values] for raw, values in _PARTY_VALUES.items() if raw != "Green"
         ]
-        blank_rows: list[list[object]] = [[] for _ in range(23)]
+        blank_rows: list[list[object]] = [[] for _ in range(21)]
         green_row: list[object] = ["Green", *_PARTY_VALUES["Green"]]
         rows = [header, base, *early_parties, *blank_rows, green_row]
         workbook = _full_workbook(headline_rows=rows)
@@ -1109,7 +1088,7 @@ class TestParsePollPartyRows:
         early_parties = [
             [raw, *values] for raw, values in _PARTY_VALUES.items() if raw != "Green"
         ]
-        blank_rows: list[list[object]] = [[] for _ in range(24)]
+        blank_rows: list[list[object]] = [[] for _ in range(22)]
         green_row: list[object] = ["Green", *_PARTY_VALUES["Green"]]
         rows = [header, base, *early_parties, *blank_rows, green_row]
         workbook = _full_workbook(headline_rows=rows)
@@ -1135,43 +1114,95 @@ class TestParsePollNorthernIreland:
         assert parsed.party_macro_percentages["Conservative"]["Northern Ireland"] == 9.0
 
 
-class TestParsePollOptionalPartyRecognition:
-    """SNP and Plaid Cymru rows, even if present, can never be recognised.
+class TestParsePollNationParties:
+    """SNP and Plaid Cymru rows, and what happens without them."""
 
-    Confirmed real by live-DB evidence (see this module's docstring): every
-    one of the 455 stored Scottish National Party poll_rows, and every one
-    of the 455 stored Plaid Cymru poll_rows (910 rows total), for pollster
-    "opinium" is exactly 0.0 -- and each poll's stored regional shares show
-    Scotland and Wales falling well short of 100%, by roughly what those
-    parties typically poll there, consistent with the real source sheets
-    carrying rows for both that this module actively drops. These tests
-    force the row into a synthetic sheet to prove the mechanism directly:
-    PARTY_NAME_MAP has no entry for either party under any spelling, so a
-    HeadlineVI row for either is silently skipped regardless of what the
-    real sheet carries.
-    """
+    def test_snp_and_plaid_shares_are_read_in_their_own_nations(self) -> None:
+        parsed = op.parse_poll(_full_workbook(), source_url=_SOURCE_URL)
+
+        shares = parsed.party_macro_percentages
+        assert shares["Scottish National Party"]["Scotland"] == 56.0
+        assert shares["Scottish National Party"][op.NATIONAL_KEY] == 50.0
+        assert shares["Plaid Cymru"]["Wales"] == 63.0
+        assert shares["Plaid Cymru"][op.NATIONAL_KEY] == 58.0
 
     @pytest.mark.parametrize(
-        "raw_label", ["SNP", "Plaid Cymru", "Scottish National Party"]
+        ("raw_label", "party"),
+        [
+            ("SNP", "Scottish National Party"),
+            ("Plaid Cymru", "Plaid Cymru"),
+            ("Other", "Other"),
+        ],
     )
-    def test_a_present_row_is_still_silently_skipped_pins_current_behaviour(
-        self, raw_label: str
+    def test_a_party_without_a_row_is_left_out_and_warned_about(
+        self, raw_label: str, party: str, caplog: pytest.LogCaptureFixture
     ) -> None:
-        assert raw_label not in op.PARTY_NAME_MAP  # precondition of the bug
         headline = _headline_sheet_rows(
-            extra_rows=[(raw_label, 77.0, 78.0, 79.0, 80.0, 81.0, 82.0, 83.0, 84.0)]
+            omit_parties=(raw_label,),
+            extra_rows=[("New Party", *([9.0] * 8))],
         )
-        workbook = _full_workbook(headline_rows=headline)
 
-        parsed = op.parse_poll(workbook, source_url=_SOURCE_URL)
+        parsed = op.parse_poll(
+            _full_workbook(headline_rows=headline), source_url=_SOURCE_URL
+        )
 
-        assert all(
-            v == 0.0
-            for v in parsed.party_macro_percentages["Scottish National Party"].values()
+        assert party not in parsed.party_macro_percentages
+        assert f"no row for {party}, so left out" in caplog.text
+        assert "'New Party'" in caplog.text
+
+    def test_a_national_total_below_90_is_refused(self) -> None:
+        headline = _headline_sheet_rows(
+            omit_parties=("Other", "SNP", "Plaid Cymru"),
+            extra_rows=[("New Party", *([9.0] * 8))],
         )
-        assert all(
-            v == 0.0 for v in parsed.party_macro_percentages["Plaid Cymru"].values()
+        parsed = op.parse_poll(
+            _full_workbook(headline_rows=headline), source_url=_SOURCE_URL
         )
+        national = [v[op.NATIONAL_KEY] for v in parsed.party_macro_percentages.values()]
+        assert sum(national) == 90
+
+        headline[3][1] = 9.0  # Labour's, down from 10
+        with pytest.raises(ValueError, match=r"sum to 89, below 90 .*'New Party'"):
+            op.parse_poll(
+                _full_workbook(headline_rows=headline), source_url=_SOURCE_URL
+            )
+
+    @pytest.mark.parametrize("raw_label", ["Restore", "Restore Britain", "Your Party"])
+    def test_small_parties_are_added_to_other(self, raw_label: str) -> None:
+        headline = _headline_sheet_rows(extra_rows=[(raw_label, *([5.0] * 8))])
+
+        parsed = op.parse_poll(
+            _full_workbook(headline_rows=headline), source_url=_SOURCE_URL
+        )
+
+        other = parsed.party_macro_percentages["Other"]
+        assert other[op.NATIONAL_KEY] == 42 + 5
+        assert other["Scotland"] == 48 + 5
+
+    def test_a_repeated_label_is_rejected(self) -> None:
+        headline = _headline_sheet_rows(extra_rows=[("Green", *([5.0] * 8))])
+
+        with pytest.raises(ValueError, match="Duplicate Opinium party row: Green"):
+            op.parse_poll(
+                _full_workbook(headline_rows=headline), source_url=_SOURCE_URL
+            )
+
+    def test_plan_has_no_rows_for_a_party_without_one(
+        self,
+        db: Database,
+        westminster_world: WestminsterWorld,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        headline = _headline_sheet_rows(omit_parties=("SNP",))
+        monkeypatch.setattr(
+            op,
+            "extract_workbook",
+            lambda _url: _full_workbook(headline_rows=headline),
+        )
+
+        plan = op.build_import_plan(db, map_name=westminster_world.map_name)
+
+        assert "Scottish National Party" not in {row.party_name for row in plan.rows}
 
 
 # ── parse_poll: fieldwork year inference ──────────────────────────────
@@ -1340,11 +1371,6 @@ class TestBuildImportPlanRaises:
                 db.add_region(custom_map.id, name)
         for name in sorted(set(op.PARTY_NAME_MAP.values()) - {"Green"}):
             db.add_party(name)
-        # Also seed the two parties the missing_parties check doesn't look
-        # for (see the pinned KeyError bug below), so this test exercises
-        # only the "Green" gap and stays correct if that bug is ever fixed.
-        db.add_party("Scottish National Party")
-        db.add_party("Plaid Cymru")
 
         def fake_extract_workbook(*_a: object, **_k: object) -> Workbook:
             return _full_workbook()
@@ -1354,41 +1380,6 @@ class TestBuildImportPlanRaises:
         expected = "Missing parties in database (run party importer first): ['Green']"
         with pytest.raises(ValueError, match=re.escape(expected)):
             op.build_import_plan(db, map_name=custom_map.name)
-
-    def test_missing_snp_or_plaid_cymru_bypasses_the_check_and_raises_keyerror_pins_current_behaviour(
-        self, db: Database, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """Confirmed real by direct code reading, not by live data: the real
-        party importer always seeds "Scottish National Party" and
-        "Plaid Cymru" (they're in WESTMINSTER_PARTY_NAMES too), so this
-        precondition can't be checked against the live DB -- pinned as a
-        mechanism, not claimed to have fired in production.
-
-        ``missing_parties`` only checks ``set(PARTY_NAME_MAP.values())`` --
-        six names, not the eight parties ``parse_poll`` actually guarantees
-        in ``parsed.party_macro_percentages`` (which always includes
-        "Scottish National Party" and "Plaid Cymru" via its own zero-fill).
-        A database missing either of those two passes this check silently,
-        then crashes with an unhandled ``KeyError`` -- not the intended
-        ``ValueError`` -- when the row-building loop below indexes
-        ``party_by_name[party_name]`` for it.
-        """
-        custom_map = db.add_map("Full Regions Map", parliament="westminster")
-        for names in op.MACRO_TO_INTERNAL_REGIONS.values():
-            for name in names:
-                db.add_region(custom_map.id, name)
-        for name in sorted(set(op.PARTY_NAME_MAP.values())):
-            db.add_party(name)
-        # Deliberately omit "Scottish National Party" and "Plaid Cymru".
-
-        def fake_extract_workbook(*_a: object, **_k: object) -> Workbook:
-            return _full_workbook()
-
-        monkeypatch.setattr(op, "extract_workbook", fake_extract_workbook)
-
-        with pytest.raises(KeyError) as excinfo:
-            op.build_import_plan(db, map_name=custom_map.name)
-        assert excinfo.value.args[0] == "Scottish National Party"
 
 
 class TestBuildImportPlanFullBuild:

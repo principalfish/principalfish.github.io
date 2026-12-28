@@ -1,6 +1,12 @@
 import { manifest, page, state } from "./state.js";
 import { fetchJson } from "./files.js";
-import { renderHeader, renderVoteTotals, refreshOpenSeatPopup } from "./dom.js";
+import {
+  refreshCertaintyShading,
+  renderHeader,
+  renderVoteTotals,
+  refreshOpenSeatPopup,
+  syncRightPanelHeight,
+} from "./dom.js";
 import { decodeUncertainty } from "./uncertainty.js";
 
 /** Load optional saved-run uncertainty after the ordinary election is already usable. */
@@ -32,4 +38,7 @@ export async function activateUncertaintyView() {
   renderHeader(electionData.summary.text);
   renderVoteTotals();
   refreshOpenSeatPopup();
+  refreshCertaintyShading();
+  // The second subtitle line and the footer notes change the map stage's height.
+  syncRightPanelHeight();
 }

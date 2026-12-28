@@ -123,12 +123,14 @@ _PARSED_PERCENTAGES: Mapping[str, Mapping[str, object]] = MappingProxyType(
         "opinium": {"party_macro_percentages": _MACRO},
         "survation": {"party_region_percentages": _REGIONAL},
         "techne": {"party_percentages": _NATIONAL},
-        "yougov": {"party_macro_percentages": _MACRO},
+        "yougov": {
+            "party_percentages": _NATIONAL,
+            "party_macro_percentages": _MACRO,
+        },
     }
 )
 
-# PlannedPollRow fields. YouGov's rows also carry the source macro region (and
-# a non-optional region_id), so every planned row below is regional.
+# PlannedPollRow fields. YouGov's rows also carry the source macro region.
 _ROW_FIELDS = frozenset(
     {"party_id", "party_name", "region_id", "region_name", "percentage"}
 )
@@ -150,8 +152,9 @@ _START = date(2026, 3, 1)
 _END = date(2026, 3, 3)
 _SAMPLE_SIZE = 1500
 
-# (party, region, percentage) for each planned row.
-_PLAN_ROWS: tuple[tuple[str, str, float], ...] = (
+# (party, region or None for the national row, percentage) for each planned row.
+_PLAN_ROWS: tuple[tuple[str, str | None, float], ...] = (
+    ("Labour", None, 30.0),
     ("Labour", "London", 31.5),
     ("Conservative", "Scotland", 18.0),
     ("Reform UK", "Wales", 27.25),
@@ -192,12 +195,12 @@ def _plan(
         row_kwargs: dict[str, object] = {
             "party_id": world.party_ids[party_name],
             "party_name": party_name,
-            "region_id": world.region_ids[region_name],
-            "region_name": region_name,
+            "region_id": world.region_ids[region_name] if region_name else None,
+            "region_name": region_name or "National",
             "percentage": percentage,
         }
         if importer is yougov_import:
-            row_kwargs["macro_region"] = region_name
+            row_kwargs["macro_region"] = region_name or "National"
         rows.append(importer.PlannedPollRow.model_validate(row_kwargs))
     plan: BaseModel = importer.ImportPlan.model_validate(
         {
@@ -283,10 +286,14 @@ def _stored_rows(db: Database, poll_id: int) -> list[_StoredRow]:
 
 def _expected_plan_rows(world: WestminsterWorld) -> list[_StoredRow]:
     """Return ``_PLAN_ROWS`` resolved to the seeded ids, sorted like the DB rows."""
-    assert len(_PLAN_ROWS) == 3
+    assert len(_PLAN_ROWS) == 4
     return _sorted_rows(
         [
-            (world.party_ids[party], world.region_ids[region], percentage)
+            (
+                world.party_ids[party],
+                world.region_ids[region] if region else None,
+                percentage,
+            )
             for party, region, percentage in _PLAN_ROWS
         ]
     )
@@ -491,7 +498,7 @@ class TestCommitPoll:
         result = _commit(importer, db, plan)
 
         assert result.created_poll is True
-        assert result.inserted_rows == 3
+        assert result.inserted_rows == 4
         assert result.replaced_rows == 0
         assert result.skipped_existing_rows is False
         assert _count(db, Poll) == 1
@@ -530,7 +537,7 @@ class TestCommitPoll:
 
         assert result.created_poll is False
         assert result.poll_id == seeded_poll.id
-        assert result.inserted_rows == 3
+        assert result.inserted_rows == 4
         assert result.skipped_existing_rows is False
         assert _count(db, Poll) == 1
         assert _poll(db, seeded_poll.id).source_url == _SOURCE_URL
@@ -673,7 +680,7 @@ class TestCommitExistingRows:
             created_pollster=False,
             created_poll=False,
             poll_id=seeded_poll.id,
-            inserted_rows=3,
+            inserted_rows=4,
             replaced_rows=2,
             skipped_existing_rows=False,
         )

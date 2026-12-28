@@ -42,11 +42,13 @@ from models.support.monte_carlo import (
     error_scales,
     load_draws,
     project_seats_vectorised,
+    region_fall,
     regional_sampling_multinomial,
     run_simulations,
     save_draws,
     seat_outcome_probabilities,
     share_scale_array,
+    swing_terms,
 )
 from models.support.uncertainty import (
     UncertaintyConfig,
@@ -58,6 +60,10 @@ from models.westminster.run_uns_model import project_seat_votes
 
 SEED = date(2026, 10, 5).toordinal()
 DEFAULTS = UncertaintyConfig()
+# Every fall is lost evenly across a region's seats, whatever its size.
+FALL_RULE_OFF = UncertaintyConfig(
+    proportional_fall_start=1.0, proportional_fall_full=2.0
+)
 
 
 # ── Exact reproduction of project_seat_votes ──────────────────────────────────
@@ -66,8 +72,8 @@ DEFAULTS = UncertaintyConfig()
 # insertion order: the engine must follow it, as project_seat_votes does.
 EXACT_UNIVERSE = {3, 40, 9, 17, 33}
 
-# Seats deliberately not in id order. 201 ties 40 and 9 (equal baseline, equal
-# swing): 40 comes first in the set, so it wins, where "lowest id" or "last
+# Seats deliberately not in id order. 201 ties 40 and 9 (equal baselines in the seat
+# and the region, equal swing): 40 comes first in the set, so it wins, where "lowest id" or "last
 # maximum" would pick 9. 202's party 9 swings below zero and is clamped. 102
 # and 302 lack parties. Every share in region 4 clamps to zero, so 401 falls
 # back to its baseline. 999 has no votes and is skipped.
@@ -78,7 +84,7 @@ EXACT_VOTES: dict[int, dict[int, float]] = {
     201: {40: 15000.0, 9: 15000.0, 3: 10000.0, 17: 5000.0, 33: 5000.0},
     999: {3: 0.0, 40: 0.0},
     202: {33: 20000.0, 9: 1000.0, 3: 14000.0, 40: 10000.0},
-    203: {17: 25000.0, 33: 10000.0, 3: 8000.0, 40: 4000.0, 9: 3000.0},
+    203: {17: 25000.0, 33: 10000.0, 3: 8000.0, 40: 4000.0, 9: 13000.0},
     301: {3: 22000.0, 33: 11000.0, 40: 9000.0, 17: 3000.0},
     401: {3: 10000.0, 40: 8000.0, 9: 2000.0},
 }
@@ -150,7 +156,13 @@ class TestExactReproduction:
     def test_fixture_exercises_every_path(self) -> None:
         assert tuple(EXACT_UNIVERSE) == (33, 17, 3, 40, 9)
         projected, _ = project_seat_votes(
-            EXACT_VOTES, EXACT_REGIONS, EXACT_UNIVERSE, EXACT_SWINGS, {}
+            EXACT_VOTES,
+            EXACT_REGIONS,
+            EXACT_UNIVERSE,
+            EXACT_SWINGS,
+            {},
+            baseline_region_shares=_region_shares(EXACT_VOTES, EXACT_REGIONS),
+            config=DEFAULTS,
         )
         by_seat = {(row["seat_id"], row["party_id"]): row for row in projected}
         # The tie: 40 and 9 project to the same count in 201 and 40 wins.
@@ -164,17 +176,29 @@ class TestExactReproduction:
         fallback = [by_seat[(401, p)]["vote_total"] for p in (3, 40, 9)]
         assert fallback == [10000, 8000, 2000]
         assert 999 not in {row["seat_id"] for row in projected}
+        # Falls that are flat, partly proportional and fully proportional.
+        inputs = _exact_inputs(EXACT_VOTES)
+        _fall, fraction = region_fall(inputs, DEFAULTS, inputs.region_swing)
+        assert ((fraction > 0) & (fraction < 1)).any()
+        assert (fraction == 1).any()
+        assert (fraction[inputs.region_swing < 0] == 0).any()
 
     def test_zero_error_projection_matches_project_seat_votes(
         self, votes: dict[int, dict[int, float]]
     ) -> None:
         names = {party: f"party {party}" for party in EXACT_UNIVERSE}
         expected, expected_winners = project_seat_votes(
-            votes, EXACT_REGIONS, EXACT_UNIVERSE, EXACT_SWINGS, names
+            votes,
+            EXACT_REGIONS,
+            EXACT_UNIVERSE,
+            EXACT_SWINGS,
+            names,
+            baseline_region_shares=_region_shares(votes, EXACT_REGIONS),
+            config=DEFAULTS,
         )
         inputs = _exact_inputs(votes)
 
-        projection = deterministic_projection(inputs)
+        projection = deterministic_projection(inputs, DEFAULTS)
 
         share, winner = projection.share[0], projection.winner[0]
         actual = [
@@ -196,12 +220,13 @@ class TestExactReproduction:
             sigma_nat=0.0,
             sigma_reg=0.0,
             sigma_seat=0.0,
-            sigma_lambda=0.0,
+            sigma_lambda_fall=0.0,
+            sigma_lambda_rise=0.0,
             simulations=20,
             chunk_size=7,
             majority_threshold=5,
         )
-        deterministic = deterministic_projection(inputs)
+        deterministic = deterministic_projection(inputs, DEFAULTS)
 
         run = run_simulations(inputs, config, SEED, keep_raw=True)
 
@@ -375,6 +400,25 @@ class TestBuildSimulationInputs:
         assert not raised.region_proportional[:, _index(raised, 4)].any()
         assert raised.region_proportional[:, _index(raised, 5)].all()
 
+    def test_the_large_fall_rule_ignores_the_lambda_threshold(self) -> None:
+        inputs = WORLD.inputs(
+            config=UncertaintyConfig(lambda_min_share=5.0),
+            additive_party_ids=frozenset({5}),
+        )
+        small, regional = _index(inputs, 4), _index(inputs, REGIONAL_PARTY)
+
+        # The 3% party is too small for λ but not for the rule. The additive
+        # aggregate, and a party with no baseline in the region, are always flat.
+        assert not inputs.region_proportional[:, small].any()
+        assert inputs.region_fall_rule[:, small].all()
+        assert not inputs.region_fall_rule[:, _index(inputs, 5)].any()
+        assert inputs.region_fall_rule[:, regional].tolist() == [
+            False,
+            False,
+            False,
+            True,
+        ]
+
     def test_an_average_below_the_floor_is_not_polled(self) -> None:
         # SNP and Plaid read 0 (or a stray 0.1) in English crossbreaks.
         averages = {region: dict(shares) for region, shares in WORLD.averages.items()}
@@ -440,7 +484,7 @@ class TestBuildSimulationInputs:
         assert not inputs.region_polled[:, regional].any()
         assert inputs.region_fallback.sum() == 5
         # The fallback cells get the national and regional errors.
-        projected = deterministic_projection(inputs).share[0]
+        projected = deterministic_projection(inputs, DEFAULTS).share[0]
         scales = error_scales(inputs, world_config(), projected)
         draws = draw_errors(ErrorStreams.from_seed(SEED), scales, 50)
         for party in GB_PROFILE:
@@ -573,10 +617,11 @@ class TestSimulationInputsValidation:
     def test_proportional_needs_a_positive_baseline(self) -> None:
         inputs = WORLD.inputs()
 
-        with pytest.raises(UncertaintyError, match="positive baseline"):
-            dataclasses.replace(
-                inputs, region_proportional=np.ones((4, 5), dtype=np.bool_)
-            )
+        everywhere = np.ones((4, 5), dtype=np.bool_)
+        with pytest.raises(UncertaintyError, match="needs region_fall_rule"):
+            dataclasses.replace(inputs, region_proportional=everywhere)
+        with pytest.raises(UncertaintyError, match="region_fall_rule needs a pos"):
+            dataclasses.replace(inputs, region_fall_rule=everywhere)
 
     def test_overflowing_proportional_swing_raises(self) -> None:
         inputs = WORLD.inputs()
@@ -585,6 +630,13 @@ class TestSimulationInputsValidation:
 
         with pytest.raises(UncertaintyError, match="overflows"):
             dataclasses.replace(inputs, region_baseline=region_baseline)
+        # Too small for λ, but the large-fall rule still divides by it.
+        with pytest.raises(UncertaintyError, match="overflows"):
+            dataclasses.replace(
+                inputs,
+                region_baseline=region_baseline,
+                region_proportional=np.zeros_like(inputs.region_proportional),
+            )
 
 
 # ── Error scales and draws ────────────────────────────────────────────────────
@@ -594,7 +646,7 @@ class TestErrorScales:
     def test_each_sd_follows_its_formula(self) -> None:
         inputs = WORLD.inputs()
         config = world_config(sigma_nat=2.1, sigma_reg=1.3, sigma_seat=3.7)
-        projected = deterministic_projection(inputs).share[0]
+        projected = deterministic_projection(inputs, DEFAULTS).share[0]
 
         scales = error_scales(inputs, config, projected)
 
@@ -629,7 +681,7 @@ class TestErrorScales:
 
     def test_centring_weights_sum_to_one_over_receiving_parties(self) -> None:
         inputs = WORLD.inputs()
-        projected = deterministic_projection(inputs).share[0]
+        projected = deterministic_projection(inputs, DEFAULTS).share[0]
 
         scales = error_scales(inputs, world_config(), projected)
 
@@ -651,7 +703,7 @@ class TestErrorScales:
 
 def _draws(count: int = 2000, **overrides: Any) -> tuple[SimulationInputs, ErrorDraws]:
     inputs = WORLD.inputs()
-    projected = deterministic_projection(inputs).share[0]
+    projected = deterministic_projection(inputs, DEFAULTS).share[0]
     scales = error_scales(inputs, world_config(**overrides), projected)
     return inputs, draw_errors(ErrorStreams.from_seed(SEED), scales, count)
 
@@ -697,7 +749,7 @@ class TestDrawErrors:
             region_average=region_average,
             region_variance=region_variance,
         )
-        projected = deterministic_projection(inputs).share[0]
+        projected = deterministic_projection(inputs, DEFAULTS).share[0]
         scales = error_scales(inputs, world_config(), projected)
 
         draws = draw_errors(ErrorStreams.from_seed(SEED), scales, 50)
@@ -712,7 +764,7 @@ class TestDrawErrors:
         averages[11][4] = 0.0
         inputs = WORLD.inputs(averages=averages)
         small = _index(inputs, 4)
-        projected = deterministic_projection(inputs).share[0]
+        projected = deterministic_projection(inputs, DEFAULTS).share[0]
         scales = error_scales(inputs, world_config(), projected)
 
         draws = draw_errors(ErrorStreams.from_seed(SEED), scales, 500)
@@ -740,18 +792,33 @@ class TestDrawErrors:
         # s(3%) / s(30%) is about 0.4; centring changes it a little.
         assert 0.25 < ratio < 0.55
 
-    def test_swing_type_factor_has_sigma_lambda_sd(self) -> None:
-        _, draws = _draws(count=20000, sigma_lambda=0.3)
+    def test_each_party_has_its_own_swing_type_draw(self) -> None:
+        inputs, draws = _draws(count=20000)
 
-        assert draws.swing_type.std() == pytest.approx(0.3, rel=0.03)
-        assert abs(draws.swing_type.mean()) < 0.01
+        assert draws.swing_type.shape == (20000, inputs.party_count)
+        assert draws.swing_type.std(axis=0) == pytest.approx(1.0, rel=0.03)
+        assert np.abs(draws.swing_type.mean(axis=0)).max() < 0.03
+        # Independent draws correlate by about 1/√20000 = 0.007.
+        correlation = np.corrcoef(draws.swing_type, rowvar=False)
+        between = correlation - np.eye(inputs.party_count)
+        assert np.abs(between).max() < 0.03
+
+    def test_a_seed_gives_the_same_swing_type_draws(self) -> None:
+        _, first = _draws(count=50)
+        _, again = _draws(count=50)
+
+        assert (first.swing_type == again.swing_type).all()
 
 
 # ── Regional sampling error ──────────────────────────────────────────────────
 
 # Sampling only: every systematic, seat and swing-type term switched off.
 SAMPLING_ONLY = UncertaintyConfig(
-    sigma_nat=0.0, sigma_reg=0.0, sigma_seat=0.0, sigma_lambda=0.0
+    sigma_nat=0.0,
+    sigma_reg=0.0,
+    sigma_seat=0.0,
+    sigma_lambda_fall=0.0,
+    sigma_lambda_rise=0.0,
 )
 SAMPLING_DRAWS = 200_000
 # The variance of a variance estimate from n normal draws has relative SD
@@ -793,7 +860,7 @@ def _sampling_draws(
     inputs: SimulationInputs, count: int = SAMPLING_DRAWS, seed: int = SEED
 ) -> tuple[ErrorDraws, np.ndarray]:
     """Draw *count* simulations; return the draws and the analytic SDs."""
-    projected = deterministic_projection(inputs).share[0]
+    projected = deterministic_projection(inputs, DEFAULTS).share[0]
     scales = error_scales(inputs, SAMPLING_ONLY, projected)
     draws = draw_errors(ErrorStreams.from_seed(seed), scales, count)
     return draws, scales.regional_sampling_sd
@@ -858,7 +925,7 @@ class TestRegionalSampling:
         shares = {1: 30.0, 2: 28.0, 3: 20.0, 4: 10.0, 5: 8.0}
         variances = _variance(shares, [(1.0, 900.0), (0.5, 700.0)])
         inputs = _sampling_inputs({7: shares}, {7: variances})
-        projected = deterministic_projection(inputs).share[0]
+        projected = deterministic_projection(inputs, DEFAULTS).share[0]
         scales = error_scales(inputs, SAMPLING_ONLY, projected)
 
         draws, sd = _sampling_draws(inputs)
@@ -899,7 +966,7 @@ class TestRegionalSampling:
         shares = {1: 60.0, 2: 30.0, 3: 10.0}
         variances = _variance(shares, [(1.0, 400.0)])
         inputs = _sampling_inputs({7: shares}, {7: variances})
-        projected = deterministic_projection(inputs).share[0]
+        projected = deterministic_projection(inputs, DEFAULTS).share[0]
 
         scales = error_scales(inputs, SAMPLING_ONLY, projected)
 
@@ -948,7 +1015,7 @@ class TestRegionalSampling:
         shares = {1: 41.0, 2: 29.0, 3: 18.0, 4: 9.0, 5: 3.0}
         inputs = _sampling_inputs({7: shares}, {7: dict.fromkeys(shares, 0.0)})
         config = dataclasses.replace(SAMPLING_ONLY, sigma_reg=1.5)
-        projected = deterministic_projection(inputs).share[0]
+        projected = deterministic_projection(inputs, DEFAULTS).share[0]
         scales = error_scales(inputs, config, projected)
 
         draws = draw_errors(ErrorStreams.from_seed(SEED), scales, SAMPLING_DRAWS)
@@ -1008,7 +1075,7 @@ class TestRegionalSampling:
             },
         )
         config = dataclasses.replace(SAMPLING_ONLY, sigma_reg=1.5)
-        projected = deterministic_projection(inputs).share[0]
+        projected = deterministic_projection(inputs, DEFAULTS).share[0]
         scales = error_scales(inputs, config, projected)
 
         whole = draw_errors(ErrorStreams.from_seed(SEED), scales, 300)
@@ -1040,6 +1107,7 @@ def _one_seat_inputs() -> SimulationInputs:
         seat_turnout=np.array([50000.0]),
         seat_baseline=np.array([[40.0, 30.0, 15.0, 10.0, 5.0, 0.0]]),
         region_baseline=np.array([[35.0, 28.0, 14.0, 10.0, 6.0, 0.0]]),
+        region_fall_rule=np.array([[True, True, True, True, True, False]]),
         region_proportional=np.array([[True, True, True, True, True, False]]),
         region_swing=np.array([[-8.0, -5.0, 12.0, 0.0, 1.0, 3.0]]),
         region_average=np.zeros(shape),
@@ -1051,12 +1119,24 @@ def _one_seat_inputs() -> SimulationInputs:
     )
 
 
+def _swing_type_errors(inputs: SimulationInputs, value: float) -> ErrorDraws:
+    """No error but the same swing-type draw for every party."""
+    draws = np.full((1, inputs.party_count), value)
+    return dataclasses.replace(ErrorDraws.zeros(inputs), swing_type=draws)
+
+
+# A swing-type draw is then the same λ whichever way a party moves.
+UNIT_SPREADS = dataclasses.replace(
+    FALL_RULE_OFF, sigma_lambda_fall=1.0, sigma_lambda_rise=1.0
+)
+
+
 class TestProjectSeatsVectorised:
     def test_lambda_one_is_proportional_swing(self) -> None:
         inputs = _one_seat_inputs()
-        errors = dataclasses.replace(ErrorDraws.zeros(inputs), swing_type=np.ones(1))
+        errors = _swing_type_errors(inputs, 1.0)
 
-        projection = project_seats_vectorised(inputs, errors)
+        projection = project_seats_vectorised(inputs, errors, UNIT_SPREADS)
 
         # x = p⁰ + Δ·p⁰/P⁰ (Δ alone for party 6): 40 - 8·40/35, 30 - 5·30/28,
         # 15 + 12·15/14, 10, 5 + 5/6, 0 + 3.
@@ -1076,11 +1156,9 @@ class TestProjectSeatsVectorised:
 
     def test_lambda_blends_the_two_swings(self) -> None:
         inputs = _one_seat_inputs()
-        errors = dataclasses.replace(
-            ErrorDraws.zeros(inputs), swing_type=np.array([0.3])
-        )
+        errors = _swing_type_errors(inputs, 0.3)
 
-        projection = project_seats_vectorised(inputs, errors)
+        projection = project_seats_vectorised(inputs, errors, UNIT_SPREADS)
 
         # 0.7 x additive + 0.3 x proportional: -8.34, -5.11, +12.26, 0, +0.95,
         # and +3 for the additive-only party.
@@ -1092,9 +1170,9 @@ class TestProjectSeatsVectorised:
         additive = one.region_proportional.copy()
         additive[0, 0] = False
         inputs = dataclasses.replace(one, region_proportional=additive)
-        errors = dataclasses.replace(ErrorDraws.zeros(inputs), swing_type=np.ones(1))
+        errors = _swing_type_errors(inputs, 1.0)
 
-        projection = project_seats_vectorised(inputs, errors)
+        projection = project_seats_vectorised(inputs, errors, UNIT_SPREADS)
 
         # Party 1 keeps its additive -8; the rest swing proportionally.
         x = [
@@ -1115,10 +1193,10 @@ class TestProjectSeatsVectorised:
             zero,
             national_by_region=np.array([[[-12.0, 0.0, 0.0, 0.0, 0.0, 0.0]]]),
             regional=np.array([[[0.0, 4.0, 0.0, 0.0, 0.0, 0.0]]]),
-            seat=np.array([[[0.0, 0.0, -30.0, 0.0, 0.0, 0.0]]]),
+            seat=np.array([[[0.0, 0.0, -30.0, 0.0, 0.0, 0.0]]], dtype=np.float32),
         )
 
-        projection = project_seats_vectorised(inputs, errors)
+        projection = project_seats_vectorised(inputs, errors, FALL_RULE_OFF)
 
         # Additive swing then errors: 20, 29, -3 -> 0 (clamped), 10, 6, 3.
         x = np.array([20.0, 29.0, 0.0, 10.0, 6.0, 3.0])
@@ -1135,6 +1213,7 @@ class TestProjectSeatsVectorised:
             seat_turnout=np.array([50000.0, 50000.0]),
             seat_baseline=np.repeat(one.seat_baseline, 2, axis=0),
             region_baseline=np.repeat(one.region_baseline, 2, axis=0),
+            region_fall_rule=np.repeat(one.region_fall_rule, 2, axis=0),
             region_proportional=np.repeat(one.region_proportional, 2, axis=0),
             region_swing=np.repeat(one.region_swing, 2, axis=0),
             region_average=np.zeros((2, 6)),
@@ -1147,14 +1226,118 @@ class TestProjectSeatsVectorised:
         regional[0, 1] = [-10.0, 10.0, 0.0, 0.0, 0.0, 0.0]
 
         projection = project_seats_vectorised(
-            inputs, dataclasses.replace(zero, regional=regional)
+            inputs, dataclasses.replace(zero, regional=regional), FALL_RULE_OFF
         )
 
-        unmoved = deterministic_projection(inputs).share[0, 0]
+        unmoved = deterministic_projection(inputs, FALL_RULE_OFF).share[0, 0]
         assert (projection.share[0, 0] == unmoved).all()
         x = np.array([22.0, 35.0, 27.0, 10.0, 6.0, 3.0])
         assert projection.share[0, 1] == pytest.approx(x / x.sum() * 100)
         assert projection.winner[0].tolist() == [0, 1]
+
+    @pytest.mark.parametrize("lambda_applies", [True, False])
+    def test_a_large_fall_is_lost_in_proportion(self, lambda_applies: bool) -> None:
+        inputs = _one_seat_inputs()
+        if not lambda_applies:
+            # Below lambda_min_share a party gets no λ, but keeps this rule.
+            none = np.zeros_like(inputs.region_proportional)
+            inputs = dataclasses.replace(inputs, region_proportional=none)
+
+        projection = project_seats_vectorised(
+            inputs, ErrorDraws.zeros(inputs), DEFAULTS
+        )
+
+        # Party 1 loses 8 of 35, or 8/35 of its share, so f = (8/35 - 1/10) / (3/10)
+        # = 3/7 and it falls 8 + 3/7 x (8·40/35 - 8) = 416/49. Party 2 loses 5/28,
+        # f = 11/42, and falls 5 + 11/42 x 5/14. The rest rise or stand still.
+        x = [
+            40 - Fraction(416, 49),
+            30 - (5 + Fraction(11, 42) * Fraction(5, 14)),
+            Fraction(27),
+            Fraction(10),
+            Fraction(6),
+            Fraction(3),
+        ]
+        expected = [float(value / sum(x) * 100) for value in x]
+        assert projection.share[0, 0].tolist() == pytest.approx(expected, abs=1e-12)
+
+    def test_each_simulation_uses_its_own_fall(self) -> None:
+        inputs = _one_seat_inputs()
+        zero = ErrorDraws.zeros(inputs, 2)
+        national = np.zeros((2, 1, 6))
+        regional = np.zeros((2, 1, 6))
+        # On top of its central -8, party 1 falls a further 6 in the first simulation
+        # (14 of 35, so fully proportional) and recovers 9 in the second (a rise).
+        national[0, 0, 0], regional[0, 0, 0], regional[1, 0, 0] = -2.0, -4.0, 9.0
+        errors = dataclasses.replace(
+            zero, national_by_region=national, regional=regional
+        )
+
+        terms = swing_terms(inputs, errors, DEFAULTS)
+        share = project_seats_vectorised(inputs, errors, DEFAULTS).share[:, 0]
+
+        assert terms.fall[:, 0, 0].tolist() == pytest.approx([0.4, 0.0])
+        assert terms.fraction[:, 0, 0].tolist() == pytest.approx([1.0, 0.0])
+        # Party 3 is on 27 in both, so ratios to it undo the renormalising.
+        assert share[:, 0] / share[:, 2] * 27 == pytest.approx([24.0, 41.0])
+
+    def test_the_swing_type_adds_to_the_large_fall_rule(self) -> None:
+        inputs = _one_seat_inputs()
+        errors = _swing_type_errors(inputs, 0.5)
+        config = UncertaintyConfig(sigma_lambda_fall=1.0)
+
+        share = project_seats_vectorised(inputs, errors, config).share[0, 0]
+
+        # Party 1's swing departs from -8 by (3/7 + 1/2) x (-8·40/35 + 8).
+        # Party 4 has no swing and stays on 10.
+        expected = 32 - (3 / 7 + 1 / 2) * 8 / 7
+        assert share[0] / share[3] * 10 == pytest.approx(expected)
+
+    def test_a_rising_party_uses_the_rise_spread(self) -> None:
+        inputs = _one_seat_inputs()
+        config = UncertaintyConfig(sigma_lambda_fall=0.5, sigma_lambda_rise=0.2)
+        zero = ErrorDraws.zeros(inputs, 2)
+        regional = np.zeros((2, 1, 6))
+        # The second simulation turns party 1's fall of 8 into a rise, and party 3's
+        # rise of 12 into a fall. The sign of the simulated swing decides.
+        regional[1, 0, 0], regional[1, 0, 2] = 9.0, -13.0
+        draws = np.array([[1.0, 1.0, -2.0, 1.0, 1.0, 1.0]] * 2)
+        errors = dataclasses.replace(zero, regional=regional, swing_type=draws)
+
+        terms = swing_terms(inputs, errors, config)
+
+        # Party 4 does not move, and party 6 has no regional baseline.
+        assert terms.spread[:, 0].tolist() == [
+            [0.5, 0.5, 0.2, 0.2, 0.2, 0.0],
+            [0.2, 0.5, 0.5, 0.2, 0.2, 0.0],
+        ]
+        assert terms.random[:, 0, 0].tolist() == [0.5, 0.2]
+        assert terms.random[:, 0, 2].tolist() == [-0.4, -1.0]
+        # Party 3 goes past the lower limit in the second simulation.
+        assert terms.fraction[:, 0, 2].tolist() == [-0.25, -0.25]
+        assert terms.fraction[1, 0, 0] == 0.2
+
+    def test_the_total_fraction_stays_within_limits(self) -> None:
+        inputs = _one_seat_inputs()
+
+        for draw, limit in ((9.0, 1.5), (-9.0, -0.25)):
+            terms = swing_terms(inputs, _swing_type_errors(inputs, draw), DEFAULTS)
+            # All but the party that always moves flat.
+            assert (terms.fraction[0, 0, :5] == limit).all()
+            assert terms.fraction[0, 0, 5] == 0.0
+
+    def test_the_swing_type_acts_on_the_simulated_swing(self) -> None:
+        inputs = _one_seat_inputs()
+        national = np.zeros((1, 1, 6))
+        national[0, 0, 0] = 1.0
+        errors = dataclasses.replace(
+            _swing_type_errors(inputs, 0.5), national_by_region=national
+        )
+
+        share = project_seats_vectorised(inputs, errors, UNIT_SPREADS).share[0, 0]
+
+        # Party 1 falls 7, not its central 8: 40 - 7 - 0.5 x 7 x (40/35 - 1).
+        assert share[0] / share[3] * 10 == pytest.approx(32.5)
 
 
 # ── Summaries ─────────────────────────────────────────────────────────────────
@@ -1230,7 +1413,7 @@ class TestRunSimulations:
 
     def test_returns_the_scales_it_drew_with(self, world_run: WorldRun) -> None:
         inputs, _, _ = world_run
-        projected = deterministic_projection(inputs).share[0]
+        projected = deterministic_projection(inputs, DEFAULTS).share[0]
         expected = error_scales(inputs, world_config(), projected)
 
         run = run_simulations(inputs, world_config(), SEED, keep_raw=False)
@@ -1281,15 +1464,15 @@ class TestRunSimulations:
         # of the exact quantiles, and everything else is exact.
         inputs, summary, draws = world_run
         config = world_config()
-        projected = deterministic_projection(inputs).share[0]
+        projected = deterministic_projection(inputs, DEFAULTS).share[0]
         scales = error_scales(inputs, config, projected)
         errors = draw_errors(ErrorStreams.from_seed(SEED), scales, 400)
-        projection = project_seats_vectorised(inputs, errors)
+        projection = project_seats_vectorised(inputs, errors, DEFAULTS)
 
         assert (projection.winner == draws.winner).all()
         assert (errors.national.astype(np.float32) == draws.e_nat).all()
         assert (errors.regional.astype(np.float32) == draws.e_reg).all()
-        assert (errors.swing_type.astype(np.float32) == draws.lam).all()
+        assert (errors.swing_type.astype(np.float32) == draws.swing_type).all()
         top_two = np.sort(projection.share, axis=-1)[..., -2:]
         margin = (top_two[..., 1] - top_two[..., 0]).astype(np.float16)
         assert (margin == draws.margin).all()
@@ -1400,14 +1583,16 @@ class TestWidthsGrowWithSigma:
             ("sigma_nat", "national"),
             ("sigma_reg", "region"),
             ("sigma_seat", "seat"),
-            ("sigma_lambda", "seat"),
+            ("sigma_lambda_fall", "seat"),
+            ("sigma_lambda_rise", "seat"),
         ],
     )
     def test_width_grows_with_each_sigma(self, sigma: str, kind: str) -> None:
         inputs = WORLD.inputs(variance=0.0)
-        values = [0.1, 0.2, 0.4] if sigma == "sigma_lambda" else [0.5, 1.0, 2.0, 4.0]
+        is_swing_type = sigma.startswith("sigma_lambda")
+        values = [0.1, 0.2, 0.4] if is_swing_type else [0.5, 1.0, 2.0, 4.0]
         others = {"sigma_nat": 0.0, "sigma_reg": 0.0, "sigma_seat": 0.0}
-        others["sigma_lambda"] = 0.0
+        others |= {"sigma_lambda_fall": 0.0, "sigma_lambda_rise": 0.0}
         widths = []
         for value in values:
             config = world_config(simulations=300, **{**others, sigma: value})
@@ -1419,7 +1604,11 @@ class TestWidthsGrowWithSigma:
 
     def test_sampling_variance_widens_regional_bands(self) -> None:
         config = world_config(
-            sigma_nat=0.0, sigma_reg=0.0, sigma_seat=0.0, sigma_lambda=0.0
+            sigma_nat=0.0,
+            sigma_reg=0.0,
+            sigma_seat=0.0,
+            sigma_lambda_fall=0.0,
+            sigma_lambda_rise=0.0,
         )
         widths = []
         for variance in (0.0, 0.5, 2.0):
@@ -1642,14 +1831,12 @@ class TestSaveAndLoadDraws:
         with pytest.raises(SimulationFileError, match="cannot read"):
             load_draws(path)
 
-    def test_zero_dimensional_lam_raises(
-        self, world_run: WorldRun, tmp_path: Path
-    ) -> None:
+    def test_flat_seats_raise(self, world_run: WorldRun, tmp_path: Path) -> None:
         arrays = self._saved_arrays(world_run, tmp_path)
-        arrays["lam"] = np.array(0.5, dtype=np.float32)
+        arrays["seats"] = np.zeros(400, dtype=np.int16)
         _rewrite(tmp_path / "latest.npz", arrays)
 
-        with pytest.raises(SimulationFileError, match="lam must be 1-D"):
+        with pytest.raises(SimulationFileError, match="seats must be 2-D"):
             load_draws(tmp_path / "latest.npz")
 
     @pytest.mark.parametrize("name", ["winner", "projected_winner"])
@@ -1708,13 +1895,33 @@ class TestSaveAndLoadDraws:
         path = tmp_path / "partial.npz"
         np.savez_compressed(path, seats=draws.seats)
 
-        with pytest.raises(SimulationFileError, match="lacks .*margin.*meta"):
+        with pytest.raises(SimulationFileError, match="lacks meta"):
             load_draws(path)
+        save_draws(path, draws, META)
+        with np.load(path) as archive:
+            arrays = {name: archive[name] for name in archive.files}
+        del arrays["margin"], arrays["swing_type"]
+        _rewrite(path, arrays)
+        with pytest.raises(SimulationFileError, match="lacks margin, swing_type"):
+            load_draws(path)
+
+    def test_a_file_from_the_previous_format_is_named_as_such(
+        self, world_run: WorldRun, tmp_path: Path
+    ) -> None:
+        """It held one swing-type factor per simulation, under another name."""
+        arrays = self._saved_arrays(world_run, tmp_path)
+        header = json.loads(str(arrays["meta"][()])) | {"format": "pf-simulations-v1"}
+        arrays["meta"] = np.array(json.dumps(header))
+        arrays["lam"] = arrays.pop("swing_type")[:, 0]
+        _rewrite(tmp_path / "latest.npz", arrays)
+
+        with pytest.raises(SimulationFileError, match="not a pf-simulations-v2 file"):
+            load_draws(tmp_path / "latest.npz")
 
     @pytest.mark.parametrize(
         ("header_change", "message"),
         [
-            ({"format": "other"}, "not a pf-simulations-v1"),
+            ({"format": "other"}, "not a pf-simulations-v2"),
             ({"seed": "1"}, "seed must be an integer"),
             ({"party_ids": [1, True]}, "party_ids must be a list"),
             ({"as_of_date": "05/10/2026"}, "isoformat"),

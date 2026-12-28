@@ -6,7 +6,7 @@ const BAND_SMOOTHING_POINTS = 5;
 
 /**
  * Index of the first entry with a hung, majority or largest-party chance, or -1 when the data has
- * none: the one presence test behind both the Chances view's availability and its start date.
+ * none: the one presence test behind both the chance views' availability and their start date.
  * @param {{seriesByParty: Map, hung?: Array<number|null>}} data
  * @returns {number}
  */
@@ -26,39 +26,40 @@ export function firstChanceIndex(data) {
   return -1;
 }
 
+/**
+ * Which optional views the data supports: 90% bands on seats, 90% bands on votes, and chances.
+ * @param {{seriesByParty: Map, hung?: Array<number|null>}} data
+ * @returns {{seatBands: boolean, voteBands: boolean, chances: boolean}}
+ */
 export function pollTrackerCapabilities(data) {
   const series = Array.from(data.seriesByParty.values());
   const hasBands = (loKey, hiKey) =>
     series.some((row) =>
       row[loKey]?.some((lo, index) => Number.isFinite(lo) && Number.isFinite(row[hiKey][index])),
     );
-  const seatBands = hasBands("seatLo", "seatHi");
-  const voteBands = hasBands("voteLo", "voteHi");
   return {
-    bands: seatBands || voteBands,
-    seatBands,
-    voteBands,
-    seatMeans: series.some((row) => row.seatMean?.some(Number.isFinite)),
+    seatBands: hasBands("seatLo", "seatHi"),
+    voteBands: hasBands("voteLo", "voteHi"),
     chances: firstChanceIndex(data) >= 0,
   };
 }
 
 /**
- * The note under the tracker controls, shown only while the Uncertainty box is ticked: the seat
- * lines are the simulated mean seats with 90% bands. The seat-line sentence appears only while
- * seats are drawn and the data has means.
+ * The note under the tracker controls, shown on Chances and Majority, and on Seats or Votes while
+ * their bands are drawn. The seat lines are the map count, with the bands around them.
+ * @param {"seats"|"votes"|"chances"|"majority"} view
+ * @returns {string}
  */
-export function pollTrackerUncertaintyNote(capabilities, { chances, seats, votes }) {
+export function pollTrackerUncertaintyNote(view) {
   const basis =
     "if an election were held today, conditional on current polls and the model's error assumptions.";
-  if (chances) return `Chances ${basis} Hung means no party wins a majority.`;
-  const lead = seats && capabilities.seatMeans ? "Seat lines show the simulated mean seats. " : "";
-  const metrics = [];
-  if (seats && capabilities.seatBands) metrics.push("seat");
-  if (votes && capabilities.voteBands) metrics.push("vote-share");
-  return metrics.length
-    ? `${lead}Shaded bands show 90% ${metrics.join(" and ")} ranges (trailing average over up to ${BAND_SMOOTHING_POINTS} model updates) ${basis}`
-    : `${lead}Uncertainty describes an election held today, conditional on current polls and the model's error assumptions.`;
+  if (view === "chances" || view === "majority") {
+    const outcome = view === "majority" ? "a majority" : "being the largest party";
+    return `Chances of ${outcome} ${basis} Hung means no party wins a majority.`;
+  }
+  const seats = view === "seats";
+  const lead = seats ? "Seat lines show the seats each party wins on the map. " : "";
+  return `${lead}Shaded bands show 90% ${seats ? "seat" : "vote-share"} ranges (trailing average over up to ${BAND_SMOOTHING_POINTS} model updates) ${basis}`;
 }
 
 /**
@@ -86,49 +87,34 @@ export function chanceSeries(series, metric, hung) {
 }
 
 /**
- * With `ranges: false` (uncertainty hidden) the tooltip is the plain whole seats and vote %, a
- * missing value reading as zero, with no 90% ranges.
+ * The tooltip's label and value rows for one day of a series: the chance on a chance series,
+ * otherwise the drawn metric alone.
+ * With `ranges: false` (uncertainty hidden) that is the plain whole seats or vote %, a missing
+ * value reading as zero, with no 90% range.
  * With uncertainty shown, only finite values are formatted, so a missing optional observation
- * never becomes zero. A run with a simulated mean shows that mean, labelled so and kept to the
- * trend file's 1 dp; a central-only run such as the election result shows its whole seats.
+ * never becomes zero.
+ * @param {object} series
+ * @param {number} index
+ * @param {{metric?: "seats"|"votes", ranges?: boolean}} [options]
+ * @returns {Array<[string, string]>}
  */
-export function pollTrackerTooltipValues(series, index, { ranges = true } = {}) {
-  const percent = (value) => (Number.isFinite(value) ? `${formatPct(value)}%` : "Unavailable");
+export function pollTrackerTooltipValues(series, index, { metric = "seats", ranges = true } = {}) {
   if (series.chanceLabel) {
     const chance = series.chance[index];
     return [
       [series.chanceLabel, Number.isFinite(chance) ? formatProbability(chance) : "Unavailable"],
     ];
   }
-  if (!ranges) {
-    return [
-      ["Seats", formatInt(Number(series.seats[index] || 0))],
-      ["Vote %", `${formatPct(Number(series.votePct[index] || 0))}%`],
-    ];
-  }
-  const mean = series.seatMean?.[index];
-  const values = [
-    Number.isFinite(mean)
-      ? ["Seats (simulated mean)", mean.toFixed(1)]
-      : [
-          "Seats",
-          Number.isFinite(series.seats[index]) ? formatInt(series.seats[index]) : "Unavailable",
-        ],
-    ["Vote %", percent(series.votePct[index])],
-  ];
-  if (Number.isFinite(series.seatLo?.[index]) && Number.isFinite(series.seatHi?.[index])) {
-    values.push([
-      "90% seat range",
-      `${formatInt(series.seatLo[index])}–${formatInt(series.seatHi[index])}`,
-    ]);
-  }
-  if (Number.isFinite(series.voteLo?.[index]) && Number.isFinite(series.voteHi?.[index])) {
-    values.push([
-      "90% vote range",
-      `${formatPct(series.voteLo[index])}–${formatPct(series.voteHi[index])}%`,
-    ]);
-  }
-  return values;
+  const [label, rangeLabel, values, lows, highs, format, suffix] =
+    metric === "votes"
+      ? ["Vote %", "90% vote range", series.votePct, series.voteLo, series.voteHi, formatPct, "%"]
+      : ["Seats", "90% seat range", series.seats, series.seatLo, series.seatHi, formatInt, ""];
+  const value = values[index];
+  if (!ranges) return [[label, `${format(Number(value || 0))}${suffix}`]];
+  const rows = [[label, Number.isFinite(value) ? `${format(value)}${suffix}` : "Unavailable"]];
+  if (Number.isFinite(lows?.[index]) && Number.isFinite(highs?.[index]))
+    rows.push([rangeLabel, `${format(lows[index])}–${format(highs[index])}${suffix}`]);
+  return rows;
 }
 
 function validBand(values) {

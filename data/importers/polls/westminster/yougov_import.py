@@ -32,7 +32,7 @@ from importers.polls.bases import (
     region_refs,
     replace_poll_bases,
 )
-from importers.polls.sanity import regional_alignment_problem
+from importers.polls.sanity import check_national_total, regional_alignment_problem
 from importers.polls.types import PollImportResult
 
 DEFAULT_PDF_URL = (
@@ -56,6 +56,8 @@ PARTY_NAME_MAP = {
     "Plaid Cymru": "Plaid Cymru",
     "Reform UK": "Reform UK",
     "Green": "Green",
+    "Your Party": "Other",
+    "Restore Britain": "Other",
     "Other": "Other",
 }
 
@@ -79,23 +81,28 @@ class ParsedPoll(BaseModel):
     ``bases`` holds the "Weighted Sample"/"Unweighted Sample" rows for the
     Total column and each macro region. YouGov prints only these all-adult
     bases (its headline shares are MRP projections, with don't-knows
-    removed), so every base is labelled ``all_adults``.
+    removed), so every base is labelled ``all_adults``. ``party_percentages``
+    is page 1's current total for Great Britain.
     """
 
     sample_size: int = Field(gt=0)
     fieldwork_start: date
     fieldwork_end: date
     party_macro_percentages: dict[str, dict[str, float]]
+    party_percentages: dict[str, float] = Field(default_factory=dict)
     bases: list[ParsedBase] = Field(default_factory=list)
 
 
 class PlannedPollRow(BaseModel):
-    """A single poll row planned for DB insertion, keyed by macro region."""
+    """A single poll row planned for DB insertion.
+
+    A national row has ``region_id`` None and ``macro_region`` "National".
+    """
 
     party_id: int
     party_name: str
     macro_region: str
-    region_id: int
+    region_id: int | None
     region_name: str
     percentage: float = Field(ge=0, le=100)
 
@@ -288,10 +295,15 @@ def _parse_old_format_rows(
 
     Returns:
         Mapping of canonical party name to a dict of macro-region name →
-        vote-share percentage (as a float).  Parties whose row contains fewer
-        than six numbers are silently skipped.
+        vote-share percentage (as a float), summed over labels that share a
+        party.  Parties whose row contains fewer than six numbers are silently
+        skipped.
+
+    Raises:
+        ValueError: If a label has two rows.
     """
     result: dict[str, dict[str, float]] = {}
+    seen: set[str] = set()
     for line in lines:
         matched_label = None
         for label in row_labels:
@@ -303,12 +315,27 @@ def _parse_old_format_rows(
         values = _combined_headline_values(line, matched_label)
         if len(values) < 6:
             continue
-        party_name = PARTY_NAME_MAP[matched_label]
-        result[party_name] = {
-            region: float(values[index])
-            for region, index in _OLD_FORMAT_REGIONAL_INDICES.items()
-        }
+        if matched_label in seen:
+            raise ValueError(f"Duplicate headline row: {matched_label}")
+        seen.add(matched_label)
+        _add_shares(
+            result,
+            PARTY_NAME_MAP[matched_label],
+            {
+                region: float(values[index])
+                for region, index in _OLD_FORMAT_REGIONAL_INDICES.items()
+            },
+        )
     return result
+
+
+def _add_shares(
+    result: dict[str, dict[str, float]], party_name: str, shares: Mapping[str, float]
+) -> None:
+    """Add a row's regional shares to its party's, as several labels can share one."""
+    by_region = result.setdefault(party_name, {})
+    for region, share in shares.items():
+        by_region[region] = by_region.get(region, 0.0) + share
 
 
 def _validate_combined_headline_rows(
@@ -424,8 +451,8 @@ def _parse_new_format(
     the ``"Region in England"`` block, after a ``"% % ..."`` header row. The
     table has one row per MRP headline row, in the same order, so its rows are
     paired with the headline labels by position. Every headline row counts
-    towards that order — including parties outside ``PARTY_NAME_MAP`` such as
-    ``"Your Party"`` and ``"Restore Britain"``, which are then dropped.
+    towards that order, including any party outside ``PARTY_NAME_MAP``, which is
+    then dropped. Labels mapped to the same party are added together.
 
     The table comes in two shapes:
 
@@ -530,11 +557,15 @@ def _parse_new_format(
                     "MRP headline row is missing Wales and Scotland values"
                 )
             wales, scotland = page_one_values[-2:]
-        result[party_name] = {
-            "Wales": float(wales),
-            "Scotland": float(scotland),
-            **{region: float(by_column[region]) for region in _ENGLAND_REGION_ORDER},
-        }
+        _add_shares(
+            result,
+            party_name,
+            {
+                "Wales": float(wales),
+                "Scotland": float(scotland),
+                **{r: float(by_column[r]) for r in _ENGLAND_REGION_ORDER},
+            },
+        )
     return result
 
 
@@ -848,6 +879,65 @@ def parse_headline_vi_table(full_text: str) -> dict[str, dict[str, float]]:
     return result
 
 
+def parse_national_shares(full_text: str) -> dict[str, float]:
+    """Read the current national shares from page 1's headline rows.
+
+    Every page-1 layout leads with a GB total, but usually prints the previous
+    poll's total before it. The ``%`` header row (or, without one, the sample
+    rows) counts only the current poll's columns, so a row one value wider than
+    that starts with the previous figure. A table with no previous figures has
+    rows of exactly that width. One that mixes the two is rejected.
+
+    This needs no regional table, so it also reads releases that publish none.
+
+    Args:
+        full_text: Complete text content extracted from the YouGov PDF.
+
+    Returns:
+        Canonical party name -> national share, summed over labels that share a
+        party. Labels outside ``PARTY_NAME_MAP`` are left out, and named in a
+        warning when the total is then short.
+
+    Raises:
+        ValueError: If the headline rows or the number of current columns cannot
+            be found, a row's width fits neither case, or the shares sum to less
+            than ``sanity.MIN_NATIONAL_TOTAL``.
+    """
+    page_one_header, section = _headline_section(full_text)
+    lines = [line.strip() for line in section.splitlines() if line.strip()]
+    second_question = next(
+        (i for i, line in enumerate(lines) if line.startswith(_SECOND_QUESTION_PREFIX)),
+        None,
+    )
+    headline_rows = _parse_split_headline_rows(lines[:second_question])
+    percent_header = _PERCENT_ROW.search(page_one_header)
+    sample = _sample_rows(page_one_header)
+    if percent_header is not None:
+        current_columns = len(percent_header.group().split())
+    elif sample is not None:
+        current_columns = len(sample[0])
+    else:
+        raise ValueError("Could not count the current columns on page 1")
+
+    result: dict[str, float] = {}
+    unmapped: list[str] = []
+    for label, values in headline_rows:
+        previous_columns = len(values) - current_columns
+        if previous_columns not in (0, 1):
+            raise ValueError(
+                f"Headline row {label!r} has {len(values)} values, but page 1 has "
+                f"{current_columns} current columns"
+            )
+        party_name = PARTY_NAME_MAP.get(label)
+        if party_name is None:
+            unmapped.append(label)
+            continue
+        share = float(values[previous_columns])
+        result[party_name] = result.get(party_name, 0.0) + share
+    check_national_total("YouGov", result, unmapped)
+    return result
+
+
 def _by_region(
     party_regions: Mapping[str, Mapping[str, float]],
 ) -> dict[str, dict[str, float]]:
@@ -872,20 +962,22 @@ def _normalize_percentage(value: float) -> float:
     return float(round(value))
 
 
-def parse_poll(pdf_text: str) -> ParsedPoll:
+def parse_poll(pdf_text: str, *, is_national_only: bool = False) -> ParsedPoll:
     """Parse a complete :class:`ParsedPoll` from raw YouGov PDF text.
 
-    Extracts the sample size, fieldwork date range, and per-region party
-    vote shares by delegating to :func:`parse_fieldwork` and
-    :func:`parse_headline_vi_table`.
+    Extracts the sample size, fieldwork date range, and national and per-region
+    party vote shares by delegating to :func:`parse_fieldwork`,
+    :func:`parse_national_shares` and :func:`parse_headline_vi_table`.
 
     Args:
         pdf_text: Full text content of the YouGov PDF as returned by
             :func:`extract_pdf_text`.
+        is_national_only: Leave out the regional shares, for a release that
+            prints no regional table and would otherwise be rejected.
 
     Returns:
         A :class:`ParsedPoll` containing the sample size, fieldwork dates, and
-        party macro-region percentages.
+        party national and macro-region percentages.
 
     Raises:
         ValueError: If the sample size or fieldwork window cannot be found in
@@ -903,13 +995,15 @@ def parse_poll(pdf_text: str) -> ParsedPoll:
 
     sample_size = int(sample_match.group(1).replace(",", ""))
     fieldwork_start, fieldwork_end = parse_fieldwork(fieldwork_match.group(1).strip())
-    party_macro_percentages = parse_headline_vi_table(pdf_text)
 
     return ParsedPoll(
         sample_size=sample_size,
         fieldwork_start=fieldwork_start,
         fieldwork_end=fieldwork_end,
-        party_macro_percentages=party_macro_percentages,
+        party_macro_percentages=(
+            {} if is_national_only else parse_headline_vi_table(pdf_text)
+        ),
+        party_percentages=parse_national_shares(pdf_text),
         bases=parse_bases(pdf_text),
     )
 
@@ -1032,7 +1126,17 @@ def build_import_plan(
             f"Missing parties in database (run party importer first): {missing_parties}"
         )
 
-    rows: list[PlannedPollRow] = []
+    rows = [
+        PlannedPollRow(
+            party_id=party_by_name[party_name].id,
+            party_name=party_name,
+            macro_region="National",
+            region_id=None,
+            region_name="National",
+            percentage=_normalize_percentage(percentage),
+        )
+        for party_name, percentage in parsed.party_percentages.items()
+    ]
     for party_name, macro_values in parsed.party_macro_percentages.items():
         party_id = party_by_name[party_name].id
         for macro_region, percentage in macro_values.items():

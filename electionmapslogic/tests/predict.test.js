@@ -1,7 +1,8 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import {
   buildBaselineShares,
-  projectSeatUniformSwing,
+  projectSeat,
   dhondtAllocate,
   FPTPPredict,
   AMSPredict,
@@ -9,7 +10,7 @@ import {
   cloneBaselineSeat,
 } from "../features/predict.js";
 import { state, Seat, manifest } from "../state.js";
-import { base64urlEncode, roundShare } from "../utils.js";
+import { base64urlDecode, base64urlEncode } from "../utils.js";
 
 // A bare aggregate config matching the shape #buildAggregateConfig produces: a key plus
 // an isMember predicate. Tests build these inline rather than going through the manifest.
@@ -80,7 +81,7 @@ describe("buildBaselineShares", () => {
   });
 });
 
-describe("projectSeatUniformSwing", () => {
+describe("projectSeat", () => {
   it("applies a positive swing and lifts the winning party", () => {
     const seat = {
       seat: "A",
@@ -90,7 +91,7 @@ describe("projectSeatUniformSwing", () => {
       turnout: 1000,
     };
     const swings = new Map([["london", new Map([["labour", 20]])]]);
-    const projected = projectSeatUniformSwing(seat, swings, ["labour", "conservative"]);
+    const projected = projectSeat(seat, swings, ["labour", "conservative"]);
     expect(projected.winner).toBe("labour");
     expect(projected.votes.labour).toBeGreaterThan(projected.votes.conservative);
   });
@@ -105,7 +106,7 @@ describe("projectSeatUniformSwing", () => {
     };
     // labour swing -20 frees 20pp of residual; green is the only non-modelled party so absorbs it all.
     const swings = new Map([["london", new Map([["labour", -20]])]]);
-    const projected = projectSeatUniformSwing(seat, swings, ["labour", "conservative"]);
+    const projected = projectSeat(seat, swings, ["labour", "conservative"]);
     expect(Math.round(projected.votes.green)).toBe(400);
     expect(projected.winner).toBe("green");
   });
@@ -119,29 +120,14 @@ describe("projectSeatUniformSwing", () => {
       turnout: 1000,
     };
     const swings = new Map([["london", new Map([["labour", -20]])]]);
-    const projected = projectSeatUniformSwing(seat, swings, ["labour", "conservative"]);
+    const projected = projectSeat(seat, swings, ["labour", "conservative"]);
     expect(Math.round(projected.votes.others)).toBe(200);
     expect(projected.winner).toBe("conservative");
   });
 
-  it("falls back to the aggregate swing for a sub-region with no direct entry", () => {
-    const seat = {
-      seat: "A",
-      region: "london",
-      winner: "conservative",
-      votes: { labour: 400, conservative: 600 },
-      turnout: 1000,
-    };
-    const swings = new Map([["england", new Map([["labour", 30]])]]);
-    const agg = aggregateOf("england", ["london"]);
-    const projected = projectSeatUniformSwing(seat, swings, ["labour", "conservative"], agg);
-    // labour 40% + aggregate 30 = 70% -> labour now leads.
-    expect(projected.winner).toBe("labour");
-  });
-
   it("returns an unaltered clone for a zero-turnout seat", () => {
     const seat = { seat: "A", region: "london", winner: "labour", votes: {}, turnout: 0 };
-    const projected = projectSeatUniformSwing(seat, new Map(), ["labour"]);
+    const projected = projectSeat(seat, new Map(), ["labour"]);
     expect(projected.winner).toBe("labour");
     expect(projected.turnout).toBe(0);
   });
@@ -156,7 +142,7 @@ describe("projectSeatUniformSwing", () => {
     };
     // labour 50% + 60 swing = 110%, conservative 50% -> tracked sum 160% -> otherShare clamped to 0.
     const swings = new Map([["london", new Map([["labour", 60]])]]);
-    const projected = projectSeatUniformSwing(seat, swings, ["labour", "conservative"]);
+    const projected = projectSeat(seat, swings, ["labour", "conservative"]);
     expect(projected.votes.others).toBeUndefined();
     // Re-scaled back down to turnout; party shares re-normalise to 100%.
     expect(projected.turnout).toBeCloseTo(1000, 6);
@@ -183,8 +169,225 @@ describe("projectSeatUniformSwing", () => {
         ]),
       ],
     ]);
-    const projected = projectSeatUniformSwing(seat, swings, ["labour", "conservative"]);
+    const projected = projectSeat(seat, swings, ["labour", "conservative"]);
     expect(projected.turnout).toBeCloseTo(1000, 6);
+  });
+});
+
+describe("projectSeat with a swing rule", () => {
+  const parties = ["labour", "conservative", "libdems"];
+  // One seat in a region where Labour has 25%, and the share it is left with after `swing`.
+  const rule = (regionalLabour = 25) => ({
+    proportionalFallStart: 0.1,
+    proportionalFallFull: 0.4,
+    regionalShares: new Map([["london", new Map([["labour", regionalLabour]])]]),
+  });
+  const seatWith = (labour) => ({
+    seat: "A",
+    region: "london",
+    winner: "conservative",
+    votes: { labour, conservative: 1000 - labour },
+    turnout: 1000,
+  });
+  // Conservatives take the points Labour loses, so Others have no leftover swing and the
+  // unscaled Labour share can be read back from its ratio to the Conservative one.
+  const labourAfter = (labour, swing, swingRule) => {
+    const swings = new Map([
+      [
+        "london",
+        new Map([
+          ["labour", swing],
+          ["conservative", -swing],
+        ]),
+      ],
+    ]);
+    const { votes } = projectSeat(seatWith(labour), swings, parties, swingRule);
+    return ((votes.labour || 0) / votes.conservative) * (100 - labour / 10 - swing);
+  };
+
+  it.each([
+    // [fall as a fraction of the region's 25%, share left of a seat's 40%]
+    ["below the start", 0.09, 40 - 2.25],
+    ["at the start", 0.1, 40 - 2.5],
+    ["just past the start", 0.13, 40 - 3.25 - 0.1 * (5.2 - 3.25)],
+    ["between", 0.28, 40 - 9.52],
+    ["just short of full", 0.37, 40 - 9.25 - 0.9 * (14.8 - 9.25)],
+    ["at full", 0.4, 40 * 0.6],
+    ["past full", 0.6, 40 * 0.4],
+  ])("strong seat, fall %s", (_label, fall, expected) => {
+    expect(labourAfter(400, -25 * fall, rule())).toBeCloseTo(expected, 9);
+  });
+
+  it("a weak seat keeps the same fraction as a strong one under a large fall", () => {
+    // 60% of the region's share goes: 5% falls to 2%, where the same points would leave 0.
+    expect(labourAfter(50, -15, rule())).toBeCloseTo(2, 9);
+    expect(labourAfter(50, -15, null)).toBe(0);
+  });
+
+  it("a rise adds the same points as without the rule", () => {
+    expect(labourAfter(400, 15, rule())).toBeCloseTo(55, 9);
+    expect(labourAfter(50, 15, rule())).toBeCloseTo(20, 9);
+  });
+
+  it("a party with no baseline share in the region moves by the same points everywhere", () => {
+    expect(labourAfter(400, -15, rule(0))).toBeCloseTo(25, 9);
+  });
+
+  it("a party with no votes in the seat stays on none when it falls and gains when it rises", () => {
+    expect(labourAfter(0, -15, rule())).toBe(0);
+    expect(labourAfter(0, 15, rule())).toBeCloseTo(15, 9);
+  });
+
+  it("shares a seat's extra loss between all its parties, not just Others", () => {
+    const seat = {
+      seat: "A",
+      region: "london",
+      winner: "labour",
+      votes: { labour: 400, conservative: 300, libdems: 200, others: 100 },
+      turnout: 1000,
+    };
+    // Labour loses 10 of the region's 25 (40%), so 16 points here; the 10 regional points
+    // go to Others. That leaves 24 + 30 + 20 + (10 + 10) = 94, scaled up to 100.
+    const swings = new Map([["london", new Map([["labour", -10]])]]);
+    const { votes } = projectSeat(seat, swings, parties, rule());
+    expect(votes.labour).toBeCloseTo((24 / 94) * 1000, 9);
+    expect(votes.conservative).toBeCloseTo((30 / 94) * 1000, 9);
+    expect(votes.libdems).toBeCloseTo((20 / 94) * 1000, 9);
+    expect(votes.others).toBeCloseTo((20 / 94) * 1000, 9);
+  });
+
+  it("splits the other share between the unmodelled parties, and never below 0", () => {
+    const seat = {
+      seat: "A",
+      region: "london",
+      winner: "labour",
+      votes: { labour: 400, conservative: 500, independent: 75, others: 25 },
+      turnout: 1000,
+    };
+    const project = (swing) =>
+      projectSeat(seat, new Map([["london", new Map([["conservative", swing]])]]), parties, rule())
+        .votes;
+    // 6 of the 10 points go: the rest is split 3 to 1, as in the baseline.
+    expect(project(6).independent).toBeCloseTo(30, 9);
+    expect(project(6).others).toBeCloseTo(10, 9);
+    // 15 points are more than the 10 there are: 40 + 65 is scaled down to 100.
+    expect(project(15).independent).toBeUndefined();
+    expect(project(15).others).toBeUndefined();
+    expect(project(15).conservative).toBeCloseTo((65 / 105) * 1000, 9);
+  });
+});
+
+describe("FPTPPredict with Westminster's swing rule", () => {
+  // The shipped Westminster settings, so the thresholds are the ones the page uses.
+  const { predict } = JSON.parse(
+    readFileSync(new URL("../../electionmaps/data/map-modes-shell.json", import.meta.url), "utf8"),
+  ).parliamentFeatures.westminster;
+  // Expected votes come from the forecast's own project_seat_votes
+  // (data/tests/test_swing.py recomputes them).
+  const fixture = JSON.parse(
+    readFileSync(new URL("fixtures/westminster-swing-rule.json", import.meta.url), "utf8"),
+  );
+
+  beforeEach(() => {
+    state.comparisonElectionData = {
+      currentSeats: fixture.seats.map(({ seat, region, votes }) => {
+        const winner = Object.keys(votes).reduce((a, b) => (votes[b] > votes[a] ? b : a));
+        return new Seat({ seat, region, winner, votes });
+      }),
+    };
+    state.currentRegionLabelsByKey = new Map([
+      ["london", "London"],
+      ["scotland", "Scotland"],
+      ["northernireland", "Northern Ireland"],
+    ]);
+  });
+
+  const enterSwings = (model, regionKey, swings) => {
+    Object.entries(swings).forEach(([partyKey, swing]) => {
+      model.setShare(regionKey, partyKey, model.getBaseline(regionKey, partyKey) + swing);
+    });
+  };
+  const expectFixtureVotes = (projected, seats) => {
+    expect(projected.map((seat) => seat.seat)).toEqual(seats.map((seat) => seat.seat));
+    projected.forEach((seat, index) => {
+      const expected = seats[index].projected;
+      expect(Object.keys(seat.votes).sort()).toEqual(Object.keys(expected).sort());
+      Object.entries(expected).forEach(([partyKey, votes]) => {
+        // The forecast rounds each party to a whole vote.
+        expect(Math.abs(seat.votes[partyKey] - votes)).toBeLessThanOrEqual(0.5 + 1e-6);
+      });
+    });
+  };
+
+  it("gives the forecast model's votes in every fixture seat", () => {
+    const model = new FPTPPredict(2029, predict);
+    model.setAggregateExpanded(true);
+    Object.entries(fixture.swings).forEach(([regionKey, swings]) => {
+      enterSwings(model, regionKey, swings);
+    });
+
+    expectFixtureVotes(model.project(), fixture.seats);
+  });
+
+  it("measures a fall entered on the England row against the seat's own region", () => {
+    // A second English region where every party's share differs from London's.
+    const north = new Seat({
+      seat: "North",
+      region: "northeastengland",
+      winner: "labour",
+      votes: { labour: 40000, conservative: 5000, others: 5000 },
+    });
+    state.comparisonElectionData.currentSeats.push(north);
+    state.currentRegionLabelsByKey.set("northeastengland", "North East England");
+    const model = new FPTPPredict(2029, predict);
+    enterSwings(model, "england", fixture.swings.london);
+
+    const isLondon = (seat) => seat.region === "london";
+    expectFixtureVotes(model.project().filter(isLondon), fixture.seats.filter(isLondon));
+  });
+
+  it("keeps every English seat's votes when an England entry is expanded into regions", () => {
+    // No fall is larger than the party's share in either region: an expanded region's entry
+    // stops at 0, while the England row carries the whole swing.
+    const north = (seat, labour, conservative) =>
+      new Seat({
+        seat,
+        region: "northeastengland",
+        winner: labour > conservative ? "labour" : "conservative",
+        votes: { labour, conservative, libdems: 8000, reform: 8000, green: 6000 },
+      });
+    state.comparisonElectionData.currentSeats.push(
+      north("Strong", 20000, 8000),
+      north("Weak", 12000, 16000),
+    );
+    state.currentRegionLabelsByKey.set("northeastengland", "North East England");
+    const model = new FPTPPredict(2029, predict);
+    const swings = { labour: -9, conservative: -4, reform: 13 };
+    enterSwings(model, "england", swings);
+    for (const region of ["london", "northeastengland"])
+      for (const party of ["labour", "conservative"])
+        expect(model.getBaseline(region, party)).toBeGreaterThan(-swings[party]);
+
+    const collapsed = model.project();
+    // Labour falls 9 of 32 points in the North, so its strong seat loses more than its weak one.
+    const [strong, weak] = collapsed.slice(-2).map((seat) => seat.votes.labour);
+    expect(20000 - strong).toBeGreaterThan(12000 - weak + 500);
+    model.setAggregateExpanded(true);
+    model.project().forEach((seat, index) => {
+      const before = collapsed[index];
+      expect(seat.winner).toBe(before.winner);
+      expect(Object.keys(seat.votes).sort()).toEqual(Object.keys(before.votes).sort());
+      Object.entries(before.votes).forEach(([partyKey, votes]) => {
+        expect(seat.votes[partyKey]).toBeCloseTo(votes, 6);
+      });
+    });
+  });
+
+  it("reproduces the baseline result exactly when nothing is entered", () => {
+    const baseline = state.comparisonElectionData.currentSeats;
+    const results = (seats) => seats.map(({ seat, votes, winner }) => ({ seat, votes, winner }));
+
+    expect(results(new FPTPPredict(2029, predict).project())).toEqual(results(baseline));
   });
 });
 
@@ -283,14 +486,29 @@ describe("FPTPPredict serialize / deserialize", () => {
     model.clearShare("london", "labour");
     // Baseline labour share is 600/1000 = 60; getShare must fall back to it, not to 0.
     expect(model.getShare("london", "labour")).toBe(60);
-    expect(model.currentInputMap().has("london")).toBe(false);
+    expect(model.ballots[0].input.has("london")).toBe(false);
   });
 
   it("deserialize tolerates a payload whose `r` is not an array", () => {
     const payload = base64urlEncode(JSON.stringify({ e: 0, r: "not-an-array" }));
     const model = new FPTPPredict(2029, config);
     expect(() => model.deserialize(payload)).not.toThrow();
-    expect(model.currentInputMap().size).toBe(0);
+    expect(model.ballots[0].input.size).toBe(0);
+  });
+
+  it("deserialize skips malformed entries and keeps the rest", () => {
+    const entries = [
+      null,
+      5,
+      {},
+      ["london", "labour", { toString: 1 }],
+      ["london", "labour", "70"],
+      ["london", "labour", 55],
+    ];
+    const payload = base64urlEncode(JSON.stringify({ e: 0, r: entries }));
+    const model = new FPTPPredict(2029, config);
+    expect(() => model.deserialize(payload)).not.toThrow();
+    expect(model.getShare("london", "labour")).toBe(55);
   });
 
   it("ignores overrides for regions outside the grid", () => {
@@ -305,7 +523,7 @@ describe("FPTPPredict serialize / deserialize", () => {
     });
     restored.deserialize(payload);
     // 'london' is no longer a valid region in this config, so the override is dropped.
-    expect(restored.currentInputMap().has("london")).toBe(false);
+    expect(restored.ballots[0].input.has("london")).toBe(false);
   });
 });
 
@@ -337,20 +555,12 @@ describe("PredictModel.setAggregateExpanded", () => {
     model.setShare("england", "labour", 55);
     model.setAggregateExpanded(true);
 
-    const input = model.currentInputMap();
+    const input = model.ballots[0].input;
     expect(input.has("england")).toBe(false);
-    expect(input.get("northeastengland").get("labour")).toBe(55);
-    expect(input.get("northwestengland").get("labour")).toBe(55);
+    expect(model.getShare("northeastengland", "labour")).toBe(55);
+    expect(model.getShare("northwestengland", "labour")).toBe(55);
     // 'scotland' is excluded from the aggregate, so it is not seeded.
     expect(input.has("scotland")).toBe(false);
-  });
-
-  it("drops member sub-region inputs on collapse", () => {
-    const model = new FPTPPredict(2029, config);
-    model.aggregateExpanded = true;
-    model.setShare("northeastengland", "labour", 40);
-    model.setAggregateExpanded(false);
-    expect(model.currentInputMap().has("northeastengland")).toBe(false);
   });
 
   it("seeds each member region from its own baseline + the aggregate swing, not the raw national number", () => {
@@ -379,14 +589,11 @@ describe("PredictModel.setAggregateExpanded", () => {
     model.setShare("england", "labour", 60);
     model.setAggregateExpanded(true);
 
-    const input = model.currentInputMap();
+    const input = model.ballots[0].input;
     expect(input.has("england")).toBe(false);
     // Each region gets its own baseline + the +10 swing, not the flat 60.
-    expect(input.get("northeastengland").get("labour")).toBe(roundShare(60 + 10)); // 70
-    expect(input.get("northwestengland").get("labour")).toBe(roundShare(40 + 10)); // 50
-    // If the old absolute-copy bug were still present both would be 60 (same as the national input).
-    expect(input.get("northeastengland").get("labour")).not.toBe(60);
-    expect(input.get("northwestengland").get("labour")).not.toBe(60);
+    expect(model.getShare("northeastengland", "labour")).toBe(60 + 10);
+    expect(model.getShare("northwestengland", "labour")).toBe(40 + 10);
     // scotland is excluded from the aggregate and must not be seeded.
     expect(input.has("scotland")).toBe(false);
   });
@@ -451,39 +658,534 @@ describe('PredictModel.loadSimulationShares — "Use current forecast"', () => {
     ]);
   });
 
-  it("collapsed load writes only the aggregate row, collapsing the per-region forecast to one swing", () => {
-    const model = new FPTPPredict(2029, config); // aggregateExpanded defaults to false
-    model.loadSimulationShares(simulationSeats);
-
-    const input = model.currentInputMap();
-    // Only the England aggregate is populated; the sub-regions are skipped while collapsed.
-    expect(input.has("england")).toBe(true);
-    expect(input.has("northeastengland")).toBe(false);
-    expect(input.has("northwestengland")).toBe(false);
-    // The aggregate averages the two opposite regions back to 50/50 — equal to its 50/50
-    // baseline — so the swing is zero and every seat keeps its baseline winner.
-    const winners = winnersByRegion(model.project());
-    expect(winners.northeastengland).toBe("labour");
-    expect(winners.northwestengland).toBe("conservative");
-  });
-
-  it("expanding before load gives each region its own swing, matching the per-region forecast", () => {
-    // This is what handlePredictApply does (setAggregateExpanded(true) before load) so the
-    // predict map reproduces the current prediction instead of one aggregate swing.
+  it.each([true, false])("gives each region its own swing (regions shown: %s)", (expanded) => {
     const model = new FPTPPredict(2029, config);
-    model.setAggregateExpanded(true);
+    model.setAggregateExpanded(expanded);
     model.loadSimulationShares(simulationSeats);
 
-    const input = model.currentInputMap();
-    // Each sub-region now carries its own forecast shares; the aggregate is not written.
-    expect(input.has("england")).toBe(false);
-    expect(input.get("northeastengland").get("labour")).toBe(30);
-    expect(input.get("northwestengland").get("labour")).toBe(70);
-    // Per-region swings flip each seat the way the forecast does — the opposite of the
-    // collapsed single-swing path, which left both winners unchanged.
+    // The regions carry the forecast shares; the aggregate row shows their average.
+    expect(model.ballots[0].input.has("england")).toBe(false);
+    expect(model.getShare("northeastengland", "labour")).toBe(30);
+    expect(model.getShare("northwestengland", "labour")).toBe(70);
+    expect(model.getShare("england", "labour")).toBe(50);
+    // One average swing would be 0 and leave both winners unchanged.
     const winners = winnersByRegion(model.project());
     expect(winners.northeastengland).toBe("conservative");
     expect(winners.northwestengland).toBe("labour");
+  });
+});
+
+describe("shares held by an aggregate row and its regions", () => {
+  const PARTIES = ["labour", "conservative", "reform"];
+  const config = {
+    modelledPartyKeys: PARTIES,
+    aggregate: { key: "england", label: "England", excludeRegions: ["scotland"] },
+    gridSections: [
+      {
+        id: "gb",
+        columnKeys: PARTIES,
+        containsAggregate: true,
+        extraRegionKeys: ["scotland"],
+      },
+    ],
+  };
+  const seatOf = (region, [labour, conservative, reform, others], name = region) =>
+    new Seat({ seat: name, region, votes: { labour, conservative, reform, others } });
+  // Baseline shares: south 45.4 / 30.6 / 23.4, north 33.33 / 30 / 20, so England, weighted by
+  // turnout, is 36.35 / 30.15 / 20.85.
+  const baseline = () => [
+    seatOf("south", [454, 306, 234, 6]),
+    seatOf("north", [1000, 900, 600, 500]),
+    seatOf("scotland", [300, 200, 100, 400]),
+  ];
+  // One seat to a region, so each seat's projected shares are its region's.
+  const forecast = () => [
+    seatOf("south", [404, 256, 334, 6]),
+    seatOf("north", [900, 837, 1023, 240]),
+    seatOf("scotland", [300, 200, 100, 400]),
+  ];
+  const row = (model, regionKey) => [
+    ...PARTIES.map((partyKey) => model.getShare(regionKey, partyKey)),
+    model.getOtherShare(regionKey),
+  ];
+  const enter = (model, regionKey, shares) =>
+    PARTIES.forEach((partyKey, index) => {
+      model.setShare(regionKey, partyKey, shares[index]);
+    });
+  const votes = (seats) => seats.map((seat) => seat.votes);
+  const expectSameVotes = (actual, expected, digits = 6) =>
+    actual.forEach((seat, index) => {
+      Object.entries(expected[index].votes).forEach(([partyKey, count]) => {
+        expect(seat.votes[partyKey] ?? 0).toBeCloseTo(count, digits);
+      });
+    });
+  const reopened = (payload) => {
+    const model = new FPTPPredict(2029, config);
+    model.deserialize(payload);
+    return model;
+  };
+  const linkOf = (expanded, entries) =>
+    base64urlEncode(JSON.stringify({ e: expanded, r: entries }));
+
+  beforeEach(() => {
+    state.comparisonElectionData = { currentSeats: baseline() };
+    state.currentRegionLabelsByKey = new Map([
+      ["south", "South"],
+      ["north", "North"],
+      ["scotland", "Scotland"],
+    ]);
+  });
+
+  describe("a loaded forecast", () => {
+    it("shows whole numbers and projects the exact shares", () => {
+      const model = new FPTPPredict(2029, config);
+      model.loadSimulationShares(forecast());
+      expect(row(model, "south")).toEqual([40, 26, 33, 1]);
+      expect(row(model, "north")).toEqual([30, 28, 34, 8]);
+      expectSameVotes(model.project(), forecast());
+    });
+
+    it("gives the seats of the unrounded shares where rounded ones would not", () => {
+      // 36.2 Conservative to 35.9 Labour. As swings between whole numbers that is +5 and -9,
+      // which would leave 35.6 and 36.4: the other winner.
+      const model = new FPTPPredict(2029, config);
+      const seats = [seatOf("south", [359, 362, 273, 6]), ...forecast().slice(1)];
+      model.loadSimulationShares(seats);
+      expect(model.project()[0].winner).toBe("conservative");
+      enter(model, "south", [36, 36, 27]);
+      expect(model.project()[0].winner).toBe("labour");
+    });
+
+    it("replaces the exact share with the whole number the reader enters", () => {
+      const model = new FPTPPredict(2029, config);
+      const seats = forecast();
+      seats[0] = seatOf("south", [454, 256, 234, 56]);
+      model.loadSimulationShares(seats);
+      expect(model.getShare("south", "labour")).toBe(45);
+      model.setShare("south", "labour", 44);
+      expect(model.getShare("south", "labour")).toBe(44);
+      // Measured from the rounded baseline of 45, not from 45.4.
+      expect(model.ballots[0].swing("south", "labour")).toBe(-1);
+      // The rest of the row stays exact.
+      expect(model.ballots[0].swing("south", "conservative")).toBeCloseTo(-5, 9);
+    });
+
+    it("always passes validation, whatever its rounded shares add up to", () => {
+      const model = new FPTPPredict(2029, config);
+      // 33.6 + 32.6 + 33.8 = 100, but rounds to 34 + 33 + 34.
+      const seats = [seatOf("south", [336, 326, 338, 0]), ...forecast().slice(1)];
+      model.loadSimulationShares(seats);
+      expect(row(model, "south")).toEqual([34, 33, 34, 0]);
+      expect(model.validate()).toEqual([]);
+      const restored = reopened(model.serialize());
+      expect(restored.validate()).toEqual([]);
+      expect(row(restored, "south")).toEqual([34, 33, 34, 0]);
+    });
+
+    it("passes validation when only the aggregate row's rounding goes over 100", () => {
+      const model = new FPTPPredict(2029, config);
+      const shares = [336, 326, 338, 0];
+      model.loadSimulationShares([seatOf("south", shares), seatOf("north", shares), forecast()[2]]);
+      expect(row(model, "england")).toEqual([34, 33, 34, 0]);
+      expect(model.validate()).toEqual([]);
+    });
+
+    it("holds an exact share in a link within 0 to 100", () => {
+      const { ballots } = reopened(
+        linkOf(1, [
+          ["south", "labour", 150, 1],
+          ["north", "labour", -5, 1],
+        ]),
+      );
+      expect(ballots[0].cell("south", "labour")).toEqual({ share: 100, exact: true });
+      expect(ballots[0].cell("north", "labour")).toEqual({ share: 0, exact: true });
+    });
+
+    it("keeps exact shares in a link, marked even when one is a whole number", () => {
+      const model = new FPTPPredict(2029, config);
+      const seats = forecast();
+      seats[0] = seatOf("south", [500, 256, 234, 10]); // Labour on exactly 50
+      model.loadSimulationShares(seats);
+      const restored = reopened(model.serialize());
+      expect(restored.ballots[0].cell("south", "labour")).toEqual({ share: 50, exact: true });
+      expect(restored.ballots[0].swing("south", "labour")).toBeCloseTo(4.6, 9);
+      expectSameVotes(restored.project(), model.project(), 1);
+
+      // The same number typed by a reader is not exact.
+      const typed = new FPTPPredict(2029, config);
+      typed.setAggregateExpanded(true);
+      typed.setShare("south", "labour", 50);
+      const cell = reopened(typed.serialize()).ballots[0].cell("south", "labour");
+      expect(cell).toEqual({ share: 50, exact: false });
+      expect(typed.ballots[0].swing("south", "labour")).toBe(5);
+    });
+
+    it("leaves a region the forecast does not move out of the link", () => {
+      const model = new FPTPPredict(2029, config);
+      model.loadSimulationShares(forecast());
+      const { r } = JSON.parse(base64urlDecode(model.serialize()));
+      expect(new Set(r.map(([regionKey]) => regionKey))).toEqual(new Set(["south", "north"]));
+    });
+  });
+
+  describe("the aggregate row", () => {
+    it("shows the forecast regions' turnout-weighted average", () => {
+      const model = new FPTPPredict(2029, config);
+      model.setAggregateExpanded(true);
+      model.loadSimulationShares(forecast());
+      // (404 + 900) / 4000, (256 + 837) / 4000, (334 + 1023) / 4000 = 32.6, 27.3, 33.9.
+      expect(row(model, "england")).toEqual([33, 27, 34, 6]);
+    });
+
+    it("reads the same once shares typed on it move to the regions", () => {
+      const model = new FPTPPredict(2029, config);
+      enter(model, "england", [30, 25, 30]);
+      const before = row(model, "england");
+      model.setAggregateExpanded(true);
+      expect(row(model, "england")).toEqual(before);
+      expect(row(model, "scotland")).toEqual([30, 20, 10, 40]);
+    });
+
+    it("follows an edit to one region", () => {
+      const model = new FPTPPredict(2029, config);
+      model.setAggregateExpanded(true);
+      expect(row(model, "england")).toEqual([36, 30, 21, 13]);
+      model.setShare("north", "labour", 25);
+      // The north has three quarters of the turnout: 36.35 - 8 * 0.75 = 30.35.
+      expect(model.getShare("england", "labour")).toBe(30);
+      model.clearShare("north", "labour");
+      expect(row(model, "england")).toEqual([36, 30, 21, 13]);
+    });
+  });
+
+  describe("hiding the regions", () => {
+    it("changes neither the projection nor the aggregate row, and survives a link", () => {
+      const model = new FPTPPredict(2029, config);
+      model.setAggregateExpanded(true);
+      model.setShare("south", "labour", 30);
+      model.setShare("north", "reform", 35);
+      const shown = row(model, "england");
+      const projected = votes(model.project());
+
+      model.setAggregateExpanded(false);
+      expect(model.regions().map((r) => r.regionKey)).toEqual(["england", "scotland"]);
+      expect(row(model, "england")).toEqual(shown);
+      expect(votes(model.project())).toEqual(projected);
+
+      const restored = reopened(model.serialize());
+      expect(restored.aggregateExpanded).toBe(false);
+      expect(row(restored, "england")).toEqual(shown);
+      expect(votes(restored.project())).toEqual(projected);
+      restored.setAggregateExpanded(true);
+      expect(restored.getShare("south", "labour")).toBe(30);
+      expect(restored.getShare("north", "reform")).toBe(35);
+    });
+
+    it("does not give the aggregate's swing to a region put back to its baseline", () => {
+      const model = new FPTPPredict(2029, config);
+      model.setShare("england", "labour", 26);
+      model.setAggregateExpanded(true);
+      model.setShare("north", "labour", 33);
+      model.setAggregateExpanded(false);
+      const [south, north] = model.project();
+      expect(Seat.voteSharePct(south, "labour")).toBeCloseTo(35.4, 6);
+      expect(Seat.voteSharePct(north, "labour")).toBeCloseTo(100 / 3, 6);
+    });
+
+    it("moves every region by the change made to the aggregate row", () => {
+      const model = new FPTPPredict(2029, config);
+      model.loadSimulationShares(forecast()); // Labour 40.4 and 30, England 32.6
+      model.setAggregateExpanded(false);
+      model.setShare("england", "labour", 30); // shown as 33
+      expect(model.ballots[0].cell("south", "labour").share).toBeCloseTo(37.4, 9);
+      expect(model.ballots[0].cell("north", "labour").share).toBeCloseTo(27, 9);
+      expect(model.getShare("england", "labour")).toBe(30);
+      expect(model.ballots[0].input.has("england")).toBe(false);
+      // Entering the number already shown changes nothing.
+      model.setShare("england", "labour", 30);
+      expect(model.ballots[0].cell("south", "labour").share).toBeCloseTo(37.4, 9);
+    });
+
+    it("holds a region at 0, and scales one that would pass 100", () => {
+      const model = new FPTPPredict(2029, config);
+      model.setAggregateExpanded(true);
+      model.setShare("north", "reform", 5);
+      model.setAggregateExpanded(false);
+      model.setShare("england", "reform", model.getShare("england", "reform") - 9);
+      expect(model.getShare("north", "reform")).toBe(0);
+      expect(model.getShare("south", "reform")).toBe(14);
+
+      model.setShare("england", "labour", model.getShare("england", "labour") + 20);
+      expect(model.validate()).toEqual([]);
+      const south = PARTIES.map((partyKey) => model.ballots[0].cell("south", partyKey).share);
+      expect(south.reduce((a, b) => a + b)).toBeCloseTo(100, 9);
+      expect(row(model, "north")).toEqual([53, 30, 0, 17]);
+    });
+
+    it("refuses an aggregate entry over 100 as typed, and lowering it restores every share", () => {
+      const model = new FPTPPredict(2029, config);
+      model.loadSimulationShares(forecast());
+      const shares = () =>
+        ["south", "north"].flatMap((regionKey) =>
+          PARTIES.map((partyKey) => model.ballots[0].cell(regionKey, partyKey).share),
+        );
+      const before = shares();
+      const projected = model.project();
+      // At 100, the north's own share is past 100 (34.1 + 66).
+      for (const [typed, total] of [
+        [70, 130],
+        [100, 160],
+      ]) {
+        model.setShare("england", "reform", typed);
+        expect(row(model, "england")).toEqual([33, 27, typed, 100 - total]);
+        expect(model.validate()).toMatchObject([{ regionKey: "england", total }]);
+        expect(reopened(model.serialize()).validate()).toMatchObject([{ regionKey: "england" }]);
+      }
+      // With the regions shown, the alert names them instead.
+      model.setAggregateExpanded(true);
+      expect(row(model, "england")).toEqual([33, 27, 100, -60]);
+      expect(model.validate().map((r) => r.regionKey)).toEqual(["north", "south"]);
+      model.setAggregateExpanded(false);
+
+      model.setShare("england", "reform", 34);
+      expect(model.validate()).toEqual([]);
+      shares().forEach((share, index) => {
+        expect(share).toBeCloseTo(before[index], 9);
+      });
+      expectSameVotes(model.project(), projected);
+    });
+
+    it("fits one region the aggregate's entry takes over 100, and still reads as typed", () => {
+      const model = new FPTPPredict(2029, config);
+      model.setAggregateExpanded(true);
+      model.setShare("south", "reform", 24); // the south now totals 100
+      model.setAggregateExpanded(false);
+      model.setShare("england", "labour", 38);
+      expect(model.validate()).toEqual([]);
+      expect(row(model, "england")).toEqual([38, 30, 21, 11]);
+      const south = PARTIES.map((partyKey) => model.ballots[0].cell("south", partyKey));
+      expect(south.every(({ exact }) => exact)).toBe(true);
+      expect(south.reduce((sum, { share }) => sum + share, 0)).toBeCloseTo(100, 9);
+    });
+
+    it("fits the regions once emptying a cell brings the aggregate back within 100", () => {
+      const model = new FPTPPredict(2029, config);
+      model.loadSimulationShares(baseline());
+      model.setShare("england", "reform", 70);
+      model.setShare("england", "labour", 38);
+      expect(row(model, "england")).toEqual([38, 30, 70, -38]);
+      model.clearShare("england", "reform");
+      expect(row(model, "england")).toEqual([38, 30, 21, 11]);
+      expect(model.validate()).toEqual([]);
+    });
+
+    it("leaves the regions as they are when emptying a cell keeps the aggregate over 100", () => {
+      const model = new FPTPPredict(2029, config);
+      model.loadSimulationShares(baseline());
+      model.setShare("england", "reform", 100);
+      model.setShare("england", "labour", 38);
+      const reform = () => ({ ...model.ballots[0].cell("south", "reform") });
+      const before = reform();
+      model.clearShare("england", "labour");
+      expect(reform()).toEqual(before);
+      expect(model.validate()).toMatchObject([{ regionKey: "england", total: 166 }]);
+    });
+
+    it("returns a party to baseline everywhere when the aggregate cell is emptied", () => {
+      const model = new FPTPPredict(2029, config);
+      model.loadSimulationShares(forecast());
+      model.clearShare("england", "reform");
+      expect(model.getShare("england", "reform")).toBe(21);
+      expect(model.getShare("south", "reform")).toBe(23);
+      expect(model.getShare("north", "reform")).toBe(20);
+      expect(model.getShare("south", "labour")).toBe(40);
+    });
+
+    it("still refuses a region left over 100 and hidden", () => {
+      const model = new FPTPPredict(2029, config);
+      model.setAggregateExpanded(true);
+      model.setShare("south", "labour", 70);
+      model.setAggregateExpanded(false);
+      expect(model.validate()).toMatchObject([{ regionKey: "south", total: 124 }]);
+      // Entering the figure already shown changes nothing, so it doesn't fit the region either.
+      model.setShare("england", "labour", model.getShare("england", "labour"));
+      expect(model.validate()).toMatchObject([{ regionKey: "south", total: 124 }]);
+    });
+
+    it("is undone by a reset", () => {
+      const model = new FPTPPredict(2029, config);
+      model.loadSimulationShares(forecast());
+      model.reset();
+      expect(row(model, "england")).toEqual([36, 30, 21, 13]);
+      expect(votes(model.project())).toEqual(votes(baseline()));
+      expect(model.serialize()).toBe("");
+    });
+  });
+
+  describe("showing the regions", () => {
+    it("scales a region that would pass 100, so an accepted prediction stays valid", () => {
+      const model = new FPTPPredict(2029, config);
+      model.setShare("england", "labour", 38); // the south would total 101
+      expect(model.validate()).toEqual([]);
+      model.setAggregateExpanded(true);
+      expect(model.validate()).toEqual([]);
+      const { input } = model.ballots[0];
+      const south = PARTIES.map((partyKey) => input.get("south").get(partyKey));
+      expect(south.every(({ exact }) => exact)).toBe(true);
+      expect(south[0].share).toBeCloseTo((47.4 / 101.4) * 100, 9);
+      expect(south.reduce((sum, { share }) => sum + share, 0)).toBeCloseTo(100, 9);
+      // The other region holds the typed whole number.
+      expect(input.get("north")).toEqual(new Map([["labour", { share: 35, exact: false }]]));
+      expect(model.getShare("england", "labour")).toBe(38);
+      // It reopens valid too.
+      const restored = reopened(model.serialize());
+      expect(restored.validate()).toEqual([]);
+      expectSameVotes(restored.project(), model.project(), 1);
+    });
+
+    it("keeps a region whose rounded shares alone pass 100 at its exact shares", () => {
+      // 33.6 + 33.6 + 31.6 = 98.8 rounds to 34 + 34 + 32 = 100, so one more point is over.
+      const seats = baseline();
+      seats[0] = seatOf("south", [336, 336, 316, 12]);
+      state.comparisonElectionData = { currentSeats: seats };
+      const model = new FPTPPredict(2029, config);
+      model.setShare("england", "labour", model.getShare("england", "labour") + 1);
+      const before = model.project();
+      model.setAggregateExpanded(true);
+      expect(model.validate()).toEqual([]);
+      expectSameVotes(model.project(), before);
+      const restored = reopened(model.serialize());
+      expect(restored.validate()).toEqual([]);
+      expectSameVotes(restored.project(), before, 1);
+    });
+
+    it("leaves a prediction that is already over 100 over it", () => {
+      const model = new FPTPPredict(2029, config);
+      model.setShare("england", "reform", 70);
+      expect(model.getOtherShare("england")).toBe(-36);
+      expect(model.validate()).toMatchObject([{ regionKey: "england", total: 136 }]);
+      model.setAggregateExpanded(true);
+      expect(model.validate().map((r) => r.regionKey)).toEqual(["north", "south"]);
+      expect(model.getShare("england", "reform")).toBe(70);
+      expect(model.getOtherShare("england")).toBeLessThan(0);
+    });
+  });
+
+  describe("links without exact marks", () => {
+    it("opens England-row and region entries as typed whole numbers", () => {
+      const aggregate = reopened(linkOf(0, [["england", "labour", 30]]));
+      expect(row(aggregate, "england")).toEqual([30, 30, 21, 19]);
+      expect(Seat.voteSharePct(aggregate.project()[0], "labour")).toBeCloseTo(39.4, 6);
+      expect(aggregate.serialize()).toBe(linkOf(0, [["england", "labour", 30]]));
+
+      const entries = [
+        ["south", "labour", 40],
+        ["scotland", "reform", 25],
+      ];
+      const regions = reopened(linkOf(1, entries));
+      expect(regions.aggregateExpanded).toBe(true);
+      expect(row(regions, "south")).toEqual([40, 31, 23, 6]);
+      const [south, north, scotland] = regions.project();
+      expect(Seat.voteSharePct(south, "labour")).toBeCloseTo(40.4, 6);
+      expect(Seat.voteSharePct(north, "labour")).toBeCloseTo(100 / 3, 6);
+      expect(Seat.voteSharePct(scotland, "reform")).toBeCloseTo(25, 6);
+      expect(regions.serialize()).toBe(linkOf(1, entries));
+    });
+
+    it("rounds a decimal that carries no mark, and any on the aggregate row", () => {
+      const model = reopened(linkOf(1, [["south", "labour", 40.4]]));
+      expect(model.ballots[0].cell("south", "labour")).toEqual({ share: 40, exact: false });
+      const aggregate = reopened(linkOf(0, [["england", "labour", 30.4, 1]]));
+      expect(aggregate.ballots[0].cell("england", "labour")).toEqual({ share: 30, exact: false });
+    });
+
+    it("gives regions without their own entry the aggregate's swing when a link holds both", () => {
+      const entries = [
+        ["england", "labour", 30],
+        ["south", "labour", 45],
+      ];
+      const model = reopened(linkOf(0, entries));
+      expect(model.ballots[0].input.has("england")).toBe(false);
+      expect(model.getShare("south", "labour")).toBe(45);
+      expect(model.getShare("north", "labour")).toBe(27);
+    });
+  });
+
+  it("holds two ballots apart through a forecast, hiding, an aggregate edit and a link", () => {
+    const listSeat = (region, counts) => seatOf(region, counts, `${region} List 1`);
+    const both = (constituency, list) => [
+      seatOf("south", constituency[0]),
+      seatOf("north", constituency[1]),
+      listSeat("south", list[0]),
+      listSeat("north", list[1]),
+    ];
+    const amsConfig = {
+      ...config,
+      model: "ams",
+      tabs: [
+        { key: "constituency", label: "Constituency" },
+        { key: "list", label: "List" },
+      ],
+      aggregate: { key: "nation", label: "Nation" },
+      gridSections: [{ id: "all", columnKeys: PARTIES, containsAggregate: true }],
+    };
+    state.currentRegionLabelsByKey.delete("scotland");
+    state.comparisonElectionData = {
+      currentSeats: both(
+        [
+          [454, 306, 234, 6],
+          [1000, 900, 600, 500],
+        ],
+        [
+          [404, 256, 334, 6],
+          [900, 837, 1023, 240],
+        ],
+      ),
+    };
+    const simulated = both(
+      [
+        [404, 256, 334, 6],
+        [900, 837, 1023, 240],
+      ],
+      [
+        [454, 306, 234, 6],
+        [1000, 900, 600, 500],
+      ],
+    );
+    const model = new AMSPredict(2031, amsConfig);
+    model.setAggregateExpanded(true);
+    model.loadSimulationShares(simulated);
+    expect(row(model, "nation")).toEqual([33, 27, 34, 6]);
+    expectSameVotes(model.project(), simulated);
+
+    model.setAggregateExpanded(false);
+    model.setActiveTab("list");
+    expect(row(model, "nation")).toEqual([36, 30, 21, 13]);
+    model.setShare("nation", "reform", 23);
+    expect(model.getShare("south", "reform")).toBe(25);
+    model.setShare("nation", "reform", 60);
+    expect(model.validate()).toMatchObject([{ regionLabel: "Nation (List)", total: 126 }]);
+    model.setShare("nation", "reform", 23);
+    expect(model.validate()).toEqual([]);
+    model.setActiveTab("constituency");
+    expect(row(model, "nation")).toEqual([33, 27, 34, 6]);
+
+    const restored = new AMSPredict(2031, amsConfig);
+    restored.deserialize(model.serialize());
+    expect(row(restored, "nation")).toEqual([33, 27, 34, 6]);
+    expectSameVotes(restored.project(), model.project(), 1);
+    restored.setActiveTab("list");
+    expect(row(restored, "nation")).toEqual([36, 30, 23, 11]);
+
+    const old = new AMSPredict(2031, amsConfig);
+    const entries = [
+      ["c", "nation", "labour", 40],
+      ["l", "nation", "reform", 30],
+    ];
+    const payload = base64urlEncode(JSON.stringify({ e: 0, r: entries, h: 1 }));
+    old.deserialize(payload);
+    expect(old.getShare("nation", "labour")).toBe(40);
+    expect(old.serialize()).toBe(payload);
   });
 });
 
@@ -961,12 +1663,14 @@ describe("SenatePredict special elections", () => {
 
   it("recomputes the ballot baseline over the enlarged base", () => {
     const model = new SenatePredict(2026, config);
-    expect(model.currentBaselineMap().has("west")).toBe(false);
+    expect(model.ballots[0].baseline.has("west")).toBe(false);
     model.setSpecialSeats(buildSpecialSeats(), specials);
     // The special's region now has baseline shares, and the national aggregate has absorbed it
     // (1000 R600/D400 + 1000 R700/D300 -> R65/D35).
-    expect(model.currentBaselineMap().get("west").get("republican")).toBe(70);
-    expect(model.currentBaselineMap().get("national").get("republican")).toBe(65);
+    expect(model.ballots[0].baseline.get("west").get("republican")).toBe(70);
+    expect(model.ballots[0].baseline.get("national").get("republican")).toBe(65);
+    expect(model.ballots[0].exactBaseline.get("west").get("republican")).toBeCloseTo(70, 9);
+    expect(model.ballots[0].exactBaseline.get("national").get("republican")).toBeCloseTo(65, 9);
   });
 
   it("does not add a special seat already present in the projection base", () => {
@@ -1045,7 +1749,7 @@ describe("uncalled baseline seats", () => {
   const models = ["democrat", "republican"];
 
   it("projects from the votes counted so far and comes out called", () => {
-    const projected = projectSeatUniformSwing(uncalled(), flipDem, models);
+    const projected = projectSeat(uncalled(), flipDem, models);
     expect(projected.called).toBe(true);
     expect(projected.pctCounted).toBeNull();
     // 46% + 20 = 66% Democrat: the swing runs off the partial count's shares.
@@ -1054,7 +1758,7 @@ describe("uncalled baseline seats", () => {
   });
 
   it("keeps the leader when the swing does not overturn it", () => {
-    const projected = projectSeatUniformSwing(uncalled(), dropDem, models);
+    const projected = projectSeat(uncalled(), dropDem, models);
     expect(projected.called).toBe(true);
     expect(projected.winner).toBe("republican");
   });
@@ -1093,7 +1797,7 @@ describe("uncalled baseline seats", () => {
   });
 
   it("a seat with no votes stays unprojected, uncalled and without a winner", () => {
-    const swung = projectSeatUniformSwing(noVotes(), flipDem, models);
+    const swung = projectSeat(noVotes(), flipDem, models);
     expect(swung.called).toBe(false);
     expect(swung.winner).toBeNull();
     expect(swung.winner).not.toBe("others");
@@ -1119,7 +1823,7 @@ describe("uncalled baseline seats", () => {
 
   it("does not touch the baseline seat itself (the anchor keeps its called:false flags)", () => {
     const base = uncalled();
-    projectSeatUniformSwing(base, flipDem, models);
+    projectSeat(base, flipDem, models);
     cloneBaselineSeat(base);
     expect(base.called).toBe(false);
     expect(base.pctCounted).toBe(62.5);
@@ -1254,11 +1958,12 @@ describe("SenatePredict 2028 baselines (regular class and per-seat overrides)", 
   it("recomputes the ballot baseline from the replaced seats", () => {
     const model = new SenatePredict(2028, config);
     // South before: Georgia 1000 + Florida 1000 -> R 53 (490+570 of 2000).
-    expect(model.currentBaselineMap().get("south").get("republican")).toBe(53);
+    expect(model.ballots[0].baseline.get("south").get("republican")).toBe(53);
     model.setBaselineOverrides(overrideSeats());
     // After: Georgia + Florida(2026) -> R 55 (490+600 of 2000, rounded).
-    expect(model.currentBaselineMap().get("south").get("republican")).toBe(55);
-    expect(model.currentBaselineMap().get("midwest").get("republican")).toBe(52);
+    expect(model.ballots[0].baseline.get("south").get("republican")).toBe(55);
+    expect(model.ballots[0].baseline.get("midwest").get("republican")).toBe(52);
+    expect(model.ballots[0].exactBaseline.get("south").get("republican")).toBeCloseTo(54.5, 9);
   });
 
   it("ignores an override seat that is not in the contested class", () => {

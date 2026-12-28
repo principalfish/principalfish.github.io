@@ -28,6 +28,7 @@ _BLUEPRINT_AREAS: Mapping[str, str] = {
     "westminster": "westminster",
     "poll_import": "westminster",
     "by_elections": "westminster",
+    "range_run": "westminster",
     "uncertainty": "westminster",
     "uncertainty_runs": "westminster",
     "uncertainty_explorer": "westminster",
@@ -259,6 +260,10 @@ def section_links(section: Section) -> tuple[NavLink, ...]:
         endpoint, matches = _MODEL_FORMS[section.slug]
         values = (("chamber", section.slug),) if section.slug in _US_CHAMBERS else ()
         links.append(NavLink("Run model", endpoint, values=values, matches=matches))
+    if section.has(Capability.DATE_RANGE_RUN):
+        links.append(
+            NavLink("Run date range", "range_run.form", matches=("range_run.",))
+        )
     endpoint, matches = _OUTPUTS[section.slug]
     links.append(NavLink("Outputs", endpoint, matches=matches))
     if section.has(Capability.UNCERTAINTY):

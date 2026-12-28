@@ -38,6 +38,7 @@ from importers.polls.westminster.yougov_import import (
     normalize_name,
     parse_fieldwork,
     parse_headline_vi_table,
+    parse_national_shares,
     parse_poll,
 )
 from tests.uk_fixtures import FakeUrlResponse, WestminsterWorld, add_poll_with_rows
@@ -132,9 +133,9 @@ def _expected_regions_mapping(region_ids: Mapping[str, int]) -> str:
 
 # 8 canonical parties (PARTY_NAME_MAP's unique values: Conservative, Labour,
 # Liberal Democrats, Scottish National Party, Plaid Cymru, Reform UK, Green,
-# Other) x 11 internal regions (3 North + 2 Midlands + 1 London + 3 Rest of
-# South + 1 Wales + 1 Scotland).
-_EXPECTED_ROW_COUNT = 88
+# Other) x (1 national + 11 internal regions: 3 North + 2 Midlands + 1 London +
+# 3 Rest of South + 1 Wales + 1 Scotland).
+_EXPECTED_ROW_COUNT = 96
 
 # Trimmed pypdf extractions of real YouGov PDFs. Each layout keeps the page-1
 # column header, the MRP headline rows and the unlabelled region table, whose
@@ -416,12 +417,12 @@ OCT_2026_EXPECTED_SHARES = {
         "Rest of South": 10.0,
     },
     "Other": {
-        "Wales": 0.0,
-        "Scotland": 1.0,
-        "North": 3.0,
-        "Midlands": 4.0,
-        "London": 2.0,
-        "Rest of South": 0.0,
+        "Wales": 5.0,
+        "Scotland": 4.0,
+        "North": 6.0,
+        "Midlands": 7.0,
+        "London": 3.0,
+        "Rest of South": 4.0,
     },
 }
 
@@ -680,6 +681,123 @@ class TestParseHeadlineViTableOctober2026:
         assert parse_headline_vi_table(text) == OCT_2026_EXPECTED_SHARES
 
 
+class TestParseNationalShares:
+    """The national row: page 1's current total, not the previous poll's."""
+
+    @pytest.mark.parametrize(
+        ("filename", "shares"),
+        [
+            ("20250804", [17, 21, 15, 3, 1, 27, 11, 4]),
+            ("20260209", [18, 19, 14, 3, 2, 27, 16, 2]),
+            ("20260921", [21, 23, 12, 2, 1, 21, 14, 0 + 4 + 1]),
+            ("20260928", [19, 24, 12, 2, 1, 25, 11, 0 + 3 + 2]),
+        ],
+    )
+    def test_every_fixture_gives_one_full_national_row(
+        self,
+        filename: str,
+        shares: list[int],
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        path = Path(__file__).parent / f"fixtures/yougov/headline-{filename}.txt"
+
+        national = parse_poll(path.read_text()).party_percentages
+
+        assert national == dict(
+            zip(
+                [
+                    "Conservative",
+                    "Labour",
+                    "Liberal Democrats",
+                    "Scottish National Party",
+                    "Plaid Cymru",
+                    "Reform UK",
+                    "Green",
+                    "Other",
+                ],
+                shares,
+                strict=True,
+            )
+        )
+        assert 97 <= sum(national.values()) <= 103
+        assert not caplog.records
+
+    def test_rows_with_no_previous_figure_start_at_the_current_one(self) -> None:
+        headline, later_questions = OCT_2026_TEXT.split(
+            "If there were a general election", 1
+        )
+        headline = re.sub(r"(?m)^(\D+?) \d+ ", r"\1 ", headline)
+        # The sample rows lost their total to the same substitution, so only the
+        # % row still counts the columns.
+        text = f"{headline}If there were a general election{later_questions}"
+
+        assert parse_national_shares(text) == parse_national_shares(OCT_2026_TEXT)
+
+    def test_sample_rows_count_the_columns_without_a_percent_row(self) -> None:
+        text = re.sub(r"(?m)^%(?: %)+$", "", OCT_2026_TEXT)
+        assert parse_national_shares(text) == parse_national_shares(OCT_2026_TEXT)
+
+    def test_uncountable_columns_raise(self) -> None:
+        with pytest.raises(ValueError, match="Could not count the current columns"):
+            parse_national_shares(OLD_FORMAT_TEXT)
+
+    def test_one_row_without_a_previous_figure_is_rejected(self) -> None:
+        text = OCT_2026_TEXT.replace("Restore Britain 3 3 2 2", "Restore Britain 3 2 2")
+        with pytest.raises(ValueError, match="inconsistent row widths"):
+            parse_national_shares(text)
+
+    def test_a_row_of_the_wrong_width_raises(self) -> None:
+        text = re.sub(r"(?m)^% %( %)+$", " ".join(["%"] * 22), OCT_2026_TEXT)
+        with pytest.raises(ValueError, match="'Con' has 25 values, but page 1 has 22"):
+            parse_national_shares(text)
+
+    def test_a_short_row_warns_and_names_the_unmapped_label(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        text = OCT_2026_TEXT.replace("Reform UK 25 22", "Reform UK 25 17", 1)
+        text = text.replace("Restore Britain 3 3", "New Party 3 3", 1)
+
+        national = parse_national_shares(text)
+
+        assert sum(national.values()) == 92
+        assert "'New Party'" in caplog.text
+        assert "sum to 92" in caplog.text
+
+    def test_a_total_below_90_is_refused(self) -> None:
+        text = OCT_2026_TEXT.replace("Lab 24 27", "New Party 24 27", 1)
+
+        with pytest.raises(ValueError, match=r"sum to 73, below 90 .*'New Party'"):
+            parse_national_shares(text)
+
+    def test_a_release_with_no_regional_table_gives_the_national_row(self) -> None:
+        # Real: the merged MRP releases of June 2025 and January 2026.
+        text = """\
+Sample Size: 17227 adults in GB
+Fieldwork: 29th May - 18th June 2025
+Total Con Lab Male
+Weighted Sample 17227 3106 4426 8337
+Unweighted Sample 17227 3436 4607 8053
+% % % %
+Westminster Voting Intention
+Con 17 62 3 15
+Lab 23 2 63 26
+Lib Dem 15 4 12 14
+SNP 3 0 1 3
+Plaid Cymru 1 0 1 1
+Reform UK 27 30 8 31
+Green 11 1 10 9
+Other 2 1 1 2
+Now, thinking specifically about your own constituency
+"""
+        parsed = parse_poll(text, is_national_only=True)
+
+        assert sum(parsed.party_percentages.values()) == 99
+        assert parsed.party_macro_percentages == {}
+        assert [base.regions for base in parsed.bases] == [()]
+        with pytest.raises(ValueError, match="fewer|Missing party rows"):
+            parse_poll(text)
+
+
 class TestParseHeadlineViTableRepeatedPages:
     """Real extracted pages retain metadata, repeated labels and later answers."""
 
@@ -699,7 +817,7 @@ class TestParseHeadlineViTableRepeatedPages:
                     "Plaid Cymru": [26, 0, 0, 0, 0, 0],
                     "Reform UK": [32, 19, 27, 30, 14, 24],
                     "Green": [5, 9, 12, 10, 16, 12],
-                    "Other": [1, 2, 2, 1, 2, 2],
+                    "Other": [5, 3, 4, 5, 6, 6],
                 },
             ),
             (
@@ -715,7 +833,7 @@ class TestParseHeadlineViTableRepeatedPages:
                     "Plaid Cymru": [26, 0, 0, 0, 0, 0],
                     "Reform UK": [22, 15, 25, 26, 9, 20],
                     "Green": [7, 13, 13, 13, 22, 14],
-                    "Other": [2, 2, 1, 3, 2, 0],
+                    "Other": [3, 6, 4, 8, 4, 6],
                 },
             ),
             (
@@ -857,18 +975,18 @@ class TestParseHeadlineViTableSeptember2026:
         assert result["Scottish National Party"]["Scotland"] == 35.0
         assert result["Plaid Cymru"]["Wales"] == 26.0
 
-    def test_other_is_the_other_row_not_your_party(self) -> None:
+    def test_other_adds_your_party_and_restore_britain(self) -> None:
         result = parse_headline_vi_table(SEPT_2026_TEXT)
         assert result["Other"] == {
-            "Wales": 0.0,
-            "Scotland": 1.0,
-            "North": 2.0,
-            "Midlands": 1.0,
-            "London": 2.0,
-            "Rest of South": 1.0,
+            "Wales": 7.0,
+            "Scotland": 4.0,
+            "North": 5.0,
+            "Midlands": 5.0,
+            "London": 3.0,
+            "Rest of South": 4.0,
         }
 
-    def test_unmapped_parties_are_dropped(self) -> None:
+    def test_small_parties_have_no_entry_of_their_own(self) -> None:
         result = parse_headline_vi_table(SEPT_2026_TEXT)
         assert "Your Party" not in result
         assert "Restore Britain" not in result
@@ -907,17 +1025,17 @@ class TestParseHeadlineViTableMarchToAugust2026:
         assert result["Scottish National Party"]["Scotland"] == 29.0
         assert result["Plaid Cymru"]["Wales"] == 30.0
 
-    def test_other_skips_your_party_and_restore_britain_rows(self) -> None:
-        # Regression: table rows used to be paired with mapped parties only, so
-        # the Your Party row (1 0 0 0) was stored as Other.
+    def test_other_adds_your_party_and_restore_britain(self) -> None:
+        # Wales and Scotland come from page 1, the rest from the table, so each
+        # label has to pair with its own row in both.
         result = parse_headline_vi_table(AUG_2026_TEXT)
         assert result["Other"] == {
-            "Wales": 0.0,
-            "Scotland": 1.0,
-            "North": 2.0,
-            "Midlands": 1.0,
-            "London": 3.0,
-            "Rest of South": 1.0,
+            "Wales": 2.0,
+            "Scotland": 6.0,
+            "North": 6.0,
+            "Midlands": 3.0,
+            "London": 4.0,
+            "Rest of South": 4.0,
         }
 
     def test_page_one_without_country_columns_raises(self) -> None:
@@ -949,15 +1067,15 @@ class TestParseHeadlineViTableOldFormat:
             "Rest of South": 22.0,
         }
 
-    def test_other_row_matched_by_label(self) -> None:
+    def test_other_adds_your_party_and_restore_britain(self) -> None:
         result = parse_headline_vi_table(OLD_FORMAT_TEXT)
         assert result["Other"] == {
-            "Wales": 1.0,
-            "Scotland": 4.0,
-            "North": 2.0,
-            "Midlands": 2.0,
-            "London": 2.0,
-            "Rest of South": 2.0,
+            "Wales": 6.0,
+            "Scotland": 7.0,
+            "North": 8.0,
+            "Midlands": 6.0,
+            "London": 7.0,
+            "Rest of South": 7.0,
         }
 
     @pytest.mark.parametrize("keep_header", [False, True])
@@ -1050,6 +1168,10 @@ class TestParseOldFormatRowsDirect:
         result = _parse_old_format_rows(lines, ["Con", "Lab"])
 
         assert list(result) == ["Labour"]
+
+    def test_a_repeated_label_is_rejected(self) -> None:
+        with pytest.raises(ValueError, match="Duplicate headline row: Lab"):
+            _parse_old_format_rows(["Lab 10 20 30 40 50 60"] * 2, ["Con", "Lab"])
 
     def test_no_matching_lines_returns_empty_dict(self) -> None:
         result = _parse_old_format_rows(
@@ -1240,13 +1362,16 @@ class TestBuildImportPlanRegions:
 
         assert plan.map_id == custom_map.id
         assert plan.regions_mapping == _expected_regions_mapping(custom_region_ids)
-        assert {row.region_id for row in plan.rows} == set(custom_region_ids.values())
+        assert {row.region_id for row in plan.rows} == {
+            None,
+            *custom_region_ids.values(),
+        }
 
 
 class TestBuildImportPlanFullBuild:
     """A full build over the seeded Westminster world: rows, mapping, pollster."""
 
-    def test_october_combined_cross_tab_builds_88_regional_rows(
+    def test_october_combined_cross_tab_builds_national_and_regional_rows(
         self,
         db: Database,
         westminster_world: WestminsterWorld,
@@ -1270,21 +1395,38 @@ class TestBuildImportPlanFullBuild:
         assert plan.parsed.fieldwork_start == date(2026, 10, 4)
         assert plan.parsed.fieldwork_end == date(2026, 10, 5)
         assert plan.parsed.party_macro_percentages == OCT_2026_EXPECTED_SHARES
-        assert len(plan.rows) == 88
-        assert len({(row.party_id, row.region_id) for row in plan.rows}) == 88
+        assert len(plan.rows) == _EXPECTED_ROW_COUNT
+        assert len({(row.party_id, row.region_id) for row in plan.rows}) == len(
+            plan.rows
+        )
         assert {row.party_name for row in plan.rows} == set(OCT_2026_EXPECTED_SHARES)
-        assert {row.region_id for row in plan.rows} == {
+        national = [row for row in plan.rows if row.region_id is None]
+        assert {row.party_name: row.percentage for row in national} == {
+            "Conservative": 20.0,
+            "Labour": 27.0,
+            "Liberal Democrats": 11.0,
+            "Scottish National Party": 3.0,
+            "Plaid Cymru": 1.0,
+            "Reform UK": 22.0,
+            "Green": 11.0,
+            "Other": 5.0,
+        }
+        assert {(row.macro_region, row.region_name) for row in national} == {
+            ("National", "National")
+        }
+        regional = [row for row in plan.rows if row.region_id is not None]
+        assert {row.region_id for row in regional} == {
             region_id
             for name, region_id in world.region_ids.items()
             if name != "Northern Ireland"
         }
         assert all(
             row.percentage == OCT_2026_EXPECTED_SHARES[row.party_name][row.macro_region]
-            for row in plan.rows
+            for row in regional
         )
         assert {
             row.region_name: row.percentage
-            for row in plan.rows
+            for row in regional
             if row.party_name == "Conservative"
         } == {
             "North East England": 17.0,
@@ -1325,7 +1467,7 @@ class TestBuildImportPlanFullBuild:
         # Spot-check every multi-region macro: every internal region in it
         # gets the same macro-level share. Values are Conservative's from
         # parse_headline_vi_table's own September-2026 test.
-        def _region_shares(macro: str) -> dict[int, float]:
+        def _region_shares(macro: str) -> dict[int | None, float]:
             return {
                 r.region_id: r.percentage
                 for r in plan.rows

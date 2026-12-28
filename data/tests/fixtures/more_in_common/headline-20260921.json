@@ -914,18 +914,18 @@
         "Yorkshire and The Humber": 2.0
       },
       "Other": {
-        "__national__": 1.0,
-        "East Midlands": 0.0,
-        "East of England": 2.0,
-        "London": 3.0,
-        "North East England": 1.0,
-        "North West England": 0.0,
-        "Scotland": 1.0,
-        "South East England": 1.0,
-        "South West England": 0.0,
-        "Wales": 0.0,
-        "West Midlands": 5.0,
-        "Yorkshire and The Humber": 0.0
+        "__national__": 7.0,
+        "East Midlands": 16.0,
+        "East of England": 7.0,
+        "London": 6.0,
+        "North East England": 4.0,
+        "North West England": 4.0,
+        "Scotland": 10.0,
+        "South East England": 7.0,
+        "South West England": 7.0,
+        "Wales": 3.0,
+        "West Midlands": 8.0,
+        "Yorkshire and The Humber": 8.0
       }
     }
   }

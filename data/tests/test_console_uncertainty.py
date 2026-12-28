@@ -109,7 +109,7 @@ def fixture_report() -> dict[str, Any]:
             "exclusion_reasons": {"speaker_seat": "the Speaker's seat"},
             "pairs": [
                 {"label": "2010→2015", "cells": 2810, "stood_down": 6, "lambda": 0.2381,
-                 "cross": 14159.41, "lever_squares": 59374.52, "lambda2": 0.0567,
+                 "cross": 14159.41, "lever_squares": 59374.52,
                  "residual_median": -0.267, "mad": 3.104,
                  "sigma_seat_realised": 4.6021, "residuals_used": 2719,
                  "predicted_zero": 91, "no_seat_noise": 2,
@@ -126,7 +126,7 @@ def fixture_report() -> dict[str, Any]:
                               "lambda": 0.6731}]},
                 {"label": "2019n→2024", "cells": 2626, "stood_down": 12,
                  "lambda": 0.5671,
-                 "cross": 20659.2, "lever_squares": 36456.7, "lambda2": 0.3216,
+                 "cross": 20659.2, "lever_squares": 36456.7,
                  "residual_median": -0.639, "mad": 4.185,
                  "sigma_seat_realised": 6.2051, "residuals_used": 2611,
                  "predicted_zero": 15, "no_seat_noise": 0,
@@ -141,7 +141,7 @@ def fixture_report() -> dict[str, Any]:
                              {"party_id": 1, "name": "Labour", "cells": 630,
                               "lambda": 0.1181}]},
             ],
-            "pooled": {"pairs": 2, "mean_lambda2": 0.146, "sigma_lambda": 0.3821,
+            "pooled": {"pairs": 2,
                        "mean_lambda": 0.3401, "cells": 11603,
                        "residual_median": -0.169, "mad": 2.878,
                        "sigma_seat_realised": 4.2671, "raw_median": -0.33,
@@ -153,6 +153,21 @@ def fixture_report() -> dict[str, Any]:
                        "residuals": {"percentiles": {"5": -9.5, "50": -0.17},
                                      "edges": [-1, 0, 1], "counts": [1500, 1400],
                                      "below": 5000, "above": 3703}},
+        },
+        "swing_types": {
+            "method": "RMS of measured less rule.",
+            "cases": [
+                {"election": "1983→1987", "party": "ld", "name": "Liberal Democrats",
+                 "national_swing": -2.91, "cells": 612, "measured": -0.2042,
+                 "rule": 0.2911, "deviation": -0.4953},
+                {"election": "1983→1987", "party": "lab", "name": "Labour",
+                 "national_swing": 3.29, "cells": 613, "measured": 0.5731,
+                 "rule": 0.0, "deviation": 0.5731},
+            ],
+            "fall": {"cases": 1, "mean_measured": -0.2042, "mean_deviation": -0.4953,
+                     "sigma": 0.4953},
+            "rise": {"cases": 1, "mean_measured": 0.5731, "mean_deviation": 0.5731,
+                     "sigma": 0.5731},
         },
         "decided_fraction": {
             "method": "Mean over polls.",
@@ -355,7 +370,7 @@ class TestCalibrationView:
         assert _row(body, "2019") == ["con", "44.70", "44.72", "-0.02"]
         # The λ̂ fit row, then the σ_seat row.
         assert _rows(body, "2010→2015") == [
-            ["2810", "6", "14159.4", "59374.5", "+0.24", "0.06"],
+            ["2810", "6", "14159.4", "59374.5", "+0.24"],
             [
                 "2719",
                 "91",
@@ -369,7 +384,14 @@ class TestCalibrationView:
                 "0.82 / 0.94",
             ],
         ]
-        assert "√(mean over 2 pairs of λ̂²) = √0.15" in re.sub(r"\s+", " ", body)
+        # Every party's measured swing type, then the two spreads.
+        assert _rows(body, "1983→1987") == [
+            ["Liberal Democrats", "-2.9", "612", "-0.20", "0.29", "-0.50"],
+            ["Labour", "+3.3", "613", "+0.57", "0.00", "+0.57"],
+        ]
+        spreads = "parties: mean, and σ_λ = RMS of the last column, over 1 cases"
+        assert _row(flat, f"Falling {spreads}") == ["-0.20", "", "-0.50; 0.50"]
+        assert _row(flat, f"Rising {spreads}") == ["+0.57", "", "+0.57; 0.57"]
         assert _row(body, "Pooled") == [
             "11603", "", "", "-0.17", "2.88", "4.27", "-0.33", "3.31", "4.90",
             "0.82 / 0.96",

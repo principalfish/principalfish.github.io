@@ -3,16 +3,22 @@
   if seat_id is defined else 'Seat' }} · simulation #{{ index if index is defined else '?' }}{% endblock %}
 {% block diagnostics %}{% if decomposition %}
 <section class="card">
-  <p>Exact replay verified against saved winners, seats, votes and errors. λ =
-    {{ fmt(decomposition['lambda'], '.2f') }}. Winner:
+  <p>Exact replay verified against saved winners, seats, votes and errors. Winner:
     <strong>{{ labels.parties.get(decomposition.winner, decomposition.winner) }}</strong>.</p>
 <p><a href="{{ url_for('uncertainty_explorer.simulation', index=index,
                       election_id=run.election_id) }}">Whole simulation</a> ·
   <a href="{{ url_for('uncertainty_explorer.seat', seat_id=seat_id,
                       election_id=run.election_id) }}">Seat across all simulations</a></p>
-<p>Pre-clamp x = baseline + uniform Δ + λ × (proportional Δ − uniform Δ) + applied national +
-  regional + seat error. The λ term is zero where proportional swing is disabled. Values below are
-  rounded for display; the calculation uses the full saved inputs and regenerated draws.</p>
+<p>Simulated swing D = central Δ + applied national + regional error, the same for every seat in
+  the region. The fall fraction is how much of its regional share the party loses at D. The rule's
+  fraction follows from it, from 0 (every seat moves by D) to 1 (each seat moves by the proportional
+  D, scaled to the party's strength there).</p>
+<p>λ is the random part: the party's own draw for this simulation × the spread for a falling or a
+  rising party. The spread is zero for Others and for parties very small in the region. The total
+  fraction is the rule's plus λ, kept between −0.25 and 1.5.</p>
+<p>Pre-clamp x = baseline + D + swing-type adjustment + seat error, where the adjustment is total
+  fraction × (proportional D − D). Values below are rounded for display; the calculation uses the
+  full saved inputs and regenerated draws.</p>
 {% if decomposition.fallback %}<p>Every party clamped to zero; the model restored the baseline before renormalising.</p>{% endif %}
 <div class="table-wrap">
   <table>
@@ -20,11 +26,16 @@
       <tr>
         <th scope="col">Party</th>
         <th class="num" scope="col">Baseline</th>
-        <th class="num" scope="col">Uniform Δ</th>
-        <th class="num" scope="col">Proportional Δ</th>
-        <th class="num" scope="col">λ adjustment</th>
+        <th class="num" scope="col">Central Δ</th>
         <th class="num" scope="col">Applied national</th>
         <th class="num" scope="col">Regional</th>
+        <th class="num" scope="col">Simulated swing D</th>
+        <th class="num" scope="col">Fall fraction</th>
+        <th class="num" scope="col">Rule's fraction</th>
+        <th class="num" scope="col">Party's draw × spread = λ</th>
+        <th class="num" scope="col">Total fraction</th>
+        <th class="num" scope="col">Proportional D</th>
+        <th class="num" scope="col">Swing-type adjustment</th>
         <th class="num" scope="col">Seat error</th>
         <th class="num" scope="col">Seat raw / applied SD</th>
         <th class="num" scope="col">Pre-clamp x</th>
@@ -37,7 +48,12 @@
       {% for row in decomposition.rows %}
         <tr>
           <td>{{ labels.parties.get(row.party, row.party) }}</td>
-          {% for field in ['baseline','uniform','proportional','lambda_term','national','regional','seat'] %}
+          {% for field in ['baseline','uniform','national','regional','region_swing','fall_fraction',
+                          'rule_fraction'] %}
+            <td class="num">{{ fmt(row[field], '.2f') }}</td>
+          {% endfor %}
+          <td class="num">{{ fmt(row.swing_type_draw) }} × {{ fmt(row.swing_type_sd) }} = {{ fmt(row.swing_type_error) }}</td>
+          {% for field in ['proportional_fraction','proportional','swing_type_term','seat'] %}
             <td class="num">{{ fmt(row[field], '.2f') }}</td>
           {% endfor %}
           <td class="num">{{ fmt(row.seat_raw_sd, '.2f') }} / {{ fmt(row.seat_sd, '.2f') }}</td>

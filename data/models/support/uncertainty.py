@@ -79,16 +79,30 @@ class UncertaintyConfig:
             points at ``p_ref``.
         sigma_seat: SD of a seat's departure from its region's swing, in
             points at ``p_ref``.
-        sigma_lambda: SD of the swing-type factor (0 = uniform swing,
-            1 = proportional).
+        proportional_fall_start: Fraction of its regional share a party can
+            lose with every seat still moving by the same number of points.
+            Beyond it the party loses more where it was strong. 1 switches
+            the rule off.
+        proportional_fall_full: Fraction lost from which its seats' losses
+            are fully proportional to their strength; in between, the mix
+            grows in a straight line.
+        sigma_lambda_fall: SD of the random swing-type error λ of a party that
+            falls in a region. Each party has its own draw per simulation. λ
+            is added to the proportional fraction the two settings above
+            give.
+        sigma_lambda_rise: The same for a party that rises.
         lambda_min_share: Smallest regional baseline share, in points, at
-            which a named party's swing can be proportional; below it (and
-            always for the "Others" aggregate) the swing stays additive, so
-            a near-zero baseline cannot blow the proportional term up.
-        min_polled_share: Regional poll average, in points, below which a
-            party counts as not polled in that region and gets no national
-            or regional error there (SNP and Plaid read 0 to 0.13 in English
-            crossbreaks).
+            which a named party gets a random λ; below it (and always for the
+            "Others" aggregate) λ is 0, so a near-zero baseline cannot blow
+            the random part up.
+        regional_spread_kept: How much of the English regions' true distance
+            from the England figure poll crossbreaks show. Averaged regional
+            shares are stretched by 1 over it before swings are taken. 1
+            leaves them unchanged.
+        min_polled_share: Regional poll average before the spread correction,
+            with area swings applied, in points, below which a party counts as not polled
+            in that region and gets no national or regional error there (SNP
+            and Plaid read 0 to 0.13 in English crossbreaks).
         simulations: Simulated elections per model run.
         chunk_size: Simulations drawn at once, bounding memory.
         majority_threshold: Seats needed for a majority.
@@ -103,8 +117,12 @@ class UncertaintyConfig:
     sigma_nat: float = 2.5
     sigma_reg: float = 1.5
     sigma_seat: float = 3.0
-    sigma_lambda: float = 0.3
+    proportional_fall_start: float = 0.10
+    proportional_fall_full: float = 0.40
+    sigma_lambda_fall: float = 0.6
+    sigma_lambda_rise: float = 0.3
     lambda_min_share: float = 1.0
+    regional_spread_kept: float = 0.82
     min_polled_share: float = 0.5
     simulations: int = 10_000
     chunk_size: int = 1_000
@@ -116,15 +134,28 @@ class UncertaintyConfig:
         Raises:
             UncertaintyConfigError: A value is non-finite or out of range.
         """
-        for name in ("design_effect", "n_eff_cap"):
+        for name in ("design_effect", "n_eff_cap", "regional_spread_kept"):
             _require(self, name, lambda v: v > 0, "be positive")
         for name in ("interval", "p_ref"):
             _require(self, name, lambda v: 0 < v < 1, "be in (0, 1)")
         for name in ("decided_fraction", "likely_voters_fraction"):
             _require(self, name, lambda v: 0 < v <= 1, "be in (0, 1]")
         # A σ of 0 is allowed: it switches that error term off.
-        for name in ("sigma_nat", "sigma_reg", "sigma_seat", "sigma_lambda"):
+        for name in (
+            "sigma_nat",
+            "sigma_reg",
+            "sigma_seat",
+            "sigma_lambda_fall",
+            "sigma_lambda_rise",
+        ):
             _require(self, name, lambda v: v >= 0, "be non-negative")
+        _require(self, "proportional_fall_start", lambda v: 0 <= v <= 1, "be in [0, 1]")
+        _require(
+            self,
+            "proportional_fall_full",
+            lambda v: v > self.proportional_fall_start,
+            "be above proportional_fall_start",
+        )
         _require(self, "lambda_min_share", lambda v: 0 < v <= 100, "be in (0, 100]")
         _require(self, "min_polled_share", lambda v: 0 <= v < 100, "be in [0, 100)")
         for name in ("simulations", "chunk_size", "majority_threshold"):
@@ -205,8 +236,22 @@ def load_uncertainty_config(path: Path | None = None) -> UncertaintyConfig:
         sigma_nat=_number(data, "sigma_nat", defaults.sigma_nat),
         sigma_reg=_number(data, "sigma_reg", defaults.sigma_reg),
         sigma_seat=_number(data, "sigma_seat", defaults.sigma_seat),
-        sigma_lambda=_number(data, "sigma_lambda", defaults.sigma_lambda),
+        proportional_fall_start=_number(
+            data, "proportional_fall_start", defaults.proportional_fall_start
+        ),
+        proportional_fall_full=_number(
+            data, "proportional_fall_full", defaults.proportional_fall_full
+        ),
+        sigma_lambda_fall=_number(
+            data, "sigma_lambda_fall", defaults.sigma_lambda_fall
+        ),
+        sigma_lambda_rise=_number(
+            data, "sigma_lambda_rise", defaults.sigma_lambda_rise
+        ),
         lambda_min_share=_number(data, "lambda_min_share", defaults.lambda_min_share),
+        regional_spread_kept=_number(
+            data, "regional_spread_kept", defaults.regional_spread_kept
+        ),
         min_polled_share=_number(data, "min_polled_share", defaults.min_polled_share),
         simulations=_integer(data, "simulations", defaults.simulations),
         chunk_size=_integer(data, "chunk_size", defaults.chunk_size),

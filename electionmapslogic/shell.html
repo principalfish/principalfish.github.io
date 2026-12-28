@@ -117,6 +117,11 @@
           <button type="button" class="maps-icon-btn" data-map-action="reset-zoom" aria-label="Reset zoom">⟲</button>
           <span id="mapsZoomValue" class="maps-zoom-value">100%</span>
         </div>
+        <!-- Shown by dom.js renderCertaintyControls only for a saved run with seat chances. -->
+        <div id="mapsCertaintyCard" class="maps-certainty-card" hidden>
+          <label class="maps-certainty-toggle"><input id="mapsShadeByCertainty" type="checkbox"> Shade by certainty</label>
+          <div id="mapsCertaintyLegend" class="maps-certainty-legend" hidden></div>
+        </div>
         <svg viewBox="0 0 1200 900" role="img" aria-label="Election map" class="maps-svg">
           <g id="mapContent" class="maps-map-content">
             <rect x="0" y="0" width="1200" height="900" rx="26" class="maps-water" />
@@ -124,8 +129,8 @@
         </svg>
       </div>
 
-      <!-- Notes below the map: the latest poll used and, with the modelled uncertainty shown,
-           its reading note. Filled by dom.js renderMapFooter. -->
+      <!-- Notes below the map: the latest poll used and, for a run with stored simulations,
+           the notes on reading them. Filled by dom.js renderMapFooter. -->
       <p id="mapsMapFooter" class="maps-map-footer" hidden></p>
       <p id="mapsSourceNote" class="maps-source-note" hidden></p>
 
@@ -157,6 +162,7 @@
               <tr>
                 <th data-sort-key="party" role="button" tabindex="0" title="Sort by party">Party</th>
                 <th data-sort-key="seats" role="button" tabindex="0" title="Sort by seats">Seats</th>
+                <th id="mapsVoteTotalsRangeHeader" class="seat-range-col" scope="col" title="Each party's seats in the middle 90% of simulations" aria-label="90% range of seats" hidden>90% range</th>
                 <th class="comparison-col">±</th>
                 <th class="vote-total-col" data-sort-key="votes" role="button" tabindex="0" title="Sort by votes">Votes</th>
                 <th class="vote-pct-col" data-sort-key="votePct" role="button" tabindex="0" title="Sort by vote percentage">Vote %</th>
@@ -166,7 +172,6 @@
             <tbody id="mapsVoteTotalsBody"></tbody>
           </table>
         </div>
-        <p id="mapsMapColourNote" class="maps-control-note maps-map-colour-note" hidden></p>
         <p id="mapsVoteTotalsUncalled" class="maps-control-note maps-vote-totals-uncalled" hidden></p>
       </article>
 

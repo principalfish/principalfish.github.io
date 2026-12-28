@@ -87,7 +87,9 @@ export function parliamentHasForecast(parliament) {
  * Predict-only setup that runs after `activateElection` has fetched the baseline and
  * rendered it. Constructs the parliament-specific predict model, wires the action
  * buttons, shows the predict window, and (only if the URL carries a shared scenario)
- * deserialises it and re-projects so the user lands on the shared map.
+ * deserialises it and re-projects so the user lands on the shared map. A shared scenario over
+ * 100% is refused as Submit would refuse it: its shares show in the grid, and the map keeps
+ * the starting result.
  * @returns {Promise<void>}
  */
 export async function activatePredictView() {
@@ -144,9 +146,10 @@ export async function activatePredictView() {
 
   // If a shared scenario URL is present, hydrate the model and repaint the grid so the
   // deserialised inputs show up in the cells before the projection runs.
+  const model = state.predictModel;
   const sharedPayload = new URLSearchParams(window.location.search).get("predict");
   if (sharedPayload) {
-    state.predictModel.deserialize(sharedPayload);
+    model.deserialize(sharedPayload);
     renderPredict();
   }
   // Always run an initial projection so the vote-totals table and subtitle reflect the model
@@ -154,15 +157,42 @@ export async function activatePredictView() {
   // baseline election alone leaves inconsistent — notably the multi-member flag for Senate's
   // seats-up view, whose default currentElection (the current-senate chamber) is multi-member
   // while the loaded baseline is single-winner, which otherwise leaves the totals empty.
-  runPredictProjection();
+  if (!model.validate().length) {
+    runPredictProjection();
+    return;
+  }
+  runPredictProjection(model.startingSeats());
+  alertIfOverLimit(model);
+}
+
+/**
+ * Alerts the reader when any region's shares pass 100% (which would imply a negative share for
+ * "other parties", for which `projectSeat` has no defined behaviour). The alert lists up to
+ * four offending regions with their totals — the cap keeps the dialog readable when many rows
+ * are out of bounds.
+ * @param {object} model
+ * @returns {boolean} True when the prediction is over the limit and shouldn't be used.
+ */
+function alertIfOverLimit(model) {
+  const invalid = model.validate();
+  if (!invalid.length) return false;
+  const summary = invalid
+    .slice(0, 4)
+    .map((r) => `${r.regionLabel} (${r.total}%)`)
+    .join(", ");
+  window.alert(
+    `Entered percentages exceed 100% for: ${summary}${invalid.length > 4 ? ", ..." : ""}. Please reduce inputs before submitting.`,
+  );
+  return true;
 }
 
 /**
  * Projects the predict model and pushes the result through the regular render pipeline.
  * Reads `state.predictModel`; no-op when null.
+ * @param {Seat[]} [projectedSeats] - Seats to show; defaults to the model's projection.
  * @returns {void}
  */
-function runPredictProjection() {
+function runPredictProjection(projectedSeats = state.predictModel?.project()) {
   const model = state.predictModel;
   if (!model) return;
 
@@ -180,7 +210,6 @@ function runPredictProjection() {
   // Only state.electionData (the projection output) changes between projections — the
   // baseline / map / region-labels were set once in activateElection and the model
   // now reads them straight from state via getters.
-  const projectedSeats = model.project();
   state.setElectionDataFromSeats(projectedSeats, predictLabel);
 
   // Point the display comparison (the vote-totals ± / gains column) at the right baseline for the
@@ -215,11 +244,8 @@ function runPredictProjection() {
  * Submit handler. Wired to the `[data-predict-action="submit"]` button via
  * `setPredictActionHandlers` in `activatePredictView`.
  *
- * Runs `model.validate()` to find any region whose entered party shares sum above 100%
- * (which would imply a negative residual for "other parties" and produce undefined
- * behaviour in `projectSeatUniformSwing`). On invalid input, surfaces a blocking
- * `window.alert` listing up to four offending regions with their totals — the cap keeps
- * the dialog readable when many rows are out of bounds — and bails without projecting.
+ * Refuses a prediction with a region over 100% (see {@link alertIfOverLimit}), leaving the
+ * map as it is.
  *
  * On valid input, delegates to `runPredictProjection` which pulls a fresh `Seat[]` out
  * of the model, swaps it into `state.electionData`, and re-renders the map / right panel
@@ -231,22 +257,8 @@ function runPredictProjection() {
  * @returns {void}
  */
 function handlePredictSubmit() {
-  // Validate before projecting — a row whose entered shares exceed 100 produces a
-  // negative residual for "other parties", which projectSeatUniformSwing has no defined
-  // behaviour for. Cap the alert at the first 4 offenders so the dialog stays readable.
   const model = state.predictModel;
-  if (!model) return;
-  const invalid = model.validate();
-  if (invalid.length) {
-    const summary = invalid
-      .slice(0, 4)
-      .map((r) => `${r.regionLabel} (${r.total}%)`)
-      .join(", ");
-    window.alert(
-      `Entered percentages exceed 100% for: ${summary}${invalid.length > 4 ? ", ..." : ""}. Please reduce inputs before submitting.`,
-    );
-    return;
-  }
+  if (!model || alertIfOverLimit(model)) return;
   runPredictProjection();
 }
 
@@ -284,14 +296,10 @@ function handlePredictReset() {
  * the load fails — missing anchor election, network error, or empty seat array —
  * surfaces a blocking `window.alert` and bails.
  *
- * On success, first calls `model.setAggregateExpanded(true)` so the forecast loads at
- * per-region granularity — collapsed, the whole aggregate (England for Westminster,
- * Scotland for Holyrood) would take a single swing across all its seats and couldn't
- * reproduce the per-region model output the forecast was built from. Then calls
- * `model.loadSimulationShares(simulationSeats)`, which writes the forecast's per-region
- * shares into the model's input map(s) (`PredictModel.loadSharesFromSeats` now skips the
- * synthetic aggregate, keeping the sub-region rows). Then re-renders the grid so forecast
- * values become editable, and re-projects.
+ * On success, shows the regions (`model.setAggregateExpanded(true)`), so the reader sees each
+ * one's forecast, and calls `model.loadSimulationShares(simulationSeats)`, which replaces the
+ * entered shares with the forecast's exact per-region ones. Then re-renders the grid, where
+ * they show as editable whole numbers, and re-projects.
  *
  * No-ops silently if `state.predictModel` is null.
  *
@@ -300,8 +308,7 @@ function handlePredictReset() {
 async function handlePredictApply() {
   // The simulation file is prefetched from activatePredictView so this normally resolves
   // from cache; on cache miss (slow prefetch / previous fetch failure) ensurePredictSimulation
-  // falls back to fetching synchronously. loadSimulationShares writes the forecast into the
-  // model's input maps, then re-render makes those values appear in the grid before projection.
+  // falls back to fetching synchronously.
   const model = state.predictModel;
   if (!model) return;
   const simulationSeats = await ensurePredictSimulation(state.currentParliament);
@@ -309,11 +316,6 @@ async function handlePredictApply() {
     window.alert("Current prediction data is not available.");
     return;
   }
-  // Expand the aggregate to per-region rows before loading so each region carries its own
-  // swing. Collapsed, the whole aggregate (England / Scotland) takes a single swing across
-  // all its seats — buildSwings only reads sub-region rows when expanded — which can't
-  // reproduce the per-region model output the current forecast was built from. No-op for
-  // models without an aggregate config.
   model.setAggregateExpanded(true);
   model.loadSimulationShares(simulationSeats);
   renderPredict();
@@ -415,7 +417,8 @@ async function loadPredictSpecialSeats(model) {
 /**
  * Share handler. Wired to `[data-predict-action="share"]`.
  *
- * Composes a fully-qualified URL containing the current predict scenario via
+ * Refuses a prediction with a region over 100% (see {@link alertIfOverLimit}), as Submit does.
+ * Otherwise composes a fully-qualified URL containing the current predict scenario via
  * `buildRouteSearchParams('predict')` (which embeds `model.serialize()` as the
  * `?predict=` payload alongside `?view=predict` and `?election=...`). Then walks a
  * three-tier delivery fallback so the URL is always accessible to the user:
@@ -435,6 +438,8 @@ async function loadPredictSpecialSeats(model) {
  * @returns {Promise<void>}
  */
 async function handlePredictShare() {
+  const model = state.predictModel;
+  if (!model || alertIfOverLimit(model)) return;
   // Try Web Share first (mobile-native sheet), then async clipboard, then fall back to
   // a prompt() so the URL is always copyable. Both Web Share and Clipboard need a user
   // gesture and a secure context; this fn is invoked from a click so the gesture is

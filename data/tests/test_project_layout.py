@@ -73,13 +73,14 @@ def test_pytest_run_is_limited_to_tests_folder() -> None:
 
 
 def test_scripts_folder_holds_only_the_live_scripts() -> None:
-    """Finished one-offs live in archive/; scripts/ keeps the rebuild and backup."""
+    """Finished one-offs live in archive/; scripts/ keeps rebuilds, repair and backup."""
     scripts = sorted(path.name for path in (DATA_DIR / "scripts").glob("*.py"))
     assert scripts == [
         "__init__.py",
         "backup_db.py",
         "rebuild_database.py",
         "rebuild_model_trends.py",
+        "repair_westminster_polls.py",
     ]
 
 

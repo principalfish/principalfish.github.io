@@ -1,0 +1,166 @@
+{
+ "comres": {"pollster": "ComRes", "areas": {
+  "East Midlands": ["East Midlands"],
+  "East of England": ["East of England"],
+  "Eastern": ["East of England"],
+  "London": ["London"],
+  "North East England": ["North East England"],
+  "North West England": ["North West England"],
+  "Scotland": ["Scotland"],
+  "South East England": ["South East England"],
+  "South West England": ["South West England"],
+  "Wales": ["Wales"],
+  "West Midlands": ["West Midlands"],
+  "Yorkshire and Humber": ["Yorkshire and The Humber"]
+ }},
+ "deltapoll": {"pollster": "Deltapoll", "areas": {
+  "London": ["London"],
+  "Midlands": ["East Midlands", "West Midlands"],
+  "North": ["North East England", "North West England", "Yorkshire and The Humber"],
+  "Rest of South": ["East of England", "South East England", "South West England"],
+  "Scotland": ["Scotland"],
+  "Wales": ["Wales"]
+ }},
+ "gfk": {"pollster": "GfK", "areas": {
+  "East Midlands": ["East Midlands"],
+  "East of England": ["East of England"],
+  "London": ["London"],
+  "North East": ["North East England"],
+  "North West": ["North West England"],
+  "Scotland": ["Scotland"],
+  "South East": ["South East England"],
+  "South West": ["South West England"],
+  "Wales": ["Wales"],
+  "West Midlands": ["West Midlands"],
+  "Yorkshire and Humber": ["Yorkshire and The Humber"]
+ }},
+ "icm": {"pollster": "ICM", "areas": {
+  "Midlands": ["East Midlands", "East of England", "West Midlands"],
+  "North": ["North East England", "North West England", "Yorkshire and The Humber"],
+  "Scotland": ["Scotland"],
+  "South": ["London", "South East England", "South West England"],
+  "Wales": ["Wales"]
+ }},
+ "icm3": {"pollster": "ICM", "areas": {
+  "Midlands": ["East Midlands", "West Midlands"],
+  "North England": ["North East England", "North West England", "Yorkshire and The Humber"],
+  "Scotland": ["Scotland"],
+  "South East": ["East of England", "London", "South East England"],
+  "South West": ["South West England"],
+  "Wales": ["Wales"]
+ }},
+ "mori": {"pollster": "Ipsos", "areas": {
+  "London": ["London"],
+  "Midlands": ["East Midlands", "East of England", "West Midlands"],
+  "North": ["North East England", "North West England", "Yorkshire and The Humber"],
+  "Scotland": ["Scotland"],
+  "South": ["South East England", "South West England"],
+  "Wales": ["Wales"]
+ }},
+ "opinium": {"pollster": "Opinium", "areas": {
+  "England": ["East Midlands", "East of England", "London", "North East England", "North West England", "South East England", "South West England", "West Midlands", "Yorkshire and The Humber"],
+  "Scotland": ["Scotland"],
+  "Wales": ["Wales"]
+ }},
+ "opinium2": {"pollster": "Opinium", "areas": {
+  "London": ["London"],
+  "Midlands": ["East Midlands", "West Midlands"],
+  "North": ["North East England", "North West England", "Yorkshire and The Humber"],
+  "Scotland": ["Scotland"],
+  "South": ["East of England", "South East England", "South West England"],
+  "Wales": ["Wales"]
+ }},
+ "orb": {"pollster": "ORB", "areas": {
+  "East Midlands": ["East Midlands"],
+  "Eastern": ["East of England"],
+  "London": ["London"],
+  "North East": ["North East England"],
+  "North West": ["North West England"],
+  "Scotland": ["Scotland"],
+  "South East": ["South East England"],
+  "South West": ["South West England"],
+  "Wales": ["Wales"],
+  "West Midlands": ["West Midlands"],
+  "Yorks and Humber": ["Yorkshire and The Humber"]
+ }},
+ "panelbase": {"pollster": "Panelbase", "areas": {
+  "East Anglia": ["East of England"],
+  "East Midlands": ["East Midlands"],
+  "London": ["London"],
+  "North East": ["North East England"],
+  "North West": ["North West England"],
+  "Scotland": ["Scotland"],
+  "South East": ["South East England"],
+  "South West": ["South West England"],
+  "Wales": ["Wales"],
+  "West Midlands": ["West Midlands"],
+  "Yorkshire": ["Yorkshire and The Humber"]
+ }},
+ "redfield": {"pollster": "Redfield & Wilton", "areas": {
+  "East Midlands": ["East Midlands"],
+  "Eastern": ["East of England"],
+  "London": ["London"],
+  "North East": ["North East England"],
+  "North West": ["North West England"],
+  "Scotland": ["Scotland"],
+  "South East": ["South East England"],
+  "South West": ["South West England"],
+  "Wales": ["Wales"],
+  "West Midlands": ["West Midlands"],
+  "Yorks and Humber": ["Yorkshire and The Humber"]
+ }},
+ "survation": {"pollster": "Survation", "areas": {
+  "London": ["London"],
+  "Midlands": ["East Midlands", "West Midlands"],
+  "North": ["North East England", "North West England", "Yorkshire and The Humber"],
+  "Scotland": ["Scotland"],
+  "South": ["East of England", "South East England", "South West England"],
+  "Wales": ["Wales"]
+ }},
+ "survationall": {"pollster": "Survation", "areas": {
+  "East": ["East of England"],
+  "East Midlands": ["East Midlands"],
+  "London": ["London"],
+  "North East": ["North East England"],
+  "North West": ["North West England"],
+  "Scotland": ["Scotland"],
+  "South East": ["South East England"],
+  "South West": ["South West England"],
+  "Wales": ["Wales"],
+  "West Midlands": ["West Midlands"],
+  "Yorkshire and Humber": ["Yorkshire and The Humber"]
+ }},
+ "whitestone": {"pollster": "Whitestone Insight", "areas": {
+  "East Midlands": ["East Midlands"],
+  "Eastern": ["East of England"],
+  "London": ["London"],
+  "North East": ["North East England"],
+  "North West": ["North West England"],
+  "Scotland": ["Scotland"],
+  "South East": ["South East England"],
+  "South West": ["South West England"],
+  "Wales": ["Wales"],
+  "West Midlands": ["West Midlands"],
+  "Yorks and Humber": ["Yorkshire and The Humber"]
+ }},
+ "yougov": {"pollster": "YouGov", "areas": {
+  "London": ["London"],
+  "Midlands and Wales": ["East Midlands", "Wales", "West Midlands"],
+  "North England": ["North East England", "North West England", "Yorkshire and The Humber"],
+  "Rest of South": ["East of England", "South East England", "South West England"],
+  "Scotland": ["Scotland"]
+ }},
+ "yougov2": {"pollster": "YouGov", "areas": {
+  "London": ["London"],
+  "Midlands": ["East Midlands", "West Midlands"],
+  "North": ["North East England", "North West England", "Yorkshire and The Humber"],
+  "Scotland": ["Scotland"],
+  "South": ["East of England", "South East England", "South West England"],
+  "Wales": ["Wales"]
+ }},
+ "yougov3": {"pollster": "YouGov", "areas": {
+  "England": ["East Midlands", "East of England", "London", "North East England", "North West England", "South East England", "South West England", "West Midlands", "Yorkshire and The Humber"],
+  "Scotland": ["Scotland"],
+  "Wales": ["Wales"]
+ }}
+}

@@ -24,6 +24,7 @@ from importers.polls.bases import (
     region_refs,
     replace_poll_bases,
 )
+from importers.polls.sanity import check_national_total
 from importers.polls.types import PollImportResult
 
 DEFAULT_XLSX_URL = "https://cms.findoutnow.co.uk/app/uploads/2026/02/11th-February-VI-Find-Out-Now.xlsx"
@@ -42,6 +43,8 @@ PARTY_NAME_MAP = {
     "Scottish National Party": "Scottish National Party",
     "Scottish National Party (SNP)": "Scottish National Party",
     "Plaid Cymru": "Plaid Cymru",
+    "Restore Britain": "Other",
+    "Your Party": "Other",
     "Other": "Other",
 }
 
@@ -458,6 +461,54 @@ def _to_percentage(value: object) -> float:
     return float(round(pct))
 
 
+def _party_rows(sheet: Any, rows: range) -> tuple[dict[str, list[int]], list[str]]:
+    """Find the rows each party's shares are printed in, down to "Filtered N".
+
+    Args:
+        sheet: The worksheet, with its labels in the first column.
+        rows: The rows below the table's header.
+
+    Returns:
+        ``(party_rows, unmapped)``: canonical party -> its rows, more than one when
+        several labels share a party, and the labels that match no party.
+
+    Raises:
+        ValueError: If a party's label is printed twice.
+    """
+    party_rows: dict[str, list[int]] = {}
+    unmapped: list[str] = []
+    seen: set[str] = set()
+    for row in rows:
+        label = _cell_text(sheet.cell(row, 1).value)
+        if not label:
+            continue
+        if normalize_name(label) == "filtered n":
+            break
+        canonical_party = PARTY_NAME_MAP.get(label)
+        if canonical_party is None:
+            unmapped.append(label)
+            continue
+        if label in seen:
+            raise ValueError(f"Duplicate Find Out Now party row: {label}")
+        seen.add(label)
+        party_rows.setdefault(canonical_party, []).append(row)
+    return party_rows, unmapped
+
+
+def _summed_percentage(sheet: Any, rows: list[int], col: int) -> float:
+    """Add one column's shares over *rows*, rounding only the total.
+
+    The cells are unrounded, so small parties of under half a percent each still count.
+
+    Raises:
+        ValueError: If a cell is empty.
+    """
+    values = [sheet.cell(row, col).value for row in rows]
+    if None in values:
+        raise ValueError("Encountered empty percentage cell")
+    return _to_percentage(sum(float(value) for value in values))
+
+
 def parse_poll(workbook: Any, *, fieldwork_year_hint: int | None = None) -> ParsedPoll:
     """Extract poll metadata and vote-intention percentages from an openpyxl workbook.
 
@@ -466,8 +517,10 @@ def parse_poll(workbook: Any, *, fieldwork_year_hint: int | None = None) -> Pars
     or falls back to a ``"Q2"`` sheet that contains national-only figures.
 
     Party labels are normalised via ``PARTY_NAME_MAP``; region headers are
-    mapped to internal names via ``REGION_HEADER_TO_INTERNAL``.  Rows labelled
-    ``"filtered n"`` (case-insensitive) act as a sentinel stopping row iteration.
+    mapped to internal names via ``REGION_HEADER_TO_INTERNAL``.  Labels that share a
+    party (Restore Britain and Your Party count as Other) are added together.  Rows
+    labelled ``"filtered n"`` (case-insensitive) act as a sentinel stopping row
+    iteration.
 
     Args:
         workbook: An openpyxl ``Workbook`` object, typically produced by
@@ -486,8 +539,10 @@ def parse_poll(workbook: Any, *, fieldwork_year_hint: int | None = None) -> Pars
         ValueError: If the fieldwork date or sample size cannot be found or
             parsed, if the regional header row or ``"All"`` column cannot be
             located, if fewer than six region columns are resolved, if neither a
-            ``"Headline VI"`` nor a ``"Q2"`` sheet exists, or if any of the
-            required party rows are absent from the parsed data.
+            ``"Headline VI"`` nor a ``"Q2"`` sheet exists, if any of the
+            required party rows are absent from the parsed data or printed twice,
+            or if the national shares sum to less than
+            ``sanity.MIN_NATIONAL_TOTAL``.
     """
     cover_sheet_name = (
         "Cover page" if "Cover page" in workbook.sheetnames else workbook.sheetnames[0]
@@ -548,24 +603,16 @@ def parse_poll(workbook: Any, *, fieldwork_year_hint: int | None = None) -> Pars
                 "Could not resolve sufficient region columns in Headline VI"
             )
 
-        for row in range(header_row + 1, header_row + 40):
-            party_label = _cell_text(sheet.cell(row, 1).value)
-            if not party_label:
-                continue
-            if normalize_name(party_label) == "filtered n":
-                break
-            canonical_party = PARTY_NAME_MAP.get(party_label)
-            if canonical_party is None:
-                continue
-
+        party_rows, unmapped_labels = _party_rows(
+            sheet, range(header_row + 1, header_row + 40)
+        )
+        for canonical_party, rows in party_rows.items():
             region_values: dict[str, float] = {}
-            region_values[NATIONAL_KEY] = _to_percentage(
-                sheet.cell(row, national_column).value
+            region_values[NATIONAL_KEY] = _summed_percentage(
+                sheet, rows, national_column
             )
             for col, internal_region in region_columns.items():
-                region_values[internal_region] = _to_percentage(
-                    sheet.cell(row, col).value
-                )
+                region_values[internal_region] = _summed_percentage(sheet, rows, col)
             party_region_percentages[canonical_party] = region_values
         bases = _parse_filtered_n(sheet, header_row, national_column, region_columns)
     else:
@@ -590,17 +637,12 @@ def parse_poll(workbook: Any, *, fieldwork_year_hint: int | None = None) -> Pars
         if header_row is None or national_column is None:
             raise ValueError("Could not locate 'All' (national) column in Q2 sheet")
 
-        for row in range(header_row + 1, header_row + 50):
-            party_label = _cell_text(sheet.cell(row, 1).value)
-            if not party_label:
-                continue
-            if normalize_name(party_label) == "filtered n":
-                break
-            canonical_party = PARTY_NAME_MAP.get(party_label)
-            if canonical_party is None:
-                continue
+        party_rows, unmapped_labels = _party_rows(
+            sheet, range(header_row + 1, header_row + 50)
+        )
+        for canonical_party, rows in party_rows.items():
             party_region_percentages[canonical_party] = {
-                NATIONAL_KEY: _to_percentage(sheet.cell(row, national_column).value)
+                NATIONAL_KEY: _summed_percentage(sheet, rows, national_column)
             }
 
     required_parties = {
@@ -616,6 +658,14 @@ def parse_poll(workbook: Any, *, fieldwork_year_hint: int | None = None) -> Pars
     missing = sorted(required_parties - set(party_region_percentages.keys()))
     if missing:
         raise ValueError(f"Missing expected party rows in workbook: {missing}")
+    check_national_total(
+        "Find Out Now",
+        {
+            party: shares[NATIONAL_KEY]
+            for party, shares in party_region_percentages.items()
+        },
+        unmapped_labels,
+    )
 
     return ParsedPoll(
         sample_size=sample_size,

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% macro dates(count) %}{{ count }} date{{ "" if count == 1 else "s" }}{% endmacro %}
+{% macro predictions(count) %}{{ count }} stored prediction{{ "" if count == 1 else "s" }}{% endmacro %}
+{% macro automatic_or_days(value) %}{% if value is none %}Automatic, from the model's settings{% else %}{{ value }} days for every date{% endif %}{% endmacro %}
+{% block content %}
+  {% set form = preview.form %}
+  <section class="card">
+    <h2>Preview: {{ form.start_date }} to {{ form.end_date }}</h2>
+    <p>Nothing has been run or written yet.</p>
+    <div class="table-wrap">
+      <table>
+        <tbody>
+          <tr><th scope="row">Dates to run</th><td>{{ form.days }}</td></tr>
+          <tr><th scope="row">Stored predictions overwritten</th><td>{{ preview.overwritten }}</td></tr>
+          <tr><th scope="row">New predictions</th><td>{{ preview.new }}</td></tr>
+          <tr><th scope="row">Rough duration</th><td>{{ preview.duration }}</td></tr>
+          <tr><th scope="row">Time limit</th><td>{{ preview.time_limit }}</td></tr>
+          <tr><th scope="row">Polling window</th><td>{{ automatic_or_days(form.lookback_days) }}</td></tr>
+          <tr><th scope="row">Half-life</th><td>{{ automatic_or_days(form.half_life_days) }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><a class="button" href="{{ url_for('range_run.form', start_date=form.start_date, end_date=form.end_date, lookback_days=form.lookback_days, half_life_days=form.half_life_days) }}">Change the range</a></p>
+  </section>
+
+  <section class="card">
+    <h2>Run and save</h2>
+    <p class="text-warning">
+      <strong>This overwrites {{ predictions(preview.overwritten) }}</strong>{% if preview.new %} and adds {{ preview.new }} new{% endif %},
+      and rewrites the tracked file <code>electionmaps/data/results/model_output_trends.json</code>,
+      and <code>model_output_trends_meta.json</code> beside it if the last date that works is the latest prediction.
+      A date that fails normally keeps the prediction it had.
+    </p>
+    {% if preview.tracker_break %}
+      <p class="text-warning">
+        <strong>The poll tracker's line will break where the settings change.</strong>
+        {{ predictions(preview.tracker_break.count) }} outside this range
+        ({{ preview.tracker_break.first }} to {{ preview.tracker_break.last }})
+        {{ "was" if preview.tracker_break.count == 1 else "were" }} made with other settings than this run would use.
+        To keep the line whole, run {{ preview.unbroken_range[0] }} to {{ preview.unbroken_range[1] }}.
+      </p>
+    {% endif %}
+    {% if preview.past_newest_poll %}
+      <p class="text-warning">
+        {{ dates(preview.past_newest_poll) }} in this range {{ "is" if preview.past_newest_poll == 1 else "are" }}
+        after the newest poll ({{ preview.newest_poll }}). An ordinary run stops at the newest poll and this one does not,
+        so the last of them can become the site's current prediction at the next export.
+      </p>
+    {% endif %}
+    <p>
+      <strong>Back up first:</strong> use <strong>Backup now</strong> on the
+      <a href="{{ url_for('admin.admin_page') }}">Admin page</a>, or run
+      <code>./election_data/bin/python scripts/backup_db.py</code> from <code>data/</code>.
+    </p>
+    <p>
+      The run holds the console's single run slot until it ends, so no other run or export can start.
+      Stopping or reloading the console stops the run after the date in hand at the latest; the dates
+      already done stay saved.
+    </p>
+    <form method="post" action="{{ url_for('range_run.run', token=token) }}" class="form">
+      <input type="hidden" name="dry_run" value="false">
+      <label class="checkbox">
+        <input type="checkbox" name="confirm_overwrite" required>
+        Overwrite the stored predictions from {{ form.start_date }} to {{ form.end_date }}
+      </label>
+      <label class="checkbox">
+        <input type="checkbox" name="export_when_done">
+        Export when done
+      </label>
+      <small>Refreshes the current simulation's data files, if every date worked.</small>
+      <button type="submit" class="button button-danger">Run and overwrite</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Full dry run</h2>
+    <p>
+      Computes every date without saving anything, to find dates that would fail. It takes as long
+      as the real run ({{ preview.duration }}) and holds the run slot too.
+    </p>
+    <form method="post" action="{{ url_for('range_run.run', token=token) }}" class="form">
+      <input type="hidden" name="dry_run" value="true">
+      <button type="submit" class="button">Start the dry run</button>
+    </form>
+  </section>
+{% endblock %}

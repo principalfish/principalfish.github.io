@@ -219,21 +219,6 @@ a {
   max-width: 100%;
 }
 
-/* "Show with modelled uncertainty", directly below the subtitle. */
-.maps-modelled-uncertainty:not([hidden]) {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin: 0.35rem 0 0;
-  color: #173253;
-  font: 600 0.9rem/1.2 "DM Sans", "Segoe UI", sans-serif;
-  cursor: pointer;
-}
-
-.maps-modelled-uncertainty input {
-  margin: 0;
-}
-
 .maps-election-countdown {
   margin: 0.3rem 0 0;
   color: #16a34a;
@@ -557,6 +542,71 @@ a {
   gap: 0.4rem;
   font: 700 0.68rem/1.1 "DM Sans", "Segoe UI", sans-serif;
   color: #334155;
+}
+
+/* The "Shade by certainty" box, bottom left on the map, with its legend beneath while ticked. */
+.maps-certainty-card {
+  position: absolute;
+  left: 0.7rem;
+  bottom: 0.7rem;
+  z-index: 6;
+  max-width: calc(100% - 1.4rem);
+  border: 1px solid rgba(15, 23, 42, 0.3);
+  border-radius: 8px;
+  background: rgba(248, 251, 255, 0.94);
+  padding: 0.42rem 0.52rem;
+  color: #0f172a;
+  font: 700 0.74rem/1.2 "DM Sans", "Segoe UI", sans-serif;
+  cursor: default;
+}
+
+.maps-certainty-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.maps-certainty-toggle input {
+  margin: 0;
+  accent-color: #1f3b5a;
+}
+
+.maps-certainty-legend p {
+  margin: 0.42rem 0 0.28rem;
+}
+
+.maps-certainty-legend ul {
+  display: grid;
+  gap: 0.22rem 0.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #334155;
+}
+
+.maps-certainty-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+}
+
+.maps-certainty-swatches {
+  display: inline-flex;
+  border: 1px solid rgba(15, 23, 42, 0.22);
+}
+
+.maps-certainty-swatches span {
+  width: 0.85rem;
+  height: 0.7rem;
+}
+
+/* Two columns on phones: a shorter legend covers less of a small map. */
+@media (max-width: 640px) {
+  .maps-certainty-legend ul {
+    grid-template-columns: repeat(2, max-content);
+  }
 }
 
 .maps-toolbar-group {
@@ -1083,7 +1133,6 @@ a {
 .maps-vote-totals--collapsed .maps-predict-tabs,
 .maps-vote-totals--collapsed .maps-senate-forecast-comparison,
 #mapsVoteTotalsCard.maps-vote-totals--collapsed .maps-table,
-#mapsVoteTotalsCard.maps-vote-totals--collapsed .maps-map-colour-note,
 #mapsVoteTotalsCard.maps-vote-totals--collapsed .maps-vote-totals-uncalled,
 #mapsVoteTotalsCard.maps-vote-totals--collapsed #mapsVoteTotalsToggle {
   display: none;
@@ -1137,8 +1186,17 @@ a {
   cursor: pointer;
 }
 
-.maps-table .vote-pct-col {
+.maps-table .vote-pct-col,
+.maps-table td.seat-range-col {
   white-space: nowrap;
+}
+
+/* Six columns with the seat range: tighter cells keep them inside a phone's width. A name too
+   long even so scrolls sideways within .maps-vote-table-scroll. */
+@media (max-width: 480px) {
+  .maps-table:has(td.seat-range-col) :is(th, td) {
+    padding-inline: 0.2rem;
+  }
 }
 
 .maps-table.hide-comparison-cols .comparison-col {
@@ -1231,14 +1289,9 @@ a {
 
 .maps-polltracker-card {
   min-height: 630px;
-  display: grid;
-  grid-template-rows: auto auto auto minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   gap: 0.5rem;
-}
-
-/* The note under the controls takes a row while Uncertainty is ticked. */
-.is-uncertainty-shown .maps-polltracker-card {
-  grid-template-rows: auto auto auto auto minmax(0, 1fr);
 }
 
 .maps-polltracker-status {
@@ -1246,7 +1299,7 @@ a {
 }
 
 /* Notes below the map or the poll tracker chart: smaller and quieter than the header, one line
-   each (the latest poll used, then the nowcast reading note when it is shown). */
+   each (the latest poll used, then the notes on reading the simulation when one is shown). */
 .maps-map-footer:not([hidden]) {
   display: grid;
   gap: 0.15rem;
@@ -1255,14 +1308,26 @@ a {
   font: 400 0.78rem/1.3 "Source Sans 3", "Segoe UI", sans-serif;
 }
 
+/* The tracker card's own gap already spaces the line from the chart. */
+.maps-polltracker-card .maps-map-footer {
+  margin-top: 0;
+}
+
 .maps-polltracker-controls {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
+  gap: 0.45rem 0.9rem;
+}
+
+/* The view radios, with the Uncertainty box on its own row below them. */
+.maps-polltracker-choices {
+  display: grid;
+  justify-items: start;
   gap: 0.45rem;
 }
 
-.maps-polltracker-switch:not([hidden]) {
+.maps-polltracker-switch {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1293,23 +1358,6 @@ a {
   margin-left: auto;
 }
 
-/* Unticked, the controls are flex items of the one controls row. With Uncertainty ticked, the
-   mode-specific controls (Seats / Vote % / Uncertainty, or Majority / Largest party) take a full
-   row of their own under the view switch and date range. */
-.maps-polltracker-view:not(.is-uncertainty-shown) .maps-polltracker-secondary,
-.maps-polltracker-view:not(.is-uncertainty-shown) #mapsPollTrackerMetrics {
-  display: contents;
-}
-
-.is-uncertainty-shown .maps-polltracker-secondary {
-  display: flex;
-  order: 1;
-  flex-basis: 100%;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem;
-}
-
 .maps-polltracker-range-btn {
   padding: 0.28rem 0.48rem;
   font-size: 0.74rem;
@@ -1318,13 +1366,18 @@ a {
 .maps-polltracker-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 0.28rem;
+  gap: 0.4rem;
   border: 1px solid rgba(15, 23, 42, 0.2);
   border-radius: 999px;
   background: #f8fbff;
   color: #173253;
   font: 700 0.78rem/1 "DM Sans", "Segoe UI", sans-serif;
-  padding: 0.2rem 0.5rem;
+  padding: 0.36rem 0.65rem;
+}
+
+/* Browsers give radios an uneven margin, which sets them off centre beside their label. */
+.maps-polltracker-toggle input {
+  margin: 0;
 }
 
 .maps-polltracker-party-controls {
@@ -1342,6 +1395,7 @@ a {
 }
 
 .maps-polltracker-chart-wrap {
+  flex: 1 0 auto;
   border: 1px solid rgba(15, 23, 42, 0.16);
   border-radius: 10px;
   background: #f8fbff;

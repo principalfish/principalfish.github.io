@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
+import re
 from typing import ClassVar
 
 import pytest
 
-from importers.polls.sanity import regional_alignment_problem, regional_basis_problem
+from importers.polls.sanity import (
+    check_national_total,
+    national_total_problem,
+    regional_alignment_problem,
+    regional_basis_problem,
+)
 
 
 class TestRegionalAlignmentProblem:
@@ -116,3 +122,47 @@ class TestRegionalBasisProblem:
     def test_nothing_to_compare_is_not_a_problem(self) -> None:
         assert regional_basis_problem({}, self._NATIONAL) is None
         assert regional_basis_problem({"London": {"Green": 9.0}}, {}) is None
+
+
+class TestNationalTotalProblem:
+    @pytest.mark.parametrize("total", [97.0, 100.0, 103.0])
+    def test_a_full_row_is_fine(self, total: float) -> None:
+        assert national_total_problem({"Labour": 60.0, "Other": total - 60}) is None
+
+    @pytest.mark.parametrize("total", [96.0, 104.0])
+    def test_a_total_off_100_names_the_unmapped_labels(self, total: float) -> None:
+        problem = national_total_problem({"Labour": total}, ["New Party"])
+        assert problem == (
+            f"national shares sum to {total:g}, outside 97 to 103"
+            " (unmapped labels: 'New Party')"
+        )
+
+    def test_no_unmapped_label_is_said_outright(self) -> None:
+        assert "none found" in (national_total_problem({"Labour": 50.0}) or "")
+
+    def test_warning_is_logged_only_for_a_problem(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        check_national_total("Pollster", {"Labour": 100.0})
+        assert not caplog.records
+        # The lowest total still stored, for all that it is short.
+        check_national_total("Pollster", {"Labour": 90.0}, ["New Party"])
+        assert [record.levelname for record in caplog.records] == ["WARNING"]
+        assert "Pollster: national shares sum to 90" in caplog.text
+
+    def test_a_total_below_90_is_refused_naming_what_was_read(self) -> None:
+        national = {"Labour": 60.0, "Other": 29.5}
+        message = (
+            "Rejected Pollster poll: national shares sum to 89.5, below 90"
+            " (read: Labour 60, Other 29.5; unmapped labels: 'New Party')"
+        )
+        with pytest.raises(ValueError, match=f"^{re.escape(message)}$"):
+            check_national_total("Pollster", national, ["New Party"])
+
+    def test_an_empty_national_row_is_refused(self) -> None:
+        with pytest.raises(ValueError, match=r"sum to 0, below 90 \(read: nothing"):
+            check_national_total("Pollster", {})
+
+    def test_an_importer_that_collects_no_labels_says_so(self) -> None:
+        problem = national_total_problem({"Labour": 50.0}, None)
+        assert problem is not None and "(unmapped labels: not collected)" in problem

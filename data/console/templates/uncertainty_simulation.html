@@ -6,9 +6,13 @@
 </p>
 <section class="card">
   <h3>National result</h3>
-  <p>λ = {{ fmt(lambda_value, '.2f') }}.{% if lambda_stats %} SD {{ fmt(lambda_stats.sd, '.2f') }},
-    z {{ fmt(lambda_stats.z) }}, two-sided marginal tail 1 in
-    {{ fmt(lambda_stats.one_in, '.1f') }}.{% endif %}</p>
+  <p>Each party has its own swing-type draw, in standard deviations. It is multiplied by one spread
+    where the party falls and another where it rises
+    {%- if settings %} ({{ fmt(settings.sigma_lambda_fall) }} and
+    {{ fmt(settings.sigma_lambda_rise) }}){% endif %}, giving λ: what is added to the proportional
+    fraction in each region. λ is zero for Others, and in any region where the party is very small
+    {%- if settings %} (under {{ fmt(settings.lambda_min_share, '.1f') }}% at the last election){% endif %}.
+    A party with no λ anywhere shows "-".</p>
 {% if replay_error %}<p class="alert">{{ replay_error }}</p>{% endif %}
 <div class="table-wrap">
   <table>
@@ -20,6 +24,8 @@
         <th class="num" scope="col">Central vote</th>
         <th class="num" scope="col">Simulated vote</th>
         <th class="num" scope="col">Saved globally centred national error</th>
+        <th class="num" scope="col">Swing-type draw</th>
+        <th class="num" scope="col">λ where falling / rising</th>
       </tr>
     </thead>
     <tbody>
@@ -32,6 +38,11 @@
           <td class="num">{{ fmt(central.vote.get(party|string, 0)) }}</td>
           <td class="num">{{ fmt(draws.vote[index, k]|float) }}</td>
           <td class="num">{{ fmt(draws.e_nat[index, k]|float) }}</td>
+          {% set draw = draws.swing_type[index, k]|float %}
+          {% set unused = has_swing_type and not has_swing_type[k] %}
+          <td class="num">{{ '-' if unused else fmt(draw) }}</td>
+          <td class="num">{% if settings and not unused %}{{ fmt(draw * settings.sigma_lambda_fall) }} /
+            {{ fmt(draw * settings.sigma_lambda_rise) }}{% else %}-{% endif %}</td>
         </tr>
       {% endfor %}
     </tbody>
@@ -42,8 +53,10 @@
 <section class="card">
   <h3>Exact applied regional polling swings</h3>
   <p>Verified against the saved results. Central swing + applied national error + total regional
-    error gives the shared polling swing before seat noise. λ changes the seat-specific
-    uniform/proportional blend; it is shown in each seat decomposition. Tail frequencies are
+    error gives the shared polling swing before seat noise. Two things change how it is blended
+    between uniform and proportional in each seat: a party that loses a large part of its regional
+    share loses more where it was strong, and the party's own λ adds a random part. Each seat
+    decomposition shows both. Tail frequencies are
     two-sided marginal normal tails, not the probability of this whole election.</p>
   <div class="table-wrap">
     <table>

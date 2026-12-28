@@ -36,6 +36,20 @@ export function activeMapMode() {
 }
 
 /**
+ * Whether the current view is a saved model run in a parliament with stored simulations: its
+ * hung-parliament subtitle then uses its own wording. Judged on the manifest rather than on the
+ * summary file, which loads later, so the line never changes under the reader.
+ * @returns {boolean}
+ */
+function leadsWithMapCount() {
+  return (
+    state.view === "election" &&
+    Boolean(state.currentElection?.model) &&
+    Boolean(manifest.parliamentConfig(state.currentParliament).uncertaintyDataPath)
+  );
+}
+
+/**
  * Whether the per-seat comparison controls — the "vote share change" choropleth option and
  * the Gains filter — should be hidden for the current election. Both need matching seat keys
  * across the compared cycles, so they are suppressed for referendums (no per-seat swing) and
@@ -1107,10 +1121,9 @@ export class ElectionSummary {
    * render as their human display names. A missing winner falls back to the `'others'`
    * label rather than throwing or producing an empty string.
    *
-   * With "Show with modelled uncertainty" ticked, a saved model run with uncertainty shows the
-   * simulated odds in place of this line (uncertainty.js `simulatedSubtitle`, chosen in dom.js),
-   * since the uniform-swing count can contradict them; its vote-totals table then shows the
-   * simulated whole seats too.
+   * A saved model run of a parliament with stored simulations (Westminster) words a hung
+   * parliament as `"<electionName> · Hung parliament · <Party> largest party: <M> seats"`,
+   * naming every party level on the most seats.
    *
    * While seats are still uncalled (`data.uncalled > 0`) the line gains a trailing
    * `· N uncalled` and no longer claims a hung parliament when the uncalled seats could still
@@ -1153,6 +1166,18 @@ export class ElectionSummary {
     const majorityThreshold = totalSeats / 2;
     const hasMajority = leadSeats > majorityThreshold;
     const majority = hasMajority ? Math.round(2 * (leadSeats - majorityThreshold)) : 0;
+
+    if (leadsWithMapCount() && !uncalled && !hasMajority) {
+      const seats = `${formatInt(leadSeats)} ${leadSeats === 1 ? "seat" : "seats"}`;
+      const level = data.parties
+        .filter((party) => party.seats === leadSeats)
+        .map((party) => manifest.labelParty(party.party));
+      const largest =
+        level.length > 1
+          ? `${new Intl.ListFormat("en-GB").format(level)} level as largest party: ${seats} each`
+          : `${topLabel} largest party: ${seats}`;
+      return `${electionName} · Hung parliament · ${largest}`;
+    }
 
     if (hasMajority) return `${electionName} · ${topLabel} majority: ${majority}${uncalledSuffix}`;
     // Uncalled seats that could still carry the leader past the half-line leave the outcome open.
@@ -1416,11 +1441,6 @@ class AppState {
      * two-party (e.g. Leave/Remain) map; see `setupChoroplethConfig`. */
     this.referendumConfig = null;
 
-    /** Whether the reader ticked "Show with modelled uncertainty". Unticked on every page load
-     * and kept in memory only, so it holds across region and filter changes and through views
-     * that hide the checkbox; read through uncertainty.js `shownUncertainty`. */
-    this.showModelledUncertainty = false;
-
     /** Vote totals panel state.
      * - columns.votes: whether the raw vote-count column is visible. Hidden for predict / model /
      *   referendum elections (no meaningful raw counts) and on the Holyrood 'all' tab (where
@@ -1462,6 +1482,11 @@ class AppState {
       type: "none",
       party: "all",
     };
+
+    /** Whether the "Shade by certainty" box is ticked. Like the filters and choropleths it lasts
+     * for one page load, so opening another election starts unticked. The tick has no effect on a
+     * map that cannot be shaded; see certaintyShown in uncertainty.js. */
+    this.shadeByCertainty = false;
 
     /** Derived visible-seat slice produced by applying mapFilters to electionData.currentSeats.
      * Recomputed at the top of drawMap; read by the renderers and by the

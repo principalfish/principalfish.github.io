@@ -67,6 +67,7 @@ def test_section_specific_tools_stay_in_their_sections() -> None:
     assert having(Capability.MATCHUPS) == ["house", "senate", "president"]
     assert having(Capability.NYT_RESULTS) == ["house", "senate"]
     assert having(Capability.CURRENT_SENATE) == ["senate"]
+    assert having(Capability.DATE_RANGE_RUN) == ["westminster"]
 
 
 def test_the_westminster_map_name_matches_the_database_map() -> None:

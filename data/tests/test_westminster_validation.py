@@ -13,12 +13,17 @@ import numpy as np
 import pytest
 from flask import Flask
 
-from models.support.calibration import CalibrationError, load_final_poll_table
+from models.support.calibration import (
+    CALIBRATION_REPORT_PATH,
+    CalibrationError,
+    load_final_poll_table,
+)
 from models.support.monte_carlo import DrawsMeta, run_simulations, save_draws
 from models.support.uncertainty import load_uncertainty_config
 from models.westminster import calibrate_uncertainty, validate_westminster_uncertainty
 from models.westminster.westminster_validation import (
     build_report,
+    fingerprint,
     load_pairs,
     national_validation,
     read_only_database,
@@ -177,11 +182,35 @@ def test_cli_report_and_console(
             (validate_westminster_uncertainty.DATA_DIR / name).read_bytes()
         ).hexdigest()
         assert digest == expected, name
+    calibration = report["identity"]["calibration_report_sha256"]
+    assert (
+        calibration == hashlib.sha256(CALIBRATION_REPORT_PATH.read_bytes()).hexdigest()
+    )
     assert historical_database.read_bytes() == before
     monkeypatch.setattr("models.westminster.westminster_validation.REPORT_PATH", output)
     response = app.test_client().get("/westminster/uncertainty/validation")
     assert response.status_code == 200
     assert b"National leave-one-out coverage" in response.data
+    pair = report["historical"]["pairs"][0]
+    fall, rise = pair["sigma_lambda_fall"], pair["sigma_lambda_rise"]
+    assert f"{fall:.2f}" != f"{rise:.2f}"
+    page = " ".join(response.get_data(as_text=True).split())
+    assert (
+        f"swing-type spread {fall:.2f} for a falling party and {rise:.2f} for a rising "
+        "one."
+    ) in page
+    assert "one swing-type scale for all parties" not in page
+    # A report from before each party had its own draw holds one scale for them all.
+    for pair in report["historical"]["pairs"]:
+        del pair["sigma_lambda_fall"], pair["sigma_lambda_rise"]
+        pair["sigma_lambda"] = 0.3819
+    del report["report_hash"]
+    report["report_hash"] = fingerprint(report)
+    output.write_text(json.dumps(report))
+    response = app.test_client().get("/westminster/uncertainty/validation")
+    page = " ".join(response.get_data(as_text=True).split())
+    assert "one swing-type scale for all parties, 0.38." in page
+    assert "for a falling party" not in page
     report["national"]["lead_z_rms"] = 0.0
     output.write_text(json.dumps(report))
     with pytest.raises(CalibrationError, match="content hash"):
@@ -237,6 +266,32 @@ def test_cli_refuses_input_output_overlap(historical_database: Path) -> None:
         == 1
     )
     assert historical_database.read_bytes() == before
+
+
+def test_cli_refuses_to_overwrite_the_swing_type_cases(
+    historical_database: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A copy, so that a regression cannot overwrite the tracked file.
+    cases = tmp_path / "calibration_report.json"
+    cases.write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(
+        validate_westminster_uncertainty, "CALIBRATION_REPORT_PATH", cases
+    )
+    assert (
+        validate_westminster_uncertainty.main(
+            [
+                "--database",
+                str(historical_database),
+                "--output",
+                str(cases),
+                "--skip-replay",
+            ]
+        )
+        == 1
+    )
+    assert cases.read_text(encoding="utf-8") == "{}"
 
 
 def test_missing_report_is_explained(

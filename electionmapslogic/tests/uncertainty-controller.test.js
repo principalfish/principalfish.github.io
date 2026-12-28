@@ -1,14 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../dom.js", () => ({
+  refreshCertaintyShading: vi.fn(),
   renderHeader: vi.fn(),
   renderVoteTotals: vi.fn(),
   refreshOpenSeatPopup: vi.fn(),
+  syncRightPanelHeight: vi.fn(),
 }));
 vi.mock("../files.js", () => ({ fetchJson: vi.fn() }));
 
 import { fetchJson } from "../files.js";
-import { renderHeader, renderVoteTotals, refreshOpenSeatPopup } from "../dom.js";
+import {
+  refreshCertaintyShading,
+  renderHeader,
+  renderVoteTotals,
+  refreshOpenSeatPopup,
+  syncRightPanelHeight,
+} from "../dom.js";
 import { ElectionData, manifest, page, state } from "../state.js";
 import { activateUncertaintyView } from "../uncertainty-controller.js";
 
@@ -50,6 +58,13 @@ describe("optional uncertainty loading", () => {
     expect(renderHeader).toHaveBeenCalledOnce();
     expect(renderVoteTotals).toHaveBeenCalledOnce();
     expect(refreshOpenSeatPopup).toHaveBeenCalledOnce();
+    // The chances arrive after the map is first drawn, so the certainty box appears now.
+    expect(refreshCertaintyShading).toHaveBeenCalledOnce();
+    // Measured last: the header and footer lines above change the map stage's height.
+    expect(syncRightPanelHeight).toHaveBeenCalledOnce();
+    expect(syncRightPanelHeight.mock.invocationCallOrder[0]).toBeGreaterThan(
+      renderHeader.mock.invocationCallOrder[0],
+    );
   });
 
   it.each(["view", "election", "parliament", "results"])(

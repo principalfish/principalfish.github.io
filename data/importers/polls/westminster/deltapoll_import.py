@@ -27,6 +27,7 @@ from importers.polls.bases import (
     region_refs,
     replace_poll_bases,
 )
+from importers.polls.sanity import check_national_total
 from importers.polls.types import PollImportResult
 
 DEFAULT_SOURCE_URL = (
@@ -450,8 +451,9 @@ def _extract_party_order_and_national(
           national vote-share percentage as a float.
 
     Raises:
-        ValueError: If the voting-intention section cannot be located, or if
-            any of the seven required core parties are absent from the table.
+        ValueError: If the voting-intention section cannot be located, if any
+            of the seven required core parties are absent from the table, or if
+            the shares sum to less than ``sanity.MIN_NATIONAL_TOTAL``.
     """
     start_idx = next(
         (i for i, line in enumerate(lines) if "voting intention" in line.lower()),
@@ -493,6 +495,7 @@ def _extract_party_order_and_national(
     national.setdefault("Other", 0.0)
     if "Other" not in party_order:
         party_order.append("Other")
+    check_national_total("Deltapoll", national, None)
 
     return party_order, national
 

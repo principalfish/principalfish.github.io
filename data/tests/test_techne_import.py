@@ -743,7 +743,7 @@ class TestParsePartyPercentages:
                 _line("Conservative", 18, 20),
                 _line("Labour", 28, 30),
                 _line("Liberal Democrats", 8, 10),
-                _line("Reform UK", 16, 18),
+                _line("Reform UK", 26, 28),
                 _line("Green Party", 5, 6),
                 _BOUNDARY,
                 _line("Conservative", 77, 78),
@@ -780,7 +780,7 @@ class TestParsePartyPercentages:
                 _line("Conservative", 18, 20),
                 _line("Labour", 28, 30),
                 _line("Liberal Democrats", 8, 10),
-                _line("Reform UK", 16, 18),
+                _line("Reform UK", 26, 28),
                 _line("Green Party", 5, 6),
             ]
         )
@@ -788,6 +788,13 @@ class TestParsePartyPercentages:
         assert result["Scottish National Party"] == 0.0
         assert result["Plaid Cymru"] == 0.0
         assert result["Other"] == 0.0
+
+    def test_a_national_total_below_90_is_refused(self) -> None:
+        text = _FULL_BLOCK_TEXT.replace(
+            _line("Labour", 28, 30), _line("Labour", 28, 12), 1
+        )
+        with pytest.raises(ValueError, match=r"Rejected Techne poll: .*, below 90"):
+            _parse_party_percentages(text)
 
     def test_missing_required_party_raises_with_sorted_list(self) -> None:
         # Every non-optional required party missing (Conservative, Green,

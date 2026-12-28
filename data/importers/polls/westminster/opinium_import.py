@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import logging
 import re
 from datetime import date
 from io import BytesIO
@@ -25,7 +26,10 @@ from importers.polls.bases import (
     replace_poll_bases,
     weighted_value,
 )
+from importers.polls.sanity import check_national_total
 from importers.polls.types import PollImportResult
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_XLSX_URL = "https://www.opinium.com/wp-content/uploads/2026/02/Observer-VI-2026-02-04-Web-Data-Tables-1152.xlsx"
 DEFAULT_MAP_NAME = "UK Constituencies post 2022"
@@ -58,6 +62,12 @@ PARTY_NAME_MAP = {
     "Reform": "Reform UK",
     "Reform UK": "Reform UK",
     "Green": "Green",
+    "SNP": "Scottish National Party",
+    "Scottish National Party": "Scottish National Party",
+    "Plaid Cymru": "Plaid Cymru",
+    "Restore": "Other",
+    "Restore Britain": "Other",
+    "Your Party": "Other",
     "Other": "Other",
 }
 
@@ -453,8 +463,10 @@ def parse_poll(
 
     Reads fieldwork dates and sample size from the FRONT PAGE sheet, then
     parses party vote shares by macro-region from the HeadlineVI sheet.
-    Optional parties (SNP, Plaid Cymru) and optional regions (Northern Ireland)
-    are zero-filled when absent from the sheet.
+    Labels that share a party are added together. A few workbooks print no SNP,
+    Plaid Cymru or Other row: that party is left out with a warning, since a zero
+    would read as a poll that found no support for it. Northern Ireland, which most
+    workbooks have no column for, is zero-filled.
 
     Args:
         workbook: Loaded openpyxl workbook, typically from
@@ -470,8 +482,10 @@ def parse_poll(
         ``{party_name: {macro_region_or_NATIONAL_KEY: percentage}}``.
 
     Raises:
-        ValueError: If required sheets, headers, weighted-base row, or party
-            rows are missing, or if any date/number cannot be parsed.
+        ValueError: If required sheets, headers, the weighted-base row or a
+            GB-wide party's row are missing, if any date/number cannot be parsed,
+            or if the national shares sum to less than
+            ``sanity.MIN_NATIONAL_TOTAL``.
     """
     year = _infer_year_from_url(source_url, fallback=fieldwork_year_hint)
     fieldwork_start, fieldwork_end, sample_from_front = _find_fieldwork_and_sample(
@@ -524,6 +538,8 @@ def parse_poll(
         raise ValueError("Missing expected 'Total' header in HeadlineVI sheet")
 
     party_macro_percentages: dict[str, dict[str, float]] = {}
+    seen: set[str] = set()
+    unmapped_labels: list[str] = []
     for row in range(base_row + 1, base_row + 30):
         party_label = _cell_text(sheet.cell(row, 1).value)
         if not party_label:
@@ -532,7 +548,12 @@ def parse_poll(
             break
         canonical = PARTY_NAME_MAP.get(party_label)
         if canonical is None:
+            if not party_label.lower().startswith("base:"):
+                unmapped_labels.append(party_label)
             continue
+        if party_label in seen:
+            raise ValueError(f"Duplicate Opinium party row: {party_label}")
+        seen.add(party_label)
         macro_values = {
             NATIONAL_KEY: _to_percentage(sheet.cell(row, header_labels["Total"]).value)
         }
@@ -547,13 +568,9 @@ def parse_poll(
                 )
             else:
                 macro_values[macro] = 0.0
-        party_macro_percentages[canonical] = macro_values
-
-    for optional_party in ["Scottish National Party", "Plaid Cymru", "Other"]:
-        if optional_party not in party_macro_percentages:
-            party_macro_percentages[optional_party] = {NATIONAL_KEY: 0.0}
-            for macro in required_macro_headers + optional_macro_headers:
-                party_macro_percentages[optional_party][macro] = 0.0
+        totals = party_macro_percentages.setdefault(canonical, {})
+        for region, share in macro_values.items():
+            totals[region] = totals.get(region, 0.0) + share
 
     required_parties = {
         "Conservative",
@@ -561,13 +578,25 @@ def parse_poll(
         "Liberal Democrats",
         "Reform UK",
         "Green",
-        "Scottish National Party",
-        "Plaid Cymru",
-        "Other",
     }
     missing = sorted(required_parties - set(party_macro_percentages.keys()))
     if missing:
         raise ValueError(f"Missing expected party rows in workbook: {missing}")
+    absent = sorted(set(PARTY_NAME_MAP.values()) - party_macro_percentages.keys())
+    if absent:
+        logger.warning(
+            "Opinium: no row for %s, so left out (unmapped labels: %s)",
+            ", ".join(absent),
+            ", ".join(map(repr, unmapped_labels)) or "none found",
+        )
+    check_national_total(
+        "Opinium",
+        {
+            party: shares[NATIONAL_KEY]
+            for party, shares in party_macro_percentages.items()
+        },
+        unmapped_labels,
+    )
 
     return ParsedPoll(
         sample_size=sample_size,

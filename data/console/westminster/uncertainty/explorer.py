@@ -64,7 +64,7 @@ def simulation(index: int) -> str:
     view = explorer_context()
     draws: SimulationDraws | None = view.get("draws")
     if draws:
-        if not 0 <= index < len(draws.lam):
+        if not 0 <= index < draws.count:
             view["error"] = "Simulation number is outside this run."
         else:
             central = central_results(get_db(), view["run"].election_id)
@@ -73,11 +73,16 @@ def simulation(index: int) -> str:
                 index=index,
                 central=central,
                 flips=flipped.tolist(),
-                lambda_value=float(draws.lam[index]),
+                settings=draws.replay.config if draws.replay else None,
+                # Parties whose draw is used in at least one region.
+                has_swing_type=draws.replay.inputs.region_proportional.any(
+                    axis=0
+                ).tolist()
+                if draws.replay
+                else None,
             )
             try:
                 result = replay(view["raw_path"], index)
-                view["lambda_value"] = float(result.errors.swing_type[0])
                 rows = []
                 for r, region in enumerate(draws.region_ids):
                     budget = mapping(
@@ -109,13 +114,7 @@ def simulation(index: int) -> str:
                                 "exclusion": cell.get("polling_exclusion"),
                             }
                         )
-                view.update(
-                    regional_errors=rows,
-                    verified=True,
-                    lambda_stats=normal_term(
-                        view["lambda_value"], result.scales.sigma_lambda
-                    ),
-                )
+                view.update(regional_errors=rows, verified=True)
             except (SimulationFileError, OSError) as err:
                 view["replay_error"] = str(err)
     return render_template("uncertainty_simulation.html", **view)

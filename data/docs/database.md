@@ -81,6 +81,17 @@ sqlite3 "$DB" "SELECT type, count(*) FROM elections GROUP BY type ORDER BY type;
 - **Database is locked:** SQLite uses WAL journaling; make sure no other writer (a
   model run, say) is mid-transaction, and never open the live database off a network
   or synced mount.
+- **Westminster polls stored wrongly by an importer bug:** once the importer is fixed,
+  `scripts/repair_westminster_polls.py --database "$DB"` lists the stored polls with a
+  missing or short national row, or impossible regional rows, plus a few known-faulty
+  ones by id, and the rows their source files give now. `--poll ID` reads one poll again
+  even if no fault shows. It covers BMG, Find Out Now, Ipsos, More in Common, Opinium,
+  Survation and YouGov, and downloads each listed poll's file. It also removes the stored
+  polls that don't belong in the average (`POLLS_TO_REMOVE` in the script gives each one's
+  reason), each matched on its id and source URL together; if a listed id holds another
+  poll, `--apply` stops without writing. It writes nothing unless given `--apply`. Back
+  up and save the dry run's output before that. `--apply` downloads the files again, so
+  compare its output with the dry run you reviewed, then rerun the model and the export.
 - **Many `0` regional poll rows:** some importers default missing regional values to
   `0.0` for some source formats. Audit them directly:
 

@@ -10,6 +10,9 @@
 - Small parties: any party that won a seat gets its own name and colour, plus the Referendum Party; the rest stay "Others" (2026-12-28)
 - Keep 1992 and build it last; 1997, 2001 and 2005 don't wait for it (2026-12-28)
 - 2010 also shows party-total changes, against 2005; no single-seat changes (2026-12-28)
+- Start the builder on piece 1 (Phil: "Start piece 1") (2026-12-28)
+- Filters on a totals-only comparison: a region filter compares that region, any other filter hides the change columns. Put to Phil with "I'll go with them unless you object"; no objection was raised when starting piece 1 (2026-12-28)
+- Phil reviews pieces 1, 5, 6 and 7 by hand; put to him on the same terms (2026-12-28)
 
 ## Found
 - Shapes exist and can be downloaded for all five elections; seat counts match 650, 651 (after a small build step), 659 and 646. Detail: `analysis/boundary-sources.md` (2026-12-28)

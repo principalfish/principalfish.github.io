@@ -19,11 +19,11 @@ If anything differs, stop and tell the user.
 11. 2026-12-26 — Is the ledger complete? → "Go ahead" (Phil). He added: regenerate every stored modelled prediction, overwriting the existing ones, as a live step.
 
 ## The pending decision (exact)
-The whole-branch review ran on 2026-12-28 at `52eb9dee`. Its findings are in `reviews/01-2026-12-28.md`: six small ones, none blocking. Phil is choosing which to fix; the planner chat recommends all six.
+The whole-branch review ran on 2026-12-28 at `52eb9dee`. Its findings are in `reviews/01-2026-12-28.md`: six small ones, none blocking. Phil chose "Fix all six". The builder has to be sent them (check that it got the message: the desktop app was out of reach on 2026-12-28).
 Both manual checks (the page and the console's Run date range page) are done, and all four polls stay on the removal list.
 
 ## What the next session does
-1. Take Phil's choice, finish the review file, its `review.md` index line and the `findings.md` section, and send the chosen fixes to the builder.
+1. Send the six fixes to the builder if it has not had them; when they are committed, fill in the SHAs in the review file, `review.md` and `findings.md`.
 2. Piece 9, step by step, each on Phil's go-ahead: back up, fresh dry run for Phil to read, `--apply`, rerun every date up to the newest poll's date (6 to 8 hours), validation report, export.
 3. Piece 10 (map shading): ask Phil yes or no.
 4. `/publish`, then Phil merges.

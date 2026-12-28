@@ -190,3 +190,17 @@
 | round | coverage | low | test | verified | fixed | `data/scripts/repair_westminster_polls.py:701` | Changed-URL safeguard untested |
 | re-check | correctness | low | docs | - | fixed | `more_in_common_import.py`, `opinium_import.py` | Same `Raises:` gap (fixed inline) |
 
+## review 01 · 2026-12-28 · Whole branch
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | correctness | low | defect | verified | open | `data/models/westminster/run_uns_model.py:602` | A date-range run never writes the latest-poll metadata, so the footer note can be stale |
+| round | docs | low | docs | verified | open | `data/models/westminster/calibrate_uncertainty.py:720` | "As the engine projects" is no longer true |
+| round | common-mistakes | low | test | verified | open | `data/console/westminster/range_run.py:247`, `model.py:288` | No test submits a window of 0 |
+| round | common-mistakes | low | test | verified | open | `data/tests/test_repair_westminster_polls_script.py:634` | An AssertionError would be swallowed by a broad except |
+| round | common-mistakes | low | cleanup | verified | open | `data/models/westminster/run_backtest.py:60` | `--regional-spread` returns before the `try` |
+| round | verifier | low | docs | noticed | open | `data/scripts/repair_westminster_polls.py:7` | Pollsters without a reader are skipped silently |
+| round | correctness | low | defect | dropped | - | `data/scripts/repair_westminster_polls.py:326` | Focaldata 219 and 220 never listed — dropped: known and outside the piece |
+| round | coverage | low | test | dropped | - | `electionmapslogic/state.js:1171` | Singular "seat" untested — dropped: cannot happen in Westminster |
+| round | coverage | low | test | dropped | - | `electionmapslogic/tests/vote-totals-view.test.js:322` | No Holyrood table fixture — dropped: path already tested |
+| round | common-mistakes | low | cleanup | dropped | - | `data/models/support/public_uncertainty.py:259` | Unread values still published — dropped: deliberate and documented |

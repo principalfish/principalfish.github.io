@@ -116,3 +116,4 @@
 - 2026-12-27 07:39 · rethink-seat-projection-and-poll-error-models (0009) · PR #93
 - 2026-12-27 14:39 · rethink-seat-projection-and-poll-error-models (0009) · building → review
 - 2026-12-28 20:42 · rethink-seat-projection-and-poll-error-models (0009) · review → ready
+- 2026-12-28 20:42 · rethink-seat-projection-and-poll-error-models (0009) · PR #93 description final

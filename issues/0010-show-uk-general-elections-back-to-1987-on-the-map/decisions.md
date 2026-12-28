@@ -18,7 +18,7 @@
 - The results repository named in issue 95 no longer exists. Detail: `analysis/results-sources.md` (2026-12-28)
 
 ## Open
-- Waiting on the results file from Phil, and on whether anything is missing from this list.
+- None. Phil closed the list, assumptions included ("That's everything", 2026-12-28). The results file is still to come from Phil.
 
 ## Assumed
 - The four elections ship together in one PR.

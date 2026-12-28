@@ -1,8 +1,8 @@
 # Resume point — read this first
 
 ## Where we are
-Design discussion under way (2026-12-28). Shapes are found and fit the size target. Waiting
-on Phil to say the decisions list is complete, and for the results file. No branch or code yet.
+Design discussion finished (2026-12-28); the decisions list is closed. Waiting on Phil to
+approve the issue text, and for the results file. No branch or code yet.
 
 ## How it got here — decisions already answered, in order
 1. 2026-12-28 — find the shape files first, then stop for Phil.
@@ -13,8 +13,9 @@ on Phil to say the decisions list is complete, and for the results file. No bran
 5. 2026-12-28 — 1992 → keep, build last. 2010 → party-total changes against 2005.
 
 ## The pending decision (exact)
-Is anything missing from `decisions.md`? Phil also needs to download the results file from
-https://doi.org/10.7910/DVN/S83HOA and say where it is.
+Approve the issue text shown in chat (title: "Show UK general elections back to 1992 on the
+map"); it replaces the body of GitHub issue 95. Phil also needs to download the results file
+from https://doi.org/10.7910/DVN/S83HOA and say where it is.
 
 ## What the next session does
 1. Check the results file, then draft `issue.md` and `plan.md`.

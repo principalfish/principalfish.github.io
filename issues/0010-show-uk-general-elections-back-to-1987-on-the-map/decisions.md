@@ -8,6 +8,8 @@
 - Results: Phil downloads the Harvard dataset file; it is spot-checked against Parliament's pages (2026-12-28)
 - Changes since last time: party totals compare with the election before; no seat shows a change or gain unless the whole map is the same, so only 2001 against 1997 (Phil chose "Party totals only") (2026-12-28)
 - Small parties: any party that won a seat gets its own name and colour, plus the Referendum Party; the rest stay "Others" (2026-12-28)
+- Keep 1992 and build it last; 1997, 2001 and 2005 don't wait for it (2026-12-28)
+- 2010 also shows party-total changes, against 2005; no single-seat changes (2026-12-28)
 
 ## Found
 - Shapes exist and can be downloaded for all five elections; seat counts match 650, 651 (after a small build step), 659 and 646. Detail: `analysis/boundary-sources.md` (2026-12-28)
@@ -16,12 +18,12 @@
 - The results repository named in issue 95 no longer exists. Detail: `analysis/results-sources.md` (2026-12-28)
 
 ## Open
-- Is 1992 still wanted now it is the only election on the 1983 shapes? It is the costliest map: unofficial shapes for England and Wales, sea to trim, three seats to rebuild.
-- Should 2010 gain party-total changes against 2005, now that 2005 will be there? Today it shows none.
-- Waiting on the results file from Phil.
+- Waiting on the results file from Phil, and on whether anything is missing from this list.
 
 ## Assumed
 - The four elections ship together in one PR.
 - Today's twelve regions are used for all four elections.
 - The sources' terms and the 1983 reconstruction are accepted: Phil chose to go on after seeing both.
 - Other interim changes between 1983 and 1992 are too small to show.
+- Independents and the Speaker stay "Other", as on today's maps. So the newly named parties are the Referendum Party, Respect, Kidderminster Health Concern, the UK Unionists and the Ulster Popular Unionists; to be confirmed from the results file.
+- 1992 itself shows no changes, as nothing earlier will be on the site.

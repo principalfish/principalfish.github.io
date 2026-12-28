@@ -14,7 +14,7 @@ The Holyrood and US forecasts are separate later issues.
 
 ## Plan
 
-_2026-12-27 · 11 of 13 pieces done · now: stopped before piece 9 (live), waiting for Phil_
+_2026-12-28 · 11 of 13 pieces done, reviewed · now: waiting for Phil before piece 9 (live)_
 
 - [x] **1/13 Backtest harness and frozen baseline** · 50528748
   Score the real model on past elections, and record how today's version does.
@@ -38,6 +38,7 @@ _2026-12-27 · 11 of 13 pieces done · now: stopped before piece 9 (live), waiti
   A console page with start and end dates, a preview, and a clear warning before anything is overwritten.
 - [x] **13/13 Repair two Find Out Now polls and list four polls for removal** · fb72d41e · added 2026-12-27: runs after piece 12; found when checking which wrong polls were left
   Add Restore Britain to two Find Out Now polls, and remove four stored polls that are not standard voting-intention polls. Dry run only.
+- [x] **Review fixes (round 1)** · 8f40ffc3
 - [ ] **9/13 LIVE: repair the stored polls and regenerate every prediction** · not started
   Repair the stored polls and regenerate every stored prediction. Runs only on a go-ahead.
 - [ ] **10/13 OPTIONAL: shade the map by how sure each seat is** · not started

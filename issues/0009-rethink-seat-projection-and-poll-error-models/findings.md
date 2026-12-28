@@ -194,13 +194,18 @@
 
 | Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
 |-|-|-|-|-|-|-|-|
-| round | correctness | low | defect | verified | open | `data/models/westminster/run_uns_model.py:602` | A date-range run never writes the latest-poll metadata, so the footer note can be stale |
-| round | docs | low | docs | verified | open | `data/models/westminster/calibrate_uncertainty.py:720` | "As the engine projects" is no longer true |
-| round | common-mistakes | low | test | verified | open | `data/console/westminster/range_run.py:247`, `model.py:288` | No test submits a window of 0 |
-| round | common-mistakes | low | test | verified | open | `data/tests/test_repair_westminster_polls_script.py:634` | An AssertionError would be swallowed by a broad except |
-| round | common-mistakes | low | cleanup | verified | open | `data/models/westminster/run_backtest.py:60` | `--regional-spread` returns before the `try` |
-| round | other | low | docs | noticed | open | `data/scripts/repair_westminster_polls.py:7` | Pollsters without a reader are skipped silently |
+| round | correctness | low | defect | verified | fixed | `data/models/westminster/run_uns_model.py:602` | A date-range run never writes the latest-poll metadata, so the footer note can be stale |
+| round | docs | low | docs | verified | fixed | `data/models/westminster/calibrate_uncertainty.py:720` | "As the engine projects" is no longer true |
+| round | common-mistakes | low | test | verified | fixed | `data/console/westminster/range_run.py:247`, `model.py:288` | No test submits a window of 0 |
+| round | common-mistakes | low | test | verified | fixed | `data/tests/test_repair_westminster_polls_script.py:634` | An AssertionError would be swallowed by a broad except |
+| round | common-mistakes | low | cleanup | verified | fixed | `data/models/westminster/run_backtest.py:60` | `--regional-spread` returns before the `try` |
+| round | other | low | docs | noticed | fixed | `data/scripts/repair_westminster_polls.py:7` | Pollsters without a reader are skipped silently |
 | round | correctness | low | defect | dropped | - | `data/scripts/repair_westminster_polls.py:326` | Focaldata 219 and 220 never listed — dropped: known and outside the piece |
 | round | coverage | low | test | dropped | - | `electionmapslogic/state.js:1171` | Singular "seat" untested — dropped: cannot happen in Westminster |
 | round | coverage | low | test | dropped | - | `electionmapslogic/tests/vote-totals-view.test.js:322` | No Holyrood table fixture — dropped: path already tested |
 | round | common-mistakes | low | cleanup | dropped | - | `data/models/support/public_uncertainty.py:259` | Unread values still published — dropped: deliberate and documented |
+| re-check | docs | medium | docs | verified | open | `data/docs/models.md:138` | Says UK range runs never publish the snapshot files |
+| re-check | coverage | low | test | verified | open | `data/models/westminster/run_uns_model.py:562` | Up-front metadata path check untested |
+| re-check | docs | low | docs | verified | open | `data/models/westminster/run_uns_model.py:541` | Docstring omits two cases where nothing is written |
+| re-check | coverage | low | test | verified | open | `data/models/westminster/run_uns_model.py:627` | No test that a stopped run leaves the metadata alone |
+| re-check | docs | low | docs | verified | open | `data/console/templates/range_run_preview.html:30` | Overwrite warning names only the trends file |

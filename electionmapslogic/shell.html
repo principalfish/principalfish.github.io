@@ -117,6 +117,11 @@
           <button type="button" class="maps-icon-btn" data-map-action="reset-zoom" aria-label="Reset zoom">⟲</button>
           <span id="mapsZoomValue" class="maps-zoom-value">100%</span>
         </div>
+        <!-- Shown by dom.js renderCertaintyControls only for a saved run with seat chances. -->
+        <div id="mapsCertaintyCard" class="maps-certainty-card" hidden>
+          <label class="maps-certainty-toggle"><input id="mapsShadeByCertainty" type="checkbox"> Shade by certainty</label>
+          <div id="mapsCertaintyLegend" class="maps-certainty-legend" hidden></div>
+        </div>
         <svg viewBox="0 0 1200 900" role="img" aria-label="Election map" class="maps-svg">
           <g id="mapContent" class="maps-map-content">
             <rect x="0" y="0" width="1200" height="900" rx="26" class="maps-water" />

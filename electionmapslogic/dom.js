@@ -20,6 +20,11 @@ import {
 import { fetchJson } from "./files.js";
 import {
   activeUncertainty,
+  CERTAINTY_STEPS,
+  certaintyAvailable,
+  certaintyColour,
+  certaintyShown,
+  mixWithWhite,
   seatUncertaintyText,
   uncertaintyForTotals,
   uncertaintyRange,
@@ -583,7 +588,8 @@ function syncMapControlStateFromInputs() {
 /**
  * Attaches change handlers to all filter and choropleth selects/inputs so any change reads
  * state and re-renders the map. Also wires the gains toggle, reset-filters, and
- * reset-choropleths buttons. Guards against double-wiring via dataset flag.
+ * reset-choropleths buttons, and the "Shade by certainty" box, which repaints the seats in place.
+ * Guards against double-wiring via dataset flag.
  * @returns {void}
  */
 function wireMapViewControls() {
@@ -634,6 +640,11 @@ function wireMapViewControls() {
       drawMap(true);
     });
   }
+
+  certaintyInput.addEventListener("change", () => {
+    state.shadeByCertainty = certaintyInput.checked;
+    refreshCertaintyShading();
+  });
 
   if (filterPartySelect) filterPartySelect.dataset.wired = "true";
 }
@@ -1180,7 +1191,8 @@ function wirePopupPanels() {
 
 /**
  * Attaches click handlers to all [data-map-action] buttons: zoom-in (×1.2), zoom-out (×0.83),
- * reset-zoom (restore default transform), and reset-view (zoom reset + clear all filters/choropleths).
+ * reset-zoom (restore default transform), and reset-view (zoom reset + clear all filters,
+ * choropleths and the certainty shading).
  * @returns {void}
  */
 function wireMapInteractions() {
@@ -1194,6 +1206,7 @@ function wireMapInteractions() {
         mapInteraction.reset();
         state.resetFilters();
         state.resetChoropleths();
+        state.shadeByCertainty = false;
         syncMapControlInputsFromState();
         closeAllPopups();
         drawMap();
@@ -2001,6 +2014,10 @@ let mapInteraction = {
   flashRegion: () => {},
 };
 
+// Recolours the drawn seats without rebuilding the map, so zoom and selection are untouched.
+// Replaced on every renderTopoMap call; a no-op until the first.
+let repaintSeats = () => {};
+
 const INITIAL_MAP_SCALE = 1.0;
 const INITIAL_MAP_SCALE_MOBILE = 1.26;
 const ZOOM_MIN_SCALE = 1;
@@ -2219,9 +2236,10 @@ class MapInteraction {
 
 /**
  * Renders the full TopoJSON map into mapSvg using D3.
- * Creates seat path elements coloured by winner or choropleth metric, wires click-to-zoom
- * and hover handlers, draws region boundary overlays, and assigns a fresh MapInteraction
- * instance to the module-level mapInteraction binding used within this module.
+ * Creates seat path elements coloured by winner (shaded by certainty when that is on) or
+ * choropleth metric, wires click-to-zoom and hover handlers, draws region boundary overlays, and
+ * assigns a fresh MapInteraction instance to the module-level mapInteraction binding used within
+ * this module, and the seats' painter to repaintSeats.
  * Reads map data, seats, filters, choropleth config, and region summary directly from state.
  * @param {boolean} [preserveZoom=false] - When true, keep the current d3 pan/zoom transform.
  * @returns {void}
@@ -2392,39 +2410,42 @@ function renderTopoMap(preserveZoom = false) {
 
   // ── Constituency seat paths ───────────────────────────────────────────────
 
+  const seatFill = (datum, shaded) => {
+    const seatKey = seatLookupKey(MapInteraction.seatNameFromFeature(datum));
+    const seat = state.electionData.seatsByKey.get(seatKey);
+    // Feature has no matching seat in the election data — e.g. an area not contested this
+    // cycle. Use the map's neutralFill when configured (so "not contested" reads as
+    // neutral, not an Others win), otherwise the Others colour. (An uncalled seat with no
+    // leader falls back to light grey instead; see neutralSeatFill.)
+    if (!seat) return state.mapConfig?.neutralFill || manifest.colourParty("others");
+
+    // Active filter excludes this seat — render as greyed-out slate rather than hiding,
+    // so the map shape remains intact and the filter effect is clear.
+    if (visibleSeatKeys && !visibleSeatKeys.has(seatKey)) return "#cbd5e1";
+
+    // Choropleth mode overrides winner colouring with a continuous metric scale.
+    if (choroplethConfig.enabled && choroplethConfig.valueBySeatKey?.has(seatKey)) {
+      return choroplethConfig.toColour(choroplethConfig.valueBySeatKey.get(seatKey));
+    }
+
+    // Uncalled seats: the leader's colour hatched as provisional, or neutral when no party
+    // leads. Never the 'others' colour, which would read as an Others win.
+    const fillKind = seat.fillKind();
+    if (fillKind === "neutral") return neutralSeatFill();
+    if (fillKind === "provisional") return provisionalFill(manifest.colourParty(seat.winner));
+
+    // Default: colour by winning party, paler the less sure its win when shading by certainty.
+    // The chance is the winner's own, even where another party's is slightly higher.
+    const colour = manifest.colourParty(seat.winner || "others");
+    return shaded ? certaintyColour(colour, seat.u[seat.winner][2]) : colour;
+  };
+
   const seatPaths = seatLayer
     .selectAll("path")
     .data(features)
     .join("path")
     .attr("class", "maps-region-path")
     .attr("d", path)
-    .attr("fill", (datum) => {
-      const seatKey = seatLookupKey(MapInteraction.seatNameFromFeature(datum));
-      const seat = state.electionData.seatsByKey.get(seatKey);
-      // Feature has no matching seat in the election data — e.g. an area not contested this
-      // cycle. Use the map's neutralFill when configured (so "not contested" reads as
-      // neutral, not an Others win), otherwise the Others colour. (An uncalled seat with no
-      // leader falls back to light grey instead; see neutralSeatFill.)
-      if (!seat) return state.mapConfig?.neutralFill || manifest.colourParty("others");
-
-      // Active filter excludes this seat — render as greyed-out slate rather than hiding,
-      // so the map shape remains intact and the filter effect is clear.
-      if (visibleSeatKeys && !visibleSeatKeys.has(seatKey)) return "#cbd5e1";
-
-      // Choropleth mode overrides winner colouring with a continuous metric scale.
-      if (choroplethConfig.enabled && choroplethConfig.valueBySeatKey?.has(seatKey)) {
-        return choroplethConfig.toColour(choroplethConfig.valueBySeatKey.get(seatKey));
-      }
-
-      // Uncalled seats: the leader's colour hatched as provisional, or neutral when no party
-      // leads. Never the 'others' colour, which would read as an Others win.
-      const fillKind = seat.fillKind();
-      if (fillKind === "neutral") return neutralSeatFill();
-      if (fillKind === "provisional") return provisionalFill(manifest.colourParty(seat.winner));
-
-      // Default: colour by winning party.
-      return manifest.colourParty(seat.winner || "others");
-    })
     .attr("stroke", null)
     .on("mouseenter", null)
     .on("click", (event, datum) => {
@@ -2437,6 +2458,12 @@ function renderTopoMap(preserveZoom = false) {
       renderSeatPopup(seatName);
       interaction.selectFeature(datum, event.currentTarget);
     });
+
+  repaintSeats = () => {
+    const shaded = certaintyShown(state);
+    seatPaths.attr("fill", (datum) => seatFill(datum, shaded));
+  };
+  repaintSeats();
 
   // Build the seatKey → SVG path node index so zoomToSeat can find
   // the path element for a given seat name without scanning all features on every call.
@@ -2530,6 +2557,64 @@ function renderChoroplethLegend() {
   choroplethLegend.hidden = false;
 }
 
+// ─── Shade by certainty ──────────────────────────────────────────────────────────────
+
+const certaintyCard = document.getElementById("mapsCertaintyCard");
+const certaintyInput = document.getElementById("mapsShadeByCertainty");
+const certaintyLegend = document.getElementById("mapsCertaintyLegend");
+
+// How many parties' colours the legend shows each step in.
+const CERTAINTY_LEGEND_PARTIES = 3;
+
+/**
+ * Shows the "Shade by certainty" box when the current map can be shaded, and its legend while
+ * the shading is on. Each legend row has the step in the colours of the parties winning most of
+ * the seats the filters leave coloured (of all seats when they leave none), beside its
+ * percentages in words. A choropleth hides the box but keeps the tick, so the shading returns
+ * with the winner colours.
+ * @returns {void}
+ */
+function renderCertaintyControls() {
+  certaintyCard.hidden = !certaintyAvailable(state);
+  certaintyInput.checked = state.shadeByCertainty;
+  const shown = certaintyShown(state);
+  certaintyLegend.hidden = !shown;
+  if (!shown) {
+    certaintyLegend.innerHTML = "";
+    return;
+  }
+  const visible = state.mapSeatsVisible.seats;
+  const seats = visible.length ? visible : state.electionData.currentSeats;
+  const seatsWon = new Map();
+  for (const { winner } of seats) {
+    seatsWon.set(winner, (seatsWon.get(winner) || 0) + 1);
+  }
+  const colours = [...seatsWon]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, CERTAINTY_LEGEND_PARTIES)
+    .map(([party]) => manifest.colourParty(party));
+  const rows = CERTAINTY_STEPS.map(({ strength, label }) => {
+    const swatches = colours
+      .map((colour) => `<span style="background:${mixWithWhite(colour, strength)}"></span>`)
+      .join("");
+    return `<li><span class="maps-certainty-swatches" aria-hidden="true">${swatches}</span>${label}</li>`;
+  }).join("");
+  certaintyLegend.innerHTML = `
+    <p id="mapsCertaintyLegendTitle">Chance that the party shown wins the seat</p>
+    <ul aria-labelledby="mapsCertaintyLegendTitle">${rows}</ul>
+  `;
+}
+
+/**
+ * Brings the box, its legend and the seat colours up to date without redrawing the map. Run when
+ * the box changes and when a saved run's simulations finish loading, after the map is first drawn.
+ * @returns {void}
+ */
+export function refreshCertaintyShading() {
+  renderCertaintyControls();
+  repaintSeats();
+}
+
 // ─── Map init ────────────────────────────────────────────────────────────────
 
 /**
@@ -2581,7 +2666,7 @@ export function registerMapInitHook(hook) {
 // ─── Draw ────────────────────────────────────────────────────────────────────
 
 /**
- * Renders the vote totals, seat list, topo map, and choropleth legend.
+ * Renders the vote totals, seat list, topo map, choropleth legend and certainty controls.
  * @param {boolean} [preserveZoom=false] - When true, keep the current pan/zoom transform.
  * @returns {void}
  */
@@ -2590,6 +2675,7 @@ export function renderMap(preserveZoom = false) {
   renderSeatList();
   renderTopoMap(preserveZoom);
   renderChoroplethLegend();
+  renderCertaintyControls();
 }
 
 /**

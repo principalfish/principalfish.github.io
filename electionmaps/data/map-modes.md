@@ -195,6 +195,12 @@ probability as a fraction. A `p` party with no row never won the seat in any
 simulation and its range stays below 0.5 points, so none was stored; a seat
 without `u` has no stored ranges at all.
 
+When every seat carries its winner's `win`, the map of the model election offers
+a "Shade by certainty" box, unticked on each page load. Ticked, each seat's
+winner colour is mixed with white in four steps by that chance (0.9 or more is
+the full colour, then 0.75, 0.6 and below), with a legend. Filters, zoom and the
+selected seat are kept. A choropleth hides the box and is not shaded.
+
 ### Nested `predict` options
 
 | Field | Description |

@@ -1,6 +1,7 @@
 import { manifest, page, state } from "./state.js";
 import { fetchJson } from "./files.js";
 import {
+  refreshCertaintyShading,
   renderHeader,
   renderVoteTotals,
   refreshOpenSeatPopup,
@@ -37,6 +38,7 @@ export async function activateUncertaintyView() {
   renderHeader(electionData.summary.text);
   renderVoteTotals();
   refreshOpenSeatPopup();
+  refreshCertaintyShading();
   // The second subtitle line and the footer notes change the map stage's height.
   syncRightPanelHeight();
 }

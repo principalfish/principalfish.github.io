@@ -86,6 +86,56 @@ export function activeUncertainty(state) {
     : null;
 }
 
+// --- shade by certainty ---
+
+/**
+ * The steps of the "Shade by certainty" map, surest first: the lowest chance each covers, how
+ * much of the winner's colour it keeps (the rest is white), and its legend text. The palest keeps
+ * enough of a bright party colour to stand apart from the grey of filtered-out seats. Others is
+ * itself grey, so its palest step is close to that one.
+ */
+export const CERTAINTY_STEPS = [
+  { min: 0.9, strength: 1, label: "90% or more" },
+  { min: 0.75, strength: 0.75, label: "75% to under 90%" },
+  { min: 0.6, strength: 0.54, label: "60% to under 75%" },
+  { min: 0, strength: 0.36, label: "Under 60%" },
+];
+
+/** An opaque `#rrggbb` mix of white and `strength` (0 to 1) of a `#rrggbb` colour. */
+export function mixWithWhite(colour, strength) {
+  if (strength >= 1) return colour;
+  const channels = [1, 3, 5].map((start) => {
+    const value = Number.parseInt(colour.slice(start, start + 2), 16);
+    return Math.round(255 - (255 - value) * strength)
+      .toString(16)
+      .padStart(2, "0");
+  });
+  return `#${channels.join("")}`;
+}
+
+/** The winner's colour in the step its chance of winning the seat falls in. */
+export function certaintyColour(colour, chance) {
+  return mixWithWhite(colour, CERTAINTY_STEPS.find((step) => chance >= step.min).strength);
+}
+
+/**
+ * Whether the map can be shaded by certainty: a saved run whose called seats all carry their
+ * winner's chance, coloured by winner rather than as a choropleth. A run missing any of those
+ * chances is not offered, because no step would be true of the seat without one.
+ */
+export function certaintyAvailable(state) {
+  if (!activeUncertainty(state) || state.choroplethConfig?.enabled) return false;
+  const called = state.electionData.currentSeats.filter((seat) => seat.fillKind() === "called");
+  return called.length > 0 && called.every((seat) => seat.u[seat.winner]);
+}
+
+/** Whether the map is shaded by certainty now: the box is ticked and applies to this map. */
+export function certaintyShown(state) {
+  return state.shadeByCertainty && certaintyAvailable(state);
+}
+
+// --- totals ---
+
 /**
  * Whole-country and exactly-one-region totals have stored seat ranges; arbitrary slices, and a
  * region stored with no party rows, do not.

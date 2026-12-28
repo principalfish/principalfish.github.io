@@ -544,6 +544,71 @@ a {
   color: #334155;
 }
 
+/* The "Shade by certainty" box, bottom left on the map, with its legend beneath while ticked. */
+.maps-certainty-card {
+  position: absolute;
+  left: 0.7rem;
+  bottom: 0.7rem;
+  z-index: 6;
+  max-width: calc(100% - 1.4rem);
+  border: 1px solid rgba(15, 23, 42, 0.3);
+  border-radius: 8px;
+  background: rgba(248, 251, 255, 0.94);
+  padding: 0.42rem 0.52rem;
+  color: #0f172a;
+  font: 700 0.74rem/1.2 "DM Sans", "Segoe UI", sans-serif;
+  cursor: default;
+}
+
+.maps-certainty-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.maps-certainty-toggle input {
+  margin: 0;
+  accent-color: #1f3b5a;
+}
+
+.maps-certainty-legend p {
+  margin: 0.42rem 0 0.28rem;
+}
+
+.maps-certainty-legend ul {
+  display: grid;
+  gap: 0.22rem 0.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #334155;
+}
+
+.maps-certainty-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+}
+
+.maps-certainty-swatches {
+  display: inline-flex;
+  border: 1px solid rgba(15, 23, 42, 0.22);
+}
+
+.maps-certainty-swatches span {
+  width: 0.85rem;
+  height: 0.7rem;
+}
+
+/* Two columns on phones: a shorter legend covers less of a small map. */
+@media (max-width: 640px) {
+  .maps-certainty-legend ul {
+    grid-template-columns: repeat(2, max-content);
+  }
+}
+
 .maps-toolbar-group {
   display: flex;
   align-items: center;

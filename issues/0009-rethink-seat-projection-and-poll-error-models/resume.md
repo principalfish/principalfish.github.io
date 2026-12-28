@@ -1,7 +1,7 @@
 # Resume point — read this first
 
 ## Where we are
-Pieces 1 to 8, 11, 12 and 13 are built, reviewed, committed and pushed on `claude/hopeful-hofstadter-a3a35d` (last commit `3a93cc6c`, 2026-12-28). The builder has stopped before piece 9 (live) and piece 10 (optional); both need Phil. Nothing has been written to the live database.
+Pieces 1 to 8, 11, 12 and 13 are built, reviewed, committed and pushed on `claude/hopeful-hofstadter-a3a35d` (last commit `3a93cc6c`, 2026-12-28). The builder has stopped before piece 9 (live) and piece 10 (optional); both need Phil. The poll repairs were applied to the live database on 2026-12-28; the stored predictions are still the old ones.
 State checks: `python3 ~/.claude/lib/planner.py meta 0009` shows `review`; `git log --oneline master..claude/hopeful-hofstadter-a3a35d` lists the pieces.
 If anything differs, stop and tell the user.
 
@@ -20,21 +20,25 @@ If anything differs, stop and tell the user.
 
 ## The pending decision (exact)
 The model is final for this issue: Phil said "Leave them out" of the shared contest error (2026-12-28). Research is in `analysis/research/`. Code is complete at `3a93cc6c`, CI passed.
-Piece 9, stage 1 is done (2026-12-28, Phil: "go ahead"). Nothing was written to the live database.
+Piece 9, stage 1 is done (2026-12-28, Phil: "go ahead").
 - The newest archive already matched the live database. Separate copy: `/home/philiph/dbs/elections-before-rerun-2026-12-28/elections-2026-12-23-090249.db.gz` (sha256 starts `25cf5520`).
 - Restore tried on a scratch copy with `backup.restore_latest(db_path=<scratch>, archive_dir=<that folder>)`: every table the same as live, `integrity_check` ok. To go back for real: stop the console, same call with `db_path` the live database.
 - Fresh dry run: `analysis/piece9-dry-run.txt`, readable page `analysis/piece9-repair-list.md`. Same as 2026-12-27: 198 to repair, 4 to remove.
-With Phil: read the list, then the go-ahead for stage 2 (`repair_westminster_polls.py --database <live> --apply`, run from the build worktree's `data/`). The rerun needs its own go-ahead after that.
+Stage 2 is done (2026-12-28 12:19, Phil: "Apply them"): 198 polls repaired, 4 removed.
+- What was applied matched the approved list line for line. A fresh dry run has nothing left to do; `integrity_check` ok; no foreign key problems or orphan rows.
+- Against a full snapshot taken just before: only `polls` (1,794 to 1,790), `poll_rows` (43,210 to 43,534) and `poll_bases` (3,482 to 3,782) changed, only for the 202 listed polls, all on map 2 (Westminster). Every other table is identical, `votes` and `model_uncertainty` included. Comparison script: `analysis/piece9-compare.py`.
+- The separate copy above is from before the repair. The repaired database has no archive yet: make one with `scripts/backup_db.py` just before the rerun.
+With Phil: the go-ahead for stage 3, the rerun of every date (6 to 8 hours, machine on and awake, console idle, no imports).
 Phil is away from the desktop machine, so the builder session and the app's own tools are out of reach; builder work runs as subagents of the planner chat, in the builder's worktree. Tell the old builder it was taken over before it does anything else.
 
 ## What the next session does
-1. On a yes, apply the repairs; then a dry run should list nothing, and counts outside Westminster polls should be unchanged.
+1. On a yes, archive the repaired database, then start the rerun as `plan.md` piece 9 has it.
 2. The rest of piece 9 as `plan.md` has it, each step on Phil's go-ahead at the time.
 3. Piece 10 (map shading): ask Phil yes or no.
 4. `/publish`, then Phil merges.
 
 ## Don't
-- Don't write to the live database, run importers, models or exports, or commit to `master`. Open the database read-only only.
+- Beyond the stage Phil has just approved, don't write to the live database, run importers, models or exports, or commit to `master`. Open the database read-only only.
 - Don't edit issues 0003 or 0004, their branches or GitHub issue 78.
 - Don't rely on the scratch folder: a reboot can clear it. The scripts and notes are in `analysis/`; the data files they read are not stored, and `analysis/README.md` says how to rebuild them.
 - Don't plan Holyrood or US work in this issue.

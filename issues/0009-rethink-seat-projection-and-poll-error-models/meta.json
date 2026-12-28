@@ -3,13 +3,13 @@
   "slug": "rethink-seat-projection-and-poll-error-models",
   "title": "Rethink how the Westminster forecast projects seats and models polling error",
   "mode": "build",
-  "state": "review",
+  "state": "ready",
   "branch": "claude/hopeful-hofstadter-a3a35d",
   "base": "master",
   "gh_issue": 92,
   "build_model": null,
   "created": "2026-12-26 19:43",
-  "updated": "2026-12-27 14:39",
+  "updated": "2026-12-28 20:42",
   "done": null,
   "local": [
     {

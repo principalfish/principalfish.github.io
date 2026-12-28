@@ -16,9 +16,10 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **Match Westminster wherever possible.** (Phil, 2026-12-28: "do everything the same as westminster as much as we can"). Planner's reading: Westminster's error sizes, poll weighting, tracker charts and layout are the default, and any difference needs a reason.
 - **Holyrood uses the same seat rule as Westminster,** inside each region, with the same settings to start with, and its results are checked. (Phil, 2026-12-28: "ok just use the same rule as westminster and see how it does")
 - **Half-life of 30 days** for Holyrood, a setting. (Put to Phil on 2026-12-28 as going ahead unless he objects; no objection)
+- **The issue and the ten-piece plan are approved.** (Phil, 2026-12-28: "Approve both") Approved as drafted, so with its two recommendations: a Constituency / List switch on the tracker's Votes chart, and pauses for Phil at pieces 6, 8, 9 and 10. He did not comment on either separately.
 
 ## Open
-- The tracker's Votes chart: Holyrood has two votes. Recommend a Constituency / List switch; the alternative is constituency only, labelled.
+- None
 
 ## Assumed
 - The tracker starts at the first poll of this cycle, 26 June 2026.

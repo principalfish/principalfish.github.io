@@ -9,3 +9,28 @@ The site's Holyrood forecast is hidden, has no ranges, and is built on polls tha
 **Testing.** The model is run on past Holyrood elections, 2026 above all, and the results are recorded. In a trial it put 18 of 387 seats wrong over three elections, and its 90% ranges held 14 times out of 16.
 
 **On the site.** The forecast shows each party's seat range, the map can be shaded by how sure each constituency is, and there is a poll tracker. The Holyrood prediction page stays off.
+
+## Plan
+
+_2026-12-28 · 0 of 10 pieces done · now: waiting on a go-ahead to start piece 1_
+
+- [ ] **1/10 Read the Wikipedia tables properly** · not started
+  Read merged cells and footnoted headings correctly, and warn when a poll looks wrong.
+- [ ] **2/10 Refresh stored polls from the page** · not started
+  Update stored polls from the page with a preview; repairs the 2021 to 2026 polls.
+- [ ] **3/10 Westminster's seat rule, and no list seats for Others** · not started
+  Use Westminster's seat rule, and leave Others out of the list seats.
+- [ ] **4/10 Shared poll average with Holyrood's settings** · not started
+  Use Westminster's averaging with Holyrood's own settings; only polls since the last election count.
+- [ ] **5/10 Two-ballot simulation** · not started
+  Simulate both votes together, for ranges and chances.
+- [ ] **6/10 Test on past elections** · not started
+  Run the model on 2016, 2021 and 2026 and report how it did.
+- [ ] **7/10 Store and export the ranges** · not started
+  Save the ranges with each run and write the files the site needs.
+- [ ] **8/10 Console: results, error budget, history and simulations** · not started
+  Show every step of the forecast in the data console.
+- [ ] **9/10 The site: ranges, shading and tracker** · not started
+  Seat ranges, map shading and the poll tracker for Holyrood.
+- [ ] **10/10 Go live** · not started
+  Import this cycle's polls, build the daily forecasts since 26 June 2026 and publish.

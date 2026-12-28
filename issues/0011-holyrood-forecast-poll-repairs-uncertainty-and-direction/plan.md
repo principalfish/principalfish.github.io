@@ -1,7 +1,5 @@
 # Plan: holyrood-forecast-poll-repairs-uncertainty-and-direction
 
-**Draft, not yet approved by Phil.**
-
 **Build model:** claude-opus-5-6 (statistical code shared with the live Westminster forecast; mistakes are quiet)
 
 Paths are relative to the repo root. `HR` = `data/models/holyrood/run_holyrood_uns_model.py`, `MC` = `data/models/support/monte_carlo.py`, `UNC` = `data/models/support/uncertainty.py`, `PA` = `data/models/westminster/poll_average.py`, `WIKI` = `data/importers/polls/holyrood/holyrood_wikipedia_import.py`, `EL` = `electionmapslogic`. Line numbers are from `master` at `8a68ea3a`.
@@ -130,7 +128,7 @@ Rejected:
 
 9. The site: ranges, shading and tracker
    - Files: `EL/uncertainty.js`, `EL/dom.js`, `EL/features/polltracker*.js`, `EL/features/predict.js`; `electionmaps/data/map-modes-shell.json`, `map-modes.md`; both bundles; `data/models/support/trends.py`; Vitest and pytest
-   - What: leave list seats out of the shading and its legend. The tracker's Votes chart gets a Constituency / List switch where the data has both (**to confirm with Phil**), so the trends file carries list shares. Manifest settings for the tracker, its default parties and the ranges file. Leave Others out of the list allocation in the prediction code too, so it matches the forecast. The forecast stays hidden until piece 10.
+   - What: leave list seats out of the shading and its legend. The tracker's Votes chart gets a Constituency / List switch where the data has both, so the trends file carries list shares. Manifest settings for the tracker, its default parties and the ranges file. Leave Others out of the list allocation in the prediction code too, so it matches the forecast. The forecast stays hidden until piece 10.
    - Depends on: 7
    - Acceptance: driven headlessly with Holyrood data, the All tab shows ranges, the shading box appears and colours 73 constituencies, and all four tracker charts draw. Westminster and US pages are unchanged.
    - Tests: shading with list seats that have no chances; the legend's order; ranges on All only; the Votes switch, and no switch for Westminster; Others wins no list seat in the prediction code.

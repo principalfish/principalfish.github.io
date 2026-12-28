@@ -1,8 +1,8 @@
 # Resume point — read this first
 
 ## Where we are
-Planning discussion, `issue.md` and `plan.md` drafted, not approved; not on GitHub; no branch.
-State checks: `python3 ~/.claude/lib/planner.py meta 0011` shows `investigating`, GitHub issue 97.
+Planning done. The plan is approved and on GitHub issue 97. No builder, no branch.
+State checks: `python3 ~/.claude/lib/planner.py meta 0011` shows `planned`, GitHub issue 97.
 
 ## How it got here — decisions already answered, in order
 1. 2026-12-28 — What the site shows → forecast with ranges, and a poll tracker
@@ -11,15 +11,13 @@ State checks: `python3 ~/.claude/lib/planner.py meta 0011` shows `investigating`
 4. 2026-12-28 — Seat rule → "try" what issue 92 merged; done, see `analysis/trial-of-issue-92.md`
 5. 2026-12-28 — Window → longer than 60 days, a config setting; polls before the last election never count; map shading yes; match Westminster wherever possible
 6. 2026-12-28 — Seat rule → Westminster's; repair the stored 2021 to 2026 polls, to test on 2026
+7. 2026-12-28 — Issue and plan → approved as drafted
 
 ## The pending decision (exact)
-1. Does Phil approve `issue.md` and `plan.md`?
-2. Tracker's Votes chart: a Constituency / List switch (recommended) or constituency only?
-3. Which `Manual review:` pauses to keep: pieces 6, 8, 9, 10?
+Start the builder on piece 1? No open decisions for that piece.
 
 ## What the next session does
-1. Apply changes, save, put `issue.md` with its `## Plan` checklist on GitHub issue 97, set state `planned`.
-2. Offer to start the builder; start it only on Phil's go-ahead.
+1. On Phil's go-ahead, start the builder as the planner skill's "Starting the builder" says.
 
 ## Don't
 - Write to the live database, or start a builder, without Phil's go-ahead.

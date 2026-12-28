@@ -5,7 +5,7 @@
 - Find the boundary shape files first; Phil decides whether to go on before any design or detailed plan (2026-12-28)
 - Go on and plan all five elections, with the sources found (Phil: "Plan all five", after the verdict table with its terms and quality caveats) (2026-12-28)
 - Map files about the size of the stored ones: 172 KB and 210 KB today, so aim for 170 to 210 KB each (Phil: "we want to be in the same ballpark in terms of file sizes for each") (2026-12-28)
-- Results: Phil downloads the Harvard dataset file; it is spot-checked against Parliament's pages (2026-12-28)
+- Results: read from Parliament's results pages (Phil: "Read Parliament's pages"), checked against Electoral Calculus. Replaces the Harvard download, down until 4 January 2027 (2026-12-28)
 - Changes since last time: party totals compare with the election before; no seat shows a change or gain unless the whole map is the same, so only 2001 against 1997 (Phil chose "Party totals only") (2026-12-28)
 - Small parties: any party that won a seat gets its own name and colour, plus the Referendum Party; the rest stay "Others" (2026-12-28)
 - Keep 1992 and build it last; 1997, 2001 and 2005 don't wait for it (2026-12-28)
@@ -21,7 +21,7 @@
 - The results repository named in issue 95 no longer exists. Detail: `analysis/results-sources.md` (2026-12-28)
 
 ## Open
-- None. Phil closed the list, assumptions included ("That's everything", 2026-12-28). The results file is still to come from Phil.
+- None. Phil closed the list, assumptions included ("That's everything", 2026-12-28).
 
 ## Assumed
 - The four elections ship together in one PR.

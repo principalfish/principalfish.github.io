@@ -15,8 +15,9 @@ still says 1987; 1987 was dropped and is in `todo.md`.)
 - Three new maps: 1992 (651 seats), 1997 (659, used by 1997 and 2001), 2005 (646).
 - Each map file about the size of the stored ones (map-1 is 172 KB, map-2 is 210 KB): aim
   for 170 to 210 KB.
-- Results: Resul Umit's dataset, downloaded by Phil from https://doi.org/10.7910/DVN/S83HOA
-  and spot-checked against Parliament's pages. **Not yet received.**
+- Results: read from Parliament's results pages, https://api.parliament.uk/uk-general-elections,
+  which are built from Resul Umit's dataset (Phil, 2026-12-28: "Read Parliament's pages").
+  This replaces the Harvard download, which is down until 4 January 2027.
 - Changes since last time: party totals compare with the election before (1997 with 1992,
   2005 with 2001, and 2010 with 2005). Single seats show changes and gains only where both
   elections share a map, so only 2001 (with 1997) among the new ones. 1992 shows no changes.
@@ -92,7 +93,7 @@ Rejected:
 - **Using `seatComparison: false`.** It is per map and doesn't cover the popup or seat list.
 - **Matching seats by name across maps.** Same name does not mean same boundary: Scotland in
   2005 reuses names on new seats.
-- **Reading about 2,600 Parliament pages.** One CC0 file is simpler.
+- **Waiting for the Harvard file.** It is the same dataset, but down until 4 January 2027.
 
 ## Pieces
 
@@ -104,13 +105,13 @@ Rejected:
    - Acceptance: 659 and 646 seats, unique names, none empty; each file 170 to 210 KB; every seat has one of the twelve regions
    - Tests: joins two sources into one set with unique names; fails on a missing, extra or duplicate seat; fails on an unknown shortened name; gives a seat straddling two regions the larger share; refuses a file whose hash differs; both committed files have the right seat count, twelve regions and size
    - Manual review: look at both maps for gaps, missing islands and odd coastlines. The builder makes a plain HTML page drawing both beside map-1, outside the repo, and says how to open it.
-2. Turn the results file into election inputs
-   - Files: `data/importers/results/westminster/convert_historic_results.py` (new); `data/inputs/westminster/1992election.json`, `1997election.json`, `2001election.json`, `2005election.json` (new); `data/tests/test_convert_historic_results.py` (new)
-   - What: read Phil's file (kept outside the repo) and write the four inputs in the existing shape. Labour Co-op counts as Labour. Named parties are the seat winners and the Referendum Party; other parties are added up as `others`; winning independents and the Speaker become `other`. Seat names match the map names through a written-out table.
+2. Read Parliament's results into election inputs
+   - Files: `data/importers/results/westminster/fetch_historic_results.py`, `convert_historic_results.py` (new); `data/inputs/westminster/1992election.json`, `1997election.json`, `2001election.json`, `2005election.json` (new); `data/tests/test_fetch_historic_results.py`, `test_convert_historic_results.py` (new)
+   - What: a fetcher reads the four election pages (general elections 41 to 44), then each seat's page, at no more than one a second, into a folder outside the repo; it skips pages it already has, so it can be stopped and restarted. A converter reads that folder and writes the four inputs in the existing shape. Labour Co-op counts as Labour. Named parties are the seat winners and the Referendum Party ("Referendum" on the pages, "Health Concern" for Kidderminster); other parties are added up as `others`; winning independents and the Speaker become `other`. NI Conservatives count as Conservative only if published totals do. Seat names match the map names through a written-out table. The pages have no electorate, so it is left empty.
    - Functions: new
-   - Depends on: 1, and the results file from Phil. 1992's names are checked against a list of 651 until piece 6 builds its map.
-   - Acceptance: 651, 659, 659 and 646 seats; every seat on the 1997 and 2005 maps has a result and the reverse; seats won by party equal a published source, named in the script's docs
-   - Tests: Labour Co-op counts as Labour; a small party that won nothing goes to `others` with votes added; a named party keeps its votes where it lost; a winning independent and the Speaker become `other`; votes in equal votes out for each seat; an unmatched seat name stops the run; each committed file has the right seat count and party seat totals; ten seats per election match Parliament's pages (values written into the test)
+   - Depends on: 1. 1992's names are checked against the page's own list of 651 until piece 6 builds its map.
+   - Acceptance: 651, 659, 659 and 646 seats; every seat on the 1997 and 2005 maps has a result and the reverse; seats won by party equal a published source, named in the script's docs; Conservative, Labour and Liberal Democrat votes agree with Electoral Calculus seat by seat, with each difference listed and explained
+   - Tests: a saved seat page is read into candidates, parties and votes; a page with no results table stops the run; a second run fetches nothing already saved; Labour Co-op counts as Labour; a small party that won nothing goes to `others` with votes added; a named party keeps its votes where it lost; a winning independent and the Speaker become `other`; votes in equal votes out for each seat; an unmatched seat name stops the run; each committed file has the right seat count and party seat totals
 3. Import and export the new maps and elections
    - Files: `data/importers/results/westminster/import_topojson.py`, `import_general_elections.py`; `data/importers/seed/import_parties.py`; `data/export/naming.py`, `data/export/export_elections.py`; `data/tests/test_import_topojson.py`, `test_import_parties.py`, `test_export_naming.py`, `test_elections.py` or a new importer test
    - What: register the 1997 and 2005 maps and the 1997, 2001 and 2005 elections, each with its date and `source_note`. Add the named parties with colours. Look up only the maps the chosen years need. Choose the template by map name, and stop with an error for an unknown Westminster map instead of using the 2010 shapes.
@@ -192,9 +193,13 @@ Concern (2001, 2005), Respect (2005).
 
 - The region-filter rule in piece 4 was put to Phil on 2026-12-28 with "I'll go with them
   unless you object", and no objection was raised.
-- Pieces 1 and 4 can start without the results file.
-- Harvard is down until 4 January 2027 (Phil, 2026-12-28). `analysis/results-sources.md` compares the
-  alternatives; Phil's choice is pending. Piece 2 must not start before it.
+- The fetch is about 2,615 pages, so about 45 minutes. Run it in the background. The site's
+  `robots.txt` allows all.
+- The Open Parliament Licence is named on every page, but its own text couldn't be read by a
+  script. Phil should read it once before piece 5 publishes anything:
+  https://www.parliament.uk/site-information/copyright-parliament/open-parliament-licence/
+- Electoral Calculus files are for checking only: no reuse terms were found, so nothing from
+  them goes in the repo.
 - Raw downloads: https links are in `analysis/boundary-sources.md`. The parlconst layers come
   from uMap one file at a time; don't fetch them in a tight loop.
 - `ogr2ogr -simplify` works in the units of the source file, so simplifying longitude and

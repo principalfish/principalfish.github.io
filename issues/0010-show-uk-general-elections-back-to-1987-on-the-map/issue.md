@@ -2,7 +2,7 @@
 
 The Westminster list starts at 2010. Add the general elections of 1992, 1997, 2001 and 2005, each working like the existing ones: a map coloured by winner, votes for every seat, and party totals that match the published results.
 
-These elections used older constituencies, so the site needs three new maps: one for 1992, one shared by 1997 and 2001, and one for 2005. Each should be about the same file size as the maps already there. The shapes come from the Office for National Statistics, parlconst.org and the Boundary Commission for Scotland, and the results from Resul Umit's dataset on Harvard Dataverse. All are credited on the site.
+These elections used older constituencies, so the site needs three new maps: one for 1992, one shared by 1997 and 2001, and one for 2005. Each should be about the same file size as the maps already there. The shapes come from the Office for National Statistics, parlconst.org and the Boundary Commission for Scotland, and the results from Parliament's results site, which is built from Resul Umit's dataset. All are credited on the site.
 
 Party totals show the change since the election before, and 2010 gains this too, against 2005. Single seats show changes and gains only for 2001, which uses the same map as 1997.
 
@@ -16,8 +16,8 @@ _2026-12-28 · 0 of 7 pieces done · now: piece 1 in progress_
 
 - [ ] **1/7 Build the 1997 and 2005 maps** · in progress
   Join the official shapes for Great Britain with Northern Ireland, at the size of the current maps.
-- [ ] **2/7 Turn the results file into election inputs** · not started
-  Prepare the 1992, 1997, 2001 and 2005 results and check seat totals against a published source.
+- [ ] **2/7 Read Parliament's results into election inputs** · not started
+  Collect the 1992, 1997, 2001 and 2005 results from Parliament's pages and check seat totals against a published source.
 - [ ] **3/7 Import and export the new maps and elections** · not started
   Teach the importers and the export about the older maps, elections and parties.
 - [ ] **4/7 Compare party totals across a boundary change** · not started

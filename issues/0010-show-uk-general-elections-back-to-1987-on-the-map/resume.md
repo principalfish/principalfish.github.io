@@ -14,10 +14,10 @@ it commits.
 5. 2026-12-28 — 1992 → keep, build last. 2010 → party-total changes against 2005.
 6. 2026-12-28 — decisions list → "That's everything". Issue text → "Approve it".
 7. 2026-12-28 — start the builder → "Start piece 1". The filter rule and the hand reviews were put to Phil and drew no objection.
+8. 2026-12-28 — results source, with Harvard down → "Read Parliament's pages".
 
 ## The pending decision (exact)
-Where piece 2 gets the results, now Harvard is down until 4 January 2027: read Parliament's
-2,615 pages (recommended; same dataset, works now), or wait for Harvard. Doesn't affect piece 1.
+None until the builder reports on piece 1.
 
 ## What the next session does
 1. `planner.py ingest`, check the builder's report against git, then give Phil the review

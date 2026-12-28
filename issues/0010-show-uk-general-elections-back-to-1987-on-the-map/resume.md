@@ -1,19 +1,19 @@
 # Resume point — read this first
 
 ## Where we are
-The boundary search is done and reported to Phil on 2026-12-28. Stopped for Phil's decision
-before any design or plan. No branch or code yet.
+Design discussion under way (2026-12-28). Shapes are found and fit the size target. Waiting
+on Phil's answers to the Open items in `decisions.md`. No branch or code yet.
 
 ## How it got here — decisions already answered, in order
-1. 2026-12-28 — find the shape files before anything else, then stop for Phil.
+1. 2026-12-28 — find the shape files first, then stop for Phil.
+2. 2026-12-28 — go on? → "Plan all five".
+3. 2026-12-28 — map sizes → same ballpark as the stored maps.
 
 ## The pending decision (exact)
-Go on to plan all five elections? Recommended: yes, 1997 and 2001 first, using the sources
-in `analysis/boundary-sources.md`.
+The four Open items in `decisions.md`.
 
 ## What the next session does
-1. If Phil says yes, start the design discussion (the planner skill's "The discussion").
-2. Settle the other Open items in `decisions.md`.
+1. Record Phil's answers, finish the discussion, then draft `issue.md` and `plan.md`.
 
 ## Don't
 - Add shape files to the repo, or write to the live database.

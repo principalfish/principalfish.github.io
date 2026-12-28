@@ -92,9 +92,25 @@ Milton Keynes South West.
   16 km²).
 - The outlines agree to within about 2 km² of slivers, to be tidied.
 
-## Not settled
+## Interim changes between 1983 and 1992
 
-- parlconst says its 1983 map shows Crawley and Horsham after a 1987 interim review.
-  Whether that change was in force by the June 1987 election was not checked. If not,
-  those two seats are slightly wrong for 1987.
-- Whether other small interim changes fell between 1983 and 1992 was not checked.
+- Crawley and Horsham: settled. The 1987 Order (S.I. 1987/462) came into force on
+  1 April 1987, before the June election, so the parlconst map is right for 1987.
+- Later Orders exist: S.I. 1987/937, 2208 and 2209 (England), 1987/2050 (Wales), 1987/469
+  and 1990/2298 (Scotland). Their contents were not checked. parlconst calls most interim
+  changes "minor in nature" and flags only Crawley/Horsham and Milton Keynes as substantial.
+
+## Trial maps at the stored maps' size (2026-12-28)
+
+Phil: "look at current stored maps - we want to be in the same ballpark in terms of file
+sizes for each".
+
+| Map | Size | Points | Seats |
+|-|-|-|-|
+| Stored map-1 (2010 seats) | 172 KB | 8,084 | 650 |
+| Stored map-2 (2024 seats) | 210 KB | 11,831 | 650 |
+| Trial 1997 | 168 to 190 KB | 10,822 to 13,539 | 659 |
+| Trial 1983, clipped to land | 160 to 190 KB | 10,147 to 13,854 | 650 |
+
+Made with mapshaper, 10,000-step quantization, seats kept when simplified. All seats
+survive. The trials have not been looked at as pictures; there is no browser here.

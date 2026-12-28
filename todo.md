@@ -47,6 +47,16 @@ Without this, the same vote shares can give different seats in the two places.
   national ones.
 - Holyrood and the US pages keep flat swing.
 
+## Westminster: correct for polling error
+
+Added 2026-12-28 (Phil: "maybe we can build in a polling error factor eventually").
+Nothing planned or started. After issue 0009.
+
+The ranges already allow for polls being wrong in either direction. This would move
+the central forecast itself. The question to answer first: have polls missed the same
+way often enough to correct for it? A correction learned from too few elections could
+make the next forecast worse.
+
 ## Holyrood forecast: uncertainty, poll fixes and direction
 
 Added 2026-12-26 (Phil). Its own issue, after the Westminster one (0009). Nothing

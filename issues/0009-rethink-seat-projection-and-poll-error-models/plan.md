@@ -243,7 +243,7 @@ Alternatives rejected:
 - [x] 14. The poll tracker shows one thing at a time: Seats, Votes or Chances (runs after 9)
 - [x] 10. Shade the map by how sure each seat is
 - [x] 15. The Westminster "make your own prediction" page follows the forecast's seat rule
-- [ ] 16. Fix five faults on the prediction page
+- [x] 16. Fix five faults on the prediction page (966f4dd6)
 
 ## Verification
 

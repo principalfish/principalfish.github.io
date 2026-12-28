@@ -37,7 +37,7 @@ Stage 4 and the export are done (2026-12-28, Phil: "go ahead with the report and
 Phil is away from the desktop machine, so the builder session and the app's own tools are out of reach; builder work runs as subagents of the planner chat, in the builder's worktree. Tell the old builder it was taken over before it does anything else.
 
 ## What the next session does
-15 pieces are committed and pushed (last: `0ec62902`), with the tracker's four choices, footer changes and the numpy 2.6 type fix. Piece 16 (`plan.md`) is built, reviewed, re-checked clean and passing in the build worktree, uncommitted (seven files, the bundles included); waiting for Phil's yes to commit and push. Also put to Phil, with leaving it as the recommendation: big cuts to England can read up to 3 points above what was typed, or move seats on Show regions, because regions stop at 0. Then:
+All 16 pieces are committed and pushed (last: `966f4dd6`, piece 16, Phil: "Commit and push"). Nothing is uncommitted. Phil was told that big cuts to England can read up to 3 points above what was typed, or move seats on Show regions, because regions stop at 0; the advice was to leave it, and he raised no objection. Then:
 1. `/publish 0009`: write `pr.md`, Phil approves the text.
 2. Phil looks at the page in a real browser, then merges.
 3. After the merge: poll imports from the main checkout are safe again (the importer fixes are on the branch until then).

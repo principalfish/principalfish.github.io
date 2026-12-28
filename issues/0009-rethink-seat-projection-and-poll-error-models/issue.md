@@ -14,7 +14,7 @@ The Holyrood and US forecasts are separate later issues.
 
 ## Plan
 
-_2026-12-28 · 15 of 16 pieces done, reviewed · now: piece 16 built and reviewed, waiting for approval to commit_
+_2026-12-28 · all 16 pieces done and reviewed · next: the PR text, then a look in a browser_
 
 - [x] **1/13 Backtest harness and frozen baseline** · 50528748
   Score the real model on past elections, and record how today's version does.
@@ -40,10 +40,11 @@ _2026-12-28 · 15 of 16 pieces done, reviewed · now: piece 16 built and reviewe
   Add Restore Britain to two Find Out Now polls, and remove four stored polls that are not standard voting-intention polls. Dry run only.
 - [x] **Review fixes (round 1)** · 8f40ffc3, 3a93cc6c
 - [x] **9/13 LIVE: repair the stored polls and regenerate every prediction** · 02fa219b
-- [x] **14/14 The poll tracker shows Seats, Votes or Chances, one at a time** · 1628d5b5 · added 2026-12-28 by Phil
   Repair the stored polls and regenerate every stored prediction. Runs only on a go-ahead.
+- [x] **14/14 The poll tracker shows Seats, Votes or Chances, one at a time** · 1628d5b5 · added 2026-12-28 by Phil
 - [x] **10/14 Shade the map by how sure each seat is** · bb192df2
+  A tickbox to shade each seat by how sure its winner is. Only if wanted.
 - [x] **15/15 The Westminster "make your own prediction" page follows the forecast's seat rule** · 76053efc
 - [x] **Tracker choices, footer notes and numpy 2.6 types** · fdc0d864, 0ec62902
-- [ ] **16/16 Fix five faults on the "make your own prediction" page** · in progress · added 2026-12-28 by Phil
-  A tickbox to shade each seat by how sure its winner is. Only if wanted.
+- [x] **16/16 Fix five faults on the "make your own prediction" page** · 966f4dd6 · added 2026-12-28 by Phil
+  The forecast button keeps exact shares, and the England row, the regions button and the over-100 warning now work as they look.

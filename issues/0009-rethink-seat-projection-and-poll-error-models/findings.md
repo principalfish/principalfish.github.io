@@ -153,6 +153,7 @@
 | round | coverage | low | test | - | fixed | `electionmapslogic/tests/polltracker-view.test.js` | Seat lines compared as sets, so order was unchecked |
 | round | correctness | low | cleanup | - | fixed | `electionmapslogic/dom.js` | Comment left badly wrapped |
 | round | correctness | low | defect | - | accepted | `electionmapslogic/features/polltracker-view.js:295` | Unsmoothed line can leave the smoothed band — smoothing is older and disclosed; put to Phil |
+| manual | - | - | change | - | fixed | `electionmapslogic/state.js` | Drop the seat total from the first line |
 
 ----
 ## piece 12 · 2026-12-27 · Rerun the model over a date range from the console

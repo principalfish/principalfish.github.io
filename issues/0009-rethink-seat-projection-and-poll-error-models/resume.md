@@ -1,7 +1,7 @@
 # Resume point — read this first
 
 ## Where we are
-Pieces 1 to 8, 11, 12 and 13 are built, reviewed, committed and pushed on `claude/hopeful-hofstadter-a3a35d` (last commit `fb72d41e`, 2026-12-27). The builder has stopped before piece 9 (live) and piece 10 (optional); both need Phil. Nothing has been written to the live database.
+Pieces 1 to 8, 11, 12 and 13 are built, reviewed, committed and pushed on `claude/hopeful-hofstadter-a3a35d` (last commit `52eb9dee`, 2026-12-27; Phil's checks of the page may bring more small fixes). The builder has stopped before piece 9 (live) and piece 10 (optional); both need Phil. Nothing has been written to the live database.
 State checks: `python3 ~/.claude/lib/planner.py meta 0009` shows `review`; `git log --oneline master..claude/hopeful-hofstadter-a3a35d` lists the pieces.
 If anything differs, stop and tell the user.
 

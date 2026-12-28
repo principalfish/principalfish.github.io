@@ -499,3 +499,8 @@ Decisions:
 Left alone: Find Out Now 2026 and 2156 have no stored respondent counts, though their files do; `--poll 2026 --poll 2156` would add them.
 
 **Whole branch:** changed-lines coverage 99% (2,003 lines, 6 missed): `range_run.py:131` (unreachable return), `cli.py:74` (unreachable raise), `run_uns_model.py:2319` (error wrapper), and the `main()` lines of `fit_swing_types.py`, `run_backtest.py` and `repair_westminster_polls.py`.
+
+### Piece 8 fix (builder, 2026-12-27, `52eb9dee`)
+
+From Phil's manual check: with a majority the first line no longer carries a seat total ("Current prediction · Labour majority: 20"). Without one it keeps the largest party's seats and drops "on map". Changed inline, with tests; no separate review checks for this wording change.
+

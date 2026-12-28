@@ -57,3 +57,18 @@ are excluded for good only once the average starts at the election.
 Holyrood needs `pollTracker`, `polltrackerDataPath`, `uncertaintyDataPath` and
 `polltrackerDefaultParties` in the manifest, and `hiddenElectionIds` cleared. `predict`
 stays out.
+
+## Where the rule helps and hurts (`shares.py`, `example.py`)
+
+Average miss in a party's constituency share, in points, given the actual Scotland vote.
+
+| Fall | Seats | Flat | Rule as merged |
+|-|-|-|-|
+| Conservatives 2026, 21.9 to 11.8 | 18 where they had 30% or more | 3.8 | 5.8 |
+| | 55 others | 2.9 | 2.3 |
+| Labour 2016, 31.5 to 22.6 | 46 where they had 30% or more | 4.3 | 4.5 |
+| | 27 others | 5.2 | 4.3 |
+| SNP 2026, 47.8 to 38.2 | all 73 | 3.2 | 3.2 |
+
+It stops a party being wiped out where it was weak, and takes too much off Conservative
+strongholds. Holyrood has no regional polls, so every region gets the same swing.

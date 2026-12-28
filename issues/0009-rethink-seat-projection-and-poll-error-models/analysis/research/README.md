@@ -15,3 +15,7 @@ Asked for by Phil: three independent `fable` agents, read only, with web researc
 5. Not now: a new model, our own MRP, a tactical term, voter flows, shifting the centre for polling error.
 
 Summed win chances instead of leaders: 213 to 190 in one approximation, 256 to 236 for the old rule, 122 to 117 from campaign polls. The page keeps leaders, as Phil decided, so the table matches the map.
+
+## Size of the shared error (planner's check, `check/tau.py`)
+
+Taking out the noise in small contest types, the shared error is 1.23 points added to the leader and taken from the runner-up (left one out: 1.00 to 1.31, 68 observations). Ranges then hold 42 or 43 of 50 (three seeds), against 36 now. Use this size: the agent's 1.9, which holds 45, counts chance scatter in small groups as real error.

@@ -33,9 +33,10 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **Piece 6 is approved, report read, with its three small findings fixed first.** (Phil, 2026-12-29: "I've read it, commit") No change to the settings was asked for.
 - **The wrong regions are corrected in this issue, as a new piece 7.** (Phil, 2026-12-29: "Add the piece") The old pieces 7 to 10 become 8 to 11. Correcting the database is its own live step, L1b, with its own go-ahead.
 - **Piece 7 is started, for the regions.** (Phil, 2026-12-29: "Published figures", given as the answer that also starts it.)
+- **The 2021 result on the 2026 boundaries stays on the site, corrected with Chris Hanretty's published figures and a credit.** (Phil, 2026-12-29: "Published figures"; then, after considering removing it, "ok never mind ignore me!! fix it and keep it") The 2026 result takes its gains, losses and swing from it. Phil was told that his repository states no licence and that the 2026 test is scored again.
 
 ## Open
-- **The 2021 result on the 2026 boundaries.** Phil, 2026-12-29: "Published figures", then "lets not worry about this map actually" and "we can remove it now the 2026 election has passed". The 2026 result's gains, losses and swing are measured against it. Hide it from the menu and keep it for the comparison, with the published figures (recommended), or remove it completely? The database copy is not deleted without asking.
+None.
 
 ## Assumed
 - The tracker starts at the first poll of this cycle, 26 June 2026.

@@ -21,7 +21,7 @@ Pieces 1 to 6 are committed and pushed (last `cf647af8`), and live step L1 is do
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
 ## The pending decision (exact)
-What to do with the 2021 result on the 2026 boundaries (`decisions.md`, Open): hide it from the menu, or remove it completely. The builder has started piece 7 on the regions only and waits for this. L1b needs its own go-ahead.
+None. The builder is on the whole of piece 7 (regions, and the published figures for the 2021 result on the 2026 boundaries, which stays on the site) and comes back with a review request. L1b needs its own go-ahead.
 
 ## Next: piece 7, the wrong regions
 Phil, 2026-12-29: "Add the piece". It is piece 7 in `plan.md`, with live step L1b; the old 7 to 10 are now 8 to 11. Not started: brief Phil, and tell the issue 0010 planner chat before L1b.

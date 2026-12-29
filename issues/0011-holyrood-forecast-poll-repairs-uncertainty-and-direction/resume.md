@@ -20,8 +20,8 @@ Pieces 1 to 4 are committed and pushed, and live step L1 is done (`5c4de288`, `f
 - 2026-12-28 — Piece 2's diff → "Fix both, then commit" (stricter removal guard and the missing test; no second approval unless the re-check finds something new)
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
-## The pending decision (exact)
-Fix piece 5's two new test gaps, then commit? The four fixes Phil approved are in and pass. The re-check found two more gaps, both low and in tests only: the sampling link's scaling by shared surveys, and the error table's rows after the first. Asked of Phil 2026-12-29, with: anything further that is low and only about tests gets recorded in `findings.md`, not brought back. On yes: relay quoting Phil; then check the SHA, tick piece 5, report its cost, brief piece 6.
+## In progress: two test fixes, then committing piece 5
+Phil: "Fix both, then commit" (2026-12-29); further minor test-only findings are recorded and don't stop the commit. Relayed. When the builder reports the SHA: check it, tick piece 5, report its cost, brief piece 6.
 
 Builder's look-ahead for piece 6:
 - each past run uses the model's own poll rule as of the day before polling;

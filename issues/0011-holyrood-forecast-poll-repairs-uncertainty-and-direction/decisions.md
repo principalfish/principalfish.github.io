@@ -28,6 +28,7 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **With constituency polls but no list polls, the list uses the constituency swing,** as before, and the run says so. (Phil, 2026-12-29: "Commit as recommended")
 - **Piece 5, the simulation.** (Phil, 2026-12-29: "Start as recommended") A poll with no sample size counts as 1,000 people, a setting, and the run says so. Constituencies get Westminster's local error; the list ballot gets none. Westminster's error sizes and 10,000 simulations to start with; piece 6 tests them.
 - **Piece 5's diff is approved, with its four small findings fixed first.** (Phil, 2026-12-29: "Fix all, then commit") The two ballots' sampling errors are linked at 0.8, a setting; Phil was told, and the 90% seat ranges are the same from 0 to 1.
+- **Piece 5's two further test gaps are fixed before the commit.** (Phil, 2026-12-29: "Fix both, then commit") For this piece, any more minor findings only about tests are recorded, not brought back.
 
 ## Open
 - None

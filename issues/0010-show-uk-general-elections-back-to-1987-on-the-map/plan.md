@@ -321,4 +321,8 @@ Concern (2001, 2005), Respect (2005).
   `fetch_historic_results.py:354` are the `sys.exit(main())` script guards.
 - Credits page round committed f1eaa82e and pushed (Phil: "Approve the wording"). The planner
   checked the five Wikipedia links: each returns 200 with no redirect.
+- Review 01 fixes (Phil: "Fix 1 to 6") and the legend fix are built and re-checked, uncommitted.
+  The legend `#mapsChoroplethLegend` now sits inside `#mapsViewport`; its place on screen has not
+  been seen in a browser by the builder. The three maps rebuild byte-identical with the temp-file
+  change.
 

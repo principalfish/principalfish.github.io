@@ -143,8 +143,11 @@ CLI usage
   python data/models/holyrood/run_holyrood_uns_model.py \\
       --election-name "2021 Scottish Parliament Election"
 
-  # Print seat totals without writing results or files
+  # Print seat totals and their ranges without writing results or files
   python data/models/holyrood/run_holyrood_uns_model.py --dry-run
+
+A single-date dry run also simulates elections (models.support.two_ballot) and prints
+ranges and chances.  Nothing is stored or written from them, so other runs skip it.
 """
 
 from __future__ import annotations
@@ -156,6 +159,7 @@ from collections import defaultdict
 from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
+from itertools import chain
 from pathlib import Path
 from typing import Any
 
@@ -164,7 +168,17 @@ from sqlalchemy import select as sa_select
 
 from core.config import DatabaseConfig
 from core.db import Database
-from core.schema import Election, ElectionType, Pollster, Seat
+from core.schema import Election, ElectionType, Poll, Pollster, Seat
+from models.holyrood.holyrood_uncertainty import (
+    HolyroodPollAggregation,
+    HolyroodPollSample,
+    HolyroodRanges,
+    PollSamplingConfig,
+    load_poll_sampling_config,
+    ranges_report,
+    sampling_correlations,
+    sampling_variances,
+)
 from models.support.cli import (
     has_explicit_window,
     parse_manual_shares,
@@ -199,7 +213,6 @@ from models.support.poll_average import (
     load_poll_average_config,
 )
 from models.support.polling import (
-    PollAggregation,
     PollContributor,
     PollSource,
     effective_pollster_weight,
@@ -217,6 +230,12 @@ from models.support.trends import (
     publish_trends,
     trend_batch,
     validate_trend_scope,
+)
+from models.support.two_ballot import (
+    BallotInputs,
+    TwoBallotInputs,
+    build_ballot_inputs,
+    run_two_ballot_simulations,
 )
 from models.support.uncertainty import (
     UncertaintyConfig,
@@ -296,7 +315,7 @@ _LIST_SEAT_NUMBER_RE = re.compile(r"List\s+(\d+)$", re.IGNORECASE)
 
 
 # The constituency ballot's polls, then the list ballot's.
-type BallotAggregations = tuple[PollAggregation[int], PollAggregation[int]]
+type BallotAggregations = tuple[HolyroodPollAggregation, HolyroodPollAggregation]
 
 
 @dataclass
@@ -331,13 +350,17 @@ class HolyroodSimulationConfig:
             single-swing behaviour.
         dry_run: When True, compute the projection but skip any DB writes.
         uncertainty: The settings, whose ``proportional_fall_*`` fields drive the
-            constituency swing.  None reads Holyrood's settings file.
+            constituency swing.  With ``simulate`` they also set the size of the
+            errors, the number of simulations, the interval and the majority.  None
+            reads Holyrood's settings file.
         poll_average: Settings of the poll average, which hold the limit on one
             pollster's weight. Holyrood's settings file by default.
         is_half_life_explicit: Whether the half-life was asked for, rather than taken
             from ``poll_average``.
         is_window_explicit: The same for the polling window. Neither of these two
             changes the projection.
+        simulate: Also simulate elections around the projection and return their
+            ranges. They are never stored.
     """
 
     as_of_date: date
@@ -355,6 +378,7 @@ class HolyroodSimulationConfig:
     )
     is_half_life_explicit: bool = True
     is_window_explicit: bool = True
+    simulate: bool = False
 
     def __post_init__(self) -> None:
         validate_half_life(self.half_life_days)
@@ -396,6 +420,7 @@ class HolyroodRunOutput:
     latest_poll_date: date | None
     mode: str
     election_name: str
+    ranges: HolyroodRanges | None = None
 
 
 # ── Poll share helpers ────────────────────────────────────────────────────────
@@ -522,7 +547,7 @@ def collect_holyrood_poll_shares(
     last_election: date,
     poll_average: PollAverageConfig,
     source: PollSource | None = None,
-) -> PollAggregation[int]:
+) -> HolyroodPollAggregation:
     """Collect national observations and admitted polls for one Holyrood ballot.
 
     A poll belongs to the ballot when its pollster's ``identifier`` ends with
@@ -539,6 +564,8 @@ def collect_holyrood_poll_shares(
     One pollster's share of each average's weight is limited by ``poll_average``. The
     limit is worked out for each party on its own, since not every poll has them all.
     The half-life and dates are always the ones given, not those of the settings.
+
+    The result keeps each average's polls, with their limited weights and sample sizes.
     """
     # Build a lookup of pollster_id → identifier for fast filtering
     if source is None:
@@ -550,6 +577,7 @@ def collect_holyrood_poll_shares(
         p.id: p.identifier.endswith(ballot_suffix) for p in pollster_rows
     }
     pollster_name_by_id: dict[int, str] = {p.id: p.name for p in pollster_rows}
+    stem_by_id = {p.id: p.identifier.removesuffix(ballot_suffix) for p in pollster_rows}
     pollster_weight_by_id: dict[int, float] = {
         p.id: effective_pollster_weight(p.weight) for p in pollster_rows
     }
@@ -562,8 +590,8 @@ def collect_holyrood_poll_shares(
     validate_half_life(half_life_days)
     validate_date_window(since_date, as_of_date)
 
-    # party_id → the pollster, weight and share of each poll that has the party.
-    observations: dict[int, list[tuple[int, float, float]]] = defaultdict(list)
+    # party_id → each poll that has the party, with its unlimited weight and its share.
+    observations: dict[int, list[tuple[Poll, float, float]]] = defaultdict(list)
     contributors: list[PollContributor] = []
 
     for poll in polls:
@@ -609,13 +637,14 @@ def collect_holyrood_poll_shares(
         )
 
         for party_id, share in poll_shares.items():
-            observations[party_id].append((poll.pollster_id, poll_weight, share))
+            observations[party_id].append((poll, poll_weight, share))
 
     weighted_sums: dict[int, float] = {}
     total_weights: dict[int, float] = {}
+    samples: dict[int, tuple[HolyroodPollSample, ...]] = {}
     for party_id, observed in observations.items():
         weights = limited_poll_weights(
-            [(pollster_id, weight) for pollster_id, weight, _ in observed],
+            [(poll.pollster_id, weight) for poll, weight, _ in observed],
             poll_average,
         )
         weighted_sums[party_id] = sum(
@@ -623,7 +652,23 @@ def collect_holyrood_poll_shares(
             for (_, _, share), weight in zip(observed, weights, strict=True)
         )
         total_weights[party_id] = sum(weights)
-    return PollAggregation(weighted_sums, total_weights, tuple(contributors))
+        samples[party_id] = tuple(
+            HolyroodPollSample(
+                poll_id=int(poll.id),
+                survey=(
+                    stem_by_id[poll.pollster_id],
+                    poll.fieldwork_start,
+                    poll.fieldwork_end,
+                ),
+                pollster=pollster_name_by_id[poll.pollster_id],
+                weight=weight,
+                sample_size=poll.sample_size,
+            )
+            for (poll, _, _), weight in zip(observed, weights, strict=True)
+        )
+    return HolyroodPollAggregation(
+        weighted_sums, total_weights, tuple(contributors), samples
+    )
 
 
 def last_election_date(baseline: Election) -> date:
@@ -649,7 +694,7 @@ def collect_ballots(
 ) -> BallotAggregations:
     """Average the constituency polls and the list polls for one run."""
 
-    def collect(ballot_suffix: str) -> PollAggregation[int]:
+    def collect(ballot_suffix: str) -> HolyroodPollAggregation:
         return collect_holyrood_poll_shares(
             db,
             baseline.map_id,
@@ -1098,19 +1143,85 @@ def group_list_seats_by_region(list_seats: list[SeatRef]) -> dict[int, list[Seat
 # ── Orchestration ─────────────────────────────────────────────────────────────
 
 
+@dataclass(frozen=True, slots=True)
+class HolyroodBaseline:
+    """The baseline election's votes and seats, as both passes need them.
+
+    Attributes:
+        constituency_votes: Votes by constituency id, then party id.
+        list_votes: Regional list votes by region id, then party id.
+        list_seats_by_region: Each region's list seats, List 1 first.
+        seats: Every seat, constituency and list.
+        party_names: Every party's name by id.
+        others_party_ids: The "Others" aggregate.
+    """
+
+    constituency_votes: dict[int, dict[int, float]]
+    list_votes: dict[int, dict[int, float]]
+    list_seats_by_region: dict[int, list[SeatRef]]
+    seats: list[SeatRef]
+    party_names: dict[int, str]
+    others_party_ids: set[int]
+
+    @property
+    def region_by_seat_id(self) -> dict[int, int | None]:
+        """Region id of every seat."""
+        return {seat.id: seat.region_id for seat in self.seats}
+
+
+def load_baseline(db: Database, constituency_election_name: str) -> HolyroodBaseline:
+    """Load the named constituency election and its list election.
+
+    Raises:
+        ValueError: Either election is missing or has no votes.
+    """
+    const_election = db.get_election_by_name(constituency_election_name)
+    if const_election is None:
+        raise ValueError(
+            f"Constituency election not found: {constituency_election_name!r}"
+        )
+    list_election = find_list_election(db, const_election.id)
+    all_seats = load_seat_refs(db, const_election.map_id)
+    list_seats = [s for s in all_seats if _is_list_seat(s.seat_name)]
+    const_seat_votes = load_constituency_vote_state(db, const_election.id)
+    if not const_seat_votes:
+        raise ValueError(
+            f"No constituency votes found for election id={const_election.id}"
+        )
+    regional_votes = load_list_regional_votes(db, list_election.id, list_seats)
+    if not regional_votes:
+        raise ValueError(f"No list votes found for election id={list_election.id}")
+    party_names = {p.id: p.name for p in db.get_all_parties()}
+    return HolyroodBaseline(
+        constituency_votes=const_seat_votes,
+        list_votes=regional_votes,
+        list_seats_by_region=group_list_seats_by_region(list_seats),
+        seats=all_seats,
+        party_names=party_names,
+        others_party_ids={
+            party_id
+            for party_id, name in party_names.items()
+            if name == OTHERS_PARTY_NAME
+        },
+    )
+
+
 def run_holyrood_projection(
     db: Database,
     cfg: HolyroodSimulationConfig,
+    *,
+    baseline: HolyroodBaseline | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, dict[str, int]]]:
     """Run a full two-pass Holyrood UNS projection.
 
-    Loads baseline data from the database, applies ``cfg.swing_by_region_party``,
+    Loads baseline data from the database unless given it, applies ``cfg.swing_by_region_party``,
     runs FPTP constituency projection followed by D'Hondt list projection, and
     returns the results together with a human-readable seat summary.
 
     Args:
         db: Active database connection (PostgreSQL or local Docker).
         cfg: Simulation configuration.
+        baseline: The election *cfg* names, already loaded. None loads it.
 
     Returns:
         3-tuple of:
@@ -1127,44 +1238,17 @@ def run_holyrood_projection(
             file is missing or unusable.
     """
     config = cfg.uncertainty or load_holyrood_uncertainty_config()
-    const_election = db.get_election_by_name(cfg.constituency_election_name)
-    if const_election is None:
-        raise ValueError(
-            f"Constituency election not found: {cfg.constituency_election_name!r}"
-        )
-
-    list_election = find_list_election(db, const_election.id)
-    map_id = const_election.map_id
-
-    all_seats = load_seat_refs(db, map_id)
-    list_seats = [s for s in all_seats if _is_list_seat(s.seat_name)]
-
-    region_by_seat_id: dict[int, int | None] = {s.id: s.region_id for s in all_seats}
-    party_name_by_id: dict[int, str] = {p.id: p.name for p in db.get_all_parties()}
-    others_party_ids = {
-        party_id
-        for party_id, name in party_name_by_id.items()
-        if name == OTHERS_PARTY_NAME
-    }
-
-    const_seat_votes = load_constituency_vote_state(db, const_election.id)
-    if not const_seat_votes:
-        raise ValueError(
-            f"No constituency votes found for election id={const_election.id}"
-        )
-
-    regional_votes = load_list_regional_votes(db, list_election.id, list_seats)
-    if not regional_votes:
-        raise ValueError(f"No list votes found for election id={list_election.id}")
-
-    list_seats_by_region = group_list_seats_by_region(list_seats)
+    if baseline is None:
+        baseline = load_baseline(db, cfg.constituency_election_name)
+    region_by_seat_id = baseline.region_by_seat_id
+    party_name_by_id = baseline.party_names
 
     # Pass 1: constituency FPTP
     const_projected = project_constituency_seats(
-        const_seat_votes,
+        baseline.constituency_votes,
         cfg.swing_by_region_party,
         region_by_seat_id,
-        others_party_ids=others_party_ids,
+        others_party_ids=baseline.others_party_ids,
         config=config,
     )
 
@@ -1172,11 +1256,11 @@ def run_holyrood_projection(
     list_swing = cfg.list_swing_by_region_party or cfg.swing_by_region_party
     const_wins_by_region = collect_constituency_wins(const_projected, region_by_seat_id)
     list_projected = project_list_seats(
-        regional_votes,
+        baseline.list_votes,
         const_wins_by_region,
-        list_seats_by_region,
+        baseline.list_seats_by_region,
         list_swing,
-        others_party_ids=others_party_ids,
+        others_party_ids=baseline.others_party_ids,
     )
 
     # Build seat summary
@@ -1200,6 +1284,139 @@ def run_holyrood_projection(
     }
 
     return const_projected, list_projected, seat_summary
+
+
+def simulation_inputs(
+    baseline: HolyroodBaseline,
+    cfg: HolyroodSimulationConfig,
+    ballots: BallotAggregations,
+    *,
+    excluded_party_ids: Collection[int],
+    config: UncertaintyConfig,
+    settings: PollSamplingConfig,
+) -> TwoBallotInputs:
+    """Turn a run's baseline, swings and poll averages into simulation inputs.
+
+    With no list polls the list ballot takes the constituency swing, and the
+    constituency ballot's polling errors in points with it.
+
+    Args:
+        baseline: The baseline election.
+        cfg: The run, holding the swings its projection used.
+        ballots: The poll averages behind those swings.
+        excluded_party_ids: Parties whose polls are ignored.
+        config: The error settings.
+        settings: The sampling settings.
+    """
+    const_polls, list_polls = ballots
+    has_list_polls = bool(cfg.list_swing_by_region_party)
+    if not has_list_polls:
+        list_polls = const_polls
+    list_swing = cfg.list_swing_by_region_party or cfg.swing_by_region_party
+    # The list order of the central forecast, which decides an exact tie.
+    parties = tuple(
+        dict.fromkeys(
+            chain(
+                *baseline.list_votes.values(),
+                *baseline.constituency_votes.values(),
+                *cfg.swing_by_region_party.values(),
+                *list_swing.values(),
+            )
+        )
+    )
+    # One row per region, in the engine's region order.
+    list_votes = dict(sorted(baseline.list_votes.items()))
+
+    def ballot(
+        polls: HolyroodPollAggregation,
+        votes: Mapping[int, Mapping[int, float]],
+        region_by_seat_id: Mapping[int, int | None],
+        swings: Mapping[int, Mapping[int, float]],
+        flat_party_ids: Collection[int],
+    ) -> BallotInputs:
+        return build_ballot_inputs(
+            config=config,
+            votes=votes,
+            region_by_seat_id=region_by_seat_id,
+            party_universe=parties,
+            region_swings=swings,
+            region_baseline_shares=regional_constituency_shares(
+                votes, region_by_seat_id
+            ),
+            average_shares={
+                party_id: share
+                for party_id, share in polls.averages.items()
+                if party_id not in excluded_party_ids
+            },
+            sampling_variances=sampling_variances(polls, settings, config),
+            flat_party_ids=flat_party_ids,
+        )
+
+    return TwoBallotInputs(
+        constituency=ballot(
+            const_polls,
+            baseline.constituency_votes,
+            baseline.region_by_seat_id,
+            cfg.swing_by_region_party,
+            baseline.others_party_ids,
+        ),
+        list_ballot=ballot(
+            list_polls,
+            list_votes,
+            {region_id: region_id for region_id in list_votes},
+            list_swing,
+            parties,
+        ),
+        list_seats=np.array(
+            [len(baseline.list_seats_by_region[region_id]) for region_id in list_votes],
+            dtype=np.intp,
+        ),
+        can_win_list_seats=np.array(
+            [party_id not in baseline.others_party_ids for party_id in parties],
+            dtype=np.bool_,
+        ),
+        sampling_correlation=(
+            sampling_correlations(const_polls, list_polls, parties, settings, config)
+            if has_list_polls
+            else np.ones(len(parties))
+        ),
+    )
+
+
+def simulate_ranges(
+    db: Database,
+    cfg: HolyroodSimulationConfig,
+    ballots: BallotAggregations,
+    baseline: HolyroodBaseline,
+    map_id: int,
+    excluded_party_ids: Collection[int],
+) -> HolyroodRanges:
+    """Simulate elections around the projection made with *cfg*'s swings.
+
+    The seed is the run date, so a date and its data always give the same ranges.
+    """
+    config = cfg.uncertainty or load_holyrood_uncertainty_config()
+    settings = load_poll_sampling_config()
+    inputs = simulation_inputs(
+        baseline,
+        cfg,
+        ballots,
+        excluded_party_ids=excluded_party_ids,
+        config=config,
+        settings=settings,
+    )
+    return HolyroodRanges(
+        as_of_date=cfg.as_of_date,
+        inputs=inputs,
+        run=run_two_ballot_simulations(inputs, config, cfg.as_of_date.toordinal()),
+        config=config,
+        settings=settings,
+        constituency_polls=ballots[0],
+        list_polls=ballots[1] if cfg.list_swing_by_region_party else None,
+        party_names=baseline.party_names,
+        region_names={r.id: r.name for r in db.get_regions_for_map(map_id)},
+        seat_names={seat.id: seat.seat_name for seat in baseline.seats},
+    )
 
 
 def run_holyrood_simulation(
@@ -1229,6 +1446,9 @@ def run_holyrood_simulation(
     projection is persisted to SQLite (idempotently, replacing any prior run for
     the same date) and merged into the trend cache JSON.
 
+    With ``cfg.simulate`` the output's ``ranges`` hold elections simulated around the
+    projection. Shares given by hand have no sample size, so they get none.
+
     Args:
         db: Active database connection.
         cfg: Simulation configuration for a single ``as_of_date``.
@@ -1237,12 +1457,13 @@ def run_holyrood_simulation(
 
     Returns:
         A :class:`HolyroodRunOutput` bundling the projection, seat summary,
-        excluded party IDs, seat references, and latest-poll metadata.
+        excluded party IDs, seat references, latest-poll metadata and any ranges.
         Projection rows contain the same rounded counts written to SQLite;
         allocation uses raw precision before these recorded rows are derived.
 
     Raises:
-        ValueError: If the constituency election is not found.
+        ValueError: If the constituency election or its list election is missing or
+            has no votes.
         HolyroodPollsError: The baseline election has no date, or there are no
             constituency polls to average.
     """
@@ -1251,7 +1472,8 @@ def run_holyrood_simulation(
             validate_manual_share(share)
     const_election = _baseline_election(db, cfg.constituency_election_name)
 
-    all_seats = load_seat_refs(db, const_election.map_id)
+    baseline = load_baseline(db, cfg.constituency_election_name)
+    all_seats = baseline.seats
     region_ids = {s.region_id for s in all_seats if s.region_id is not None}
     baseline_shares = compute_baseline_national_shares(db, const_election.id)
 
@@ -1324,10 +1546,25 @@ def run_holyrood_simulation(
     print(
         f"Running Holyrood UNS projection — baseline: {cfg.constituency_election_name!r} ({mode})"
     )
-    const_proj, list_proj, seat_summary = run_holyrood_projection(db, cfg)
+    const_proj, list_proj, seat_summary = run_holyrood_projection(
+        db, cfg, baseline=baseline
+    )
     const_proj = recorded_vote_rows(const_proj)
     list_proj = recorded_vote_rows(list_proj)
     election_name = _election_name(cfg.as_of_date)
+    ranges: HolyroodRanges | None = None
+    if cfg.simulate:
+        if manual_poll_shares is not None:
+            print("No ranges: shares given by hand have no sample size")
+        elif poll_aggregations is not None:
+            ranges = simulate_ranges(
+                db,
+                cfg,
+                poll_aggregations,
+                baseline,
+                const_election.map_id,
+                excluded_ids,
+            )
 
     if not cfg.dry_run:
         party_name_by_id = {p.id: p.name for p in db.get_all_parties()}
@@ -1368,6 +1605,7 @@ def run_holyrood_simulation(
         latest_poll_date=latest_poll_date,
         mode=mode,
         election_name=election_name,
+        ranges=ranges,
     )
 
 
@@ -1853,6 +2091,12 @@ def parse_args() -> argparse.Namespace:
       ``poll_average_config.json`` gives each date.
     - ``--dry-run`` (flag).
 
+    Ranges, which only a single-date ``--dry-run`` works out:
+
+    - ``--simulations`` (int, optional): elections to simulate; the default comes from
+      ``uncertainty_config.json``.
+    - ``--no-uncertainty`` (flag): print the central projection only.
+
     No window brings back a poll whose fieldwork began on or before the last election.
     """
     parser = argparse.ArgumentParser(description="Run Holyrood UNS projection")
@@ -1895,6 +2139,17 @@ def parse_args() -> argparse.Namespace:
         "--dry-run",
         action="store_true",
         help="Compute without writes, except explicitly requested --output previews",
+    )
+    parser.add_argument(
+        "--simulations",
+        type=int,
+        default=None,
+        help="Elections a single-date --dry-run simulates (default: uncertainty_config.json)",
+    )
+    parser.add_argument(
+        "--no-uncertainty",
+        action="store_true",
+        help="Leave the ranges out of a single-date --dry-run; no other run has them",
     )
     # Single-date flags
     parser.add_argument("--as-of-days-back", type=int, default=0)
@@ -1949,8 +2204,14 @@ def _build_config_from_args(args: argparse.Namespace) -> HolyroodSimulationConfi
         other simulation parameters populated from the CLI arguments.
 
     Raises:
-        ValueError: If ``since_date`` is later than ``as_of_date``.
+        ValueError: If ``since_date`` is later than ``as_of_date``, or
+            ``--simulations`` is not positive.
     """
+    uncertainty = load_holyrood_uncertainty_config()
+    if args.simulations is not None:
+        if args.simulations <= 0:
+            raise ValueError("--simulations must be positive")
+        uncertainty = replace(uncertainty, simulations=args.simulations)
     poll_average = load_holyrood_poll_average_config()
     since_date, as_of_date = single_date_window(
         args,
@@ -1966,8 +2227,9 @@ def _build_config_from_args(args: argparse.Namespace) -> HolyroodSimulationConfi
         since_date=since_date,
         half_life_days=half_life_days,
         dry_run=args.dry_run,
-        uncertainty=load_holyrood_uncertainty_config(),
+        uncertainty=uncertainty,
         poll_average=poll_average,
+        simulate=args.dry_run and not args.no_uncertainty,
         is_half_life_explicit=args.half_life_days is not None,
         is_window_explicit=has_explicit_window(args),
     )
@@ -2142,6 +2404,12 @@ def main(db_factory: Callable[[], Database] | None = None) -> None:
                 print(f"SKIPPED as_of={run_date.isoformat()}: {exc}")
                 continue
             _print_seat_table(output.seat_summary)
+            if output.ranges is not None:
+                central = {
+                    name: counts["total"]
+                    for name, counts in output.seat_summary.items()
+                }
+                print(ranges_report(output.ranges, central))
             if run_date == cfg.as_of_date:
                 final_output = output
 

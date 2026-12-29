@@ -1,0 +1,4 @@
+{
+  "default_sample_size": 1000,
+  "ballot_sampling_correlation": 0.8
+}

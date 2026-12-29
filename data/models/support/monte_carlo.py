@@ -946,8 +946,8 @@ def _centre[Float: (np.float32, np.float64)](
     return errors
 
 
-def _sampling_errors(
-    normals: NDArray[np.float32], shape: FloatArray, scale: FloatArray
+def sampling_errors(
+    normals: NDArray[np.float32] | FloatArray, shape: FloatArray, scale: FloatArray
 ) -> FloatArray:
     """Zero-sum multinomial errors ``√c·(√t ⊙ ε − t·Σⱼ √tⱼ εⱼ)``.
 
@@ -998,7 +998,7 @@ def draw_errors(streams: ErrorStreams, scales: ErrorScales, count: int) -> Error
         (count, 2, r, k), dtype=np.float32
     )
     systematic = scales.regional_systematic_sd * regional_normals[:, 0]
-    sampling = _sampling_errors(
+    sampling = sampling_errors(
         regional_normals[:, 1],
         scales.regional_sampling_shape,
         scales.regional_sampling_scale,
@@ -1520,7 +1520,7 @@ def seat_outcome_probabilities(
     return p_majority, p_largest
 
 
-def _interval_quantiles(config: UncertaintyConfig) -> tuple[float, float]:
+def interval_quantiles(config: UncertaintyConfig) -> tuple[float, float]:
     """The interval's tail quantiles, rounded off float dust.
 
     ``(1 − 0.99) / 2`` is 0.0050000000000000044, which would push an
@@ -1532,7 +1532,7 @@ def _interval_quantiles(config: UncertaintyConfig) -> tuple[float, float]:
 
 def _seat_range(seats: NDArray[np.integer], config: UncertaintyConfig) -> IndexArray:
     """(lo, median, hi) seats along axis 0, as simulated values."""
-    lo, hi = _interval_quantiles(config)
+    lo, hi = interval_quantiles(config)
     ranges: IndexArray = np.quantile(
         seats, [lo, 0.5, hi], axis=0, method="inverted_cdf"
     ).astype(np.intp)
@@ -1570,6 +1570,7 @@ def summarise(
     config: UncertaintyConfig,
     *,
     seed: int,
+    region_sizes: IndexArray | None = None,
 ) -> SimulationSummary:
     """Turn the tallies into intervals and probabilities.
 
@@ -1578,12 +1579,14 @@ def summarise(
         tallies: Every simulation's tallies.
         config: The settings (interval, majority threshold).
         seed: The run's seed, recorded in the summary.
+        region_sizes: Seats in each region, for a majority there, shape (R,). None
+            counts the seats of *inputs*; pass it when the tallies hold others too.
 
     Returns:
         The summary.
     """
     simulations = tallies.national_vote.shape[0]
-    lo, hi = _interval_quantiles(config)
+    lo, hi = interval_quantiles(config)
     party_ids = inputs.party_ids
 
     vote_band = np.quantile(tallies.national_vote, [lo, hi], axis=0)
@@ -1608,6 +1611,8 @@ def summarise(
             p_largest=float(p_largest[k]),
         )
 
+    if region_sizes is None:
+        region_sizes = np.bincount(inputs.seat_region, minlength=inputs.region_count)
     region_band = np.quantile(tallies.region_vote, [lo, hi], axis=0)
     region_range = _seat_range(tallies.region_seats, config)
     region_mean = tallies.region_seats.mean(axis=0)
@@ -1615,7 +1620,7 @@ def summarise(
     regions: dict[int, dict[int, RegionPartyOutcome]] = {}
     region_hung: dict[int, float] = {}
     for r, region_id in enumerate(inputs.region_ids):
-        threshold = int(np.count_nonzero(inputs.seat_region == r)) // 2 + 1
+        threshold = int(region_sizes[r]) // 2 + 1
         reg_majority, reg_largest = seat_outcome_probabilities(
             tallies.region_seats[:, r], threshold
         )

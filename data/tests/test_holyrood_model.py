@@ -58,7 +58,6 @@ from models.holyrood.run_holyrood_uns_model import (
 )
 from models.support.io import OutputPublicationError
 from models.support.poll_average import PollAverageConfigError
-from models.support.polling import PollAggregation
 from models.support.swing import (
     fall_fraction,
     proportional_fraction,
@@ -2104,6 +2103,8 @@ class TestParseArgs:
             "reset_existing": True,
             "continue_on_error": False,
             "progress_every": 25,
+            "simulations": None,
+            "no_uncertainty": False,
         }
 
     def test_every_flag_is_parsed(self, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -2137,6 +2138,9 @@ class TestParseArgs:
             "--continue-on-error",
             "--progress-every",
             "5",
+            "--simulations",
+            "200",
+            "--no-uncertainty",
         )
 
         assert vars(args) == {
@@ -2156,6 +2160,8 @@ class TestParseArgs:
             "reset_existing": False,
             "continue_on_error": True,
             "progress_every": 5,
+            "simulations": 200,
+            "no_uncertainty": True,
         }
 
 
@@ -2195,6 +2201,7 @@ class TestBuildConfigFromArgs:
             half_life_days=14.0,
             dry_run=True,
             uncertainty=SETTINGS,
+            simulate=True,
         )
 
     @pytest.mark.parametrize(
@@ -3776,8 +3783,7 @@ class TestContributingEndpointCaps:
             cfg: HolyroodSimulationConfig,
             manual_poll_shares: dict[int, float] | None = None,
             *,
-            poll_aggregations: tuple[PollAggregation[int], PollAggregation[int]]
-            | None = None,
+            poll_aggregations: hmod.BallotAggregations | None = None,
         ) -> hmod.HolyroodRunOutput:
             captured.append((cfg.since_date, cfg.as_of_date))
             return original(

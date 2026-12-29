@@ -354,6 +354,52 @@ an error, because the built-in defaults are Westminster's. A `proportional_fall_
 (with `proportional_fall_full` above it) makes every swing flat. The site's Holyrood
 prediction page still moves every seat flat.
 
+### Ranges for Holyrood
+
+A single-date dry run also simulates 10,000 elections and prints, for each party, its 90%
+range of seats, its vote range on each ballot and its chances of a majority (65 of the 129)
+and of being largest; then the seats in each region and every constituency's chances. From
+`data/`:
+
+```bash
+./election_data/bin/python models/holyrood/run_holyrood_uns_model.py --dry-run
+```
+
+`--no-uncertainty` leaves the ranges out and `--simulations N` changes their number. Real
+runs, date ranges and `--poll-shares` runs have none, and nothing is stored or exported.
+The seed is the run date, so the same date and data give the same ranges.
+
+Each simulation decides the constituencies first, then shares out each region's list seats
+by D'Hondt from the constituencies won in that same simulation. All 129 seats are filled
+every time. With no errors a simulation is the central forecast. The code is in
+`models/support/two_ballot.py`, on top of Westminster's simulation. The errors, whose sizes
+the run prints:
+
+- **National and regional:** the same draws for both ballots, each scaled to the party's
+  share of that ballot, because past misses moved together. Their sizes, like the local
+  error's, are Westminster's and have not been tested on past Scottish elections.
+- **Sampling:** one error per ballot for all of Scotland, not one per region, because the
+  polls have no regional figures.
+- **Local:** constituencies only, as in Westminster, with its random swing type. A list
+  region has none, because the region is the unit.
+
+If parties tie for the most seats, they share that simulation's "largest" equally, as in
+Westminster.
+
+**The two ballots' sampling errors are related,** because a survey asks the same people both
+questions. The correlation is `ballot_sampling_correlation` in
+`models/holyrood/poll_sampling_config.json`: 0 makes the errors independent, 1 the same. It
+is 0.8, a judgement rather than a measurement: most people who name a party on one ballot
+name it on the other. It is lowered where the two averages rest on different surveys. The
+choice barely matters: on the polls to 24 August 2026 every party's 90% range is the same at
+0, 0.5, 0.8 and 1, and the SNP's chance of a majority stays between 1.2% and 1.4%.
+
+**A poll with no sample size counts as 1,000 people** (`default_sample_size` in the same
+file). The run marks each one `ASSUMED`.
+
+**With no list polls,** the list takes the constituency ballot's errors in points along with
+its swing. Nothing is added for the list moving differently, so those ranges are too narrow.
+
 ## How a poll of wide areas is read
 
 Many polls publish one figure for several regions, such as "North". Their importers

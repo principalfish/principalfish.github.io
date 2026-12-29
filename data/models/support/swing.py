@@ -9,13 +9,13 @@ A seat with baseline share p⁰, in a region that had P⁰ and swings by Δ, can
 A party that rises, or falls only a little, moves flat. One that falls a long way
 loses more where it was strong: f grows with the fraction of its regional share that
 it lost (:func:`fall_fraction`, :func:`proportional_fraction`). That is the centre: the
-Westminster simulation adds a random error of its own for each party
+Westminster and Holyrood simulations add a random error of its own for each party
 (:func:`swing_type_spread`, :func:`total_fraction`).
 
 Westminster's central projection, simulation, historical validation and seat breakdown
 in the console apply the rule. Its calibration uses the same formula to measure how
-proportional past swings were. Holyrood's constituency projection applies the central
-rule only, with no random error. Each step takes plain floats or numpy arrays that
+proportional past swings were. Holyrood's constituencies follow it too, in the
+projection and in the simulation. Each step takes plain floats or numpy arrays that
 broadcast together. Shares and swings are in percentage points.
 """
 

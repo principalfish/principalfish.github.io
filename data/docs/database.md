@@ -166,8 +166,10 @@ These use inputs built from published data, all committed under `inputs/westmins
 | `constituencies-1997.json` (1997 and 2001), `constituencies-2005.json` | `geometry/build_constituency_topojson.py` | ONS boundaries, and parlconst.org for Northern Ireland |
 | `1997election.json`, `2001election.json`, `2005election.json` | `fetch_historic_results.py`, then `convert_historic_results.py` | Parliament's results pages |
 
-The scripts are in `importers/results/westminster/`. The converter also writes
-`1992election.json`, which has no map yet and is not imported.
+The scripts are in `importers/results/westminster/`. They also write the 1992 map and
+results, `constituencies-1992.json` and `1992election.json`, which are not imported yet.
+That map's shapes come from parlconst.org and the Boundary Commission for Scotland, with
+ONS boundaries for the coast and Milton Keynes.
 
 To add the three elections to an existing database, [back it up](#backups), then import
 the parties, the maps and the results, in that order. `--skip-existing` leaves the parties
@@ -191,7 +193,7 @@ removed, has to be handled separately.
 
 Rebuild the inputs only when a source, a correction or the build changes. The maps need
 `ogr2ogr` (GDAL) and `mapshaper` on the PATH; the build's docstring gives the versions the
-committed files were built with. `--fetch DIR` downloads about 105 MB into `DIR`, which should be
+committed files were built with. `--fetch DIR` downloads about 210 MB into `DIR`, which should be
 outside the repo, and `--raw DIR` builds again from the same files:
 
 ```bash

@@ -6,16 +6,17 @@ import hashlib
 import io
 import json
 import math
+import re
 import shutil
 import subprocess
 import urllib.request
 import zipfile
 from collections import Counter
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 import pytest
-from shapely.geometry import Point, box, mapping, shape
+from shapely.geometry import Point, Polygon, box, mapping, shape
 from shapely.ops import unary_union
 from shapely.validation import make_valid
 
@@ -30,6 +31,9 @@ from importers.results.westminster.import_topojson import (
 )
 
 NAME_FIELD = "PCON01NM"
+
+# Seat name -> longitude, latitude, width and height of a box.
+Places = dict[str, tuple[float, float, float, float]]
 
 # Seats per region, from the boundary reviews behind each map.
 SEATS_1997 = {
@@ -47,7 +51,22 @@ SEATS_1997 = {
     "yorkshireandthehumber": 56,
 }
 SEATS_2005 = {**SEATS_1997, "scotland": 59}
+SEATS_1992 = {
+    "eastmidlands": 42,
+    "eastofengland": 51,
+    "london": 84,
+    "northeastengland": 30,
+    "northernireland": 17,
+    "northwestengland": 79,
+    "scotland": 72,
+    "southeastengland": 78,
+    "southwestengland": 48,
+    "wales": 38,
+    "westmidlands": 58,
+    "yorkshireandthehumber": 54,
+}
 
+# Square km before simplification.
 NEIGHBOURS_OF_BRISTOL_NORTH_WEST = {
     "Bristol East": 23.9,
     "Bristol West": 23.9,
@@ -56,6 +75,21 @@ NEIGHBOURS_OF_BRISTOL_NORTH_WEST = {
     "Northavon": 470.3,
     "Woodspring": 226.7,
 }
+NEIGHBOURS_OF_BRISTOL_NORTH_WEST_1992 = {
+    "Bristol East": 23.4,
+    "Bristol West": 20.8,
+    "Kingswood": 20.2,
+    "Newport East": 166.3,
+    "Northavon": 488.8,
+    "Woodspring": 319.7,
+}
+
+# Gaps on the 1992 map, set just above what the build gives. Areas are in square degrees,
+# of about 7,000 square km; a strip of 0.01 degrees is about 1 km either side.
+MAX_HOLES = 1e-6  # measured: none
+BORDER_STRIP = 0.01
+MAX_BORDER_GAP = 1.5e-4  # measured: 1.0e-4, on the shore at Gretna
+MAX_COAST_CHANGE = 0.007  # share of the 1997 map's area; measured: 0.0062
 
 # A place well inside each Northern Ireland seat, as longitude and latitude.
 NI_PLACES = {
@@ -77,6 +111,10 @@ NI_PLACES = {
     "Strangford": (-5.69, 54.592),  # Newtownards
     "Upper Bann": (-6.445, 54.42),  # Portadown
     "West Tyrone": (-7.3, 54.6),  # Omagh
+}
+# Omagh was in Mid Ulster until West Tyrone was made for 1997.
+NI_PLACES_1992 = {
+    name: place for name, place in NI_PLACES.items() if name != "West Tyrone"
 }
 
 
@@ -140,6 +178,83 @@ class TestSeatNames:
         collection["features"][0]["geometry"] = None
         with pytest.raises(ValueError, match="Bath: no shape"):
             builder.gb_seats(collection, NAME_FIELD)
+
+
+def england_wales(names: list[str], results: list[str]) -> list[dict[str, Any]]:
+    """Seats of 1983 as the builder reads them, one expected for each name."""
+    return builder.seats_1983(raw(names, "Name"), results, len(names))
+
+
+class TestNames1983:
+    def test_names_become_those_in_the_results(self) -> None:
+        results = ["Gillingham", "East Angus", "Bath"]
+        seats = england_wales(["Gllingham", "Angus East", "Bath"], results)
+        assert names_of(seats) == results
+
+    @pytest.mark.parametrize("name", ["Bath North", None])
+    def test_unknown_name_is_an_error(self, name: str | None) -> None:
+        collection = raw(["Bath"], "Name")
+        collection["features"][0]["properties"]["Name"] = name
+        with pytest.raises(ValueError, match="unknown 1983 seat name"):
+            builder.seats_1983(collection, ["Bath"], 1)
+
+    def test_seat_replaced_before_1992_needs_no_result(self) -> None:
+        assert names_of(england_wales([sources.OLD_MILTON_KEYNES], [])) == [
+            sources.OLD_MILTON_KEYNES
+        ]
+
+    def test_missing_seat_is_an_error(self) -> None:
+        with pytest.raises(ValueError, match="expected 2 seats of 1983, found 1"):
+            builder.seats_1983(raw(["Bath"], "Name"), ["Bath"], 2)
+
+    def test_every_full_name_is_in_the_results_and_used_once(self) -> None:
+        results = json.loads(builder.RESULTS_1992.read_text(encoding="utf-8"))
+        full = list(sources.GB_SEAT_NAMES_1983.values())
+        assert set(full) <= results.keys()
+        assert len(full) == len(set(full))
+
+    def test_each_full_name_has_the_words_of_its_shortened_one(self) -> None:
+        # Two names swapped in the table would still match the results one to one.
+        words = {"N": "North", "S": "South", "E": "East", "W": "West", "&": "and"}
+        words |= {f"{a}{b}": f"{words[a]} {words[b]}" for a in "NS" for b in "EW"}
+        reworded = {
+            "Birkendhead": "Birkenhead",
+            "Gllingham": "Gillingham",
+            "Hull E": "Kingston upon Hull East",
+            "Hull N": "Kingston upon Hull North",
+            "Hull W": "Kingston upon Hull West",
+            "Pembroke": "Pembrokeshire",
+            "Richmond": "Richmond (Yorks)",
+            "Sheffield Hillborough": "Sheffield, Hillsborough",
+            "Wolverhmapton NE": "Wolverhampton North East",
+        }
+
+        def plain(name: str) -> list[str]:
+            return sorted(re.sub("[,.]", "", name).replace("-", " ").casefold().split())
+
+        for short, full in sources.GB_SEAT_NAMES_1983.items():
+            if short in reworded:
+                assert full == reworded[short]
+                continue
+            expanded = " ".join(words.get(word, word) for word in short.split())
+            assert plain(expanded) == plain(full), short
+
+
+class TestSeatsMatchResults:
+    def test_one_seat_for_each_result_passes(self) -> None:
+        builder.check_seats_match_results(gb(["Bath", "Wells"]), {"Bath", "Wells"})
+
+    @pytest.mark.parametrize(
+        ("names", "message"),
+        [
+            (["Bath"], "without a seat: \\['Wells'\\]"),
+            (["Bath", "Wells", "Yeovil"], "without a result: \\['Yeovil'\\]"),
+            (["Bath", "Wells", "Bath"], "repeated: \\['Bath'\\]"),
+        ],
+    )
+    def test_any_other_set_is_an_error(self, names: list[str], message: str) -> None:
+        with pytest.raises(ValueError, match=message):
+            builder.check_seats_match_results(gb(names), ["Bath", "Wells"])
 
 
 class TestRepair:
@@ -287,7 +402,7 @@ class TestLookOfThe2010Map:
         # The seat's islet is as small as the scrap, but clear of the water.
         water = box(0.4, 0, 0.99995, 1)
         islet = box(1.5, 0, 1.505, 0.01)
-        assert islet.area < builder.MIN_SHORE_SCRAP
+        assert islet.area < builder.MIN_SCRAP
         dry = seat("Dry", box(2, 0, 3, 1))
         wet = builder.cut_water([seat("Wet", box(0, 0, 1, 1).union(islet)), dry], water)
         assert shape(wet[0]["geometry"]).equals(box(0, 0, 0.4, 1).union(islet))
@@ -336,6 +451,126 @@ class TestLookOfThe2010Map:
         assert not bristol.intersects(severn)
         assert bristol.contains(Point(-2.65, 51.5))
         assert orkney.bounds == pytest.approx((-0.1, 57.075, 0.1, 57.275))
+
+
+def drawn_shapes(seats: list[dict[str, Any]]) -> dict[str, Any]:
+    return {s["properties"]["name"]: shape(s["geometry"]) for s in seats}
+
+
+class TestFitToOutline:
+    """Giving the 1992 seats the coast of a later map."""
+
+    def test_coastal_seat_loses_its_sea_and_keeps_its_islands(self) -> None:
+        land, island = box(0, 0, 1, 1), box(1.5, 0.4, 1.6, 0.5)
+        with_sea = seat("Coast", box(0, 0, 3, 1))
+        fitted = builder.fit_to_outline([with_sea], [seat("Later", land.union(island))])
+        assert drawn_shapes(fitted)["Coast"].equals(land.union(island))
+
+    def test_borders_inside_the_outline_leave_no_marks(self) -> None:
+        inland = box(0.5, 0.2, 1.5, 0.8)
+        outline = [seat("West", box(0, 0, 1, 1)), seat("East", box(1, 0, 2, 1))]
+        around = seat("Around", box(0, 0, 2, 1).difference(inland))
+        fitted = builder.fit_to_outline([seat("Inland", inland), around], outline)
+        drawn = drawn_shapes(fitted)["Inland"]
+        assert drawn.equals(inland)
+        assert len(drawn.exterior.coords) == 5
+
+    def test_shore_left_out_goes_to_the_seats_beside_it(self) -> None:
+        # The later seats run 0.1 further out than the two old ones.
+        old = [seat("South", box(0, 0, 1, 1)), seat("North", box(0, 1, 1, 2))]
+        outline = [seat("A", box(0, 0, 1.1, 1)), seat("B", box(0, 1, 1.1, 2))]
+        fitted = drawn_shapes(builder.fit_to_outline(old, outline))
+        assert fitted["South"].equals(box(0, 0, 1.1, 1))
+        assert fitted["North"].equals(box(0, 1, 1.1, 2))
+
+    def test_gap_goes_whole_to_the_seat_along_most_of_its_edge(self) -> None:
+        # The gap has 0.9 of its edge along Long and 0.2 along Short.
+        long, short = box(0, 0, 1, 1), box(0.9, 1, 2, 2)
+        gap = box(0, 1, 0.9, 1.2)
+        filled = drawn_shapes(
+            builder.fill_gaps(
+                [seat("Short", short), seat("Long", long)],
+                [unary_union([long, short, gap])],
+            )
+        )
+        assert filled["Long"].equals(long.union(gap))
+        assert filled["Short"].equals(short)
+
+    def test_island_touching_no_seat_goes_to_the_nearest(self) -> None:
+        near, far, island = box(0, 0, 1, 1), box(-3, 0, -2, 1), box(1.2, 0, 1.3, 1)
+        filled = drawn_shapes(
+            builder.fill_gaps([seat("Far", far), seat("Near", near)], [island])
+        )
+        assert filled["Near"].equals(near.union(island))
+        assert filled["Far"].equals(far)
+
+    def test_covered_area_changes_no_seat(self) -> None:
+        bath = seat("Bath", box(0, 0, 1, 1))
+        assert builder.fill_gaps([bath], [box(0, 0, 1, 1)])[0] is bath
+
+    def test_seat_outside_the_outline_is_an_error(self) -> None:
+        with pytest.raises(ValueError, match="Sea: no shape"):
+            builder.fit_to_outline(
+                [seat("Sea", box(5, 5, 6, 6))], [seat("Later", box(0, 0, 1, 1))]
+            )
+
+    def test_borders_a_hair_apart_meet_once_rounded(self) -> None:
+        # 2e-8 degrees is about 2 mm.
+        west = seat("West", box(0, 0, 1, 1))
+        east = seat("East", box(1 - 2e-8, 0, 2, 1))
+        assert shape(west["geometry"]).intersection(shape(east["geometry"])).area > 0
+        rounded = drawn_shapes(builder.round_corners([west, east]))
+        assert rounded["West"].intersection(rounded["East"]).area == 0
+        assert rounded["West"].union(rounded["East"]).equals(box(0, 0, 2, 1))
+
+
+class TestMiltonKeynes:
+    """Three seats in place of two, whose sources differ a little."""
+
+    MILTON_KEYNES = box(1, 0, 2, 1)
+    BUCKINGHAM = box(0, 0, 1, 1)
+    # The later seats fall short of the old outline to the north and pass it to the east.
+    SOUTH_WEST = box(0.8, 0, 1.5, 0.98)
+    NORTH_EAST = box(1.5, 0, 2.02, 0.98)
+
+    def rebuilt(self, south_west: Any = SOUTH_WEST) -> dict[str, Any]:
+        old = [
+            seat("Daventry", box(2, 0, 3, 1)),
+            seat(sources.OLD_MILTON_KEYNES, self.MILTON_KEYNES),
+            seat(sources.BUCKINGHAM, self.BUCKINGHAM),
+        ]
+        ons = [
+            seat(sources.MILTON_KEYNES_SOUTH_WEST, south_west),
+            seat(sources.NORTH_EAST_MILTON_KEYNES, self.NORTH_EAST),
+        ]
+        return drawn_shapes(builder.rebuild_milton_keynes(old, ons))
+
+    def test_three_seats_cover_the_two_old_ones_without_overlap(self) -> None:
+        rebuilt = self.rebuilt()
+        assert rebuilt.pop("Daventry").equals(box(2, 0, 3, 1))
+        assert set(rebuilt) == {
+            "Buckingham",
+            "Milton Keynes South West",
+            "North East Milton Keynes",
+        }
+        both = self.MILTON_KEYNES.union(self.BUCKINGHAM)
+        three = list(rebuilt.values())
+        assert unary_union(three).symmetric_difference(both).area < 1e-9
+        assert sum(s.area for s in three) == pytest.approx(both.area)
+
+    def test_buckingham_loses_only_what_south_west_takes(self) -> None:
+        rebuilt = self.rebuilt()
+        lost = self.BUCKINGHAM.difference(rebuilt["Buckingham"])
+        assert lost.area > 0.19
+        assert lost.difference(rebuilt["Milton Keynes South West"]).area < 1e-9
+
+    def test_scraps_cut_off_from_a_seat_go_to_the_seat_beside_them(self) -> None:
+        # The later seat stops a hair short of the old border, leaving a scrap of
+        # Buckingham between the two.
+        south_west = box(0.8, 0, 1.5, 1).difference(box(0.999, 0.4, 1, 0.45))
+        rebuilt = self.rebuilt(south_west)
+        assert rebuilt["Buckingham"].geom_type == "Polygon"
+        assert rebuilt["Milton Keynes South West"].contains(Point(0.9995, 0.42))
 
 
 class TestDownloads:
@@ -468,6 +703,174 @@ def test_build_topojson_keeps_islands_and_drops_rocks(tmp_path: Path) -> None:
     drawn = shape(features[0]["geometry"])
     assert drawn.intersects(island)
     assert not drawn.intersects(rock)
+
+
+class TestBuild1992:
+    """The 1992 build from made-up raw files. The shapefiles are given as GeoJSON."""
+
+    # Places as longitude, latitude, width and height, inside the right regions.
+    ONS: ClassVar[Places] = {
+        "Bristol North West": (-2.7, 51.48, 0.1, 0.05),
+        "Milton Keynes South West": (-0.8, 52.0, 0.05, 0.05),
+        "North East Milton Keynes": (-0.75, 52.0, 0.05, 0.05),
+        "Aylesbury": (-0.9, 52.0, 0.1, 0.05),
+        "Dumfries": (-3.6, 55.2, 0.2, 0.1),
+        "Orkney & Shetland": (-3.2, 58.9, 0.2, 0.2),
+    }
+    ENGLAND: ClassVar[Places] = {
+        "Bristol NW": (-2.75, 51.48, 0.15, 0.05),  # runs out to sea
+        "Milton Keynes": (-0.78, 52.0, 0.08, 0.05),
+        "Buckingham": (-0.9, 52.0, 0.12, 0.05),
+    }
+    SCOTLAND: ClassVar[Places] = {
+        "Dumfries": (-3.6, 55.2, 0.2, 0.1),
+        "Orkney and Shetland": (-3.2, 58.9, 0.2, 0.2),
+    }
+    NI: ClassVar[Places] = {
+        short: (-7.9 + i * 0.1, 54.35, 0.1, 0.1)
+        for i, short in enumerate(sources.NI_SEAT_NAMES)
+        if short != "Tyrone W"
+    } | {
+        "Antrim E": (-7.9000003, 54.35, 0.1000003, 0.1),  # west side off the grid
+        "Strangford": (-6.5, 54.35, 0.1, 0.35),  # runs across Lough Neagh
+    }
+    ENGLAND_FILES = (
+        "PARLCONST_ENGLAND_SOUTH_1983",
+        "PARLCONST_ENGLAND_MIDLANDS_1983",
+        "PARLCONST_ENGLAND_NORTH_1983",
+        "PARLCONST_WALES_1983",
+    )
+
+    @staticmethod
+    def collection(places: Places, field: str) -> dict[str, Any]:
+        return {
+            "features": [
+                {
+                    "properties": {field: name},
+                    "geometry": mapping(box(x, y, x + width, y + height)),
+                }
+                for name, (x, y, width, height) in places.items()
+            ]
+        }
+
+    @pytest.fixture
+    def raw_dir(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+        folder = tmp_path / "raw"
+        folder.mkdir()
+        contents: dict[str, str] = {
+            "ONS_GB": "ons",
+            "SCOTLAND_1983": "scotland",
+            "PARLCONST_NI_1983": json.dumps(self.collection(self.NI, "Name")),
+        }
+        # One seat in each of three files, and none in the last.
+        england = [{name: place} for name, place in self.ENGLAND.items()]
+        for attribute, places in zip(self.ENGLAND_FILES, [*england, {}], strict=True):
+            contents[attribute] = json.dumps(self.collection(places, "Name"))
+        pinned: dict[str, sources.Download] = {}
+        for attribute, text in contents.items():
+            path = folder / getattr(sources, attribute).filename
+            path.write_text(text, encoding="utf-8")
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            pinned[attribute] = sources.Download(path.name, "unused", digest)
+            monkeypatch.setattr(sources, attribute, pinned[attribute])
+        monkeypatch.setattr(
+            sources,
+            "PARLCONST_ENGLAND_WALES_1983",
+            {
+                pinned[attribute]: count
+                for attribute, count in zip(
+                    self.ENGLAND_FILES, (1, 1, 1, 0), strict=True
+                )
+            },
+        )
+        monkeypatch.setattr(sources, "SCOTLAND_1983_SEATS", 2)
+        shapefiles = {
+            sources.RECIPES[1997].gb_shapefile: self.collection(self.ONS, NAME_FIELD),
+            sources.SCOTLAND_1983_SHAPEFILE: self.collection(self.SCOTLAND, "Name"),
+        }
+        monkeypatch.setattr(
+            builder,
+            "shapefile_to_geojson",
+            lambda _, shapefile, __: shapefiles[shapefile],
+        )
+        results = tmp_path / "results.json"
+        results.write_text(json.dumps(dict.fromkeys(self.names())), encoding="utf-8")
+        monkeypatch.setattr(builder, "RESULTS_1992", results)
+        return folder
+
+    def names(self) -> list[str]:
+        return [
+            "Bristol North West",
+            "Buckingham",
+            "Dumfries",
+            "Milton Keynes South West",
+            "North East Milton Keynes",
+            "Orkney and Shetland",
+            *(sources.NI_SEAT_NAMES[short] for short in self.NI),
+        ]
+
+    @pytest.mark.skipif(
+        shutil.which("mapshaper") is None, reason="mapshaper not installed"
+    )
+    def test_sources_become_one_map(self, raw_dir: Path, tmp_path: Path) -> None:
+        out = tmp_path / "map.json"
+        seats, _ = builder.build_1992_map(raw_dir, out)
+        assert names_of(seats) == sorted(self.names())
+        features = decode_topojson(json.loads(out.read_text(encoding="utf-8")), "map")
+        assert names_of(features) == names_of(seats)
+        fitted = drawn_shapes(seats)
+        # The sea off Bristol is gone, Milton Keynes is split, and Orkney has moved once.
+        assert fitted["Bristol North West"].bounds[0] >= -2.71
+        for name, (x, y, width, height) in list(self.ONS.items())[1:3]:
+            expected = box(x, y, x + width, y + height)
+            assert fitted[name].symmetric_difference(expected).area < 1e-8
+        assert fitted["Orkney and Shetland"].bounds == pytest.approx(
+            (-0.1, 57.075, 0.1, 57.275)
+        )
+
+    @pytest.fixture
+    def fitted(
+        self, raw_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> dict[str, Any]:
+        """The seats as handed to mapshaper, which isn't run."""
+        monkeypatch.setattr(builder, "build_topojson", lambda *_: None)
+        monkeypatch.setattr(builder, "check_built_map", lambda *_: None)
+        seats, _ = builder.build_1992_map(raw_dir, tmp_path / "map.json")
+        return drawn_shapes(seats)
+
+    def test_corners_are_on_the_grid(self, fitted: dict[str, Any]) -> None:
+        west = fitted["East Antrim"].bounds[0]
+        steps = west / builder.CORNER_GRID
+        assert steps == pytest.approx(round(steps), abs=1e-3)
+        assert west == pytest.approx(-7.9, abs=1e-9)
+
+    def test_lough_neagh_is_in_no_seat(self, fitted: dict[str, Any]) -> None:
+        lough = Point(-6.41, 54.61)
+        x, y, width, height = self.NI["Strangford"]
+        assert box(x, y, x + width, y + height).contains(lough)
+        assert not [name for name, s in fitted.items() if s.contains(lough)]
+
+    def test_seat_without_a_result_stops_the_build(
+        self, raw_dir: Path, tmp_path: Path
+    ) -> None:
+        extra = [*self.names(), "West Tyrone"]
+        builder.RESULTS_1992.write_text(
+            json.dumps(dict.fromkeys(extra)), encoding="utf-8"
+        )
+        with pytest.raises(ValueError, match="without a seat: \\['West Tyrone'\\]"):
+            builder.build_1992_map(raw_dir, tmp_path / "map.json")
+
+    @pytest.mark.parametrize(
+        "attribute",
+        ["ONS_GB", "SCOTLAND_1983", "PARLCONST_NI_1983", *ENGLAND_FILES],
+    )
+    def test_changed_file_stops_the_build(
+        self, raw_dir: Path, tmp_path: Path, attribute: str
+    ) -> None:
+        name = getattr(sources, attribute).filename
+        (raw_dir / name).write_bytes(b"changed")
+        with pytest.raises(ValueError, match=f"{name}: SHA-256 is"):
+            builder.build_1992_map(raw_dir, tmp_path / "map.json")
 
 
 def pin_hashes(monkeypatch: pytest.MonkeyPatch, gb_file: Path, ni_file: Path) -> None:
@@ -625,14 +1028,44 @@ def test_a_seat_drawn_with_no_area_is_an_error(tmp_path: Path) -> None:
         builder.check_built_map(out, gb(["Bath"]))
 
 
+def test_a_seat_drawn_over_another_is_an_error(tmp_path: Path) -> None:
+    # Bath is drawn twice as wide as it is, over Wells, which keeps a sliver.
+    square = [[0, 0], [1.9, 0], [1.9, 1], [0, 1], [0, 0]]
+    sliver = [[1.9, 0], [2, 0], [2, 1], [1.9, 1], [1.9, 0]]
+    geometries = [
+        {"type": "Polygon", "arcs": [[i]], "properties": {"name": name}}
+        for i, name in enumerate(("Bath", "Wells"))
+    ]
+    topology = {
+        "type": "Topology",
+        "arcs": [square, sliver],
+        "objects": {"map": {"geometries": geometries}},
+    }
+    out = tmp_path / "map.json"
+    out.write_text(json.dumps(topology), encoding="utf-8")
+    with pytest.raises(ValueError, match="wrong size: \\['Bath', 'Wells'\\]"):
+        builder.check_built_map(out, gb(["Bath", "Wells"]))
+
+
+def committed_path(year: int) -> Path:
+    if year == 1992:
+        return builder.INPUTS_DIR / sources.FILENAME_1992
+    return builder.INPUTS_DIR / sources.RECIPES[year].filename
+
+
 def committed_topology(year: int) -> dict[str, Any]:
-    path = builder.INPUTS_DIR / sources.RECIPES[year].filename
+    path = committed_path(year)
     topology: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     return topology
 
 
-@pytest.mark.parametrize("year", [1997, 2005])
-def test_northern_ireland_seats_are_where_their_names_say(year: int) -> None:
+@pytest.mark.parametrize(
+    ("year", "places"),
+    [(1992, NI_PLACES_1992), (1997, NI_PLACES), (2005, NI_PLACES)],
+)
+def test_northern_ireland_seats_are_where_their_names_say(
+    year: int, places: dict[str, tuple[float, float]]
+) -> None:
     # This covers the built maps, where a swap or a mix-up in the source would show. The
     # table of shortened names has its own test, which needs no rebuild.
     assert set(NI_PLACES) == set(sources.NI_SEAT_NAMES.values())
@@ -643,9 +1076,9 @@ def test_northern_ireland_seats_are_where_their_names_say(year: int) -> None:
             for feature in features
             if builder.repair(shape(feature["geometry"])).contains(Point(position))
         ]
-        for place, position in NI_PLACES.items()
+        for place, position in places.items()
     }
-    assert found == {place: [place] for place in NI_PLACES}
+    assert found == {place: [place] for place in places}
 
 
 def committed_shapes(year: int) -> dict[str, Any]:
@@ -656,7 +1089,7 @@ def committed_shapes(year: int) -> dict[str, Any]:
     }
 
 
-@pytest.mark.parametrize("year", [1997, 2005])
+@pytest.mark.parametrize("year", [1992, 1997, 2005])
 class TestCommittedLook:
     """The committed maps have the look of the 2010 one."""
 
@@ -701,9 +1134,14 @@ class TestCommittedLook:
         shapes = committed_shapes(year)
         assert shapes["Bristol North West"].bounds[0] > -2.74
         assert shapes["Bristol North West"].contains(Point(-2.68, 51.51))  # Avonmouth
-        # Square km of the neighbours in the ONS file. Simplification moves the borders a
+        # Areas of the neighbours in the source files. Simplification moves the borders a
         # little; the cut must not take a bite out of any of them.
-        for name, area in NEIGHBOURS_OF_BRISTOL_NORTH_WEST.items():
+        neighbours = (
+            NEIGHBOURS_OF_BRISTOL_NORTH_WEST_1992
+            if year == 1992
+            else NEIGHBOURS_OF_BRISTOL_NORTH_WEST
+        )
+        for name, area in neighbours.items():
             drawn = shapes[name].area * 111.2 * 111.32 * math.cos(math.radians(51.5))
             assert drawn == pytest.approx(area, rel=0.04), name
 
@@ -723,7 +1161,7 @@ def test_seats_outside_scotland_have_the_same_names_on_both_maps() -> None:
 
 @pytest.mark.parametrize(
     ("year", "seats", "regions"),
-    [(1997, 659, SEATS_1997), (2005, 646, SEATS_2005)],
+    [(1992, 651, SEATS_1992), (1997, 659, SEATS_1997), (2005, 646, SEATS_2005)],
 )
 class TestCommittedMaps:
     """Invariants of the maps in ``inputs/westminster``."""
@@ -733,7 +1171,7 @@ class TestCommittedMaps:
     ) -> None:
         features = decode_topojson(committed_topology(year), "map")
         names = names_of(features)
-        assert len(names) == len(set(names)) == seats == sources.RECIPES[year].seats
+        assert len(names) == len(set(names)) == seats
         assert not [name for name in names if "&" in name]
         assert all(shape(feature["geometry"]).area > 0 for feature in features)
         assert set(regions) == set(REGION_DISPLAY_NAMES)
@@ -744,11 +1182,13 @@ class TestCommittedMaps:
             feature["properties"]["name"]
             for feature in features
             if feature["properties"]["region"] == "northernireland"
-        } == set(sources.NI_SEAT_NAMES.values())
+        } == set(sources.NI_SEAT_NAMES.values()) - (
+            {"West Tyrone"} if year == 1992 else set()
+        )
 
     def test_size(self, year: int, seats: int, regions: dict[str, int]) -> None:
         # The export writes a map as compact JSON, so that is the size the site serves.
-        path = builder.INPUTS_DIR / sources.RECIPES[year].filename
+        path = committed_path(year)
         served = len(compact_json(committed_topology(year)).encode("utf-8"))
         assert 170_000 <= path.stat().st_size <= 210_000
         assert 170_000 <= served <= 210_000
@@ -763,3 +1203,63 @@ class TestCommittedMaps:
         total = sum(seat_shape.area for seat_shape in shapes)
         # Rounding to the grid moves corners by up to 50 m, which can cross thin necks.
         assert total - unary_union(shapes).area < total * 1e-5
+
+
+class TestCommitted1992:
+    """What is particular to the 1992 map."""
+
+    def test_each_result_has_a_seat_in_the_same_region_and_the_reverse(self) -> None:
+        results = json.loads(builder.RESULTS_1992.read_text(encoding="utf-8"))
+        assert {
+            feature["properties"]["name"]: feature["properties"]["region"]
+            for feature in decode_topojson(committed_topology(1992), "map")
+        } == {name: result["seatInfo"]["region"] for name, result in results.items()}
+
+    def test_lough_neagh_is_the_only_hole(self) -> None:
+        drawn = unary_union(list(committed_shapes(1992).values()))
+        holes = [
+            Polygon(ring)
+            for part in getattr(drawn, "geoms", [drawn])
+            for ring in part.interiors
+        ]
+        lough = [hole for hole in holes if hole.contains(Point(-6.41, 54.61))]
+        assert len(lough) == 1
+        assert sum(hole.area for hole in holes) - lough[0].area <= MAX_HOLES
+
+    def test_there_is_no_gap_along_the_scottish_border(self) -> None:
+        # Two sources meet there. The border is where the regions meet on the 1997 map.
+        features = decode_topojson(committed_topology(1997), "map")
+        scotland, others = (
+            unary_union(
+                [
+                    builder.repair(shape(feature["geometry"]))
+                    for feature in features
+                    if (feature["properties"]["region"] == "scotland") is scottish
+                ]
+            )
+            for scottish in (True, False)
+        )
+        border = scotland.intersection(others)
+        assert border.length > 1.9
+        strip = border.buffer(BORDER_STRIP).intersection(scotland.union(others))
+        drawn = unary_union(list(committed_shapes(1992).values()))
+        assert strip.difference(drawn).area < MAX_BORDER_GAP
+
+    def test_coast_is_the_one_of_the_1997_map(self) -> None:
+        # Each map's coast is simplified seat by seat, so the two differ a little.
+        drawn, later = (
+            unary_union(list(committed_shapes(year).values())) for year in (1992, 1997)
+        )
+        change = drawn.symmetric_difference(later).area / later.area
+        assert change < MAX_COAST_CHANGE
+
+    def test_milton_keynes_seats_hold_their_places(self) -> None:
+        places = {
+            "Buckingham": (-0.988, 52.0),
+            "Milton Keynes South West": (-0.735, 51.995),  # Bletchley
+            "North East Milton Keynes": (-0.724, 52.086),  # Newport Pagnell
+        }
+        shapes = committed_shapes(1992)
+        assert sources.OLD_MILTON_KEYNES not in shapes
+        for name, place in places.items():
+            assert [n for n, s in shapes.items() if s.contains(Point(place))] == [name]

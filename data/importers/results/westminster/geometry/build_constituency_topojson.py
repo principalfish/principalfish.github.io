@@ -1,8 +1,11 @@
 """Build the Westminster maps used before 2010 from the published boundary files.
 
-Writes ``inputs/westminster/constituencies-1997.json`` (659 seats, the 1997 and 2001
-elections) and ``constituencies-2005.json`` (646 seats, the 2005 election). See
-``constituency_sources.py`` for where the shapes come from and what they may be used for.
+Writes three maps into ``inputs/westminster``. See ``constituency_sources.py`` for where
+the shapes come from and what they may be used for.
+
+* ``constituencies-1992.json``: 651 seats, the 1992 election.
+* ``constituencies-1997.json``: 659 seats, the 1997 and 2001 elections.
+* ``constituencies-2005.json``: 646 seats, the 2005 election.
 
 For each map this script:
     1. checks every raw download against its recorded SHA-256,
@@ -16,11 +19,17 @@ For each map this script:
     7. drops islands under ``MIN_ISLAND_AREA``, simplifies and writes TopoJSON (object
        name "map", properties ``name`` and ``region``) via ``mapshaper``.
 
+The 1992 map joins more sources, so between steps 4 and 6 it also:
+    * replaces Milton Keynes and Buckingham with the three seats of 1992,
+    * fits Great Britain to the outline the 1997 map has, once that has the look of the
+      2010 one: the sea is trimmed off, and gaps are given to the seats beside them,
+    * checks that the seats are those of the 1992 results.
+
 Needs ``ogr2ogr`` (GDAL) and ``mapshaper`` on the PATH. The committed files were built
 with GDAL 3.12.2 and mapshaper 0.7.101; another version may simplify slightly differently.
 
 Usage (from ``data/``):
-    # download what is missing into DIR (about 105 MB), then build both maps
+    # download what is missing into DIR (about 210 MB), then build all maps
     python importers/results/westminster/geometry/build_constituency_topojson.py \
         --fetch DIR
     # build one map from files already in DIR, without the network
@@ -36,11 +45,12 @@ import json
 import subprocess
 import tempfile
 import urllib.request
-from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections import Counter, defaultdict
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from shapely import clip_by_rect, set_precision
 from shapely.affinity import translate
 from shapely.geometry import Polygon, mapping, shape
 from shapely.geometry.base import BaseGeometry
@@ -55,6 +65,7 @@ Feature = dict[str, Any]
 
 INPUTS_DIR = Path(__file__).resolve().parents[4] / "inputs" / "westminster"
 REGION_MAP = INPUTS_DIR / "650map.json"
+RESULTS_1992 = INPUTS_DIR / "1992election.json"
 
 # The sources hold thousands of rocks and skerries. An island smaller than this is left
 # out. A larger one gets a shape of its own however hard the coast is simplified, but one
@@ -71,9 +82,21 @@ SIMPLIFY_INTERVAL = "Math.min(1500, Math.max(300, Math.sqrt(this.area) * 0.08))"
 # Steps across the map's width and height. The map is 9 degrees tall, so one step is about
 # 50 m north to south, much the same as on the 2010 map (60 m).
 QUANTIZATION = 20000
-# Where a lough's outline runs close to a seat's border it can cut off a scrap of shore.
-# One smaller than this, in square degrees (about 0.7 square km), is dropped.
-MIN_SHORE_SCRAP = 1e-4
+# Cutting one shape out of another where their outlines run close together can leave
+# scraps. One smaller than this, in square degrees (about 0.7 square km), is dropped.
+MIN_SCRAP = 1e-4
+# When seats are fitted to another map's outline, gaps smaller than this are left for
+# mapshaper to close. In square degrees: about 700 square metres.
+MIN_GAP = 1e-7
+# Corners of the 1992 seats are rounded to this, in degrees: about 0.1 m. Without it the
+# borders of different sources run so close together that mapshaper takes some for one
+# another, and gave the whole of Buckingham to Daventry.
+CORNER_GRID = 1e-6
+# How far round a gap to look for the seats beside it, in degrees: about 1 m.
+GAP_MARGIN = 1e-5
+# How far a seat's drawn area may be from its real one, as a share of it. Simplifying and
+# dropping rocks change one by 10% at most.
+MAX_AREA_CHANGE = 0.25
 # Below this share of a seat's covered area, its region is worth a look by eye.
 CLEAR_REGION_SHARE = 0.9
 
@@ -174,6 +197,27 @@ def ni_seats(geojson: Mapping[str, Any]) -> list[Feature]:
     return seats
 
 
+def seats_1983(
+    geojson: Mapping[str, Any], results: Collection[str], expected: int
+) -> list[Feature]:
+    """Return seats of England, Wales or Scotland under their names in the 1992 results.
+
+    Raises:
+        ValueError: on a missing or extra seat, or a name that isn't in the results once
+            ``GB_SEAT_NAMES_1983`` has been applied.
+    """
+    seats: list[Feature] = []
+    for feature in geojson["features"]:
+        raw_name = feature["properties"].get("Name")
+        name = sources.GB_SEAT_NAMES_1983.get(raw_name, raw_name)
+        if name not in results and name != sources.OLD_MILTON_KEYNES:
+            raise ValueError(f"unknown 1983 seat name: {raw_name!r}")
+        seats.append(_seat(name, feature["geometry"]))
+    if len(seats) != expected:
+        raise ValueError(f"expected {expected} seats of 1983, found {len(seats)}")
+    return seats
+
+
 def join_seats(
     gb: Sequence[Feature], ni: Sequence[Feature], expected_gb: int
 ) -> list[Feature]:
@@ -210,6 +254,10 @@ def load_region_shapes(path: Path = REGION_MAP) -> list[tuple[str, BaseGeometry]
 
 def _parts(geometry: BaseGeometry) -> list[BaseGeometry]:
     return list(getattr(geometry, "geoms", [geometry]))
+
+
+def _without_scraps(geometry: BaseGeometry) -> list[BaseGeometry]:
+    return [part for part in _parts(geometry) if part.area >= MIN_SCRAP]
 
 
 def _reshape(seat: Feature, geometry: BaseGeometry) -> Feature:
@@ -280,8 +328,7 @@ def cut_water(seats: Sequence[Feature], water: BaseGeometry) -> list[Feature]:
         kept: list[BaseGeometry] = []
         for part in _parts(geometry):
             if part.intersects(water):
-                pieces = _parts(part.difference(water))
-                kept += [piece for piece in pieces if piece.area >= MIN_SHORE_SCRAP]
+                kept += _without_scraps(part.difference(water))
             else:
                 kept.append(part)
         result.append(_reshape(seat, unary_union(kept)))
@@ -325,6 +372,119 @@ def match_2010_look(
 ) -> list[Feature]:
     """Return ``seats`` with islands, loughs and the Severn drawn as on the 2010 map."""
     return cut_straight(cut_water(shift_islands(seats), water_shapes(region_shapes)))
+
+
+def fill_gaps(seats: Sequence[Feature], areas: Iterable[BaseGeometry]) -> list[Feature]:
+    """Give whatever ``seats`` leave uncovered in ``areas`` to the seats beside it.
+
+    Each piece goes whole to the seat along most of its edge, or to the nearest one if it
+    touches none. A piece never runs from one area into the next, so a long strip of shore
+    is shared out rather than given to one seat.
+    """
+    shapes = [shape(seat["geometry"]) for seat in seats]
+    tree = STRtree(shapes)
+    gained: dict[int, list[BaseGeometry]] = defaultdict(list)
+    for area in areas:
+        over = [shapes[i] for i in tree.query(area, predicate="intersects")]
+        for piece in _parts(repair(area.difference(unary_union(over)))):
+            if piece.area >= MIN_GAP:
+                gained[_seat_beside(piece, shapes, tree)].append(piece)
+    return [
+        _reshape(seat, unary_union([shapes[i], *gained[i]])) if i in gained else seat
+        for i, seat in enumerate(seats)
+    ]
+
+
+def _seat_beside(gap: BaseGeometry, shapes: list[BaseGeometry], tree: STRtree) -> int:
+    around = gap.buffer(GAP_MARGIN)
+    beside = [int(i) for i in tree.query(around, predicate="intersects")]
+    if not beside:
+        return int(tree.nearest(gap))
+
+    def shared(i: int) -> float:
+        # Cut down first: a whole seat has tens of thousands of corners.
+        nearby = repair(clip_by_rect(shapes[i], *around.bounds))
+        return float(around.intersection(nearby).area)
+
+    return max(beside, key=shared) if len(beside) > 1 else beside[0]
+
+
+def fit_to_outline(
+    seats: Sequence[Feature], outline: Sequence[Feature]
+) -> list[Feature]:
+    """Make ``seats`` cover what the seats of ``outline`` cover: no more and no less.
+
+    Raises:
+        ValueError: if a seat is wholly outside the outline.
+    """
+    areas = [shape(seat["geometry"]) for seat in outline]
+    tree = STRtree(areas)
+    trimmed: list[Feature] = []
+    for seat in seats:
+        geometry = shape(seat["geometry"])
+        # Joined up first, so that the borders within the outline leave no marks.
+        land = unary_union(
+            [areas[i] for i in tree.query(geometry, predicate="intersects")]
+        )
+        trimmed.append(_reshape(seat, geometry.intersection(land)))
+    return fill_gaps(trimmed, areas)
+
+
+def round_corners(seats: Sequence[Feature]) -> list[Feature]:
+    """Move every corner to ``CORNER_GRID``, so that borders shared by two seats meet."""
+    return [
+        _reshape(seat, set_precision(shape(seat["geometry"]), CORNER_GRID))
+        for seat in seats
+    ]
+
+
+def rebuild_milton_keynes(
+    seats: Sequence[Feature], ons: Sequence[Feature]
+) -> list[Feature]:
+    """Replace Milton Keynes and Buckingham of 1983 with the three seats of 1992.
+
+    The two new seats come from ``ons``, and Buckingham loses what is now in Milton Keynes
+    South West. The sources differ by slivers, so the new seats are kept within the two
+    old ones and whatever is left of those is shared out: no other seat changes.
+
+    Raises:
+        KeyError: if a seat is missing from either set.
+    """
+    old = {seat["properties"]["name"]: shape(seat["geometry"]) for seat in seats}
+    new = {seat["properties"]["name"]: shape(seat["geometry"]) for seat in ons}
+    milton_keynes = old[sources.OLD_MILTON_KEYNES]
+    buckingham = old[sources.BUCKINGHAM]
+    both = unary_union([milton_keynes, buckingham])
+    south_west = new[sources.MILTON_KEYNES_SOUTH_WEST].intersection(both)
+    north_east = new[sources.NORTH_EAST_MILTON_KEYNES].intersection(milton_keynes)
+    three = {
+        sources.BUCKINGHAM: buckingham.difference(south_west),
+        sources.MILTON_KEYNES_SOUTH_WEST: south_west,
+        sources.NORTH_EAST_MILTON_KEYNES: north_east,
+    }
+    rebuilt = [
+        _seat(name, mapping(unary_union(_without_scraps(geometry))))
+        for name, geometry in three.items()
+    ]
+    replaced = (sources.OLD_MILTON_KEYNES, sources.BUCKINGHAM)
+    kept = [seat for seat in seats if seat["properties"]["name"] not in replaced]
+    return [*kept, *fill_gaps(rebuilt, [both])]
+
+
+def check_seats_match_results(
+    seats: Sequence[Feature], results: Collection[str]
+) -> None:
+    """Raise ``ValueError`` unless there is one seat for every result, and no other."""
+    counts = Counter(str(seat["properties"]["name"]) for seat in seats)
+    wrong = {
+        "without a result": sorted(counts.keys() - set(results)),
+        "without a seat": sorted(set(results) - counts.keys()),
+        "repeated": sorted(name for name, count in counts.items() if count > 1),
+    }
+    if any(wrong.values()):
+        raise ValueError(
+            "; ".join(f"{label}: {names}" for label, names in wrong.items() if names)
+        )
 
 
 def assign_regions(
@@ -425,46 +585,136 @@ def build_topojson(seats: Sequence[Feature], out_path: Path) -> None:
 
 
 def check_built_map(path: Path, seats: Sequence[Feature]) -> None:
-    """Raise ``ValueError`` if a seat was lost or emptied while the map was written."""
+    """Check that every seat came through the writing of the map.
+
+    Raises:
+        ValueError: if a seat was lost or emptied, or if its area changed by more than
+            ``MAX_AREA_CHANGE``, as when one seat is drawn over another.
+    """
     topology = json.loads(path.read_text(encoding="utf-8"))
     drawn = {
-        feature["properties"]["name"]
+        feature["properties"]["name"]: shape(feature["geometry"]).area
         for feature in decode_topojson(topology, "map")
-        if shape(feature["geometry"]).area > 0
     }
-    lost = sorted({seat["properties"]["name"] for seat in seats} - drawn)
+    real = {seat["properties"]["name"]: shape(seat["geometry"]).area for seat in seats}
+    lost = sorted(name for name in real if not drawn.get(name))
     if lost:
         raise ValueError(f"{path.name}: seats lost in simplification: {lost}")
+    changed = sorted(
+        name
+        for name, area in real.items()
+        if abs(drawn[name] / area - 1) > MAX_AREA_CHANGE
+    )
+    if changed:
+        raise ValueError(f"{path.name}: seats drawn at the wrong size: {changed}")
+
+
+def _verified(raw_dir: Path, download: sources.Download) -> Path:
+    return verify_download(raw_dir / download.filename, download)
+
+
+def _read_shapefile(zip_path: Path, shapefile: str) -> dict[str, Any]:
+    with tempfile.TemporaryDirectory() as tmp:
+        return shapefile_to_geojson(zip_path, shapefile, Path(tmp) / "seats.json")
+
+
+def _read_json(path: Path) -> dict[str, Any]:
+    data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return data
+
+
+def _write_map(
+    seats: Sequence[Feature],
+    region_shapes: Sequence[tuple[str, BaseGeometry]],
+    out_path: Path,
+) -> dict[str, float]:
+    """Set the seats' regions, write the map, check it and return the unclear regions."""
+    unclear = assign_regions(seats, region_shapes)
+    build_topojson(seats, out_path)
+    check_built_map(out_path, seats)
+    return unclear
 
 
 def build_map(
     recipe: sources.MapRecipe, raw_dir: Path, out_path: Path
 ) -> tuple[list[Feature], dict[str, float]]:
-    """Build one map from the raw files in ``raw_dir``.
+    """Build one map from 1997 on from the raw files in ``raw_dir``.
 
     Returns:
         The seats before simplification, and the unclear regions from :func:`assign_regions`.
     """
-    gb_zip = verify_download(raw_dir / sources.ONS_GB.filename, sources.ONS_GB)
-    ni_path = verify_download(
-        raw_dir / sources.PARLCONST_NI_1997.filename, sources.PARLCONST_NI_1997
-    )
-    with tempfile.TemporaryDirectory() as tmp:
-        gb = shapefile_to_geojson(gb_zip, recipe.gb_shapefile, Path(tmp) / "gb.json")
-    ni = json.loads(ni_path.read_text(encoding="utf-8"))
+    gb_zip = _verified(raw_dir, sources.ONS_GB)
+    ni_path = _verified(raw_dir, sources.PARLCONST_NI_1997)
+    gb = _read_shapefile(gb_zip, recipe.gb_shapefile)
     seats = join_seats(
-        gb_seats(gb, recipe.gb_name_field), ni_seats(ni), recipe.gb_seats
+        gb_seats(gb, recipe.gb_name_field),
+        ni_seats(_read_json(ni_path)),
+        recipe.gb_seats,
     )
     region_shapes = load_region_shapes()
     seats = match_2010_look(seats, region_shapes)
-    unclear = assign_regions(seats, region_shapes)
-    build_topojson(seats, out_path)
-    check_built_map(out_path, seats)
-    return seats, unclear
+    return seats, _write_map(seats, region_shapes, out_path)
+
+
+def build_1992_map(
+    raw_dir: Path, out_path: Path
+) -> tuple[list[Feature], dict[str, float]]:
+    """Build the 1992 map from the raw files in ``raw_dir``.
+
+    Returns:
+        As :func:`build_map`.
+    """
+    recipe = sources.RECIPES[1997]
+    ons_zip = _verified(raw_dir, sources.ONS_GB)
+    scotland_zip = _verified(raw_dir, sources.SCOTLAND_1983)
+    ni_path = _verified(raw_dir, sources.PARLCONST_NI_1983)
+    england_wales_paths = {
+        _verified(raw_dir, download): count
+        for download, count in sources.PARLCONST_ENGLAND_WALES_1983.items()
+    }
+    results = _read_json(RESULTS_1992).keys()
+    region_shapes = load_region_shapes()
+
+    ons = gb_seats(_read_shapefile(ons_zip, recipe.gb_shapefile), recipe.gb_name_field)
+    # The outline moves with its islands, so the seats' islands must have moved too.
+    ons = match_2010_look(ons, region_shapes)
+    assign_regions(ons, region_shapes)
+    # Fitted apart, so that a gap on the border goes to a seat on its own side of it.
+    scottish = [seat for seat in ons if seat["properties"]["region"] == "scotland"]
+    others = [seat for seat in ons if seat["properties"]["region"] != "scotland"]
+
+    scotland = fit_to_outline(
+        shift_islands(
+            seats_1983(
+                _read_shapefile(scotland_zip, sources.SCOTLAND_1983_SHAPEFILE),
+                results,
+                sources.SCOTLAND_1983_SEATS,
+            )
+        ),
+        scottish,
+    )
+    england_wales = [
+        seat
+        for path, count in england_wales_paths.items()
+        for seat in seats_1983(_read_json(path), results, count)
+    ]
+    england_wales = fit_to_outline(rebuild_milton_keynes(england_wales, ons), others)
+    # These need no trimming: their outline is the one the 1997 map has.
+    northern_ireland = cut_water(
+        ni_seats(_read_json(ni_path)), water_shapes(region_shapes)
+    )
+    seats = sorted(
+        [*scotland, *england_wales, *northern_ireland],
+        key=lambda seat: str(seat["properties"]["name"]),
+    )
+    seats = round_corners(seats)
+    check_seats_match_results(seats, results)
+    return seats, _write_map(seats, region_shapes, out_path)
 
 
 def main() -> None:
     """CLI entry point: raw downloads -> joined seats with regions -> TopoJSON."""
+    years = sorted([1992, *sources.RECIPES])
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
@@ -481,7 +731,7 @@ def main() -> None:
     parser.add_argument(
         "--year",
         type=int,
-        choices=sorted(sources.RECIPES),
+        choices=years,
         help="Build this map only (default: all)",
     )
     parser.add_argument(
@@ -496,11 +746,14 @@ def main() -> None:
     if args.fetch is not None:
         for download in sources.DOWNLOADS:
             fetch(download, raw_dir)
-    years = [args.year] if args.year else sorted(sources.RECIPES)
-    for year in years:
-        recipe = sources.RECIPES[year]
-        out_path = args.out_dir / recipe.filename
-        seats, unclear = build_map(recipe, raw_dir, out_path)
+    for year in [args.year] if args.year else years:
+        if year == 1992:
+            out_path = args.out_dir / sources.FILENAME_1992
+            seats, unclear = build_1992_map(raw_dir, out_path)
+        else:
+            recipe = sources.RECIPES[year]
+            out_path = args.out_dir / recipe.filename
+            seats, unclear = build_map(recipe, raw_dir, out_path)
         print(f"Wrote {len(seats)} seats to {out_path}")
         for region, count in sorted(
             Counter(seat["properties"]["region"] for seat in seats).items()

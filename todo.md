@@ -69,6 +69,10 @@ off. From issue 0009's `analysis/predict-page-audit.md`, HR2 and HR3:
 - A shared link does not remember whether the Constituency or List tab was open.
 - A list seat can look changed when only the order of the winners differs.
 
+Also for Holyrood, found 2026-12-29 in issue 0011's piece 8 and older than it: all maps share
+one trends file, so a forecast run on the older boundaries would replace the poll tracker's
+history. No ordinary run does that.
+
 ## US forecasts: uncertainty and direction
 
 GitHub issue 96.

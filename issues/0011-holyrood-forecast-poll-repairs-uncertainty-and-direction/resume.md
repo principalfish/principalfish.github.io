@@ -21,12 +21,12 @@ Pieces 1 to 7 are committed and pushed (last `a98e7cf2`), and live step L1 is do
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
 ## The pending decision (exact)
-Review of piece 8 (stored ranges), written and checked, not committed. Three low re-check findings stand (`findings.md`). Live step L1b is done and nothing is exported; that is L4. Archive from just before L1b: `~/dbs/elections/elections-2026-12-29-160308.db.gz`.
+May piece 8 (stored ranges) be committed, with its three low re-check findings fixed first? Asked on 2026-12-29. Uncommitted in the builder's worktree. Recommended: fix all three; for a run dated in the future, say in the docs to delete it, not reject future dates; leave hand-entered-shares runs publishing as they do. The planner read the code, ran 377 tests and the preview (ids match, 73 constituencies have chances, no list seat does), and rebuilt Westminster's and Holyrood's tracker histories with the old and new code: identical. Live step L1b is done and nothing is exported; that is L4. Archive from just before L1b: `~/dbs/elections/elections-2026-12-29-160308.db.gz`.
 
 ## Next: piece 9, the console pages
 Not started. Its manual review needs a run with ranges on a database copy.
 
-For piece 8: the summary's config hash doesn't cover the two sampling settings.
+For piece 9's briefing, two choices: save the per-party and regional error budgets with each run (recommended) or show only what is stored; and split the piece in two (recommended by the builder), which renumbers to 12.
 
 At the end of the branch: regenerate Westminster's `uncertainty_validation_report.json`, with its own go-ahead.
 

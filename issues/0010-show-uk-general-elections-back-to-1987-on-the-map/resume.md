@@ -7,11 +7,10 @@ until the PR merges, don't run a full export, a Westminster results export or a 
 save from a checkout without this branch.
 
 ## The pending decision (exact)
-Whether to start piece 7 (put 1992 on the site). Waiting for Phil's go-ahead, relayed by the
-planner.
+None. Phil started piece 7 ("Start piece 7", 2026-12-29): code, tests and credits page only.
 
 ## Next step
-Piece 7, only on that go-ahead. Its live steps each need their own go-ahead.
+When the builder has the reviewed code ready: ingest, check, and brief Phil on the live steps (backup, 1992 map, 1992 election, credit lines, export), each needing a go-ahead.
 
 ## Before the merge
 Phil reads the Open Parliament Licence and the Open Government Licence (both pages refuse

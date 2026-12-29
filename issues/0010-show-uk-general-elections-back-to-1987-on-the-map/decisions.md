@@ -45,6 +45,7 @@
   - The line is "Sources: Wikipedia, Ordnance Survey (edited)." plus the "Full credits" link ("Yes, use that").
   - The 2019 election on changed boundaries, the current parliament and the EU referendum get it too ("Yes, all three"), with their figures credited to Wikipedia ("Wikipedia for both").
   - Northern Ireland shapes on the 2010 and 2024 maps: "cant remember tbh - i think i may have drawn them manually. no need to mention i think". So the credits page credits Ordnance Survey for England, Scotland and Wales, and leaves Northern Ireland's source out.
+- Start piece 7 (Phil: "Start piece 7"): the code, tests and credits page only; each live step still needs its own go-ahead. Settled with it: 1992's credit line is "Sources: UK Parliament, ONS, parlconst.org, Scottish Boundary Commission (edited).", with the commission's exact credit on the credits page (2026-12-29)
 
 ## Found
 - Shapes exist and can be downloaded for all five elections; seat counts match 650, 651 (after a small build step), 659 and 646. Detail: `analysis/boundary-sources.md` (2026-12-28)
@@ -57,7 +58,6 @@
   - The page works out a seat's majority from its rows, so a combined "Others" row can count as the runner-up. Counted by the planner: wrong in 9 new seats (1 in 1997, 3 in 2001, 5 in 2005) and in 22 already on the site (17 in 2024, 3 in 2019, 2 in 2010). The true majority is in the inputs but not in the exported files.
   - A party with no votes in the shown election gets no row in the changes, so 2010 leaves out Health Concern -1 and Respect -1.
 - At piece 7's manual review, before the merge (Phil: "dont forget that"), Phil settles the four "To check" notes on the credits page: the year in the OS credit, the Open Government Licence link, the wording for Ordnance Survey and OS Northern Ireland, and the credit the Open Parliament Licence asks for.
-- Piece 7, asked with its go-ahead: the 1992 credit line, "Sources: UK Parliament, ONS, parlconst.org, Scottish Boundary Commission (edited).", with the commission's exact credit on the credits page.
 
 ## Assumed
 - The four elections ship together in one PR.

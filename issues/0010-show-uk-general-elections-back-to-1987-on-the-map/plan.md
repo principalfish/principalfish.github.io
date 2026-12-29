@@ -315,3 +315,8 @@ Concern (2001, 2005), Respect (2005).
   live. Commands: `live-steps-piece-7.md`.
 - Piece 7 committed e51b66c7 and pushed (Phil: "Looked, approve it"). The changed-lines coverage
   run waits until the credits page round is in.
+- Changed-lines coverage over the branch, 2026-12-29: 96% (863 lines, 27 uncovered). Accepted:
+  `geometry/build_constituency_topojson.py` 717-767 (25 lines) is `main`, argument handling around
+  tested functions (accepted in piece 1's review); `convert_historic_results.py:932` and
+  `fetch_historic_results.py:354` are the `sys.exit(main())` script guards.
+

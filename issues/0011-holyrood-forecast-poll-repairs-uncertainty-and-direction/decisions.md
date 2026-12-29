@@ -20,6 +20,7 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **Piece 2, the poll refresh.** (Phil, 2026-12-28: "Start piece 2", given as accepting the four recommendations) Match a stored poll to the page by pollster, dates and ballot. Keep a stored sample size the page does not show. Update a poll that trips a warning, and show the warning. Remove unlisted polls only on a separate option, listed first, and refuse if the page gives no polls.
 - **Removing unlisted polls has a stricter guard.** (Phil, 2026-12-28: "Fix both, then commit") It also refuses if the page matches none of the polls stored from it, or would delete more than 3 and more than a tenth of them. This replaces the first rule, which refused only when the page gave no polls.
 - **Live step L1, the repair of the stored 2021 to 2026 polls, was approved and run.** (Phil, 2026-12-29: "Run the repair")
+- **Piece 3 started as planned.** (Phil, 2026-12-29: "Start piece 3") Holyrood's settings file is required, so a missing one is an error; Phil was told and did not object.
 
 ## Open
 - None

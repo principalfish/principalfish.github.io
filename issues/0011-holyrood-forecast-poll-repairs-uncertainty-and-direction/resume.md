@@ -20,8 +20,8 @@ Pieces 1 and 2 are committed and pushed, and live step L1 is done (`5c4de288`, `
 - 2026-12-28 — Piece 2's diff → "Fix both, then commit" (stricter removal guard and the missing test; no second approval unless the re-check finds something new)
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
-## The pending decision (exact)
-Start piece 3 (Westminster's seat rule, Others off the list seats, Holyrood settings file)? Briefed to Phil 2026-12-29. No choices for Phil in it. Builder's plan: make Holyrood's settings file required, since a missing one would silently use Westminster's majority of 326.
+## In progress: piece 3
+Phil: "Start piece 3" (2026-12-29). Relayed to the builder, which stops for diff approval. Nothing waits on Phil until then. It also stops if the 2026 votes don't give the 2026 result in some region.
 
 L1 was run 2026-12-29 07:53 and checked read-only by the planner: 288 polls from the 2026 page, 29 with corrected figures, 286 sample sizes filled, 669 and 798 gone, no other table changed. Backup: `~/dbs/elections-before-l1/` (archive plus a plain copy, about 840 MB); keep until piece 6 has used the repaired polls, then ask Phil before deleting. Undo restores the whole database: `ELECTIONS_ARCHIVE_DIR=~/dbs/elections-before-l1 ./election_data/bin/python scripts/backup_db.py restore`, but it would also lose anything written since.
 

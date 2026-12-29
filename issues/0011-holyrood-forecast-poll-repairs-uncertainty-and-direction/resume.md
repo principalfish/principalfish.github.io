@@ -21,7 +21,9 @@ Pieces 1 to 6 are committed and pushed (last `cf647af8`), and live step L1 is do
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
 ## The pending decision (exact)
-None. The builder is on the whole of piece 7 (regions, and the published figures for the 2021 result on the 2026 boundaries, which stays on the site) and comes back with a review request. L1b needs its own go-ahead.
+Is piece 7 approved? Uncommitted in the builder's worktree. The planner checked it on 2026-12-29: the regions, map labels and Hanretty's votes are right, the 2026 scores reproduce (17 of 387 from polls) and 753 Holyrood tests pass. Offered with the approval: fix one incomplete sentence in `database.md` (recommended), and show Hanretty's credit under the map through `elections.source_note` (recommended; today it is only in the docs).
+
+L1b, once committed and approved separately, from `data/` in the builder's worktree: a fresh backup (issue 0010 wrote elections at 15:29 on 2026-12-29, so the L1 backup must not be restored whole); `import_holyrood_seats.py --refresh --dry-run`, then without `--dry-run` (six moves); `import_holyrood_elections.py --only-remapped --refresh --dry-run`, then without (elections 100003 and 4517). Not while issue 0010 is importing; tell its planner chat first.
 
 ## Next: piece 7, the wrong regions
 Phil, 2026-12-29: "Add the piece". It is piece 7 in `plan.md`, with live step L1b; the old 7 to 10 are now 8 to 11. Not started: brief Phil, and tell the issue 0010 planner chat before L1b.

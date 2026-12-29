@@ -21,7 +21,7 @@ Pieces 1 to 7 are committed and pushed (last `a98e7cf2`), and live step L1 is do
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
 ## The pending decision (exact)
-Live step L1b, not yet asked for or approved. Piece 7 is committed (`a98e7cf2`).
+May live step L1b be run? Asked on 2026-12-29, not yet answered. Piece 7 is committed (`a98e7cf2`), checked by the planner. Then brief piece 8: suggest it also takes piece 7's two open minor points, a missing test and a missing command in `database.md`.
 
 L1b, from `data/` in the builder's worktree: a fresh backup (issue 0010 wrote elections at 15:29 on 2026-12-29, so the L1 backup must not be restored whole); `import_holyrood_seats.py --refresh --dry-run`, then without `--dry-run` (six moves); `import_holyrood_elections.py --only-remapped --refresh --dry-run`, then without (elections 100003 and 4517). The preview for 100003 also says it would set the source note. Not while issue 0010 is importing; tell its planner chat first.
 

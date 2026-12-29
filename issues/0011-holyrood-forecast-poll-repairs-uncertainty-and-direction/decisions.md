@@ -32,9 +32,10 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **Piece 6, the test on past elections.** (Phil, 2026-12-29: "Start as recommended") Each past forecast uses the model's own poll rule as of the day before polling. The 2016 and 2021 campaign polls are read once from Wikipedia into committed files, not the database. The report only scores today's settings; any change to them is Phil's decision after reading it.
 - **Piece 6 is approved, report read, with its three small findings fixed first.** (Phil, 2026-12-29: "I've read it, commit") No change to the settings was asked for.
 - **The wrong regions are corrected in this issue, as a new piece 7.** (Phil, 2026-12-29: "Add the piece") The old pieces 7 to 10 become 8 to 11. Correcting the database is its own live step, L1b, with its own go-ahead.
+- **Piece 7 uses Chris Hanretty's published figures for the 2021 result on the 2026 boundaries, and credits him.** (Phil, 2026-12-29: "Published figures", which also starts piece 7) Phil was told that his repository states no licence and that the 2026 test is scored again.
 
 ## Open
-- **The 2021 result on the 2026 boundaries.** Its list seats are worked out from wrong winners, and its votes differ from the published recast. In piece 7: use Hanretty's published figures (recommended), only count the winners properly, or leave it? See `plan.md` Notes.
+None.
 
 ## Assumed
 - The tracker starts at the first poll of this cycle, 26 June 2026.

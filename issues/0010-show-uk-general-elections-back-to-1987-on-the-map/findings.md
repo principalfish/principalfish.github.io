@@ -122,3 +122,16 @@
 | round | correctness | low | style | dropped | dropped | `electionmaps/data/map-modes-shell.json:277` | mapModes entry 28 sits before 27 (no effect) |
 | round | coverage | low | test | dropped | dropped | `electionmapslogic/tests/dom-historic-westminster.test.js` | Vote-share changes not asserted exactly (another test does, on the same path) |
 
+## piece 7 (credits page notes settled) · 2026-12-29
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| manual | user | low | docs | verified | fixed | `electionmaps/credits.html` | OS credit year under the ONS maps is 2026 |
+| manual | user | low | docs | verified | fixed | `electionmaps/credits.html` | Open Government Licence link confirmed; note removed |
+| manual | user | low | docs | verified | fixed | `electionmaps/credits.html` | parlconst.org credit stands; note removed |
+| manual | user | low | docs | verified | fixed | `electionmaps/credits.html` | Open Parliament Licence v3.0 credit added |
+| manual | user | low | docs | verified | fixed | `electionmaps/credits.html` | Wikipedia's five general election articles linked |
+| manual | user | low | docs | verified | fixed | `electionmaps/credits.html` | Boundary-Line named, with its licence and 2026 credit |
+| manual | user | low | docs | verified | fixed | `electionmaps/credits.html` | Detail of what was edited left out |
+| round | coverage | low | test | verified | fixed | `data/tests/test_credits_page.py` | The ONS section's licence link was not asserted |
+

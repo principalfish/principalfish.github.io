@@ -89,10 +89,10 @@
 
 | Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
 |-|-|-|-|-|-|-|-|
-| round | correctness | low | defect | verified | open | `electionmapslogic/state.js:658` | Nine 1997-2005 seats show a wrong majority: the lumped Others row counts as runner-up |
-| round | correctness | low | defect | verified | open | `electionmapslogic/dom.js:767` | 2010 v 2005 has no row for Health Concern or Respect, so seat changes sum to +6, not +4 |
+| round | correctness | low | defect | verified | accepted | `electionmapslogic/state.js:658` | Nine 1997-2005 seats show a wrong majority: the lumped Others row counts as runner-up |
+| round | correctness | low | defect | verified | accepted | `electionmapslogic/dom.js:767` | 2010 v 2005 has no row for Health Concern or Respect, so seat changes sum to +6, not +4 |
 | round | coverage | low | test | verified | fixed | `data/tests/test_exported_westminster_seats.py:25` | Seat region ids were not compared with the map |
 | round | correctness | low | test | verified | fixed | `electionmapslogic/tests/dom-historic-westminster.test.js` | The change test built expectations from the rows shown |
 | round | coverage | low | test | verified | fixed | `electionmapslogic/tests/dom-historic-westminster.test.js` | List order and 2017 v 2015 were not asserted on the committed manifest |
-| round | verify | low | docs | noticed | open | `electionmapslogic/README.md:33` | Lists seat keys e, m and t that these files don't hold (predates the branch) |
+| round | verify | low | docs | noticed | accepted | `electionmapslogic/README.md:33` | Lists seat keys e, m and t that these files don't hold (predates the branch) |
 

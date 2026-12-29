@@ -162,7 +162,7 @@ Rejected:
 - [x] 2. Four election inputs written; seat totals match a published source
 - [x] 3. Import and export work on a temporary database
 - [x] 4. Party totals compare across maps with no false seat gains
-- [ ] 5. 1997, 2001 and 2005 on the site, seen by Phil
+- [x] 5. 1997, 2001 and 2005 on the site, seen by Phil
 - [ ] 6. 1992 map built, seen by Phil
 - [ ] 7. 1992 on the site, seen by Phil
 
@@ -287,4 +287,8 @@ Concern (2001, 2005), Respect (2005).
 - Piece 5: two limits of the existing engine show on the new pages: a majority is wrong where
   the lumped Others row is second, and a party that lost all its seats and did not stand has
   no row in the changes (Health Concern and Respect, 2010 v 2005).
-
+- Piece 5 approved (Phil: "Looked, approve it"): those two display faults stay out of this
+  piece and are fixed separately after the merge. The four "To check:" notes stay on the
+  credits page until Phil settles them, before the merge. `electionmapslogic/README.md:33`
+  (seat keys these files don't hold, older than the branch) is left too.
+- Piece 5 committed 49deec6f and pushed; the full checks and a lint re-run had passed before it.

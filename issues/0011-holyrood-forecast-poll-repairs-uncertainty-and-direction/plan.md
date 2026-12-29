@@ -164,7 +164,7 @@ Rejected:
 - [x] 6. Past-election report read by Phil
 - [x] 7. Every constituency in its right region
 - [x] L1b. Regions corrected in the database
-- [ ] 8. Prediction, ranges and trends files agree
+- [x] 8. Prediction, ranges and trends files agree
 - [ ] 9. Console pages traced
 - [ ] 10. Page checked with Holyrood data
 - [ ] 11. Forecast live on the branch (L2, L3, L4)
@@ -205,3 +205,5 @@ After each piece: `./check.sh` from the repo root, `git diff --check`, and `npm 
 - Piece 7 committed as `a98e7cf2` and pushed (Phil: "Commit, add credit"). Five constituencies (six seat rows) move. The exporter needed a change for the credit: it carries the recast result's entry over from the existing manifest, so it now takes that entry's `sourceNote` from the database, matched by result file. Two minor re-check points stand (`findings.md`): no test of the note on a recast stored with no votes, and `database.md` gives no command to re-import 2026 after a region change.
 - For L4: a full export from this branch also writes the older UK general elections that issue 0010 has put in the live database (seen in a rehearsal on a copy). Export with `--sections holyrood`.
 - L1b run on 2026-12-29 at 18:04 GMT (Phil: "Run the fix"): six seats moved; elections 100003 and 4517 re-imported with ids kept; 100003 has the source note. Archives in `~/dbs/elections/`: before `elections-2026-12-29-160308.db.gz`, after `elections-2026-12-29-180626.db.gz`. Nothing exported.
+- Piece 8 committed as `58ae43c0` and pushed (Phil: "Fix all, then commit"). Westminster's exports were byte-identical on a database copy. `export_elections.py` needed no change. The older-date rule compares with the latest run on any map. One minor wording point stands (`findings.md`). Hand-entered-shares runs still publish; the shared trends file is on the to-do list.
+- For piece 9: only the overall poll-average error budget is stored; per-party and regional budgets are printed, not saved. Only the latest-dated run keeps regional ranges and constituency chances, and raw draws are not saved.

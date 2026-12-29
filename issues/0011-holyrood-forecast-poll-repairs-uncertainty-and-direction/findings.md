@@ -138,6 +138,7 @@
 | round | docs | low | docs | verified | fixed | `electionmaps/data/map-modes.md:174` | Ranges seat total given as 650 only |
 | round | docs | low | docs | verified | fixed | `data/docs/models.md:388` | "Every stored run" is in the trends file, though unchanged runs are collapsed |
 | round | docs | low | docs | verified | fixed | `data/docs/export.md:111` | Older-date exception missing from two descriptions |
-| re-check | correctness | low | defect | verified | open | `data/models/holyrood/run_holyrood_uns_model.py:2169` | The refresh advice cannot be combined with `--poll-shares` |
-| re-check | correctness | low | defect | verified | open | `data/models/holyrood/run_holyrood_uns_model.py:2169` | A far-future manual run blocks the files and the advised run fails |
-| re-check | docs | low | docs | verified | open | `data/docs/database.md:186` | Region-change steps leave out moving the stored seats |
+| re-check | correctness | low | defect | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:2169` | The refresh advice cannot be combined with `--poll-shares` |
+| re-check | correctness | low | defect | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:2169` | A far-future manual run blocks the files and the advised run fails |
+| re-check | docs | low | docs | verified | fixed | `data/docs/database.md:186` | Region-change steps leave out moving the stored seats |
+| re-check | docs | low | docs | verified | open | `data/docs/models.md:419` | The console list shows 30 runs, so an older mistaken run needs Show All |

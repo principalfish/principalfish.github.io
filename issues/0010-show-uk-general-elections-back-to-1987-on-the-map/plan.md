@@ -149,12 +149,13 @@ Rejected:
 7. Put 1992 on the site
    - Files: the piece 3 importer and naming files; the piece 5 shell, manifest, map, results and docs files, for 1992
    - What: register the 1992 map and election, import, export. 1997 gains its party-total changes.
+   - Credits for 2010 to 2024 (Phil: "can we also make the pre-existing maps have this crediting - 2010 through 2024 were done through os boundary map and wikipedia"): the 2010, 2015, 2017, 2019 and 2024 elections get a one-line `source_note` naming Wikipedia and Ordnance Survey, which also brings the "Full credits" link, and `electionmaps/credits.html` gains their boundaries and results. Their specs in `import_general_elections.py` have no note today. Write only the note to the live rows, without importing their votes again. The exact line, the Northern Ireland source and any other entries on the same maps are Open in `decisions.md`; settle them before piece 7 starts.
    - Functions: as piece 3
    - Depends on: 4, 5, 6
-   - Acceptance: 1992 opens from the list with 651 seats and the published totals; 1997 shows party-total changes against it
-   - Tests: the piece 5 file check covers 1992; the 1992 page loads under jsdom with the published seat totals; 1997's entry is marked totals-only against 1992
+   - Acceptance: 1992 opens from the list with 651 seats and the published totals; 1997 shows party-total changes against it; 2010 to 2024 show their credit line and the link, and their exported results are unchanged
+   - Tests: each of the five elections from 2010 to 2024 has a credit line in the manifest, and setting it changes no votes; the piece 5 file check covers 1992; the 1992 page loads under jsdom with the published seat totals; 1997's entry is marked totals-only against 1992
    - Manual review: as piece 5, for 1992 and 1997. Also the credits page: Phil settles its four "To check" notes (the year in the OS credit, the Open Government Licence link, the wording for Ordnance Survey and OS Northern Ireland, and the credit the Open Parliament Licence asks for), the builder puts the answers in, and no "To check" note is left on the page. PR 99 isn't ready until this is done.
-   - Live steps, each needing Phil's own go-ahead: the backup, and the import into the live database
+   - Live steps, each needing Phil's own go-ahead: the backup, the 1992 import into the live database, the credit lines for 2010 to 2024 in the live database, and the export into the worktree
 
 ## Checkpoints
 

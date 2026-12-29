@@ -12,7 +12,11 @@ Whether to start piece 6 (build the 1992 map). Waiting for Phil's go-ahead, rela
 ## Next step
 Piece 6, only on that go-ahead.
 
+## Before piece 7
+Settle the open points on the 2010 to 2024 credits (Open in `decisions.md`).
+
 ## Before the merge
+Remind Phil at piece 7's manual review to settle the credits page notes (Phil: "dont forget that").
 Phil reads the Open Parliament Licence and the Open Government Licence (both pages refuse
 scripts), and settles the four "To check:" notes on `electionmaps/credits.html`.
 

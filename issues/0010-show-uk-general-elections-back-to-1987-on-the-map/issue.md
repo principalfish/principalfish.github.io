@@ -27,4 +27,4 @@ _2026-12-29 · 5 of 7 pieces done · next: piece 6_
 - [ ] **6/7 Build the 1992 map** · not started
   Join the older shapes, trim them to the coast and rebuild the three seats around Milton Keynes.
 - [ ] **7/7 Put 1992 on the site** · not started
-  Import and export 1992, which also gives 1997 an election to compare with.
+  Import and export 1992, which also gives 1997 an election to compare with. Add credits for the 2010 to 2024 elections.

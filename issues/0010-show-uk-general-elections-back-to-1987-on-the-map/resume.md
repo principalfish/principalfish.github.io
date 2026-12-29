@@ -6,12 +6,11 @@ checked and reviewed with nothing standing, **not committed**: paused for Phil's
 manual review (2026-12-28).
 
 ## The pending decision (exact)
-1. Approve piece 1 after looking at the rebuilt review page.
-2. Fair Isle and North Rona are left off both maps: accept (recommended), or show Fair Isle
-   by moving it on its own?
+None. Phil approved piece 1: "Looked, approve it" (2026-12-29). The builder commits and pushes.
 
 ## Next step
-Piece 1 (first unticked checkpoint): on approval, commit and push.
+Check the commit, open the draft PR, tick piece 1 on issue 95, then brief Phil on piece 2 and ask
+whether to start it.
 
 ## Don't
 - Add shape files to the repo, or write to the live database.

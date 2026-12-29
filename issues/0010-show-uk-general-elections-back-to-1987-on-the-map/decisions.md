@@ -29,7 +29,7 @@
 
 ## Open
 - Piece 3, put to Phil 2026-12-29, colours: Referendum #E5007D, Respect #8B1E3F, Health Concern #00A3A3, UK Unionist #1F3A93, Ulster Popular Unionist #B565A7 (the first suggestion, #7A9CC6, is too close to the Ulster Unionist #48A5EE), UKIP #70147A as already stored.
-- Piece 3, put to Phil 2026-12-29, credit line: "Results: UK Parliament, Open Parliament Licence, with some vote figures corrected. Boundaries, simplified, with Orkney and Shetland moved: Office for National Statistics, Open Government Licence v3.0 (contains OS data © Crown copyright and database right); Northern Ireland from parlconst.org, CC BY 4.0 (based on Ordnance Survey of Northern Ireland data)." The correction sources go in the docs in piece 5.
+- Credit line: Phil wants it shorter ("ideally one line max"). Put to Phil 2026-12-29: "Sources: UK Parliament, ONS, parlconst.org (edited). Full credits", where "Full credits" links to a small credits page holding every source, licence and change (vote corrections, simplified shapes, Orkney and Shetland moved). Piece 3 stores the text; piece 4 adds the link; piece 5 writes the page. CC BY 4.0 section 3(a)(2) allows credit through a link where reasonable; the Open Government Licence page refused the script (403), so that and the Open Parliament Licence are for Phil to read before piece 5. The Scottish commission's terms matter only for 1992.
 
 ## Assumed
 - The four elections ship together in one PR.

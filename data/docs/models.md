@@ -377,7 +377,8 @@ the run prints:
 
 - **National and regional:** the same draws for both ballots, each scaled to the party's
   share of that ballot, because past misses moved together. Their sizes, like the local
-  error's, are Westminster's and have not been tested on past Scottish elections.
+  error's, are Westminster's. The [Holyrood backtest](#backtest-the-holyrood-model) scores
+  them on three past elections.
 - **Sampling:** one error per ballot for all of Scotland, not one per region, because the
   polls have no regional figures.
 - **Local:** constituencies only, as in Westminster, with its random swing type. A list
@@ -547,3 +548,32 @@ Ranges near a boundary depend on the draw. In 2017 the Conservatives won 317 sea
 seeds 1 to 20 the baseline model's range started anywhere from 316 to 320, and four of
 those seeds held 12 ranges of 15 where the frozen scores hold 11. This is a record: that
 model can no longer be run.
+
+## Backtest the Holyrood model
+
+From `data/`:
+
+```bash
+./election_data/bin/python models/holyrood/run_backtest.py
+```
+
+This forecasts the 2016, 2021 and 2026 elections with today's settings, from the campaign
+polls and from the actual votes, and rewrites [the report](holyrood-backtest.md)
+(`--output` writes it elsewhere). It takes about 20 seconds. The report has the scores,
+the polls behind each forecast, the known faults in the inputs, and what three elections
+can and cannot show. The command fits nothing, but this is not a blind test: some of the
+model's settings were chosen after trying them on these same three elections.
+
+It never opens the elections database. Everything comes from `inputs/holyrood/`: the
+results, `constituency_regions.json` and `holyrood-<year>-polls.json`. Each poll file
+holds the polls that ended in the year to the day before polling, with the address of the
+page and the date it was read. In them:
+
+- Party keys are the results files', plus `ukip`, `rise` (which includes the Scottish
+  Socialists in 2015) and `ssp`. The backtest counts those three in "Others", as the
+  results do.
+- A dash, "N/A" or "<1%" on the page is left out, as the live importer does.
+
+A test reruns the whole backtest and compares it with the committed report, so a change to
+the model, its settings or `inputs/holyrood/` can fail it. If the change is deliberate,
+rerun the command and commit the new report.

@@ -361,6 +361,9 @@ class HolyroodSimulationConfig:
             changes the projection.
         simulate: Also simulate elections around the projection and return their
             ranges. They are never stored.
+        excluded_parties: Names of the parties whose polls are ignored because they
+            are not standing. None takes :data:`EXCLUDED_PARTIES`, which is right only
+            for a forecast made now.
     """
 
     as_of_date: date
@@ -379,6 +382,7 @@ class HolyroodSimulationConfig:
     is_half_life_explicit: bool = True
     is_window_explicit: bool = True
     simulate: bool = False
+    excluded_parties: Collection[str] | None = None
 
     def __post_init__(self) -> None:
         validate_half_life(self.half_life_days)
@@ -1431,12 +1435,14 @@ def run_holyrood_simulation(
     This is the reusable per-date orchestrator shared by the single-date CLI path
     (with optional gap-fill backfill) and the retrospective backfill loop.
 
-    Swings come from one of two sources:
+    Swings come from one of three sources:
 
     - ``manual_poll_shares`` (constituency-only override, single-run use): the
       swing is derived directly from the provided party_id → share dict; there is
       no separate list swing and no latest-poll metadata.
-    - the database (``manual_poll_shares is None``): time-decayed poll averages are
+    - ``poll_aggregations``: averages already made for the two ballots, turned into
+      swings as the database's are.
+    - the database (neither is given): time-decayed poll averages are
       fetched separately for constituency (``"_holyrood"``) and list
       (``"_holyrood_list"``) ballots and turned into swings vs their respective
       national shares in the baseline election (2026 by default). With no list
@@ -1454,6 +1460,8 @@ def run_holyrood_simulation(
         cfg: Simulation configuration for a single ``as_of_date``.
         manual_poll_shares: Optional party_id → share % override that bypasses the
             DB poll fetch. Only used for single, non-backfilled runs.
+        poll_aggregations: Optional constituency and list averages to use in place of
+            the database's polls. Ignored when ``manual_poll_shares`` is given.
 
     Returns:
         A :class:`HolyroodRunOutput` bundling the projection, seat summary,
@@ -1531,9 +1539,12 @@ def run_holyrood_simulation(
     # Zero out swings for excluded parties in both passes, and collect their IDs
     # so they can be stripped from the output payload too.
     excluded_ids: set[int] = set()
-    if EXCLUDED_PARTIES:
+    excluded_parties = (
+        EXCLUDED_PARTIES if cfg.excluded_parties is None else cfg.excluded_parties
+    )
+    if excluded_parties:
         excluded_ids = {
-            p.id for p in db.get_all_parties() if p.name in EXCLUDED_PARTIES
+            p.id for p in db.get_all_parties() if p.name in excluded_parties
         }
         for swing_dict in [swing_by_region_party, list_swing_by_region_party]:
             for region_swings in swing_dict.values():

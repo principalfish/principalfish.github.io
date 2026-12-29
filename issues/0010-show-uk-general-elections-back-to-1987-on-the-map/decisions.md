@@ -36,7 +36,7 @@
 - The results repository named in issue 95 no longer exists. Detail: `analysis/results-sources.md` (2026-12-28)
 
 ## Open
-- None.
+- Piece 5, put to Phil 2026-12-29 (go-ahead asked for the code and page only, not the live steps): (1) export only past Westminster results and metadata, not a full export; (2) credits page is a plain `electionmaps/credits.html`, with a short summary of the vote corrections by year and a link to the full table in the repo; (3) one PR stays, so between the live import and the merge nobody runs a full or Westminster-results export, or saves a by-election in the console, from a checkout without this branch.
 
 ## Assumed
 - The four elections ship together in one PR.

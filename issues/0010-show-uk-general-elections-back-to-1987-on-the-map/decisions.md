@@ -27,6 +27,7 @@
 - Piece 3 approved (Phil: "Approve it"), with the three recommendations put beside it (2026-12-29): polling dates stay in the database and off the site; piece 5 moves the EU referendum in the election list (its place is changed by the next line); piece 5 starts by fixing the election importer's `--dry-run`, which can still create missing parties.
 - The EU referendum goes in date order, between 2015 and 2017 (Phil: "actually i think EU referendum should appear chronologically - between 2015 and 2017 elections"). Replaces putting it last (2026-12-29)
 - Start piece 4 (Phil: "Start piece 4"), with the "Full credits" address kept as one setting for the Westminster pages, `parliamentFeatures.westminster.creditsUrl`, as recommended beside it (2026-12-29)
+- Piece 4 approved, with two small fixes first (Phil: "Approve, fix both"): the party menus of a totals-only election leave out parties only the other election has, and the wrong comment at `data/tests/test_export_elections.py:443` is corrected (2026-12-29)
 
 ## Found
 - Shapes exist and can be downloaded for all five elections; seat counts match 650, 651 (after a small build step), 659 and 646. Detail: `analysis/boundary-sources.md` (2026-12-28)

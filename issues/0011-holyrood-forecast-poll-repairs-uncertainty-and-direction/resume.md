@@ -21,12 +21,10 @@ Pieces 1 to 7 are committed and pushed (last `a98e7cf2`), and live step L1 is do
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
 ## The pending decision (exact)
-None. Phil started piece 8 ("Start as recommended", 2026-12-29) with the four recommendations in `decisions.md`, and the builder is on it.
+Review of piece 8 (stored ranges), written and checked, not committed. Three low re-check findings stand (`findings.md`). Live step L1b is done and nothing is exported; that is L4. Archive from just before L1b: `~/dbs/elections/elections-2026-12-29-160308.db.gz`.
 
-L1b was run on 2026-12-29 18:03 to 18:06 GMT and checked by the planner against the backup: only six seats' regions, 100003's source note and the votes of 100003 and 4517 changed. Backups in `~/dbs/elections/`: before `elections-2026-12-29-160308.db.gz`, after `elections-2026-12-29-180626.db.gz`. `backup_db.py restore` takes the newest, so undoing L1b means restoring the 16:03 file by hand. The issue 0010 planner chat was told it is finished.
-
-## Next
-When the builder reports piece 8: ingest, check, brief Phil. No live steps in it.
+## Next: piece 9, the console pages
+Not started. Its manual review needs a run with ranges on a database copy.
 
 For piece 8: the summary's config hash doesn't cover the two sampling settings.
 

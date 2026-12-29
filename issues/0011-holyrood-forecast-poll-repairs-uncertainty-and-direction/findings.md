@@ -122,3 +122,22 @@
 | manual | user | - | change | verified | fixed | `data/importers/results/holyrood/import_holyrood_elections.py` | Show Chris Hanretty's credit under the map for the recast 2021 result |
 | re-check | coverage | low | test | verified | open | `data/importers/results/holyrood/import_holyrood_elections.py:374` | No test of the note for a recast stored with no votes |
 | re-check | docs | low | docs | verified | open | `data/docs/database.md:185` | No command shown to re-import 2026 after a region change |
+
+## piece 8 · 2026-12-29 · Store and export the ranges
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | correctness | medium | defect | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:2158` | A manual-shares run or a range past the last poll blocks later ordinary runs from refreshing the files, and nothing says how to recover |
+| round | correctness | low | defect | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:2158` | The older-date rule only looks at the run's own map |
+| round | correctness | low | defect | dropped | - | `data/models/holyrood/run_holyrood_uns_model.py:1875` | A stopped range does not write the files - dropped: intended, and the run fails visibly |
+| round | coverage | low | test | verified | fixed | `data/tests/test_holyrood_uncertainty.py` | Chances on the wrong constituency would pass |
+| round | coverage | low | test | verified | fixed | `data/tests/test_holyrood_uncertainty.py:1156` | Stored list-vote ranges checked for keys only |
+| round | coverage | low | test | verified | fixed | `data/tests/test_holyrood_uncertainty.py` | No test that a range prints its ranges for the last date |
+| round | coverage | low | test | verified | fixed | `data/tests/test_holyrood_uncertainty.py` | No test that a stopped range leaves the files alone |
+| round | docs | medium | docs | verified | fixed | `data/docs/database.md:195` | "This result" now reads as 2026, and the 2021 import is missing after a region change |
+| round | docs | low | docs | verified | fixed | `electionmaps/data/map-modes.md:174` | Ranges seat total given as 650 only |
+| round | docs | low | docs | verified | fixed | `data/docs/models.md:388` | "Every stored run" is in the trends file, though unchanged runs are collapsed |
+| round | docs | low | docs | verified | fixed | `data/docs/export.md:111` | Older-date exception missing from two descriptions |
+| re-check | correctness | low | defect | verified | open | `data/models/holyrood/run_holyrood_uns_model.py:2169` | The refresh advice cannot be combined with `--poll-shares` |
+| re-check | correctness | low | defect | verified | open | `data/models/holyrood/run_holyrood_uns_model.py:2169` | A far-future manual run blocks the files and the advised run fails |
+| re-check | docs | low | docs | verified | open | `data/docs/database.md:186` | Region-change steps leave out moving the stored seats |

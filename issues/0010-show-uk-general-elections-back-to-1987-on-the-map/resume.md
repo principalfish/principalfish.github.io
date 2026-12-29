@@ -1,14 +1,10 @@
 # Resume point: read this first
 
 ## Where we are
-Pieces 1 to 3 of 7 committed and pushed (e06a0636, 42f2a4ef, 17bdc977), ticked on issue 95. Piece 3 cost 108k output tokens, 32% review.
-
-## The pending decision (exact)
-Piece 4 briefing is with Phil: start it, with the credits link kept as one site setting (Open in `decisions.md`)?
+Pieces 1 to 3 of 7 committed and pushed (e06a0636, 42f2a4ef, 17bdc977). Phil said "Start piece 4"; the builder has the go-ahead.
 
 ## Next step
-On a yes from Phil: move the setting to Settled and into piece 4 in `plan.md`, save, relay the go-ahead quoted. Tell the
-builder too: pick the nearest earlier election by year, not list position; exclude "2019 (changed boundaries)".
+Wait for the builder's question or piece 4 review request, then brief Phil. Nothing is waiting on Phil.
 
 ## Before piece 5 publishes
 Phil reads the Open Parliament Licence and the Open Government Licence (both pages refuse scripts).

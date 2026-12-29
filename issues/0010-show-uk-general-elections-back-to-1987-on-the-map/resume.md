@@ -8,7 +8,7 @@ merges, don't run a full export, a Westminster results export or a by-election s
 without this branch.
 
 ## The pending decision (exact)
-None. Review 01 is written up; Phil chose "Fix 1 to 6" (7 skipped), and the builder has the fixes, plus two from Phil: the legend covering the credit line, and removing the ⓘ button (`decisions.md`).
+None. Review 01 is written up; Phil chose "Fix 1 to 6" (7 skipped), and seven fixes (those six and the legend) are made, re-checked clean and uncommitted in the builder's worktree. Still being built: the ⓘ button. The two from Phil: the legend covering the credit line, and removing the ⓘ button (`decisions.md`).
 
 ## Next step
 When the builder reports the fixes: ingest, check, brief Phil (the credits page sentence is the one visible change), relay the approval. After the commit, update the review file, its index line, `findings.md`, the cost and issue 95, then suggest `/publish`.

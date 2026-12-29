@@ -325,4 +325,6 @@ Concern (2001, 2005), Respect (2005).
   The legend `#mapsChoroplethLegend` now sits inside `#mapsViewport`; its place on screen has not
   been seen in a browser by the builder. The three maps rebuild byte-identical with the temp-file
   change.
+- The referendum's info button and box are removed (Phil: "get rid of this i and any associated
+  code - as we now have credits"), uncommitted with the review fixes.
 

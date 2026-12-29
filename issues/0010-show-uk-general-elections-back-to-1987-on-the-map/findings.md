@@ -152,3 +152,8 @@
 | manual | user | low | cleanup | - | open | `electionmapslogic/fragments/referendum-info.html` | The referendum's ⓘ button and box repeat the credits page; remove them and their code |
 
 Re-check of the first seven fixes (correctness, coverage, docs, common-mistakes): all clean.
+| manual | user | low | cleanup | - | fixed | `electionmapslogic/fragments/referendum-info.html` | Remove the referendum map's info button and box, as the credits page now carries them |
+| round | docs | low | docs | verified | fixed | `uselectionmaps/index.html:38` | A comment still listed the deleted referendum credits fragment |
+
+Re-check of the info button removal (correctness, coverage, then docs on its fix): clean.
+

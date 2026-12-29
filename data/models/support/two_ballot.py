@@ -30,11 +30,13 @@ from __future__ import annotations
 
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, replace
+from typing import Final
 
 import numpy as np
 from numpy.typing import NDArray
 
 from models.support.monte_carlo import (
+    WESTMINSTER_KERNEL_VERSION,
     BoolArray,
     ErrorDraws,
     ErrorScales,
@@ -57,6 +59,10 @@ from models.support.monte_carlo import (
     summarise,
 )
 from models.support.uncertainty import UncertaintyConfig, UncertaintyError
+
+# Bump the first part when the mathematics here changes, so that the poll tracker's bands
+# never join runs made differently. The one-ballot engine's version is part of it.
+TWO_BALLOT_KERNEL_VERSION: Final = f"pf-two-ballot-mc-v1+{WESTMINSTER_KERNEL_VERSION}"
 
 # ErrorStreams.from_seed takes the first four streams derived from a seed.
 _SAMPLING_STREAM = 4

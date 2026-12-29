@@ -223,8 +223,9 @@ change a file in the repository, because the runners write some of them themselv
 
 - A Westminster model run writes `electionmaps/data/results/model_output_trends.json`,
   and `model_output_trends_meta.json` beside it when the run is the latest one.
-- A Holyrood model run writes `electionmaps/data/results/holyrood-prediction.json`
-  and its meta file itself, and publishes `electionmaps/data/results/holyrood-trends.json`.
+- A Holyrood model run publishes `electionmaps/data/results/holyrood-trends.json`. Unless
+  it is older than the latest stored run, it also writes `electionmaps/data/results/holyrood-prediction.json`
+  and its meta and ranges files.
   The export only keeps Holyrood's manifest entry, so there is no Holyrood forecast
   to export (see [Export](export.md#filtered-exports)).
 - The US runners write their poll-tracker trend JSON themselves, and a history

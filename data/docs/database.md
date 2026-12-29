@@ -186,10 +186,17 @@ constituency election's `elections.source_note`, and it reaches the page at the 
 If a 2026 region changes in `constituency_regions.json`, redo `regionVotes` and
 `constituencySeatsWon` in `holyrood-2021-2026boundaries-list.json`, and
 `constituencySeatsWon` and `seats` (d'Hondt on `regionVotes`, leaving out `others`) in
-`holyrood-2026-list.json`.
+`holyrood-2026-list.json`. Then move the stored seats and import 2026 again:
 
-The rebuild does not import this result. To import it by itself, keeping its election and
-seat ids:
+```bash
+./election_data/bin/python importers/results/holyrood/import_holyrood_seats.py --refresh
+./election_data/bin/python importers/results/holyrood/import_holyrood_elections.py --only-year 2026 --refresh
+```
+
+Finally, import the recast again with the `--only-remapped --refresh` commands below.
+
+The rebuild does not import the 2021 recast. To import it by itself, keeping its election
+and seat ids:
 
 ```bash
 ./election_data/bin/python importers/results/holyrood/import_holyrood_elections.py --only-remapped --refresh --dry-run

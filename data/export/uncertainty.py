@@ -1,7 +1,10 @@
-"""The Westminster model run's published uncertainty, for the election export.
+"""A model run's published uncertainty: the ranges file and its link to the prediction.
 
-A model run's stored summary (``persistence.load_uncertainty``) feeds two
-outputs, both through the :mod:`models.support.public_uncertainty` whitelist:
+The Holyrood model writes its own prediction files, using only
+:func:`link_uncertainty_payload` and :func:`sync_uncertainty_file` from here. The rest is
+the election export's, for Westminster. There a model run's stored summary
+(``persistence.load_uncertainty``) feeds two outputs, both through the
+:mod:`models.support.public_uncertainty` whitelist:
 
 * the per-seat ``u`` rows of ``results/prediction-simulation.json`` (from the
   seat block), and
@@ -185,7 +188,11 @@ def model_run_uncertainty(
 
 
 def sync_uncertainty_file(
-    results_dir: Path, document: dict[str, object] | None, *, dry_run: bool
+    results_dir: Path,
+    document: dict[str, object] | None,
+    *,
+    dry_run: bool,
+    filename: str = UNCERTAINTY_FILENAME,
 ) -> None:
     """Write the uncertainty file, or remove a stale one when there is none.
 
@@ -196,8 +203,9 @@ def sync_uncertainty_file(
         results_dir: The page's ``results`` directory.
         document: The document to publish, or None.
         dry_run: Print the action instead of taking it.
+        filename: The file's name there. Westminster's by default.
     """
-    path = results_dir / UNCERTAINTY_FILENAME
+    path = results_dir / filename
     if document is not None:
         regions = document["regions"]
         count = len(regions) if isinstance(regions, dict) else 0

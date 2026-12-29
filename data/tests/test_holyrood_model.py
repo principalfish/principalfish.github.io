@@ -1929,6 +1929,8 @@ def _retro_args(**overrides: object) -> argparse.Namespace:
         "progress_every": 25,
         "dry_run": True,
         "election_name": "2021 Test Holyrood Election",
+        "simulations": 50,
+        "no_uncertainty": True,
     }
     base.update(overrides)
     return argparse.Namespace(**base)
@@ -2238,6 +2240,7 @@ class TestBuildConfigFromArgs:
             half_life_days=30.0,
             dry_run=False,
             uncertainty=SETTINGS,
+            simulate=True,
             is_half_life_explicit=False,
             is_window_explicit=bool(argv),
         )
@@ -3454,7 +3457,7 @@ class TestMain:
         assert _election_names_and_votes(only_the_test_database) == before
         assert not outputs.prediction.exists()
 
-    def test_a_date_range_runs_the_retrospective_and_writes_no_prediction(
+    def test_a_date_range_runs_the_retrospective_and_writes_the_last_date(
         self,
         db: Database,
         tmp_path: Path,
@@ -3477,6 +3480,7 @@ class TestMain:
             "2026-06-02",
             "--lookback-days",
             "60",
+            "--no-uncertainty",
         )
 
         out = capsys.readouterr().out
@@ -3484,13 +3488,18 @@ class TestMain:
         assert _output_lines(out, "RESET") == [
             "RESET recomputing dates; previous results retained until replacement succeeds"
         ]
-        assert _summary(out)[4:] == ["SUCCESS=2 FAILED=0"]
+        assert _summary(out)[4:] == [
+            "SUCCESS=2 FAILED=0",
+            f"Wrote 10 seats → {outputs.prediction}",
+            f"Wrote meta → {outputs.meta}",
+        ]
         assert _holyrood_uns_run_order(only_the_test_database) == [
             "Holyrood UNS 2026-06-01",
             "Holyrood UNS 2026-06-02",
         ]
-        assert not outputs.prediction.exists()
-        assert not outputs.meta.exists()
+        assert _read_json(outputs.meta) == {
+            "latest_poll_snippet": "Latest poll used: List Pollster (2026-05-30)"
+        }
         assert outputs.configured.stat().st_size == 0
 
     def test_as_of_is_capped_at_the_latest_poll_keeping_the_window_length(

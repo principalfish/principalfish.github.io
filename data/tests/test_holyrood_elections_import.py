@@ -828,6 +828,31 @@ def test_without_refresh_a_stored_result_keeps_its_note(
     assert _notes(db, ids)[recast.name] == "old"
 
 
+@pytest.mark.parametrize("old", [None, "old"])
+def test_a_result_stored_with_no_votes_gets_the_note_without_refresh(
+    db: Database,
+    both_2021_results: tuple[Spec, dict[str, int]],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    old: str | None,
+) -> None:
+    recast, ids = both_2021_results
+    for name in (recast.name, f"{recast.name} (List)"):
+        db.clear_votes_for_election(ids[name])
+    _set_note(db, ids[recast.name], old)
+    before = _dump(db)
+    capsys.readouterr()
+
+    _run(monkeypatch, "--only-remapped", "--dry-run")
+    assert _dump(db) == before
+    preview = capsys.readouterr().out
+    assert preview.count(f"Would set the source note: {recast.source_note}") == 1
+
+    _run(monkeypatch, "--only-remapped")
+    assert _notes(db, ids)[recast.name] == recast.source_note
+    assert len(_votes(db, ids[recast.name])) == 3
+
+
 def test_a_preview_does_not_create_a_missing_database(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

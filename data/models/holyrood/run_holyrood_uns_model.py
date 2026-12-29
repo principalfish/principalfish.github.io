@@ -114,15 +114,26 @@ An empty swing dict reproduces the baseline election result exactly.
 
 Output
 ------
-The model writes two output files:
+The model stores each run in the database and writes these files:
 
   electionmaps/data/results/holyrood-prediction.json
     A ``pf-results-v4`` JSON payload consumed by the front-end map renderer.
     Contains one entry per seat (both constituency and list) with the winning
-    party and per-party adjusted vote totals.
+    party and per-party adjusted vote totals, and each constituency's chances.
 
   electionmaps/data/results/holyrood-prediction-meta.json
     The "Latest poll used" snippet shown beneath the prediction.
+
+  electionmaps/data/results/holyrood-prediction-uncertainty.json
+    The ranges (``pf-uncertainty-v1``), with the prediction's ``uncertaintyId``.  A run
+    without ranges removes it.
+
+  electionmaps/data/results/holyrood-trends.json
+    The poll tracker's history: the stored runs' national results, leaving out runs
+    that change nothing.
+
+The first three describe the latest stored run on any map, so a run dated before it
+leaves them alone.  A run over a range of dates writes them for its last date.
 
 It does **not** touch ``map-modes.json``: the ``current-holyrood-prediction``
 entry is registered there once and preserved by ``export_elections.py`` (which is
@@ -146,8 +157,8 @@ CLI usage
   # Print seat totals and their ranges without writing results or files
   python data/models/holyrood/run_holyrood_uns_model.py --dry-run
 
-A single-date dry run also simulates elections (models.support.two_ballot) and prints
-ranges and chances.  Nothing is stored or written from them, so other runs skip it.
+Every run also simulates elections (models.support.two_ballot) for its ranges and
+chances, unless given --no-uncertainty or --poll-shares.
 """
 
 from __future__ import annotations
@@ -161,7 +172,7 @@ from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from itertools import chain
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 import numpy as np
 from sqlalchemy import select as sa_select
@@ -169,6 +180,7 @@ from sqlalchemy import select as sa_select
 from core.config import DatabaseConfig
 from core.db import Database
 from core.schema import Election, ElectionType, Poll, Pollster, Seat
+from export.uncertainty import link_uncertainty_payload, sync_uncertainty_file
 from models.holyrood.holyrood_uncertainty import (
     HolyroodPollAggregation,
     HolyroodPollSample,
@@ -178,6 +190,7 @@ from models.holyrood.holyrood_uncertainty import (
     ranges_report,
     sampling_correlations,
     sampling_variances,
+    uncertainty_payload,
 )
 from models.support.cli import (
     has_explicit_window,
@@ -197,9 +210,12 @@ from models.support.io import (
     validate_output_target,
 )
 from models.support.persistence import (
-    OutputScope,
     OutputVote,
+    UncertaintyPayload,
+    UncertaintyStoreError,
     delete_outputs,
+    holyrood_uns_scope,
+    latest_saved_run,
     output_dates,
     replace_output,
 )
@@ -218,6 +234,7 @@ from models.support.polling import (
     effective_pollster_weight,
     select_poll_endpoint,
 )
+from models.support.public_uncertainty import SeatBand, public_document, seat_bands
 from models.support.summaries import recorded_vote_rows
 from models.support.swing import (
     fall_fraction,
@@ -360,7 +377,7 @@ class HolyroodSimulationConfig:
         is_window_explicit: The same for the polling window. Neither of these two
             changes the projection.
         simulate: Also simulate elections around the projection and return their
-            ranges. They are never stored.
+            ranges, which a run that is not a dry run stores.
         excluded_parties: Names of the parties whose polls are ignored because they
             are not standing. None takes :data:`EXCLUDED_PARTIES`, which is right only
             for a forecast made now.
@@ -387,6 +404,18 @@ class HolyroodSimulationConfig:
     def __post_init__(self) -> None:
         validate_half_life(self.half_life_days)
         validate_date_window(self.since_date, self.as_of_date)
+
+    @property
+    def averaging(self) -> PollAveraging:
+        """How the run weighs its polls."""
+        return PollAveraging(
+            self.poll_average,
+            self.since_date,
+            self.as_of_date,
+            self.half_life_days,
+            is_half_life_explicit=self.is_half_life_explicit,
+            is_window_explicit=self.is_window_explicit,
+        )
 
     def dated(
         self, as_of: date, half_life_days: float | None, window_days: int | None
@@ -424,6 +453,9 @@ class HolyroodRunOutput:
     latest_poll_date: date | None
     mode: str
     election_name: str
+    as_of_date: date
+    map_id: int
+    has_manual_shares: bool
     ranges: HolyroodRanges | None = None
 
 
@@ -1453,7 +1485,8 @@ def run_holyrood_simulation(
     the same date) and merged into the trend cache JSON.
 
     With ``cfg.simulate`` the output's ``ranges`` hold elections simulated around the
-    projection. Shares given by hand have no sample size, so they get none.
+    projection, and their summary is persisted with it. Shares given by hand have no
+    sample size, so they get none.
 
     Args:
         db: Active database connection.
@@ -1582,7 +1615,7 @@ def run_holyrood_simulation(
         sqlite_path = database_file(db)
         validate_trend_scope(
             sqlite_path,
-            OutputScope("holyrood_uns", const_election.map_id, "Holyrood UNS"),
+            holyrood_uns_scope(const_election.map_id),
         )
         _persisted_name, election_id = persist_projection(
             const_election.map_id,
@@ -1591,6 +1624,9 @@ def run_holyrood_simulation(
             const_proj + list_proj,
             party_name_by_id,
             sqlite_path,
+            uncertainty=None
+            if ranges is None
+            else uncertainty_payload(ranges, cfg.averaging),
         )
         update_trend_cache_json(
             election_id,
@@ -1616,6 +1652,9 @@ def run_holyrood_simulation(
         latest_poll_date=latest_poll_date,
         mode=mode,
         election_name=election_name,
+        as_of_date=cfg.as_of_date,
+        map_id=const_election.map_id,
+        has_manual_shares=manual_poll_shares is not None,
         ranges=ranges,
     )
 
@@ -1710,12 +1749,10 @@ def reset_existing_model_outputs(
     )
     if not sqlite_path.exists():
         return 0, 0, 0
-    validate_trend_scope(
-        sqlite_path, OutputScope("holyrood_uns", map_id, "Holyrood UNS")
-    )
+    validate_trend_scope(sqlite_path, holyrood_uns_scope(map_id))
     deleted_elections, deleted_votes = delete_outputs(
         sqlite_path,
-        OutputScope("holyrood_uns", map_id, "Holyrood UNS"),
+        holyrood_uns_scope(map_id),
         start_date,
         end_date,
     )
@@ -1723,25 +1760,31 @@ def reset_existing_model_outputs(
     stripped_json_entries = 0
     publish_trends(
         sqlite_path,
-        OutputScope("holyrood_uns", map_id, "Holyrood UNS"),
+        holyrood_uns_scope(map_id),
         trend_cache_json,
     )
 
     return deleted_elections, deleted_votes, stripped_json_entries
 
 
-def run_retrospective(db: Database, args: argparse.Namespace) -> None:
+def run_retrospective(
+    db: Database, args: argparse.Namespace, output_paths: OutputPaths | None = None
+) -> None:
     """Run daily Holyrood UNS simulations across a date range for retrospective backfill.
+
+    A run that gets through its dates prints the ranges of the last date that worked and
+    writes the prediction files for it (:func:`publish_prediction`).
 
     Args:
         db: Open Database instance.
         args: Parsed CLI arguments containing start_date, end_date, lookback_days,
             half_life_days, reset_existing, continue_on_error, progress_every,
-            dry_run, and election_name.
+            dry_run, election_name, simulations, and no_uncertainty.
+        output_paths: Where to write the prediction files. None writes none.
 
     Raises:
         ValueError: If ``end_date`` is before ``start_date``, ``lookback_days``
-            is negative, or ``half_life_days`` is not positive.
+            is negative, or ``half_life_days`` or ``simulations`` is not positive.
         UncertaintyConfigError: Holyrood's uncertainty settings are missing or
             unusable; no date is run.
         PollAverageConfigError: The same for its poll average settings.
@@ -1756,14 +1799,17 @@ def run_retrospective(db: Database, args: argparse.Namespace) -> None:
     if args.lookback_days is not None:
         validate_day_count(args.lookback_days, "--lookback-days")
     poll_average = load_holyrood_poll_average_config()
+    if not args.no_uncertainty:
+        load_poll_sampling_config()  # Fails here, not once for every date.
     first = HolyroodSimulationConfig(
         constituency_election_name=args.election_name,
         as_of_date=start_date,
         since_date=start_date,
         half_life_days=poll_average.half_life_days,
         dry_run=args.dry_run,
-        uncertainty=load_holyrood_uncertainty_config(),
+        uncertainty=_uncertainty_from_args(args),
         poll_average=poll_average,
+        simulate=not args.no_uncertainty,
     ).dated(start_date, args.half_life_days, args.lookback_days)
 
     baseline = _baseline_election(db, args.election_name)
@@ -1783,9 +1829,7 @@ def run_retrospective(db: Database, args: argparse.Namespace) -> None:
 
     with trend_batch(
         database_file(db),
-        OutputScope(
-            "holyrood_uns", _output_map_id(db, args.election_name), "Holyrood UNS"
-        ),
+        holyrood_uns_scope(_output_map_id(db, args.election_name)),
         HOLYROOD_TREND_CACHE_JSON,
         enabled=not args.dry_run,
     ):
@@ -1800,12 +1844,14 @@ def run_retrospective(db: Database, args: argparse.Namespace) -> None:
         success_count = 0
         failed_count = 0
         failures: list[tuple[str, str]] = []
+        last_success: HolyroodRunOutput | None = None
 
         while current <= end_date:
             try:
                 cfg = first.dated(current, args.half_life_days, args.lookback_days)
                 output = run_holyrood_simulation(db, cfg)
                 success_count += 1
+                last_success = output
 
                 if args.progress_every > 0 and success_count % args.progress_every == 0:
                     print(
@@ -1835,6 +1881,11 @@ def run_retrospective(db: Database, args: argparse.Namespace) -> None:
             for when, message in failures:
                 print(f"{when}\t{message}")
 
+        if last_success is not None:
+            _print_ranges(last_success)
+            if output_paths is not None:
+                publish_prediction(db, last_success, output_paths)
+
         if failures:
             raise HistoryRecomputationError(failures)
 
@@ -1849,6 +1900,8 @@ def persist_projection(
     projected_votes: list[dict[str, Any]],
     party_name_by_id: dict[int, str],
     sqlite_path: Path | None = None,
+    *,
+    uncertainty: UncertaintyPayload | None = None,
 ) -> tuple[str, int]:
     """Replace this model/map/date and all its vote rows in one transaction.
 
@@ -1869,6 +1922,7 @@ def persist_projection(
             populate ``candidate_name`` on each vote row.
         sqlite_path: Path to the SQLite file to write into. ``None`` resolves the
             configured database when called.
+        uncertainty: The run's simulation summary, stored with the votes.
 
     Returns:
         A ``(election_name, election_id)`` tuple with the persisted election's
@@ -1877,7 +1931,7 @@ def persist_projection(
     sqlite_path = sqlite_path if sqlite_path is not None else default_sqlite_path()
     return replace_output(
         sqlite_path,
-        OutputScope("holyrood_uns", map_id, "Holyrood UNS"),
+        holyrood_uns_scope(map_id),
         as_of_date,
         election_name,
         (
@@ -1890,6 +1944,7 @@ def persist_projection(
             )
             for row in recorded_vote_rows(projected_votes)
         ),
+        uncertainty=uncertainty,
     )
 
 
@@ -1903,7 +1958,7 @@ def delete_holyrood_uns_for_as_of_date(
     sqlite_path = sqlite_path if sqlite_path is not None else default_sqlite_path()
     return delete_outputs(
         sqlite_path,
-        OutputScope("holyrood_uns", map_id, "Holyrood UNS"),
+        holyrood_uns_scope(map_id),
         as_of_date,
         as_of_date,
     )
@@ -1954,9 +2009,7 @@ def existing_trend_dates(
     The cache path argument remains for compatibility.
     """
     sqlite_path = sqlite_path if sqlite_path is not None else default_sqlite_path()
-    return output_dates(
-        sqlite_path, OutputScope("holyrood_uns", map_id, "Holyrood UNS")
-    )
+    return output_dates(sqlite_path, holyrood_uns_scope(map_id))
 
 
 def update_trend_cache_json(
@@ -1973,7 +2026,7 @@ def update_trend_cache_json(
     """Reconstruct the scoped recorded series; projected arguments are compatibility-only."""
     publish_trends(
         sqlite_path if sqlite_path is not None else default_sqlite_path(),
-        OutputScope("holyrood_uns", map_id, "Holyrood UNS"),
+        holyrood_uns_scope(map_id),
         trend_cache_json if trend_cache_json is not None else HOLYROOD_TREND_CACHE_JSON,
     )
 
@@ -1988,6 +2041,8 @@ def build_result_payload(
     seat_name_by_id: dict[int, str],
     region_by_seat_id: dict[int, int | None],
     excluded_party_ids: set[int] | None = None,
+    *,
+    seat_uncertainty: Mapping[int, Mapping[int, SeatBand]] | None = None,
 ) -> dict[str, Any]:
     """Build a ``pf-results-v4`` payload from projection output.
 
@@ -2006,6 +2061,9 @@ def build_result_payload(
         excluded_party_ids: Party IDs to omit from the ``p`` array in every
             seat.  Matches ``EXCLUDED_PARTIES`` so defunct parties don't appear
             in the front-end breakdown.
+        seat_uncertainty: Bands by seat, then party. A seat listed there gains ``u``:
+            ``[party_id, lo, hi, win]`` for each ``p`` party that has a band, as in
+            Westminster's file (:func:`export.payload.build_result_payload`).
 
     Returns:
         Dict with ``schema`` and ``seats`` keys ready for JSON serialisation.
@@ -2030,8 +2088,15 @@ def build_result_payload(
             entry["w"] = row["party_id"]
 
     # Sort parties by vote_total descending within each seat
-    for entry in seats_by_id.values():
+    for seat_id, entry in seats_by_id.items():
         entry["p"].sort(key=lambda pv: pv[1], reverse=True)
+        bands = (seat_uncertainty or {}).get(seat_id, {})
+        if rows := [
+            [party_id, band.lo, band.hi, band.win]
+            for party_id, _votes in entry["p"]
+            if (band := bands.get(party_id)) is not None
+        ]:
+            entry["u"] = rows
 
     seats = sorted(seats_by_id.values(), key=lambda s: s["n"])
     return {"schema": "pf-results-v4", "seats": seats}
@@ -2056,16 +2121,113 @@ _DEFAULT_OUTPUT = _REPO_ROOT / "electionmaps" / "data" / "results" / RESULT_FILE
 _DEFAULT_META_OUTPUT = _REPO_ROOT / "electionmaps" / "data" / "results" / META_FILE_NAME
 
 
+class OutputPaths(NamedTuple):
+    """The files that together describe one prediction."""
+
+    prediction: Path
+    meta: Path
+    uncertainty: Path
+
+
 def resolve_output_paths(
     *, output: str | None, no_output: bool, dry_run: bool
-) -> tuple[Path, Path] | None:
-    """Resolve requested prediction and metadata writes, including dry previews."""
+) -> OutputPaths | None:
+    """Resolve the requested prediction files, including dry previews."""
     if no_output or (dry_run and output is None):
         return None
-    if output is None:
-        return _DEFAULT_OUTPUT, _DEFAULT_META_OUTPUT
-    prediction = Path(output)
-    return prediction, prediction.with_name(f"{prediction.stem}-meta.json")
+    prediction = _DEFAULT_OUTPUT if output is None else Path(output)
+    return OutputPaths(
+        prediction=prediction,
+        meta=_DEFAULT_META_OUTPUT
+        if output is None
+        else prediction.with_name(f"{prediction.stem}-meta.json"),
+        uncertainty=prediction.with_name(f"{prediction.stem}-uncertainty.json"),
+    )
+
+
+def publish_prediction(
+    db: Database, output: HolyroodRunOutput, paths: OutputPaths
+) -> None:
+    """Write a run's prediction, metadata and ranges, or say why they were left alone.
+
+    The site's own files describe the current prediction, so a run dated before the
+    latest stored one, on any map, does not touch them. Any other file, named with
+    ``--output``, is always written. A run without ranges removes the ranges file.
+
+    Raises:
+        OutputPublicationError: A file could not be written.
+        PublicUncertaintyError: The ranges do not add up. Nothing is written.
+    """
+    sqlite_path, scope = database_file(db), holyrood_uns_scope(output.map_id)
+    latest = latest_saved_run(sqlite_path, scope, any_map=True)
+    if (
+        latest is not None
+        and output.as_of_date < latest[1]
+        and paths.prediction.resolve() == _DEFAULT_OUTPUT.resolve()
+    ):
+        # Run names are unique across maps, so another map's date cannot be used here.
+        is_own = latest == latest_saved_run(sqlite_path, scope)
+        rerun = (latest[1] if is_own else latest[1] + timedelta(days=1)).isoformat()
+        # --poll-shares takes no range, and an ordinary --as-of-date moves back to the
+        # latest poll.
+        options = (
+            f"--as-of-date {rerun}"
+            if output.has_manual_shares
+            else f"--start-date {rerun} --end-date {rerun}"
+        )
+        print(
+            f"Prediction files not written: {output.as_of_date.isoformat()} is before "
+            f"the latest stored run ({latest[1].isoformat()}); they are left unchanged. "
+            f"To refresh them, run again with {options}."
+        )
+        return
+
+    bands: dict[int, dict[int, SeatBand]] | None = None
+    document: dict[str, object] | None = None
+    if output.ranges is not None:
+        summary = output.ranges.run.summary
+        bands = seat_bands(summary.seats_json())
+        document = public_document(
+            summary.national_json(),
+            summary.regions_json(),
+            election_name=output.election_name,
+            as_of_date=output.as_of_date.isoformat(),
+            party_names=output.ranges.party_names,
+        )
+    payload = build_result_payload(
+        output.const_projected,
+        output.list_projected,
+        {seat.id: seat.seat_name for seat in output.all_seats},
+        {seat.id: seat.region_id for seat in output.all_seats},
+        output.excluded_ids,
+        seat_uncertainty=bands,
+    )
+    document = link_uncertainty_payload(payload, document)
+    write_result_json(payload, paths.prediction)
+    print(f"Wrote {len(payload['seats'])} seats → {paths.prediction}")
+
+    # Empty for shares given by hand, which use no poll.
+    snippet = ""
+    if output.latest_poll_name and output.latest_poll_date:
+        snippet = (
+            f"Latest poll used: {output.latest_poll_name} "
+            f"({output.latest_poll_date.isoformat()})"
+        )
+    write_result_json({"latest_poll_snippet": snippet}, paths.meta)
+    print(f"Wrote meta → {paths.meta}")
+
+    try:
+        sync_uncertainty_file(
+            paths.uncertainty.parent,
+            document,
+            dry_run=False,
+            filename=paths.uncertainty.name,
+        )
+    except OSError as exc:
+        raise OutputPublicationError(
+            f"Could not publish {paths.uncertainty}. Database commits are retained. "
+            "Rerun the Holyrood model to regenerate the ranges."
+        ) from exc
 
 
 def parse_args() -> argparse.Namespace:
@@ -2074,10 +2236,10 @@ def parse_args() -> argparse.Namespace:
     Single-date flags (default mode):
 
     - ``--election-name`` (str): baseline holyrood_general election name.
-    - ``--output FILE`` (str, optional): prediction path with sibling metadata;
-      an explicit path permits preview writes in dry-run mode.
-    - ``--no-output`` (flag): suppress prediction and metadata, even with an
-      explicit output path.
+    - ``--output FILE`` (str, optional): prediction path with sibling metadata and
+      ranges; an explicit path permits preview writes in dry-run mode.
+    - ``--no-output`` (flag): suppress the prediction, metadata and ranges files, even
+      with an explicit output path.
     - ``--poll-shares JSON`` (str, optional): party name → VI share % override that
       bypasses the DB poll fetch (also disables gap-fill and the as-of cap).
     - ``--as-of-date`` (ISO date, optional): upper-bound date for poll inclusion.
@@ -2101,12 +2263,10 @@ def parse_args() -> argparse.Namespace:
     - ``--half-life-days`` (float, optional): the half-life for every date, instead of the one
       ``poll_average_config.json`` gives each date.
     - ``--dry-run`` (flag).
-
-    Ranges, which only a single-date ``--dry-run`` works out:
-
-    - ``--simulations`` (int, optional): elections to simulate; the default comes from
-      ``uncertainty_config.json``.
-    - ``--no-uncertainty`` (flag): print the central projection only.
+    - ``--output`` and ``--no-output``: a range writes the files for its last date.
+    - ``--simulations`` (int, optional): elections to simulate for each date; the default
+      comes from ``uncertainty_config.json``.
+    - ``--no-uncertainty`` (flag): run only the central projection, without ranges.
 
     No window brings back a poll whose fieldwork began on or before the last election.
     """
@@ -2121,14 +2281,15 @@ def parse_args() -> argparse.Namespace:
         metavar="FILE",
         default=None,
         help=(
-            "Write prediction JSON to FILE and metadata to sibling <stem>-meta.json; "
+            "Write prediction JSON to FILE, with metadata and ranges in the siblings "
+            "<stem>-meta.json and <stem>-uncertainty.json; "
             f"allows an explicit dry-run preview (non-dry default: {_DEFAULT_OUTPUT})"
         ),
     )
     parser.add_argument(
         "--no-output",
         action="store_true",
-        help="Skip prediction and metadata files, including an explicit --output",
+        help="Skip the prediction, metadata and ranges files, even with --output",
     )
     parser.add_argument(
         "--poll-shares",
@@ -2155,12 +2316,12 @@ def parse_args() -> argparse.Namespace:
         "--simulations",
         type=int,
         default=None,
-        help="Elections a single-date --dry-run simulates (default: uncertainty_config.json)",
+        help="Elections to simulate for each date (default: uncertainty_config.json)",
     )
     parser.add_argument(
         "--no-uncertainty",
         action="store_true",
-        help="Leave the ranges out of a single-date --dry-run; no other run has them",
+        help="Run only the central projection, without ranges",
     )
     # Single-date flags
     parser.add_argument("--as-of-days-back", type=int, default=0)
@@ -2200,6 +2361,20 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def _uncertainty_from_args(args: argparse.Namespace) -> UncertaintyConfig:
+    """Holyrood's settings, with any ``--simulations`` in place of their number.
+
+    Raises:
+        ValueError: ``--simulations`` is not positive.
+    """
+    config = load_holyrood_uncertainty_config()
+    if args.simulations is None:
+        return config
+    if args.simulations <= 0:
+        raise ValueError("--simulations must be positive")
+    return replace(config, simulations=args.simulations)
+
+
 def _build_config_from_args(args: argparse.Namespace) -> HolyroodSimulationConfig:
     """Construct a HolyroodSimulationConfig from parsed single-date CLI arguments.
 
@@ -2218,11 +2393,7 @@ def _build_config_from_args(args: argparse.Namespace) -> HolyroodSimulationConfi
         ValueError: If ``since_date`` is later than ``as_of_date``, or
             ``--simulations`` is not positive.
     """
-    uncertainty = load_holyrood_uncertainty_config()
-    if args.simulations is not None:
-        if args.simulations <= 0:
-            raise ValueError("--simulations must be positive")
-        uncertainty = replace(uncertainty, simulations=args.simulations)
+    uncertainty = _uncertainty_from_args(args)
     poll_average = load_holyrood_poll_average_config()
     since_date, as_of_date = single_date_window(
         args,
@@ -2240,7 +2411,7 @@ def _build_config_from_args(args: argparse.Namespace) -> HolyroodSimulationConfi
         dry_run=args.dry_run,
         uncertainty=uncertainty,
         poll_average=poll_average,
-        simulate=args.dry_run and not args.no_uncertainty,
+        simulate=not args.no_uncertainty,
         is_half_life_explicit=args.half_life_days is not None,
         is_window_explicit=has_explicit_window(args),
     )
@@ -2265,16 +2436,23 @@ def _print_seat_table(seat_summary: dict[str, dict[str, int]]) -> None:
     )
 
 
+def _print_ranges(output: HolyroodRunOutput) -> None:
+    """Print the simulations' report, if the run made any."""
+    if output.ranges is None:
+        return
+    central = {name: counts["total"] for name, counts in output.seat_summary.items()}
+    print(ranges_report(output.ranges, central))
+
+
 def main(db_factory: Callable[[], Database] | None = None) -> None:
     """CLI entry point: parse arguments and run single-date or retrospective simulation.
 
     Pass ``--start-date`` and ``--end-date`` for retrospective backfill mode.
     Without those flags, runs a single-date simulation for the resolved
     ``as_of_date`` — automatically gap-filling any missing dates between the most
-    recent cached date and ``as_of_date`` — then writes the pf-results-v4 JSON and
-    "Latest poll used" meta for the current date. Default dry runs write neither;
-    an explicit ``--output`` permits a preview with sibling metadata, unless
-    ``--no-output`` suppresses both.
+    recent cached date and ``as_of_date`` — then writes the prediction files for the
+    current date (:func:`publish_prediction`). Default dry runs write none; an explicit
+    ``--output`` permits a preview, unless ``--no-output`` suppresses them.
 
     ``--poll-shares`` forces a single-snapshot run: it bypasses the DB poll fetch
     and disables both gap-fill and the as-of cap, yielding empty poll meta.
@@ -2307,16 +2485,16 @@ def main(db_factory: Callable[[], Database] | None = None) -> None:
         parse_manual_shares(args.poll_shares) if args.poll_shares else None
     )
     db = db_factory() if db_factory is not None else Database(DatabaseConfig.from_env())
-
-    # Retrospective backfill mode.
-    if args.start_date and args.end_date:
-        run_retrospective(db, args)
-        return
-
-    cfg = _build_config_from_args(args)
     if output_paths is not None:
         for destination in output_paths:
             validate_output_target(destination, database=database_file(db))
+
+    # Retrospective backfill mode.
+    if args.start_date and args.end_date:
+        run_retrospective(db, args, output_paths)
+        return
+
+    cfg = _build_config_from_args(args)
 
     # An explicit window keeps its length when the date moves; an automatic one is
     # worked out again for each date, as is the half-life.
@@ -2388,11 +2566,7 @@ def main(db_factory: Callable[[], Database] | None = None) -> None:
     final_output: HolyroodRunOutput | None = None
     with trend_batch(
         database_file(db),
-        OutputScope(
-            "holyrood_uns",
-            _output_map_id(db, cfg.constituency_election_name),
-            "Holyrood UNS",
-        ),
+        holyrood_uns_scope(_output_map_id(db, cfg.constituency_election_name)),
         HOLYROOD_TREND_CACHE_JSON,
         enabled=not cfg.dry_run,
     ):
@@ -2415,41 +2589,12 @@ def main(db_factory: Callable[[], Database] | None = None) -> None:
                 print(f"SKIPPED as_of={run_date.isoformat()}: {exc}")
                 continue
             _print_seat_table(output.seat_summary)
-            if output.ranges is not None:
-                central = {
-                    name: counts["total"]
-                    for name, counts in output.seat_summary.items()
-                }
-                print(ranges_report(output.ranges, central))
             if run_date == cfg.as_of_date:
+                _print_ranges(output)
                 final_output = output
 
-    # Publish only the resolved prediction/metadata pair requested for this run.
     if final_output is not None and output_paths is not None:
-        output_path, meta_path = output_paths
-
-        seat_name_by_id = {s.id: s.seat_name for s in final_output.all_seats}
-        region_by_seat_id = {s.id: s.region_id for s in final_output.all_seats}
-
-        payload = build_result_payload(
-            final_output.const_projected,
-            final_output.list_projected,
-            seat_name_by_id,
-            region_by_seat_id,
-            final_output.excluded_ids,
-        )
-        write_result_json(payload, output_path)
-        print(f"Wrote {len(payload['seats'])} seats → {output_path}")
-
-        # Write meta file for front-end "Latest poll used" snippet. Empty for a
-        # manual poll-shares override (no DB poll metadata was captured).
-        if final_output.latest_poll_name and final_output.latest_poll_date:
-            snippet = f"Latest poll used: {final_output.latest_poll_name} ({final_output.latest_poll_date.isoformat()})"
-        else:
-            snippet = ""
-        meta_payload: dict[str, Any] = {"latest_poll_snippet": snippet}
-        write_result_json(meta_payload, meta_path)
-        print(f"Wrote meta → {meta_path}")
+        publish_prediction(db, final_output, output_paths)
 
 
 if __name__ == "__main__":
@@ -2459,6 +2604,7 @@ if __name__ == "__main__":
         HolyroodPollsError,
         PollAverageConfigError,
         UncertaintyError,
+        UncertaintyStoreError,
         OutputPublicationError,
     ) as exc:
         raise SystemExit(f"error: {exc}") from exc

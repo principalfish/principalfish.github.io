@@ -200,8 +200,8 @@ def _holyrood_model_arg_explanations() -> list[dict[str, str]]:
 
 _FORECAST_FILE_HELP = (
     "The Holyrood model run writes results/holyrood-prediction.json (and its "
-    "meta file) itself, even with this unticked; the export only keeps its "
-    "manifest entry."
+    "meta and ranges files) itself, even with this unticked, unless it is older than "
+    "the latest stored run; the export only keeps its manifest entry."
 )
 
 

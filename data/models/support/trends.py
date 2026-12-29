@@ -12,21 +12,21 @@ probability 0, and a party lacking ``vl``/``vh`` was not in the summary.
 
 Consecutive runs with the same seats and shares collapse to the first, as
 before; uncertainty does not keep a duplicate (the simulation seed changes
-daily, so its odds always differ slightly). Westminster keeps a duplicate
-for the latest run that can be kept (the last polled run once any is polled;
-in an all-unpolled history, the last leading run), so the tracker ends on the
-run the site's headline and table show. A trailing unpolled run is not shown:
-the unpolled-run rule below leaves it out, though the export's
-``latest_model_run`` may still publish it. Westminster also keeps a duplicate
-where summary availability changes, or where a run's known identity (its
-config, kernel and poll averaging) differs from the last known identity among the runs kept so far
-(including the first known one after unknown ones). The poll tracker
+daily, so its odds always differ slightly). The rest of this paragraph is about
+the models that simulate, Westminster and Holyrood. They keep a duplicate for
+the latest run that can be kept (the last polled run once any is polled; in an
+all-unpolled history, the last leading run), so the tracker ends on the run the
+site's headline and table show. A trailing unpolled run is not shown: the
+unpolled-run rule below leaves it out, though the export's
+``latest_model_run`` may still publish it. They also keep a duplicate where
+summary availability changes, or where a run's known identity (its config,
+kernel and poll averaging) differs from the last known identity among the runs
+kept so far (including the first known one after unknown ones). The poll tracker
 (electionmapslogic/features/polltracker.js) reads only the kept runs and breaks
 its lines where availability changes or a known identity differs from the last
 known one; a run with no identity (stored before identities existed) continues
 the segment before it, so unknown to unknown and known to/from unknown are
-continuous unless availability also changes. With no summaries anywhere the
-rule is exactly the old one.
+continuous unless availability also changes.
 
 A run whose stored error budget shows no national polls for any party is
 left out: with nothing polled it projects the baseline with no error, which
@@ -35,7 +35,11 @@ exception is the unpolled runs before the scope's first polled run (the
 election result, before any poll exists): each is kept as a run without a
 summary, central values only, so identical ones collapse to the first and the
 first uncertain run after them is an availability change. A run with no stored
-block, or one whose budget is not Westminster's, counts as polled here.
+block, or one whose budget is not Westminster's, counts as polled here. (Holyrood has no
+unpolled runs: without a constituency poll its model stops.)
+
+For Holyrood ``s``, ``sl``, ``sh``, ``sm`` and the chances count constituency and list
+seats together, and ``v``, ``vl`` and ``vh`` are the constituency vote.
 """
 
 from __future__ import annotations
@@ -127,6 +131,11 @@ TREND_MODELS = {
         "uselectionmaps/data/results/us-president-trends.json",
     ),
 }
+
+
+# The models that store simulations, whose tracker line ends on the latest run and breaks
+# where summaries start, stop or were made differently.
+_SIMULATED_TYPES = frozenset({"model_uns", "holyrood_uns"})
 
 
 def default_trend_path(model: str) -> Path:
@@ -337,7 +346,7 @@ def reconstruct_trends(sqlite_path: Path, scope: OutputScope) -> list[TrendEntry
                 previous is not None
                 and previous[0] == parties
                 and (summary is None or previous[1])
-                and not (scope.election_type == "model_uns" and must_keep)
+                and not (scope.election_type in _SIMULATED_TYPES and must_keep)
             ):
                 continue
             previous = (parties, has_summary)
@@ -360,7 +369,7 @@ def reconstruct_trends(sqlite_path: Path, scope: OutputScope) -> list[TrendEntry
             }
             if summary is not None:
                 entry["hung"] = summary.hung
-                if scope.election_type == "model_uns":
+                if scope.election_type in _SIMULATED_TYPES:
                     entry["segment_id"] = segment
             entries.append(entry)
     return entries
@@ -481,7 +490,7 @@ def segment_id(
 def _averaging_identity(national: Mapping[str, object]) -> str | None:
     """How a run weighed its polls, or None if its budget does not say.
 
-    Only Westminster runs record it, and not the older ones.
+    Westminster's older runs did not record it.
     """
     budget = national.get("budget")
     averaging = budget.get("poll_average") if isinstance(budget, Mapping) else None

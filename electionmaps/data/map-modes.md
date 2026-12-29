@@ -164,6 +164,11 @@ previous day, so use a bare date when that is unsuitable. The text is
 
 ### Uncertainty summary: `pf-uncertainty-v1`
 
+The export writes this file for Westminster. The Holyrood model run writes its own,
+`results/holyrood-prediction-uncertainty.json`, which no `uncertaintyDataPath` names yet.
+There seats are constituency and list together, vote shares are the constituency
+ballot's, and only constituencies have `u` rows.
+
 The file at `uncertaintyDataPath` describes the run exported as the model
 election (for Westminster, `current-prediction`): the latest-dated model run. Vote shares are percentage
 points to 1 dp; probabilities are fractions from 0 to 1 to 3 dp (the site shows whole percentages, with "<1%" and ">99%" at the extremes); seats are
@@ -171,8 +176,8 @@ integers, except the mean seats `mean` (2 dp). Each block's whole seats `m` are 
 parties' `mean` rounded by largest remainder (floor each mean, then one more
 seat to each of the largest fractional parts until the block's seat total is
 reached; equal fractions go to the larger mean, then by party name), so they
-add up to the block's seat total: 650 nationally, the region's seat count in a
-region. On the model election the site shows the seat ranges `s` (lowest and highest), `pm`,
+add up to the block's seat total: 650 nationally for Westminster, 129 for
+Holyrood, and the region's seat count in a region. On the model election the site shows the seat ranges `s` (lowest and highest), `pm`,
 `pl` and `hung`; its seat numbers are always the map count from the result file, so `mean`
 and `m` are not shown, and neither is `v`. Parties and regions are keyed by numeric ID strings, as in `parties`
 and `mapModes[mapId].regions`.

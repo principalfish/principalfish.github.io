@@ -958,8 +958,9 @@ class TestRunHolyroodModelExecute:
     ) -> None:
         note = escape(
             "The Holyrood model run writes results/holyrood-prediction.json "
-            "(and its meta file) itself, even with this unticked; the export "
-            "only keeps its manifest entry."
+            "(and its meta and ranges files) itself, even with this unticked, unless it "
+            "is older than the latest stored run; the export only keeps its manifest "
+            "entry."
         )
 
         body = seeded_app.test_client().get(path).get_data(as_text=True)

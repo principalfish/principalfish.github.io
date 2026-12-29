@@ -88,7 +88,9 @@ including a same-name row whose global uniqueness causes replacement to fail.
 SQLite holds every successful date. Trend JSON is a derived, chronologically
 ordered series that retains a point whenever recorded vote share (`v`), seats
 or units won (`s`), or presidential electoral votes (`e`) change. Comparisons
-use the serialized vote-share precision. Every publication reconstructs the
+use the serialized vote-share precision. Westminster's and Holyrood's also keep the latest
+run, and a run where the ranges start, stop or were made with different settings, because
+the poll tracker breaks its lines there. Every publication reconstructs the
 full scoped history, so changing a formerly compressed date can restore a
 previously omitted successor. Historical batches publish once at finalization.
 
@@ -100,8 +102,8 @@ cache. It repairs trends without recalculating elections or latest-poll metadata
 
 Default `--dry-run` writes no database results, trends, predictions or metadata.
 Explicit previews are supported by Westminster `--output-csv` (also writes its
-sibling regional-differences CSV) and Holyrood `--output` (also writes sibling
-`<stem>-meta.json`). For example, from `data/`:
+sibling regional-differences CSV) and Holyrood `--output` (also writes siblings
+`<stem>-meta.json` and `<stem>-uncertainty.json`). For example, from `data/`:
 
 ```bash
 ./election_data/bin/python models/westminster/run_uns_model.py \
@@ -111,7 +113,7 @@ sibling regional-differences CSV) and Holyrood `--output` (also writes sibling
   --output /tmp/holyrood-preview.json
 ```
 
-Holyrood `--no-output` suppresses prediction and metadata even with an explicit
+Holyrood `--no-output` suppresses prediction, metadata and ranges even with an explicit
 `--output`; it does not suppress database/trend writes in a non-dry run. US dry
 runs have no file-preview option. The trend repair CLI's `--dry-run` validates
 and reconstructs without writing, even when `--output` is supplied.
@@ -136,12 +138,11 @@ actual model recomputation for affected historical dates first.
    each runner's `SPEC`; Senate specials and overrides come from the manifest.
    US runners do not expose CLI map/baseline overrides.
 3. After successful history refresh, run the ordinary current-date models to
-   refresh latest-poll metadata and Holyrood's current prediction. Holyrood's
-   retrospective mode does not publish those current snapshot files, and a
-   Westminster range run writes the latest-poll metadata only when its last
-   successful date is the latest stored run. Keep matching
-   baseline/map and polling-window choices for this run. Westminster and Holyrood need
-   no window flags: their [settings files](#how-polls-are-weighed) give each date's.
+   refresh latest-poll metadata and Holyrood's current prediction. A Westminster or
+   Holyrood range run writes these itself, but only when its last successful date is the
+   latest stored run. Keep matching baseline/map and polling-window choices for this
+   run. Westminster and Holyrood need no window flags: their
+   [settings files](#how-polls-are-weighed) give each date's.
 4. Regenerate scoped trend caches from the refreshed database, then perform the
    final site export. Resolve each numeric map ID from its intended output map;
    the repair command checks that the map belongs to the selected model.
@@ -356,18 +357,68 @@ prediction page still moves every seat flat.
 
 ### Ranges for Holyrood
 
-A single-date dry run also simulates 10,000 elections and prints, for each party, its 90%
+Every run also simulates 10,000 elections for each date. It prints, for each party, its 90%
 range of seats, its vote range on each ballot and its chances of a majority (65 of the 129)
-and of being largest; then the seats in each region and every constituency's chances. From
+and of being largest; then the seats in each region and every constituency's chances. A
+range of dates prints this for its last date only. To see it without storing anything, from
 `data/`:
 
 ```bash
 ./election_data/bin/python models/holyrood/run_holyrood_uns_model.py --dry-run
 ```
 
-`--no-uncertainty` leaves the ranges out and `--simulations N` changes their number. Real
-runs, date ranges and `--poll-shares` runs have none, and nothing is stored or exported.
-The seed is the run date, so the same date and data give the same ranges.
+`--no-uncertainty` leaves the ranges out and `--simulations N` changes the number of
+simulations. `--poll-shares` runs have no ranges, because shares given by hand have no
+sample size. The seed is the run date, so the same date and data give the same ranges.
+
+**What is stored.** The national ranges are stored with each run, in the
+`model_uncertainty` table. Only the latest-dated run keeps its regional ranges and
+constituency chances. A list seat has no chances: its number is only the order in which the
+region's seats were shared out. The stored settings hash also covers
+`poll_sampling_config.json`, so changing either of its settings breaks the poll tracker's
+line, as changing an error size or the poll average's rules does.
+
+**What is published.** The run writes these files in `electionmaps/data/results/` itself:
+
+| File | Holds |
+|-|-|
+| `holyrood-prediction.json` | Every seat's result, and each constituency's vote ranges and chances (`u`) |
+| `holyrood-prediction-uncertainty.json` | National and regional ranges ([the format](../../electionmaps/data/map-modes.md#uncertainty-summary-pf-uncertainty-v1)). Vote ranges are the constituency ballot's; seats are constituency and list together |
+| `holyrood-prediction-meta.json` | The latest poll used |
+| `holyrood-trends.json` | The stored runs' national results, ranges and chances, leaving out runs that change nothing |
+
+The first two share an `uncertaintyId`, so a page never shows one run's ranges beside
+another's result. A run without ranges removes the ranges file.
+
+The first three describe the latest stored run, whichever map it is on. A run dated before
+it is stored and joins the trends, but leaves those three alone and says so. A range of
+dates writes them for its last date, or the last that worked with `--continue-on-error`.
+Any other file, named with `--output`, is always written.
+
+An ordinary single-date run is moved back to its latest poll. A `--poll-shares` run is not,
+and a range can go past that poll, so either can leave a stored run that later ordinary
+runs are older than. To refresh the files then, run a range that starts and ends on that
+later date, which the message gives:
+
+```bash
+./election_data/bin/python models/holyrood/run_holyrood_uns_model.py \
+  --start-date 2026-09-10 --end-date 2026-09-10
+```
+
+For a `--poll-shares` run, which takes no range, give the date with `--as-of-date`:
+
+```bash
+./election_data/bin/python models/holyrood/run_holyrood_uns_model.py \
+  --poll-shares '{"snp": 35, "labour": 20}' --as-of-date 2026-09-10
+```
+
+Either replaces the stored run of that date. If that run is on another map, the message
+gives the day after it instead, because two maps cannot both store a run for one date.
+
+A run stored with a date far in the future by mistake blocks the files too, and the range
+then fails, because no poll is recent enough for that date. Delete that run on the
+console's Holyrood outputs page (`/holyrood/outputs`), then run the model again. That run
+writes the files and takes the deleted one out of the trends.
 
 Each simulation decides the constituencies first, then shares out each region's list seats
 by D'Hondt from the constituencies won in that same simulation. All 129 seats are filled
@@ -400,6 +451,8 @@ file). The run marks each one `ASSUMED`.
 
 **With no list polls,** the list takes the constituency ballot's errors in points along with
 its swing. Nothing is added for the list moving differently, so those ranges are too narrow.
+They are stored and published all the same, and only the run's output says that the list had
+no polls.
 
 ## How a poll of wide areas is read
 

@@ -2,18 +2,22 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
+from collections import Counter
 from collections.abc import Collection
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
 from itertools import count
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
 
 from core.db import Database
+from core.schema import ElectionType, Seat
 from models.holyrood import (
     holyrood_uncertainty as evidence,
     run_holyrood_uns_model as hmod,
@@ -29,7 +33,12 @@ from models.holyrood.holyrood_uncertainty import (
     sampling_variances,
     survey_overlap,
 )
+from models.support.history import HistoryRecomputationError
+from models.support.io import OutputPublicationError
+from models.support.persistence import StoredUncertainty, load_uncertainty
+from models.support.public_uncertainty import seat_bands
 from models.support.two_ballot import (
+    TWO_BALLOT_KERNEL_VERSION,
     BallotInputs,
     TwoBallotInputs,
     TwoBallotRun,
@@ -782,28 +791,27 @@ def test_a_dry_run_says_when_the_list_has_no_polls(
     )
 
 
-@pytest.mark.parametrize("extra", ["no-uncertainty", "real run", "range"])
-def test_other_runs_have_no_ranges(
+@pytest.mark.parametrize("kind", ["dry", "real", "range"])
+def test_no_uncertainty_skips_the_simulation(
     db: Database,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     only_the_test_database: Path,
-    extra: str,
+    kind: str,
 ) -> None:
     holy._guard_writes(tmp_path, monkeypatch, only_the_test_database)
     argv = _seed(db)
-    if extra == "no-uncertainty":
-        argv += ["--dry-run", "--no-uncertainty"]
-    elif extra == "range":
-        day = AS_OF.isoformat()
-        argv = [*argv[:2], "--start-date", day, "--end-date", day, "--dry-run"]
+    if kind == "dry":
+        argv.append("--dry-run")
+    elif kind == "range":
+        argv = _range_argv(argv, AS_OF, AS_OF)
 
     def refuse(*_args: object, **_kwargs: object) -> None:
         raise AssertionError("simulated")
 
     monkeypatch.setattr(hmod, "run_two_ballot_simulations", refuse)
-    holy._run_main(monkeypatch, db, *argv)
+    holy._run_main(monkeypatch, db, *argv, "--no-uncertainty")
 
     assert "Ranges" not in capsys.readouterr().out
 
@@ -834,5 +842,506 @@ def test_missing_sampling_settings_stop_a_simulated_run(
         evidence, "POLL_SAMPLING_CONFIG_PATH", tmp_path / "missing.json"
     )
 
+    argv = _seed(db)
+
     with pytest.raises(UncertaintyConfigError, match="cannot read"):
-        holy._run_main(monkeypatch, db, *_seed(db), "--dry-run")
+        holy._run_main(monkeypatch, db, *argv, "--dry-run")
+    # Once for the range, not one failure a day.
+    with pytest.raises(UncertaintyConfigError, match="cannot read"):
+        holy._run_main(
+            monkeypatch,
+            db,
+            *_range_argv(argv, AS_OF, AS_OF + timedelta(days=1)),
+            "--dry-run",
+            "--continue-on-error",
+        )
+
+
+# ── Storing and publishing ────────────────────────────────────────────────────
+
+
+def _range_argv(argv: list[str], start: date, end: date) -> list[str]:
+    """The arguments of :func:`_seed` for a range of dates instead of one."""
+    return [
+        *argv[:2],
+        "--start-date",
+        start.isoformat(),
+        "--end-date",
+        end.isoformat(),
+        "--simulations",
+        "50",
+    ]
+
+
+NOT_WRITTEN = (
+    "Prediction files not written: 2026-05-30 is before the latest stored run "
+    "(2026-06-01); they are left unchanged. To refresh them, run again with "
+    "--start-date 2026-06-01 --end-date 2026-06-01.\n"
+)
+
+
+def _ranges_path(prediction: Path) -> Path:
+    return prediction.with_name(f"{prediction.stem}-uncertainty.json")
+
+
+def _contents(outputs: holy._Outputs) -> dict[str, bytes]:
+    """The three files that describe the current prediction, those that exist."""
+    files = (outputs.prediction, outputs.meta, _ranges_path(outputs.prediction))
+    return {path.name: path.read_bytes() for path in files if path.exists()}
+
+
+def _stored(database: Path, as_of: date) -> StoredUncertainty | None:
+    name = f"Holyrood UNS {as_of.isoformat()}"
+    return load_uncertainty(database, holy._holyrood_uns_election_id(database, name))
+
+
+def _assert_matching(prediction: Path, as_of: date) -> None:
+    """The prediction and ranges files carry the id worked out from their contents."""
+    result = json.loads(prediction.read_text(encoding="utf-8"))
+    document = json.loads(_ranges_path(prediction).read_text(encoding="utf-8"))
+    identity = result.pop("uncertaintyId")
+    assert document.pop("uncertaintyId") == identity
+    contents = json.dumps(
+        [result, document], sort_keys=True, separators=(",", ":"), ensure_ascii=False
+    )
+    assert hashlib.sha256(contents.encode()).hexdigest() == identity
+    assert document["election_name"] == f"Holyrood UNS {as_of.isoformat()}"
+    assert document["as_of_date"] == as_of.isoformat()
+    assert document["simulations"] == 50
+
+
+@pytest.mark.parametrize("kind", ["single", "range", "preview"])
+def test_a_run_publishes_ranges_matching_its_prediction(
+    db: Database,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    only_the_test_database: Path,
+    kind: str,
+) -> None:
+    outputs = holy._guard_writes(tmp_path, monkeypatch, only_the_test_database)
+    argv, as_of, prediction = _seed(db), AS_OF, outputs.prediction
+    if kind == "range":
+        as_of += timedelta(days=2)
+        argv = _range_argv(argv, AS_OF, as_of)
+    elif kind == "preview":
+        prediction = tmp_path / "preview.json"
+        argv += ["--dry-run", "--output", str(prediction)]
+
+    holy._run_main(monkeypatch, db, *argv)
+
+    _assert_matching(prediction, as_of)
+    assert prediction.with_name(f"{prediction.stem}-meta.json").exists()
+    if kind == "preview":
+        assert _contents(outputs) == {}
+        return
+    # Only the latest run keeps the regional and constituency detail.
+    stored = _stored(only_the_test_database, as_of)
+    assert stored is not None
+    assert stored.regions is not None
+    assert stored.seats is not None
+    if kind == "range":
+        earlier = _stored(only_the_test_database, AS_OF)
+        assert earlier is not None
+        assert (earlier.regions, earlier.seats) == (None, None)
+
+
+def test_constituencies_have_chances_and_list_seats_have_none(
+    db: Database,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    only_the_test_database: Path,
+) -> None:
+    outputs = holy._guard_writes(tmp_path, monkeypatch, only_the_test_database)
+
+    holy._run_main(monkeypatch, db, *_seed(db))
+
+    seats = json.loads(outputs.prediction.read_text())["seats"]
+    list_seats = [seat for seat in seats if " List " in seat["n"]]
+    constituencies = [seat for seat in seats if " List " not in seat["n"]]
+    assert (len(list_seats), len(constituencies)) == (6, 4)
+    assert all("u" not in seat for seat in list_seats)
+    for seat in constituencies:
+        order = [party for party, _votes in seat["p"]]
+        parties = [row[0] for row in seat["u"]]
+        assert parties == [party for party in order if party in parties]
+        assert sum(row[3] for row in seat["u"]) == pytest.approx(1.0)
+        assert all(0 <= lo <= hi <= 100 for _party, lo, hi, _win in seat["u"])
+    stored = _stored(only_the_test_database, AS_OF)
+    assert stored is not None
+    assert stored.seats is not None
+    bands = seat_bands(stored.seats)
+    with db.session() as session:
+        ids = {seat.seat_name: seat.id for seat in session.query(Seat)}
+    assert {
+        ids[seat["n"]]: {party: (lo, hi, win) for party, lo, hi, win in seat["u"]}
+        for seat in constituencies
+    } == {
+        seat_id: {party: (band.lo, band.hi, band.win) for party, band in seat.items()}
+        for seat_id, seat in bands.items()
+    }
+    # The seats differ, so ranges put on the wrong one would show.
+    assert len({json.dumps(seat["u"]) for seat in constituencies}) == 4
+
+
+def test_published_seat_totals_include_the_list(
+    db: Database,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    only_the_test_database: Path,
+) -> None:
+    outputs = holy._guard_writes(tmp_path, monkeypatch, only_the_test_database)
+
+    holy._run_main(monkeypatch, db, *_seed(db))
+
+    seats = json.loads(outputs.prediction.read_text())["seats"]
+    document = json.loads(_ranges_path(outputs.prediction).read_text())
+    by_region = Counter(str(seat["r"]) for seat in seats)
+    assert {
+        region: sum(party["m"] for party in block["parties"].values())
+        for region, block in document["regions"].items()
+    } == by_region
+    national = document["national"]["parties"].values()
+    assert sum(party["m"] for party in national) == len(seats)
+
+
+@pytest.mark.parametrize("extra", [[], ["--no-uncertainty"]], ids=["ranges", "none"])
+@pytest.mark.parametrize("is_range", [False, True], ids=["single", "range"])
+def test_an_older_date_leaves_the_current_files_alone(
+    db: Database,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    only_the_test_database: Path,
+    is_range: bool,
+    extra: list[str],
+) -> None:
+    outputs = holy._guard_writes(tmp_path, monkeypatch, only_the_test_database)
+    argv = _seed(db)
+    latest = AS_OF + timedelta(days=2)
+    holy._run_main(monkeypatch, db, *_range_argv(argv, latest, latest))
+    before = _contents(outputs)
+    detail = _stored(only_the_test_database, latest)
+    capsys.readouterr()
+
+    older = _range_argv(argv, AS_OF, AS_OF) if is_range else argv
+    holy._run_main(monkeypatch, db, *older, *extra)
+
+    assert len(before) == 3
+    assert _contents(outputs) == before
+    assert _stored(only_the_test_database, latest) == detail
+    assert NOT_WRITTEN in capsys.readouterr().out
+    # The older run is still stored, and joins the trends.
+    trend = json.loads(outputs.trend.read_text())
+    assert [entry["as_of_date"] for entry in trend] == ["2026-05-30", "2026-06-01"]
+
+
+@pytest.mark.parametrize("blocker", ["range", "poll shares", "another map"])
+def test_rerunning_the_blocking_date_refreshes_the_files(
+    db: Database,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    only_the_test_database: Path,
+    blocker: str,
+) -> None:
+    outputs = holy._guard_writes(tmp_path, monkeypatch, only_the_test_database)
+    argv = _seed(db)
+    latest = AS_OF + timedelta(days=2)
+    rerun = latest
+    if blocker == "range":
+        holy._run_main(monkeypatch, db, *_range_argv(argv, latest, latest))
+    elif blocker == "poll shares":
+        dated = ["--as-of-date", latest.isoformat(), "--poll-shares", '{"snp": 40}']
+        holy._run_main(monkeypatch, db, *argv[:2], *dated)
+    else:
+        other = db.add_map("Another Holyrood map", parliament="holyrood")
+        name = f"Holyrood UNS {latest.isoformat()}"
+        db.add_election(other.id, 2026, name, ElectionType.holyrood_uns)
+        outputs.prediction.parent.mkdir(exist_ok=True)
+        outputs.prediction.write_text("the other map's")
+        rerun += timedelta(days=1)  # Two maps cannot store one date.
+    before = _contents(outputs)
+    capsys.readouterr()
+
+    holy._run_main(monkeypatch, db, *argv)
+    assert before
+    assert _contents(outputs) == before
+    advice = f"with --start-date {rerun.isoformat()} --end-date {rerun.isoformat()}.\n"
+    assert advice in capsys.readouterr().out
+
+    holy._run_main(monkeypatch, db, *_range_argv(argv, rerun, rerun))
+    _assert_matching(outputs.prediction, rerun)
+
+
+@pytest.mark.parametrize("is_other_map", [False, True], ids=["same map", "other map"])
+def test_a_manual_run_is_told_a_date_it_can_use(
+    db: Database,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    only_the_test_database: Path,
+    is_other_map: bool,
+) -> None:
+    outputs = holy._guard_writes(tmp_path, monkeypatch, only_the_test_database)
+    argv = _seed(db)
+    latest = AS_OF + timedelta(days=2)
+    manual = [*argv[:2], "--poll-shares", '{"snp": 40}']
+    if is_other_map:
+        other = db.add_map("Another Holyrood map", parliament="holyrood")
+        name = f"Holyrood UNS {latest.isoformat()}"
+        db.add_election(other.id, 2026, name, ElectionType.holyrood_uns)
+    else:
+        holy._run_main(monkeypatch, db, *_range_argv(argv, latest, latest))
+    before = _contents(outputs)
+    capsys.readouterr()
+
+    holy._run_main(monkeypatch, db, *manual, "--as-of-date", AS_OF.isoformat())
+    assert _contents(outputs) == before
+    advice = re.search(
+        r"To refresh them, run again with (.*)\.\n", capsys.readouterr().out
+    )
+    assert advice is not None
+    rerun = latest + timedelta(days=is_other_map)
+    assert advice[1] == f"--as-of-date {rerun.isoformat()}"
+
+    holy._run_main(monkeypatch, db, *manual, *advice[1].split())
+    # The files are the manual run's: a new prediction, no poll and no ranges.
+    assert outputs.prediction.read_bytes() != before.get(outputs.prediction.name)
+    assert json.loads(outputs.meta.read_text()) == {"latest_poll_snippet": ""}
+    assert not _ranges_path(outputs.prediction).exists()
+
+
+def test_a_named_file_is_written_for_an_older_date(
+    db: Database,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    only_the_test_database: Path,
+) -> None:
+    outputs = holy._guard_writes(tmp_path, monkeypatch, only_the_test_database)
+    argv = _seed(db)
+    latest = AS_OF + timedelta(days=2)
+    holy._run_main(monkeypatch, db, *_range_argv(argv, latest, latest))
+    before = _contents(outputs)
+    named = tmp_path / "older.json"
+
+    holy._run_main(monkeypatch, db, *argv, "--output", str(named))
+    # The site's own file is protected however it is reached.
+    holy._run_main(monkeypatch, db, *argv, "--output", str(outputs.prediction))
+
+    _assert_matching(named, AS_OF)
+    assert _contents(outputs) == before
+
+
+@pytest.mark.parametrize(
+    "extra", [["--no-uncertainty"], ["--poll-shares", '{"snp": 40}']]
+)
+def test_a_run_without_ranges_removes_the_ranges_file(
+    db: Database,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    only_the_test_database: Path,
+    extra: list[str],
+) -> None:
+    outputs = holy._guard_writes(tmp_path, monkeypatch, only_the_test_database)
+    argv = _seed(db)
+    holy._run_main(monkeypatch, db, *argv)
+    assert _ranges_path(outputs.prediction).exists()
+
+    holy._run_main(monkeypatch, db, *argv, *extra)
+
+    assert not _ranges_path(outputs.prediction).exists()
+    result = json.loads(outputs.prediction.read_text())
+    assert "uncertaintyId" not in result
+    assert all("u" not in seat for seat in result["seats"])
+    assert _stored(only_the_test_database, AS_OF) is None
+
+
+def test_a_range_publishes_the_last_date_that_worked(
+    db: Database,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    only_the_test_database: Path,
+) -> None:
+    outputs = holy._guard_writes(tmp_path, monkeypatch, only_the_test_database)
+    last = AS_OF + timedelta(days=2)
+    argv = _range_argv(_seed(db), AS_OF, last)
+    real = hmod.run_holyrood_simulation
+
+    def fail_on_the_last(
+        db: Database, cfg: hmod.HolyroodSimulationConfig
+    ) -> hmod.HolyroodRunOutput:
+        if cfg.as_of_date == last:
+            raise RuntimeError("boom")
+        return real(db, cfg)
+
+    monkeypatch.setattr(hmod, "run_holyrood_simulation", fail_on_the_last)
+    with pytest.raises(HistoryRecomputationError, match="boom"):
+        holy._run_main(monkeypatch, db, *argv, "--continue-on-error")
+
+    _assert_matching(outputs.prediction, AS_OF + timedelta(days=1))
+
+
+def test_a_range_that_stops_early_leaves_the_current_files_alone(
+    db: Database,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    only_the_test_database: Path,
+) -> None:
+    outputs = holy._guard_writes(tmp_path, monkeypatch, only_the_test_database)
+    argv = _seed(db)
+    holy._run_main(monkeypatch, db, *argv)
+    before = _contents(outputs)
+    first, second = AS_OF + timedelta(days=1), AS_OF + timedelta(days=2)
+    real = hmod.run_holyrood_simulation
+
+    def fail_on_the_second(
+        db: Database, cfg: hmod.HolyroodSimulationConfig
+    ) -> hmod.HolyroodRunOutput:
+        if cfg.as_of_date == second:
+            raise RuntimeError("boom")
+        return real(db, cfg)
+
+    monkeypatch.setattr(hmod, "run_holyrood_simulation", fail_on_the_second)
+    with pytest.raises(RuntimeError, match="boom"):
+        holy._run_main(
+            monkeypatch, db, *_range_argv(argv, first, second + timedelta(days=1))
+        )
+
+    assert _stored(only_the_test_database, first) is not None
+    assert len(before) == 3
+    assert _contents(outputs) == before
+
+
+def test_a_range_prints_its_last_dates_ranges_once(
+    db: Database,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    only_the_test_database: Path,
+) -> None:
+    holy._guard_writes(tmp_path, monkeypatch, only_the_test_database)
+    last = AS_OF + timedelta(days=2)
+
+    holy._run_main(monkeypatch, db, *_range_argv(_seed(db), AS_OF, last))
+
+    out = capsys.readouterr().out
+    assert out.count("Ranges from") == 1
+    assert f"Ranges from 50 simulations (seed {last.toordinal()})" in out
+
+
+def test_ranges_are_published_when_the_list_has_no_polls(
+    db: Database,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    only_the_test_database: Path,
+) -> None:
+    outputs = holy._guard_writes(tmp_path, monkeypatch, only_the_test_database)
+
+    holy._run_main(monkeypatch, db, *_seed(db, list_ballot=False))
+
+    _assert_matching(outputs.prediction, AS_OF)
+
+
+def test_a_failure_to_write_the_ranges_says_what_to_do(
+    db: Database,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    only_the_test_database: Path,
+) -> None:
+    holy._guard_writes(tmp_path, monkeypatch, only_the_test_database)
+
+    def fail(*_args: object, **_kwargs: object) -> None:
+        raise OSError("disk failed")
+
+    monkeypatch.setattr(hmod, "sync_uncertainty_file", fail)
+    with pytest.raises(OutputPublicationError, match="Rerun the Holyrood model"):
+        holy._run_main(monkeypatch, db, *_seed(db))
+
+
+def test_the_settings_hash_covers_the_sampling_settings() -> None:
+    hashes = {
+        evidence.settings_hash(config, settings)
+        for config, settings in (
+            (CONFIG, SAMPLING),
+            (replace(CONFIG, sigma_nat=1.0), SAMPLING),
+            (CONFIG, replace(SAMPLING, default_sample_size=999)),
+            (CONFIG, replace(SAMPLING, ballot_sampling_correlation=0.5)),
+        )
+    }
+    assert len(hashes) == 4
+    assert evidence.settings_hash(CONFIG, SAMPLING) == evidence.settings_hash(
+        replace(CONFIG, chunk_size=1), SAMPLING
+    )
+
+
+def test_the_stored_summary_says_how_the_run_was_made(
+    db: Database,
+    only_the_test_database: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    holy._guard_writes(tmp_path, monkeypatch, only_the_test_database)
+    runs: list[tuple[hmod.HolyroodSimulationConfig, hmod.HolyroodRunOutput]] = []
+    real = hmod.run_holyrood_simulation
+
+    def capture(
+        db: Database, cfg: hmod.HolyroodSimulationConfig, *args: Any, **kwargs: Any
+    ) -> hmod.HolyroodRunOutput:
+        output = real(db, cfg, *args, **kwargs)
+        runs.append((cfg, output))
+        return output
+
+    monkeypatch.setattr(hmod, "run_holyrood_simulation", capture)
+    holy._run_main(monkeypatch, db, *_seed(db))
+
+    [(cfg, output)] = runs
+    assert cfg.uncertainty is not None
+    assert output.ranges is not None
+    stored = _stored(only_the_test_database, AS_OF)
+    assert stored is not None
+    national = stored.national
+    assert national["config_hash"] == evidence.settings_hash(
+        cfg.uncertainty, load_poll_sampling_config()
+    )
+    assert national["kernel_version"] == TWO_BALLOT_KERNEL_VERSION
+    assert national["budget"] == {"poll_average": cfg.averaging.to_json()}
+    assert isinstance(national["parties"], dict)
+    assert national["list_vote"] == {
+        str(party): [round(lo, 2), round(hi, 2)]
+        for party, (lo, hi) in output.ranges.run.list_vote.items()
+    }
+    assert national["list_vote"].keys() == national["parties"].keys()
+
+
+@pytest.mark.parametrize("change", [None, "sampling settings", "half-life"])
+def test_the_trend_line_breaks_when_the_ranges_are_made_differently(
+    db: Database,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    only_the_test_database: Path,
+    change: str | None,
+) -> None:
+    outputs = holy._guard_writes(tmp_path, monkeypatch, only_the_test_database)
+    argv = _seed(db)
+    latest = AS_OF + timedelta(days=1)
+    holy._run_main(monkeypatch, db, *_range_argv(argv, AS_OF, AS_OF))
+    second = _range_argv(argv, latest, latest)
+    if change == "sampling settings":
+        path = tmp_path / "sampling.json"
+        path.write_text(
+            json.dumps({"default_sample_size": 1000, "ballot_sampling_correlation": 0})
+        )
+        monkeypatch.setattr(evidence, "POLL_SAMPLING_CONFIG_PATH", path)
+    elif change == "half-life":
+        second += ["--half-life-days", "20"]
+
+    holy._run_main(monkeypatch, db, *second)
+
+    # The two dates have the same polls, so the same seats and votes; the latest is kept.
+    first, last = json.loads(outputs.trend.read_text())
+    assert last["as_of_date"] == latest.isoformat()
+    assert (first["segment_id"] == last["segment_id"]) == (change is None)
+    for entry in (first, last):
+        assert entry["hung"] == 1.0
+        for party in entry["parties"].values():
+            assert party.keys() >= {"s", "v", "sl", "sh", "sm", "vl", "vh"}

@@ -1,4 +1,5 @@
-"""Sampling evidence behind the Holyrood poll averages, and the simulation's report.
+"""Sampling evidence behind the Holyrood poll averages, and what a run's simulations give:
+the printed report and the summary stored with the run.
 
 A Holyrood survey is stored as two polls, one per ballot, whose pollsters have different
 ids. Both come from the same people, so their sampling errors are related:
@@ -12,11 +13,12 @@ ids. Both come from the same people, so their sampling errors are related:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field, fields
+from dataclasses import asdict, dataclass, field, fields
 from datetime import date
 from pathlib import Path
 
@@ -26,11 +28,15 @@ from models.support.monte_carlo import (
     FloatArray,
     centring_sd_ratio,
     centring_weights,
+    config_hash,
     share_scale_array,
 )
+from models.support.persistence import UncertaintyPayload
+from models.support.poll_average import PollAveraging
 from models.support.poll_bases import PollNInputs, resolve_poll_n
 from models.support.polling import PollAggregation
 from models.support.two_ballot import (
+    TWO_BALLOT_KERNEL_VERSION,
     BallotInputs,
     BallotScales,
     TwoBallotInputs,
@@ -102,6 +108,18 @@ def load_poll_sampling_config(path: Path | None = None) -> PollSamplingConfig:
             f"{', '.join(sorted(known))}"
         )
     return PollSamplingConfig(**data)
+
+
+def settings_hash(config: UncertaintyConfig, settings: PollSamplingConfig) -> str:
+    """Return a short fingerprint of every setting that shapes a run's ranges.
+
+    ``config_hash`` covers *config* alone. Westminster's saved runs are checked against
+    it, so the sampling settings are added here instead.
+    """
+    serialised = json.dumps(
+        {"config": config_hash(config), "sampling": asdict(settings)}, sort_keys=True
+    )
+    return hashlib.sha256(serialised.encode("utf-8")).hexdigest()[:16]
 
 
 # ── Evidence ──────────────────────────────────────────────────────────────────
@@ -244,7 +262,7 @@ def sampling_correlations(
     )
 
 
-# ── Report ────────────────────────────────────────────────────────────────────
+# ── Results ───────────────────────────────────────────────────────────────────
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -275,6 +293,31 @@ class HolyroodRanges:
     party_names: Mapping[int, str]
     region_names: Mapping[int, str]
     seat_names: Mapping[int, str]
+
+
+def uncertainty_payload(
+    ranges: HolyroodRanges, averaging: PollAveraging
+) -> UncertaintyPayload:
+    """Return the summary to store with the run.
+
+    Votes are the constituency ballot's, and seats are of both kinds. The national block
+    also holds ``list_vote``, each party's range on the list ballot. Only constituencies
+    have a seat block: which list seat a party takes is an order, not a contest.
+
+    The settings, the simulation's version and *averaging* decide where the poll
+    tracker's line breaks.
+    """
+    summary = ranges.run.summary
+    national = summary.national_json() | {
+        "config_hash": settings_hash(ranges.config, ranges.settings),
+        "kernel_version": TWO_BALLOT_KERNEL_VERSION,
+        "list_vote": {
+            str(party): [round(lo, 2), round(hi, 2)]
+            for party, (lo, hi) in ranges.run.list_vote.items()
+        },
+        "budget": {"poll_average": averaging.to_json()},
+    }
+    return UncertaintyPayload(national, summary.regions_json(), summary.seats_json())
 
 
 def ranges_report(ranges: HolyroodRanges, central_seats: Mapping[str, int]) -> str:

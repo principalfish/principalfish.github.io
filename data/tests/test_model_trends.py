@@ -32,6 +32,9 @@ from models.support.trends import (
 from scripts.rebuild_model_trends import main
 from tests.us_ev_fixtures import seed_allocations
 
+# The models that store simulations.
+SIMULATED_MODELS = ("westminster", "holyrood")
+
 
 def setup_scope(db: Database, model: str) -> tuple[OutputScope, list[int], list[int]]:
     definition = TREND_MODELS[model]
@@ -102,12 +105,12 @@ def test_full_reconstruction_ignores_cache_and_insertion_order(
         "2026-06-04",
     ]
     # Replacing a former change can also remove its now-redundant successor
-    # (Westminster still keeps its latest run, so its last point is current).
+    # (a simulated model keeps its latest run, so its last point is current).
     store(only_the_test_database, scope, 3, seats[0], parties, 70)
     assert [
         entry["as_of_date"]
         for entry in reconstruct_trends(only_the_test_database, scope)
-    ] == ["2026-06-01"] + (["2026-06-04"] if model == "westminster" else [])
+    ] == ["2026-06-01"] + (["2026-06-04"] if model in SIMULATED_MODELS else [])
 
 
 @pytest.mark.parametrize("model", TREND_MODELS)
@@ -387,10 +390,10 @@ def test_identical_serialized_metrics_and_zero_totals(
             target_election_year=2028 if model == "us-president" else None,
         )
     entries = reconstruct_trends(only_the_test_database, scope)
-    # Identical runs collapse; Westminster also keeps its latest one.
+    # Identical runs collapse; a simulated model also keeps its latest one.
     assert [entry["as_of_date"] for entry in entries] == [
         "2026-06-01",
-        *(["2026-06-03"] if model == "westminster" else []),
+        *(["2026-06-03"] if model in SIMULATED_MODELS else []),
     ]
     assert entries[0]["parties"][str(parties[1])]["v"] == 0.0
     assert ("e" in entries[0]["parties"][str(parties[0])]) == (model == "us-president")
@@ -610,11 +613,12 @@ def test_equal_projection_collapses_whatever_its_odds(
     ]
 
 
+@pytest.mark.parametrize("model", SIMULATED_MODELS)
 def test_latest_run_is_kept_with_its_mean_even_when_its_centrals_repeat(
-    db: Database, only_the_test_database: Path
+    db: Database, only_the_test_database: Path, model: str
 ) -> None:
     """The tracker's last point must be the run the headline and table show."""
-    scope, seats, parties = setup_scope(db, "westminster")
+    scope, seats, parties = setup_scope(db, model)
     for day, counts in ((1, [5000, 5000]), (2, [4000, 6000]), (3, [2000, 8000])):
         block = national_block(parties, hung=0.25 + day / 100)
         stored: Any = block["parties"]
@@ -664,10 +668,11 @@ def test_latest_polled_run_is_kept_when_an_unpolled_run_follows(
     assert entries[-1]["parties"][str(parties[0])]["sm"] == 0.8
 
 
+@pytest.mark.parametrize("model", SIMULATED_MODELS)
 def test_first_summary_is_kept_after_an_equal_run_without_one(
-    db: Database, only_the_test_database: Path
+    db: Database, only_the_test_database: Path, model: str
 ) -> None:
-    scope, seats, parties = setup_scope(db, "westminster")
+    scope, seats, parties = setup_scope(db, model)
     store_with_summary(only_the_test_database, scope, 1, seats[0], parties, 60, None)
     store_with_summary(
         only_the_test_database,
@@ -705,10 +710,11 @@ def test_first_summary_is_kept_after_an_equal_run_without_one(
     ]
 
 
+@pytest.mark.parametrize("model", SIMULATED_MODELS)
 def test_equal_runs_preserve_summary_gaps(
-    db: Database, only_the_test_database: Path
+    db: Database, only_the_test_database: Path, model: str
 ) -> None:
-    scope, seats, parties = setup_scope(db, "westminster")
+    scope, seats, parties = setup_scope(db, model)
     store_with_summary(
         only_the_test_database,
         scope,
@@ -740,12 +746,14 @@ def test_equal_runs_preserve_summary_gaps(
 
 
 @pytest.mark.parametrize("field", ["config_hash", "kernel_version"])
+@pytest.mark.parametrize("model", SIMULATED_MODELS)
 def test_equal_central_runs_preserve_each_identity_boundary(
     db: Database,
     only_the_test_database: Path,
+    model: str,
     field: str,
 ) -> None:
-    scope, seats, parties = setup_scope(db, "westminster")
+    scope, seats, parties = setup_scope(db, model)
     for day in range(1, 5):
         block = national_block(parties, hung=0.1 * day)
         if day in (2, 3):

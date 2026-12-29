@@ -294,3 +294,12 @@ Concern (2001, 2005), Respect (2005).
   credits page until Phil settles them, before the merge. `electionmapslogic/README.md:33`
   (seat keys these files don't hold, older than the branch) is left too.
 - Piece 5 committed 49deec6f and pushed; the full checks and a lint re-run had passed before it.
+- Piece 6: Scotland is fitted to the ONS 2001 outline too, not only England and Wales; where
+  parlconst stops short of that coast (about 250 km2, mostly tidal flats, and Loch Linnhe) the gap
+  goes to the neighbouring seat, so 1992 and 1997 share a coast. Northern Ireland's 1983 and 1997
+  outlines are the same, so nothing is trimmed there. The Severn cut is made on the outline first.
+- Piece 6: a 1992 build takes about 5 minutes. `check_built_map` now rejects a seat drawn more
+  than 25% off its area, on all three maps; 1997 and 2005 still rebuild byte-identical.
+- Piece 6: the Commission's file link was read from its data files page (one request), and each of
+  the six files was fetched once with User-Agent `election-maps-build`. None was refused.
+

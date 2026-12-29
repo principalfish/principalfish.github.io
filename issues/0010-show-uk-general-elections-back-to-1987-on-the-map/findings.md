@@ -96,3 +96,13 @@
 | round | coverage | low | test | verified | fixed | `electionmapslogic/tests/dom-historic-westminster.test.js` | List order and 2017 v 2015 were not asserted on the committed manifest |
 | round | verify | low | docs | noticed | accepted | `electionmapslogic/README.md:33` | Lists seat keys e, m and t that these files don't hold (predates the branch) |
 
+## piece 6 · 2026-12-29 · Build the 1992 map
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | docs | medium | docs | verified | fixed | `data/docs/database.md:196` | The download size still said about 105 MB |
+| round | coverage | low | test | verified | fixed | `data/importers/results/westminster/geometry/build_constituency_topojson.py` | Nothing checked that the 1992 build rounds its corners |
+| round | coverage | low | test | verified | fixed | `data/importers/results/westminster/geometry/build_constituency_topojson.py` | Nothing checked that the 1992 build cuts the Northern Ireland loughs |
+| round | docs | low | docs | verified | fixed | `data/importers/results/westminster/geometry/constituency_sources.py:558` | 1992 constants sat under a comment about the 2010 look |
+| round | coverage | low | test | dropped | dropped | `data/importers/results/westminster/geometry/build_constituency_topojson.py` | `main()` has no test (reason accepted in piece 1) |
+

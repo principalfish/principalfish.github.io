@@ -2,21 +2,18 @@
 
 ## Where we are
 Pieces 1 to 5 of 7 committed and pushed (e06a0636, 42f2a4ef, 17bdc977, c4b72f99, 49deec6f).
-The live database holds maps 26 and 27 and the 1997, 2001 and 2005 elections, so until the
-PR merges, don't run a full export, a Westminster results export or a by-election save from a
-checkout without this branch.
+Piece 6 (the 1992 map) is built, checked and reviewed, uncommitted. The live database holds
+maps 26 and 27 and the 1997, 2001 and 2005 elections, so until the PR merges, don't run a full
+export, a Westminster results export or a by-election save from a checkout without this branch.
 
 ## The pending decision (exact)
-None. Phil started piece 6 ("Start piece 6", 2026-12-29) and the builder is on it.
+Phil looks at the 1992 map page and approves piece 6, or asks for changes. Waiting for that,
+relayed by the planner.
 
 ## Next step
-When the builder reports: ingest, check, and brief Phil on the manual review of the 1992 map.
-
-## Before piece 7
-Settle the open points on the 2010 to 2024 credits (Open in `decisions.md`).
+On approval: commit piece 6 and push. Then the piece 7 look-ahead; don't start it unasked.
 
 ## Before the merge
-Remind Phil at piece 7's manual review to settle the credits page notes (Phil: "dont forget that").
 Phil reads the Open Parliament Licence and the Open Government Licence (both pages refuse
 scripts), and settles the four "To check:" notes on `electionmaps/credits.html`.
 

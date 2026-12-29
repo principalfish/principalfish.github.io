@@ -1,7 +1,7 @@
 # Resume point — read this first
 
 ## Where we are
-Pieces 1 to 3 are committed and pushed, and live step L1 is done (`5c4de288`, `fe953def`, `2350a451`); draft PR 98 is open. The builder (session `local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8`) is waiting with a clean worktree, branch `claude/holyrood-forecast-poll-repairs-uncertainty-and-dir-f2b36c`. State `building`.
+Pieces 1 to 4 are committed and pushed, and live step L1 is done (`5c4de288`, `fe953def`, `2350a451`, `f8868766`); draft PR 98 is open. The builder (session `local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8`) is waiting with a clean worktree, branch `claude/holyrood-forecast-poll-repairs-uncertainty-and-dir-f2b36c`. State `building`.
 
 ## How it got here — decisions already answered, in order
 1. 2026-12-28 — What the site shows → forecast with ranges, and a poll tracker
@@ -20,10 +20,12 @@ Pieces 1 to 3 are committed and pushed, and live step L1 is done (`5c4de288`, `f
 - 2026-12-28 — Piece 2's diff → "Fix both, then commit" (stricter removal guard and the missing test; no second approval unless the re-check finds something new)
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
-## In progress: committing piece 4
-Phil: "Commit as recommended" (2026-12-29), both recommendations accepted. Relayed. When the builder reports the SHA: check it, tick piece 4, report its cost, brief piece 5.
-
-Builder's look-ahead for piece 5: a poll with no sample size counts as 1,000 (a setting, flagged in the run; Westminster has no default); no constituency-level error on the list ballot; Westminster's error sizes and 10,000 simulations.
+## The pending decision (exact)
+Start piece 5 (two-ballot simulation) as recommended? Briefed to Phil 2026-12-29. A yes accepts:
+- a poll with no sample size counts as 1,000 people, a setting, and the run says so (one stored survey lacks one: More in Common, May 2026);
+- no extra constituency-by-constituency error on the list ballot, as it is counted by whole region;
+- Westminster's error sizes and 10,000 simulations to start with; piece 6 tests them.
+To pass on with the go-ahead: both ballots come from the same people, so their sampling errors are related; the builder should say how it treats that.
 
 At the end of the branch: regenerate Westminster's `uncertainty_validation_report.json`, with its own go-ahead.
 

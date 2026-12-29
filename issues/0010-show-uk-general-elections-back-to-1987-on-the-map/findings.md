@@ -149,3 +149,4 @@
 | round | common-mistakes | - | cleanup | dropped | - | `data/importers/results/westminster/convert_historic_results.py:924` | Four inputs written in place one after another — dropped: all are checked before any write, and each file stands alone |
 | round | common-mistakes | - | cleanup | dropped | - | `data/importers/results/westminster/geometry/build_constituency_topojson.py:136` | `.part` file left after a failed fetch — dropped: useful after a hash failure, and overwritten by the next fetch |
 | manual | user | medium | defect | - | open | `electionmapslogic/shell.html:90` | The vote share legend covers the credit line, seen on the EU referendum |
+| manual | user | low | cleanup | - | open | `electionmapslogic/fragments/referendum-info.html` | The referendum's ⓘ button and box repeat the credits page; remove them and their code |

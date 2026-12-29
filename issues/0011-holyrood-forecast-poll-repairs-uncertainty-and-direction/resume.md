@@ -21,7 +21,7 @@ Pieces 1 to 5 are committed and pushed, and live step L1 is done (`5c4de288`, `f
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
 ## The pending decision (exact)
-Has Phil read the report, and is piece 6 approved? Uncommitted in the builder's worktree; the report is `data/docs/holyrood-backtest.md` there. The planner read it, reran the backtest (same report, 19 seconds) and ran 346 tests, all passed. From polls: 18 of 387 seats wrong, 15 of 16 ranges held (trial 18 and 14). A yes includes fixing three low findings first: `models.md` says "nothing is fitted to it", which reads as a blind test; two report sentences lack a test assertion. Manual review: relay approval only if Phil's words say they have read it.
+None on piece 6: Phil approved it on 2026-12-29 ("I've read it, commit"). The builder is fixing the three low findings, then commits, pushes and reports the SHA. Then check it, tick piece 6, and report its cost.
 
 ## Then ask: the wrong regions
 `data/inputs/holyrood/constituency_regions.json`, and so the database and the published maps and results, put six constituencies in the wrong region. Checked by the planner 2026-12-29 against Wikipedia's 2026 list, and by vote totals: in 2026, constituency votes are 1.45 times list votes in Central Scotland and Lothians West and 0.69 in South Scotland, and 0.99 to 1.00 in the five unaffected regions.

@@ -7,8 +7,10 @@ is running in the builder's session; the converter is being written. Nothing of 
 committed.
 
 ## The pending decision (exact)
-1. Also name UKIP, Green and Alliance in the 1992 to 2005 files (recommended), although
-   none won a seat? Without it, 2010's party-total changes against 2005 are wrong.
+Builder's question, with Phil: name UKIP, Green and Alliance in 1992 to 2005 as well (recommended),
+or leave them in "Others"? The 2010 file names all three (checked), so leaving them out makes 2010
+show false rises against 2005. A yes changes piece 2's named-party rule in `plan.md`,
+`decisions.md` and `issue.md`. The fetch carries on meanwhile.
 
 ## Next step
 Piece 2 (first unticked checkpoint). The fetch resumes where it stopped if rerun:

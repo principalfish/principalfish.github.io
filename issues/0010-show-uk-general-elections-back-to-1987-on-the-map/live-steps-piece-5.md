@@ -16,3 +16,9 @@ Not during 1 to 4: console saves, model runs, poll imports, a restore, or the is
 After the import and until the merge: no full export, no Westminster `results` export and no by-election save (it runs a full export) from a checkout without this branch. Those would draw 1997 to 2005 on the 2010 shapes. The daily Westminster model run writes only the forecast files, so it is safe.
 
 Planner's read-only checks, 2026-12-29: the five parties are missing from the live database, its highest map id is 25, and the three inputs hold 9,696 votes. Again before asking for the go-ahead: no 1997, 2001 or 2005 general election is stored, maps 1 and 2 have 650 seats each, and no console, import, model run or export was running.
+
+## Done, 2026-12-29 about 15:28 to 15:31
+
+All five steps ran once. Checked read-only by the planner: 5 parties (ids 25 to 29), maps 26 (659 seats) and 27 (646), 24 regions, 3 elections (ids 107285 to 107287), 9,696 votes; winners match the published totals; no other table's row count changed. The safety copy, `~/dbs/elections-before-1997-2005-import/`, unpacks cleanly and matches the live database as it was before the import. The export changed only the new files, the manifest and 2010's comparison.
+
+The export rule above is now in force, until the PR is merged.

@@ -34,6 +34,7 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **The wrong regions are corrected in this issue, as a new piece 7.** (Phil, 2026-12-29: "Add the piece") The old pieces 7 to 10 become 8 to 11. Correcting the database is its own live step, L1b, with its own go-ahead.
 - **Piece 7 is started, for the regions.** (Phil, 2026-12-29: "Published figures", given as the answer that also starts it.)
 - **The 2021 result on the 2026 boundaries stays on the site, corrected with Chris Hanretty's published figures and a credit.** (Phil, 2026-12-29: "Published figures"; then, after considering removing it, "ok never mind ignore me!! fix it and keep it") The 2026 result takes its gains, losses and swing from it. Phil was told that his repository states no licence and that the 2026 test is scored again.
+- **Piece 7 is approved, with Hanretty's credit also shown under the map.** (Phil, 2026-12-29: "Commit, add credit") The incomplete sentence in `database.md` is fixed first. The database correction, L1b, still needs its own go-ahead.
 
 ## Open
 None.

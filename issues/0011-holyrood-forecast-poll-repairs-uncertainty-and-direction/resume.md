@@ -21,7 +21,7 @@ Pieces 1 to 6 are committed and pushed (last `cf647af8`), and live step L1 is do
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
 ## The pending decision (exact)
-Is piece 7 approved? Uncommitted in the builder's worktree. The planner checked it on 2026-12-29: the regions, map labels and Hanretty's votes are right, the 2026 scores reproduce (17 of 387 from polls) and 753 Holyrood tests pass. Offered with the approval: fix one incomplete sentence in `database.md` (recommended), and show Hanretty's credit under the map through `elections.source_note` (recommended; today it is only in the docs).
+None right now. Piece 7 was approved on 2026-12-29 ("Commit, add credit"): the builder is fixing one sentence in `database.md`, setting `elections.source_note` for the recast 2021 result, then committing and pushing. Next: check the commit, then ask Phil for L1b.
 
 L1b, once committed and approved separately, from `data/` in the builder's worktree: a fresh backup (issue 0010 wrote elections at 15:29 on 2026-12-29, so the L1 backup must not be restored whole); `import_holyrood_seats.py --refresh --dry-run`, then without `--dry-run` (six moves); `import_holyrood_elections.py --only-remapped --refresh --dry-run`, then without (elections 100003 and 4517). Not while issue 0010 is importing; tell its planner chat first.
 
@@ -38,6 +38,8 @@ For piece 8: the summary's config hash doesn't cover the two sampling settings.
 At the end of the branch: regenerate Westminster's `uncertainty_validation_report.json`, with its own go-ahead.
 
 L1 was run 2026-12-29 07:53 and checked read-only by the planner: 288 polls from the 2026 page, 29 with corrected figures, 286 sample sizes filled, 669 and 798 gone, no other table changed. Backup: `~/dbs/elections-before-l1/` (archive plus a plain copy, about 840 MB); keep until piece 6 has used the repaired polls, then ask Phil before deleting. Undo restores the whole database: `ELECTIONS_ARCHIVE_DIR=~/dbs/elections-before-l1 ./election_data/bin/python scripts/backup_db.py restore`, but it would also lose anything written since.
+
+At piece 11's manual review, remind Phil to check Hanretty's credit under the map (asked for on 2026-12-29). It first reaches the page with the L4 export.
 
 ## Don't
 - Write to the live database, or start a builder, without Phil's go-ahead.

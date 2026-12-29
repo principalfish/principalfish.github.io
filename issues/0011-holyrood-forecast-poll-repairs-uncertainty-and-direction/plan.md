@@ -150,7 +150,7 @@ Rejected:
    - Depends on: 1 to 10
    - Acceptance: the exported forecast matches the stored one, and the tracker runs from 26 June to the latest run.
    - Tests: the manifest test that Holyrood's forecast is listed and its prediction page is not; the rest is the live run's own checks.
-   - Manual review: open the Holyrood page before it is pushed.
+   - Manual review: open the Holyrood page before it is pushed. **Remind Phil to check the credit too:** Chris Hanretty's name shows under the map on the 2021 result on the 2026 boundaries, and on no other Holyrood result. (Phil, 2026-12-29: "remind me to check the credit too once i do a manual check")
    - **Live steps,** each with its own go-ahead: **L2** back up, then import this cycle's polls, with the corrected August poll; **L3** run the daily forecasts, replacing the stored one; **L4** export into the repo, including every past Holyrood result, whose regions change with piece 7.
 
 ## Checkpoints

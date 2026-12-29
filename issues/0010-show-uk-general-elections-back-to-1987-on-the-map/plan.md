@@ -282,4 +282,9 @@ Concern (2001, 2005), Respect (2005).
 - Piece 5: `electionmaps/credits.html` has four visible "To check:" notes (the year in the OS
   credit, the Open Government Licence address, the OS/OSNI wording, Parliament's attribution
   wording). Settle and remove them before the PR merges.
+- Piece 5: live steps run once on 2026-12-29; new map ids 26 (1997) and 27 (2005). The
+  pre-import database copy is in `~/dbs/elections-before-1997-2005-import/`.
+- Piece 5: two limits of the existing engine show on the new pages: a majority is wrong where
+  the lumped Others row is second, and a party that lost all its seats and did not stand has
+  no row in the changes (Health Concern and Respect, 2010 v 2005).
 

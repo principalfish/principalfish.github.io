@@ -21,7 +21,11 @@ Pieces 1 to 8 are committed and pushed (last `58ae43c0`), and live step L1 is do
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
 ## The pending decision (exact)
-None from the builder. Piece 8 is committed (`58ae43c0`). The live database has L1b; nothing is exported, that is L4.
+May piece 9 start, with the planner's recommendations? Asked on 2026-12-29. Piece 8 is committed (`58ae43c0`) and checked.
+- Split it: 9 = results, error budget, history and the run over dates; 10 = single simulations and one constituency's working, with the list rounds. The site becomes 11 and going live 12, and each half gets a manual review. If yes, update `plan.md` (pieces, checkpoints, notes) and `issue.md` before telling the builder.
+- Save the per-party and regional error budgets with each run (no schema change expected).
+
+Manual review: against a database copy with a fresh run, because the one stored live run has no ranges.
 
 ## Next: piece 9, the console pages
 Not started. Phil to be briefed on two choices: save the per-party and regional error budgets (builder recommends yes), and split the piece in two (recommends yes). Its manual review needs a run with ranges on a database copy.

@@ -1,10 +1,13 @@
 # Resume point: read this first
 
 ## Where we are
-Pieces 1 to 4 of 7 committed and pushed (e06a0636, 42f2a4ef, 17bdc977, c4b72f99). Phil said "Start piece 5": the builder has the go-ahead for its code and credits page only. Nothing is waiting on Phil.
+Pieces 1 to 4 of 7 committed and pushed (e06a0636, 42f2a4ef, 17bdc977, c4b72f99). Piece 5's
+code and credits page are built, checked and reviewed, uncommitted. No live step has run.
 
 ## Next step
-When the builder is ready for the live steps, brief Phil from `live-steps-piece-5.md` and ask. No live step or export is approved.
+Phil decides on two low findings (and one noticed), then the live steps in
+live-steps-piece-5.md, each on Phil's go-ahead; then the shell mapModes entries, the export,
+the jsdom load test and the manual review.
 
 ## Before piece 5 publishes
 Phil reads the Open Parliament Licence and the Open Government Licence (both pages refuse scripts).

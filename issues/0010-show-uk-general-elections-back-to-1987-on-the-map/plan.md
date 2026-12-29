@@ -277,3 +277,9 @@ Concern (2001, 2005), Respect (2005).
   `map-modes-shell.json`, or their regions are not exported and region totals do not work.
 - Piece 4 committed c4b72f99 (Phil: "Approve, fix both"), with the menu fix and the comment;
   checks passed (8253 pytest, 1751 Vitest) and the light re-check was clean.
+- Piece 5: every dated Westminster entry is now sorted by year in the export, not only the
+  referendum; forecasts, Current Parliament and Holyrood keep their places.
+- Piece 5: `electionmaps/credits.html` has four visible "To check:" notes (the year in the OS
+  credit, the Open Government Licence address, the OS/OSNI wording, Parliament's attribution
+  wording). Settle and remove them before the PR merges.
+

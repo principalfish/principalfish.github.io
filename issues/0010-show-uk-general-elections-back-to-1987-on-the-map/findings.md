@@ -70,3 +70,18 @@
 | round | docs | low | docs | verified | fixed | `data/tests/test_export_elections.py:442` | Comment counted three kept entries, wrong on the US page |
 | re-check | docs | low | docs | verified | fixed | `data/tests/test_export_elections.py:443` | Reworded comment still says the export sets or restores entries it does not |
 | manual | planner | low | defect | - | fixed | `electionmapslogic/state.js` | Party menus of a totals-only election list parties that only the compared election has |
+
+## piece 5 (code and credits page) · 2026-12-29 · Put 1997, 2001 and 2005 on the site
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | correctness | low | defect | verified | fixed | `data/importers/results/westminster/import_general_elections.py:470` | A dry run over an election with votes looked clean |
+| round | correctness | low | docs | verified | fixed | `electionmaps/credits.html:230` | The page did not say other candidates are added together as Others |
+| round | coverage | low | test | verified | fixed | `data/export/ordering.py:292` | The forecast skip in the year sort was untested |
+| round | docs | low | docs | verified | fixed | `data/docs/database.md:185` | "--refresh" overpromised for maps |
+| round | docs | low | docs | verified | fixed | `data/docs/database.md:172` | The steps did not say an export is needed |
+| round | docs | low | docs | verified | fixed | `data/docs/database.md:198` | Changed pages folder needs --pages on the converter |
+| re-check | correctness | low | defect | verified | open | `data/importers/results/westminster/import_general_elections.py:473` | After "would skip", the dry run still counts that election in its totals |
+| re-check | docs | low | docs | verified | open | `data/importers/results/westminster/import_general_elections.py:372` | main() docstring omits the report of elections that already have votes |
+| re-check | docs | low | docs | noticed | open | `data/importers/results/westminster/import_topojson.py:185` | --refresh help says it updates seats and geometry; it only adds missing rows |
+

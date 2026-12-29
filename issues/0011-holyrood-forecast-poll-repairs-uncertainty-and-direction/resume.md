@@ -21,11 +21,9 @@ Pieces 1 to 8 are committed and pushed (last `58ae43c0`), and live step L1 is do
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
 ## The pending decision (exact)
-May piece 9 start, with the planner's recommendations? Asked on 2026-12-29. Piece 8 is committed (`58ae43c0`) and checked.
-- Split it: 9 = results, error budget, history and the run over dates; 10 = single simulations and one constituency's working, with the list rounds. The site becomes 11 and going live 12, and each half gets a manual review. If yes, update `plan.md` (pieces, checkpoints, notes) and `issue.md` before telling the builder.
-- Save the per-party and regional error budgets with each run (no schema change expected).
+None. Phil started piece 9 as one piece ("Keep as one piece", 2026-12-29), with the full error budget saved, and the builder is on it.
 
-Manual review: against a database copy with a fresh run, because the one stored live run has no ranges.
+Next: when the builder reports, ingest, check, and brief Phil on the manual review: the Holyrood console pages against a database copy with a fresh run, because the one stored live run has no ranges. Relay an approval only when Phil's words say they looked at the pages.
 
 ## Next: piece 9, the console pages
 Not started. Phil to be briefed on two choices: save the per-party and regional error budgets (builder recommends yes), and split the piece in two (recommends yes). Its manual review needs a run with ranges on a database copy.

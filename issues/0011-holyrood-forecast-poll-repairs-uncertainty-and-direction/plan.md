@@ -132,6 +132,7 @@ Rejected:
 9. Console: results, error budget, history and simulations
    - Files: `data/console/holyrood/`; shared parts of `data/console/westminster/uncertainty/`; templates; `data/console/sections.py`; tests; `data/docs/console.md`
    - What: the pages Westminster has, for Holyrood: how each average is made up, each error's size, seat results and ranges, the history, a run over dates, single simulations and how one constituency's result is reached, with the list allocation shown round by round. Holyrood keeps its own raw simulation file.
+   - Decided at the start (Phil, 2026-12-29: "Keep as one piece"): not split. The per-party and regional error budgets are saved with each run, in the stored summary, with no change to the database's structure; the pages say so plainly when a stored run has none.
    - Depends on: 5, 8
    - Acceptance: every figure on the public page can be traced in the console.
    - Tests: each page loads with and without a stored run; list votes are not counted seven times; Westminster's pages are unchanged; navigation tests.

@@ -21,6 +21,8 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **Removing unlisted polls has a stricter guard.** (Phil, 2026-12-28: "Fix both, then commit") It also refuses if the page matches none of the polls stored from it, or would delete more than 3 and more than a tenth of them. This replaces the first rule, which refused only when the page gave no polls.
 - **Live step L1, the repair of the stored 2021 to 2026 polls, was approved and run.** (Phil, 2026-12-29: "Run the repair")
 - **Piece 3 started as planned.** (Phil, 2026-12-29: "Start piece 3") Holyrood's settings file is required, so a missing one is an error; Phil was told and did not object.
+- **A party with no constituency votes in a region takes the full Scotland-wide swing there,** unlike Westminster, which gives it none: Holyrood polls are Scotland-wide and count its support everywhere. (Phil, 2026-12-29: "Commit as recommended")
+- **Westminster's validation report is regenerated once, at the end of the branch,** because its fingerprints of `swing.py` and `uncertainty.py` are out of date. It needs its own go-ahead then. (Phil, 2026-12-29: "Commit as recommended")
 
 ## Open
 - None

@@ -21,9 +21,7 @@ Pieces 1 to 7 are committed and pushed (last `a98e7cf2`), and live step L1 is do
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
 ## The pending decision (exact)
-None right now. L1b was approved on 2026-12-29 ("Run the fix", this step only) and sent to the builder at about 18:05; the issue 0010 planner chat was told and must be messaged again when it is finished. Next: check the database read-only. Piece 7 is committed (`a98e7cf2`), checked by the planner. Then brief piece 8: suggest it also takes piece 7's two open minor points, a missing test and a missing command in `database.md`.
-
-L1b, from `data/` in the builder's worktree: a fresh backup (issue 0010 wrote elections at 15:29 on 2026-12-29, so the L1 backup must not be restored whole); `import_holyrood_seats.py --refresh --dry-run`, then without `--dry-run` (six moves); `import_holyrood_elections.py --only-remapped --refresh --dry-run`, then without (elections 100003 and 4517). The preview for 100003 also says it would set the source note. Not while issue 0010 is importing; tell its planner chat first.
+None. Live step L1b is done (2026-12-29 18:04 GMT): the database has the corrected regions, the recast 2021 result and the credit note. Nothing is exported; that is L4. Archive from just before: `~/dbs/elections/elections-2026-12-29-160308.db.gz` (restoring needs its own go-ahead).
 
 ## Next: piece 8, not started
 It needs Phil's go-ahead.

@@ -162,7 +162,7 @@ Rejected:
 - [x] 5. The no-error simulation equals the forecast
 - [x] 6. Past-election report read by Phil
 - [x] 7. Every constituency in its right region
-- [ ] L1b. Regions corrected in the database
+- [x] L1b. Regions corrected in the database
 - [ ] 8. Prediction, ranges and trends files agree
 - [ ] 9. Console pages traced
 - [ ] 10. Page checked with Holyrood data
@@ -203,3 +203,4 @@ After each piece: `./check.sh` from the repo root, `git diff --check`, and `npm 
 - For piece 7, the recast 2021 result again (2026-12-29): Phil first chose "Published figures", then "lets not worry about this map actually" and "we can remove it now the 2026 election has passed". But the 2026 result compares itself with it (`comparisonElectionId` is `2021-holyrood-2026`), so removing it loses the 2026 page's gains, losses and swing. The 2021 result on the old boundaries cannot stand in: 52 of 73 constituency names and 42 of 56 list places match. The 2026 backtest also starts from its votes. Settled by Phil on 2026-12-29: "ok never mind ignore me!! fix it and keep it", so it stays, with the published figures.
 - Piece 7 committed as `a98e7cf2` and pushed (Phil: "Commit, add credit"). Five constituencies (six seat rows) move. The exporter needed a change for the credit: it carries the recast result's entry over from the existing manifest, so it now takes that entry's `sourceNote` from the database, matched by result file. Two minor re-check points stand (`findings.md`): no test of the note on a recast stored with no votes, and `database.md` gives no command to re-import 2026 after a region change.
 - For L4: a full export from this branch also writes the older UK general elections that issue 0010 has put in the live database (seen in a rehearsal on a copy). Export with `--sections holyrood`.
+- L1b run on 2026-12-29 at 18:04 GMT (Phil: "Run the fix"): six seats moved; elections 100003 and 4517 re-imported with ids kept; 100003 has the source note. Archives in `~/dbs/elections/`: before `elections-2026-12-29-160308.db.gz`, after `elections-2026-12-29-180626.db.gz`. Nothing exported.

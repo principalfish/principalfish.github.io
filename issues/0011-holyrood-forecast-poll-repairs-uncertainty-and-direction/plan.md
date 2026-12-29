@@ -148,7 +148,7 @@ Rejected:
 - [x] 2. The dry run lists exactly the known faults
 - [x] L1. Stored 2021 to 2026 polls repaired
 - [x] 3. The 2026 result reproduces, with the shared rule
-- [ ] 4. Only this cycle's polls count
+- [x] 4. Only this cycle's polls count
 - [ ] 5. The no-error simulation equals the forecast
 - [ ] 6. Past-election report read by Phil
 - [ ] 7. Prediction, ranges and trends files agree
@@ -180,3 +180,5 @@ After each piece: `./check.sh` from the repo root, `git diff --check`, and `npm 
 - End of branch, before `/review self`: regenerate Westminster's `uncertainty_validation_report.json` once, against a scratch copy of the database, as the shared files it fingerprints changed in piece 3. Needs Phil's go-ahead at the time.
 - Piece 3, approved by Phil on 2026-12-29 ("Commit as recommended"): a party with no constituency votes in a region still takes the full Scotland-wide swing there, unlike Westminster, because Holyrood polls are Scotland-wide (seat totals are the same either way today). Finding accepted: `uncertainty_validation_report.json` keeps out-of-date source hashes until the end-of-branch run above. Also: a missing setting is an error, and a seat or region whose shares all clamp to zero keeps its baseline shares.
 - Piece 3 committed as `2350a451` and pushed.
+- Piece 4, approved by Phil on 2026-12-29 ("Commit as recommended"): a date the model fills in by itself with no constituency poll since the election is skipped with a SKIPPED line, while a requested date is an error; with constituency polls but no list polls, the list keeps using the constituency swing and the run says so.
+- Piece 4 committed as `f8868766` and pushed.

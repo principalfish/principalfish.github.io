@@ -40,7 +40,8 @@
 - The results repository named in issue 95 no longer exists. Detail: `analysis/results-sources.md` (2026-12-28)
 
 ## Open
-- None.
+- Piece 5, put to Phil 2026-12-29: fix the three small points from the re-check, then, if the checks are clean, run the five live steps in `live-steps-piece-5.md`, stopping at the first surprise.
+- Before the merge, Phil settles the four "To check" notes on the credits page: the year in the OS credit, the Open Government Licence link, the wording for Ordnance Survey and OS Northern Ireland, and the credit the Open Parliament Licence asks for.
 
 ## Assumed
 - The four elections ship together in one PR.

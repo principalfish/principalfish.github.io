@@ -163,3 +163,11 @@
 | re-check | verify | low | test | noticed | fixed | `data/tests/test_console_holyrood_uncertainty.py:596` | The list-count assertion is also a substring of the "not stored" note |
 | manual | user | low | cleanup | verified | fixed | `data/console/shared/range_run.py:374` | Phil approved the commit with the three open findings fixed first ("Pages fine, commit") |
 | re-check | coverage | low | cleanup | noticed | accepted | `data/console/shared/range_run.py:375` | A single success reads "1 worked and were saved", as it already did before this piece |
+
+## piece 10 · 2026-12-29 · The site: ranges, shading and tracker
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | coverage | low | test | verified | fixed | `data/models/support/trends.py:344` | No test that a party standing only in constituencies has a list share of 0 |
+| round | docs | low | docs | verified | fixed | `data/docs/models.md:89` | The list of what keeps a trend point did not name the list share |
+| round | coverage | medium | cleanup | dropped | - | `electionmaps/data/map-modes.json:258` | Manifest not re-exported: deliberate, as the export into the repo is step L4 |

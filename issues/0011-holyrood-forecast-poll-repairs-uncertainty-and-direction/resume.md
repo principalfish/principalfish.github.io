@@ -1,7 +1,7 @@
 # Resume point — read this first
 
 ## Where we are
-Pieces 1 to 9 are committed and pushed (last `3be52399`), and live step L1 (with L1b) is done; draft PR 98 is open. The builder (session `local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8`) has a clean worktree. State `building`.
+Pieces 1 to 9 are committed and pushed (last `3be52399`), and live step L1 (with L1b) is done; draft PR 98 is open. Piece 10 is coded, checked and reviewed in the builder's worktree (session `local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8`), uncommitted, and paused for Phil's browser review. State `building`.
 
 ## How it got here — decisions already answered, in order
 1. 2026-12-28 — What the site shows → forecast with ranges, and a poll tracker
@@ -21,7 +21,7 @@ Pieces 1 to 9 are committed and pushed (last `3be52399`), and live step L1 (with
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
 ## The pending decision (exact)
-None. Piece 9 is committed (`3be52399`) and checked. Phil started piece 10 ("continue with piece 10", 2026-12-29) with the choices in `decisions.md`, and the builder is on it. Phil's review console was still running on port 5066 at 22:21; the builder removes that copy once it is stopped.
+Piece 10: Phil looks at the review copy of the site (builder scratchpad, `review-site/start.sh`, port 8765), then says whether it may be committed, and whether the tracker's "seats each party wins on the map" note is reworded for Holyrood first. Phil's older console copy was still running on port 5066; the builder removes it once it is stopped.
 
 ## Next
 When the builder reports piece 10: ingest, check, and brief Phil on its manual review, a scratch copy of the site in a browser. Before piece 11: PR 99 merged by Phil, then master merged into this branch.

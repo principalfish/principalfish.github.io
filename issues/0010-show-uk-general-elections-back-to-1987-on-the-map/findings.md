@@ -47,3 +47,13 @@
 | round | correctness | low | docs | verified | fixed | `data/importers/results/westminster/convert_historic_results.py:20` | Docstring understated how far the seats in doubt only in `others` are out |
 | round | coverage | medium | test | verified | fixed | `data/tests/test_convert_historic_results.py:39` | 30 of the 94 correction entries were not pinned by any committed-file test |
 | re-check | coverage | low | test | verified | fixed | `data/tests/test_convert_historic_results.py:552` | Four of the five added candidates' names are not pinned by a test |
+
+## piece 3 · 2026-12-29 · Import and export the new maps and elections
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | coverage | medium | test | verified | fixed | `data/importers/results/westminster/import_general_elections.py:413` | No test passes --map-name, --map-name-pre or --map-name-post |
+| round | coverage | low | test | verified | fixed | `data/tests/test_historic_westminster_elections.py` | Existing-output test never compares the manifest's files block |
+| round | docs | low | docs | verified | fixed | `data/export/export_elections.py:824` | parse_args docstring behind the --legacy-files-dir help text |
+| round | correctness | low | cleanup | verified | fixed | `data/importers/results/westminster/import_general_elections.py:374` | --only-year choices repeat the years in ELECTION_SPECS |
+

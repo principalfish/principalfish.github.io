@@ -255,3 +255,15 @@ Concern (2001, 2005), Respect (2005).
   Conservative.
 - Piece 2 committed 42f2a4ef (Phil: "Approve, fix the gap"): the name test now covers all
   five added candidates; checks passed (8185 pytest, 1731 Vitest).
+- Piece 3: the polling date is stored on the election row but not published. The manifest
+  has no date for general elections, adding one changed existing entries, and nothing on the
+  site reads it.
+- Piece 3: the new maps are "UK Constituencies 1997" and "UK Constituencies 2005". The export
+  now picks a Westminster template by exact name (`WESTMINSTER_MAP_TEMPLATES`) and stops on
+  any other; the live database's two names are both listed (read read-only).
+- Piece 3: new years are added to the manifest after the EU referendum, in the order 2005,
+  2001, 1997. A year imported later goes to the end.
+- Piece 3 for piece 5's live steps: run `import_parties.py --skip-existing` (without the flag
+  it rewrites the live UKIP row's short name), `import_topojson.py --skip-existing`, then
+  `import_general_elections.py --only-year 1997 --only-year 2001 --only-year 2005`.
+

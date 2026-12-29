@@ -20,6 +20,10 @@
 - Also correct five 1997 Referendum Party and UKIP figures: Birmingham Yardley, Keighley, Leeds West, Stockton South and St Ives. They were among the 13 or so to be left alone; about 8 now are (Phil: "Correct these too") (2026-12-29)
 - Vote corrections, second round (Phil: "Yes to all of that"): add the 52 settled ones, many with the BBC's figures; leave the 30 probable 1992 ones as Parliament has them and list them in Notes; keep the two doubtful 2001 ones (Portsmouth South, Stoke-on-Trent Central). That makes 91 corrections. Full list in `analysis/vote-corrections.md` (2026-12-29)
 - Piece 2 approved, with the missing test for four added candidates' names written first, then commit and push (Phil: "Approve, fix the gap") (2026-12-29)
+- Start piece 3 (Phil: "Start piece 3"), with the choices put to Phil beside it (2026-12-29):
+  - Party colours: Referendum Party #E5007D, Respect #8B1E3F, Health Concern #00A3A3, UK Unionists #1F3A93, Ulster Popular Unionists #B565A7, UKIP #70147A (its stored colour). Suggestions, to be judged on screen in piece 5.
+  - Credit line, cut down because Phil asked for "one line max": "Sources: UK Parliament, ONS, parlconst.org (edited). Full credits", where "Full credits" links to a small credits page with every source, licence and change. Piece 3 stores the text, piece 4 adds the link, piece 5 writes the page.
+  - CC BY 4.0 section 3(a)(2) allows credit through a link where reasonable. The Open Government Licence page refused the script (403), so Phil should read it and the Open Parliament Licence before piece 5 publishes.
 
 ## Found
 - Shapes exist and can be downloaded for all five elections; seat counts match 650, 651 (after a small build step), 659 and 646. Detail: `analysis/boundary-sources.md` (2026-12-28)
@@ -28,8 +32,7 @@
 - The results repository named in issue 95 no longer exists. Detail: `analysis/results-sources.md` (2026-12-28)
 
 ## Open
-- Piece 3, put to Phil 2026-12-29, colours: Referendum #E5007D, Respect #8B1E3F, Health Concern #00A3A3, UK Unionist #1F3A93, Ulster Popular Unionist #B565A7 (the first suggestion, #7A9CC6, is too close to the Ulster Unionist #48A5EE), UKIP #70147A as already stored.
-- Credit line: Phil wants it shorter ("ideally one line max"). Put to Phil 2026-12-29: "Sources: UK Parliament, ONS, parlconst.org (edited). Full credits", where "Full credits" links to a small credits page holding every source, licence and change (vote corrections, simplified shapes, Orkney and Shetland moved). Piece 3 stores the text; piece 4 adds the link; piece 5 writes the page. CC BY 4.0 section 3(a)(2) allows credit through a link where reasonable; the Open Government Licence page refused the script (403), so that and the Open Parliament Licence are for Phil to read before piece 5. The Scottish commission's terms matter only for 1992.
+- None.
 
 ## Assumed
 - The four elections ship together in one PR.

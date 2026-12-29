@@ -1,13 +1,13 @@
 # Resume point: read this first
 
 ## Where we are
-Piece 2 of 7 committed and pushed (42f2a4ef), confirmed on origin, ticked on issue 95. It cost 307k output tokens, 22% review.
-
-## The pending decision (exact)
-Piece 3 briefing is with Phil: start it, with the colours and credit line under Open in `decisions.md`?
+Pieces 1 and 2 of 7 committed and pushed (e06a0636, 42f2a4ef). Phil said "Start piece 3"; the builder has the go-ahead.
 
 ## Next step
-On a yes from Phil: move both to Settled, add them to piece 3 in `plan.md`, save, and relay the go-ahead to the builder, quoted.
+Wait for the builder's question or piece 3 review request, then brief Phil. Nothing is waiting on Phil.
+
+## Before piece 5 publishes
+Phil reads the Open Parliament Licence and the Open Government Licence (both pages refuse scripts).
 
 ## Don't
 - Add shape files or fetched pages to the repo, or write to the live database.

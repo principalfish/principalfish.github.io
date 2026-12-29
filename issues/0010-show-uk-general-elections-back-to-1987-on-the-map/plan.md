@@ -116,7 +116,7 @@ Rejected:
    - Tests: a saved seat page is read into candidates, parties and votes; a page with no results table stops the run; a second run fetches nothing already saved; Labour Co-op counts as Labour; a small party that won nothing goes to `others` with votes added; a named party keeps its votes where it lost; a winning independent and the Speaker become `other`; votes in equal votes out for each seat; an unmatched seat name stops the run; a correction replaces the figure or party and changes no winner; a correction whose old figure isn't on the page stops the run; each committed file has the right seat count and party seat totals
 3. Import and export the new maps and elections
    - Files: `data/importers/results/westminster/import_topojson.py`, `import_general_elections.py`; `data/importers/seed/import_parties.py`; `data/export/naming.py`, `data/export/export_elections.py`; `data/tests/test_import_topojson.py`, `test_import_parties.py`, `test_export_naming.py`, `test_elections.py` or a new importer test
-   - What: register the 1997 and 2005 maps and the 1997, 2001 and 2005 elections, each with its date and `source_note`. Add the named parties with colours. Look up only the maps the chosen years need. Choose the template by map name, and stop with an error for an unknown Westminster map instead of using the 2010 shapes.
+   - What: register the 1997 and 2005 maps and the 1997, 2001 and 2005 elections, each with its date and `source_note`. The `source_note` of all three is "Sources: UK Parliament, ONS, parlconst.org (edited)." (piece 4 adds a "Full credits" link after it). Add the named parties with colours: Referendum Party #E5007D, Respect #8B1E3F, Health Concern #00A3A3, UK Unionists #1F3A93, Ulster Popular Unionists #B565A7, UKIP #70147A (its stored colour); UKIP is missing from `PARTY_DEFINITIONS` today. Look up only the maps the chosen years need. Choose the template by map name, and stop with an error for an unknown Westminster map instead of using the 2010 shapes.
    - Functions: `import_file` callers, `ELECTION_SPECS`, `choose_map`, `main`, `PARTY_DEFINITIONS`, `PARTY_KEY_TO_NAME`, `choose_map_template_filename`, `party_key_for_party`
    - Depends on: 1, 2
    - Acceptance: on a fresh temporary database, import then export gives three elections on two maps with the right shapes; existing elections' output is unchanged
@@ -124,17 +124,18 @@ Rejected:
 4. Compare party totals across a boundary change
    - Files: `data/export/manifest.py`, `electionmaps/data/map-modes.md`; `electionmapslogic/state.js`, `dom.js`, `README.md`; rebuilt bundles for both pages; `data/tests/test_export_elections.py`, `electionmapslogic/tests/state.test.js`, `vote-totals-view.test.js`, `seat.test.js`
    - What: a UK general election with no earlier one on its map compares with the nearest earlier general election on another map, and its manifest entry gets `comparisonTotalsOnly: true`. With that mark the page shows party-total changes, and no seat shows a change or gain: popup, seat list, Gains filter and vote-share-change shading. All seat lookups go through one accessor that is empty when the mark is set. With only a region filter on, totals compare with that region's seats in the earlier election; with any other filter the change columns are hidden, since there are no matching seats.
+   - Credits link: after the credit line, show a "Full credits" link to the credits page for elections that have one (Phil wants the credit on one line). The note itself stays plain text, set as text and never as markup. US credit lines are unchanged. Settle where the link's address is kept in this piece's briefing.
    - Functions: `assign_comparison_elections`, `remove_comparison_for_supplemental_entries`; `seatComparisonHidden`, `comparisonTotalsInputs`, `applyMapFilters`, `renderSeatList`, the seat popup
    - Depends on: none
    - Acceptance: 2010 compares with 2005 by totals; 2024, 2019 (both), 2017 and 2015, the EU referendum, Holyrood and US entries are unchanged
-   - Tests: 1997 pairs with 1992 and 2010 with 2005, both marked; 2001 pairs with 1997, unmarked; "2019 (changed boundaries)" still has no comparison; the oldest election has none; Holyrood's oldest on a map still has none; a marked election shows total changes but no gain in popup, list, filter or shading, even where seat names match; a region filter compares that region; a party filter hides the change columns; an unmarked election behaves as before
+   - Tests: a new Westminster election shows its note and the link; one without a credits page shows no link; a note containing markup is still shown as text; 1997 pairs with 1992 and 2010 with 2005, both marked; 2001 pairs with 1997, unmarked; "2019 (changed boundaries)" still has no comparison; the oldest election has none; Holyrood's oldest on a map still has none; a marked election shows total changes but no gain in popup, list, filter or shading, even where seat names match; a region filter compares that region; a party filter hides the change columns; an unmarked election behaves as before
 5. Put 1997, 2001 and 2005 on the site
-   - Files: `electionmaps/data/map-modes-shell.json`, `electionmaps/data/map-modes.json` (generated), `electionmaps/data/maps/map-<id>.topo.json` (two), `electionmaps/data/results/uk-general-1997.json`, `-2001.json`, `-2005.json`; `data/docs/database.md`, `electionmaps/README.md`
-   - What: back up the live database, import parties, maps and elections, add shell entries for the new map ids, export. Document the new inputs, how to rebuild them, and the credits.
+   - Files: `electionmaps/data/map-modes-shell.json`, `electionmaps/data/map-modes.json` (generated), `electionmaps/data/maps/map-<id>.topo.json` (two), `electionmaps/data/results/uk-general-1997.json`, `-2001.json`, `-2005.json`; a credits page under `electionmaps/` (new); `data/docs/database.md`, `electionmaps/README.md`
+   - What: back up the live database, import parties, maps and elections, add shell entries for the new map ids, export. Write the credits page the "Full credits" link opens: each source with its required wording and licence link, the corrected vote figures and where the corrections came from, and the changes to the shapes (simplified, Orkney and Shetland moved, loughs and the Severn spike cut). Document the new inputs and how to rebuild them.
    - Functions: none
    - Depends on: 3, 4
    - Acceptance: three elections open from the list; the export changes only the new files, the manifest and 2010's comparison; every seat drawn has a result
-   - Tests: a check over the committed files that each Westminster election's seats equal its map's seats; the three pages load under jsdom and give the published seat totals
+   - Tests: the credits link points at a file that exists; a check over the committed files that each Westminster election's seats equal its map's seats; the three pages load under jsdom and give the published seat totals
    - Manual review: run `./server.sh` in the builder's worktree. Open 1997, 2001, 2005 and 2010 on desktop and mobile; check colours, a few seats, changes, the credit line and the length of the list.
    - Live steps, each needing Phil's own go-ahead: the backup, and the import into the live database
 6. Build the 1992 map
@@ -213,8 +214,8 @@ Concern (2001, 2005), Respect (2005).
   imported last wins. The existing 2010 to 2019 elections already behave this way.
 - The issue 97 chat may also be writing to the live database. Check with Phil before any live
   step that nothing else is running.
-- The credit line is plain text. It should name each source, its licence, and that the shapes
-  were simplified, with the exact wording ONS and the Scottish commission ask for.
+- The credit line is one short line (Phil: "one line max"). The credits page, not the line, names
+  each source and licence with the exact wording ONS and the Scottish commission ask for.
 - Piece 1: simplification scales with seat size instead of one percentage. At a similar file
   size one percentage left Hackney North with 4 corners.
 - Piece 1: six small islands on each map (0.6 to 2.6 km²) are merged into the coast beside
@@ -226,7 +227,7 @@ Concern (2001, 2005), Respect (2005).
   smaller extras (Morecambe, Barrow, Boston and others) stay.
 - The 30 probable 1992 errors in `analysis/vote-corrections.md` are left as Parliament has them.
   1992's Labour total stays about 600 short of the published one.
-- The credit line should also say that Orkney and Shetland are moved, and that some vote
+- The credits page should also say that Orkney and Shetland are moved, and that some vote
   figures from Parliament are corrected.
 - Piece 1: `main` in the build script has no test; it is argument handling around tested
   functions (accepted in review).

@@ -45,7 +45,7 @@
 |-|-|-|-|-|-|-|-|
 | round | coverage | medium | test | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:1013` | Nothing checked that a run keeps Others flat in the constituencies |
 | round | docs | medium | docs | verified | fixed | `data/docs/models.md:69` | Still said Holyrood skips an all-zero allocation; it now keeps the baseline shares |
-| round | correctness | low | docs | verified | open | `data/models/westminster/uncertainty_validation_report.json:1198` | The report's source hash for `uncertainty.py` is out of date |
+| round | correctness | low | docs | verified | accepted | `data/models/westminster/uncertainty_validation_report.json:1198` | The report's source hash for `uncertainty.py` is out of date |
 | round | correctness | low | docs | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:54` | Docstrings named 2021 as the baseline (also raised by docs) |
 | round | docs | low | docs | verified | fixed | `data/models/support/swing.py:1` | Header named Westminster only |
 | round | coverage | low | test | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:701` | No test of a constituency seat with no region |

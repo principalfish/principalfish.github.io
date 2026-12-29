@@ -147,7 +147,7 @@ Rejected:
 - [x] 1. The 2026 page is read correctly
 - [x] 2. The dry run lists exactly the known faults
 - [x] L1. Stored 2021 to 2026 polls repaired
-- [ ] 3. The 2026 result reproduces, with the shared rule
+- [x] 3. The 2026 result reproduces, with the shared rule
 - [ ] 4. Only this cycle's polls count
 - [ ] 5. The no-error simulation equals the forecast
 - [ ] 6. Past-election report read by Phil
@@ -178,3 +178,5 @@ After each piece: `./check.sh` from the repo root, `git diff --check`, and `npm 
 - Piece 2 committed as `fe953def` (Phil: "Fix both, then commit"). Removal is refused when the page gives no polls, matches none of those stored from that address, or would delete more than 3 and more than a tenth of them (per ballot). A dry run shows the refusal and succeeds. A refusal on the constituency table stops the console before the list table. After the guard, a fresh copy still gave updated 144 and removed 1 a ballot.
 - L1 run 2026-12-29 07:52 to 07:53 (Phil: "Run the repair"): updated 144 and removed 1 a ballot (669, 798); a second preview shows 144 unchanged. Backup before it: `~/dbs/elections-before-l1/elections-2026-12-29-075212.db.gz`, written there directly with `ELECTIONS_ARCHIVE_DIR`, because the database was unchanged since the 20:53 archive on 28 December (byte-identical), so a plain backup writes none. Against that copy only `polls` and `poll_rows` differ, and every touched poll is from the 2026 page: 286 sample sizes filled, 2 polls removed, `poll_rows` 43,638 to 43,615.
 - End of branch, before `/review self`: regenerate Westminster's `uncertainty_validation_report.json` once, against a scratch copy of the database, as the shared files it fingerprints changed in piece 3. Needs Phil's go-ahead at the time.
+- Piece 3, approved by Phil on 2026-12-29 ("Commit as recommended"): a party with no constituency votes in a region still takes the full Scotland-wide swing there, unlike Westminster, because Holyrood polls are Scotland-wide (seat totals are the same either way today). Finding accepted: `uncertainty_validation_report.json` keeps out-of-date source hashes until the end-of-branch run above. Also: a missing setting is an error, and a seat or region whose shares all clamp to zero keeps its baseline shares.
+- Piece 3 committed as `2350a451` and pushed.

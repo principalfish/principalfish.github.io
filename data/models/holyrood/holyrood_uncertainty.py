@@ -17,19 +17,22 @@ import hashlib
 import json
 import math
 from collections import defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, fields
 from datetime import date
+from itertools import chain
 from pathlib import Path
 
 import numpy as np
 
+from models.support.error_budget import SystematicSds, applied_sd, error_row
 from models.support.monte_carlo import (
+    ErrorDraws,
     FloatArray,
-    centring_sd_ratio,
-    centring_weights,
     config_hash,
+    deterministic_projection,
     share_scale_array,
+    swing_terms,
 )
 from models.support.persistence import UncertaintyPayload
 from models.support.poll_average import PollAveraging
@@ -41,8 +44,12 @@ from models.support.two_ballot import (
     BallotScales,
     TwoBallotInputs,
     TwoBallotRun,
+    list_ballot_config,
 )
+from models.support.two_ballot_replay import two_ballot_fingerprint
 from models.support.uncertainty import (
+    AverageVariance,
+    EffectiveN,
     UncertaintyConfig,
     UncertaintyConfigError,
     effective_n,
@@ -135,14 +142,18 @@ class HolyroodPollSample:
             without its ballot suffix, and the fieldwork dates. Two polls of one
             ballot can share it.
         pollster: The pollster's name.
+        share: The party's share in the poll, in percent.
         weight: The poll's weight in the average, after the limit on one pollster.
+        uncapped_weight: Its weight before that limit.
         sample_size: Published sample size, or None.
     """
 
     poll_id: int
     survey: tuple[str, date, date]
     pollster: str
+    share: float
     weight: float
+    uncapped_weight: float
     sample_size: int | None
 
 
@@ -164,8 +175,8 @@ def poll_sample_size(
 
 def poll_effective_n(
     sample: HolyroodPollSample, settings: PollSamplingConfig, config: UncertaintyConfig
-) -> float:
-    """Return the poll's effective sample size, worked out as Westminster's are.
+) -> EffectiveN:
+    """Work out the poll's effective sample size as Westminster's are.
 
     Only a total sample size is ever stored for these polls, so it counts people who
     named no party.
@@ -173,26 +184,26 @@ def poll_effective_n(
     size, _is_assumed = poll_sample_size(sample, settings)
     resolved = effective_n(resolve_poll_n(PollNInputs(size), None, {}), config)
     assert resolved is not None  # A positive size always resolves.
-    return resolved.n_eff
+    return resolved
 
 
 def sampling_variances(
     ballot: HolyroodPollAggregation,
     settings: PollSamplingConfig,
     config: UncertaintyConfig,
-) -> dict[int, float]:
-    """Return the sampling variance of each party's average, in points squared."""
-    variances: dict[int, float] = {}
+) -> dict[int, AverageVariance]:
+    """Return the sampling error of each party's average."""
+    variances: dict[int, AverageVariance] = {}
     for party, average in ballot.averages.items():
         result = weighted_average_variance(
             [
-                (sample.weight, poll_effective_n(sample, settings, config))
+                (sample.weight, poll_effective_n(sample, settings, config).n_eff)
                 for sample in ballot.samples.get(party, ())
             ],
             average,
         )
         if result is not None:
-            variances[party] = result.variance
+            variances[party] = result
     return variances
 
 
@@ -205,7 +216,7 @@ def average_effective_n(
     total = squares = 0.0
     for sample in samples:
         total += sample.weight
-        squares += sample.weight**2 / poll_effective_n(sample, settings, config)
+        squares += sample.weight**2 / poll_effective_n(sample, settings, config).n_eff
     return total**2 / squares
 
 
@@ -228,7 +239,7 @@ def survey_overlap(
         # average treats its polls as independent, so their variances add up.
         variances: dict[object, float] = defaultdict(float)
         for sample in samples:
-            size = poll_effective_n(sample, settings, config)
+            size = poll_effective_n(sample, settings, config).n_eff
             variances[sample.survey] += sample.weight**2 / size
         return {survey: math.sqrt(value) for survey, value in variances.items()}
 
@@ -265,6 +276,40 @@ def sampling_correlations(
 # ── Results ───────────────────────────────────────────────────────────────────
 
 
+@dataclass(frozen=True, slots=True)
+class ListCount:
+    """What the central forecast shared out one region's list seats from.
+
+    The stored votes are rounded, which can change a close quotient, so these are kept.
+
+    Attributes:
+        votes: Projected list votes by party, before rounding.
+        constituency_seats: Constituencies won in the region by party.
+        winners: The party that took each list seat, in the order won.
+    """
+
+    votes: dict[int, float]
+    constituency_seats: dict[int, int]
+    winners: tuple[int, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class LastElection:
+    """The baseline election: what the swings start from.
+
+    Attributes:
+        name: The constituency election's name.
+        polling_day: Its date. Only polls begun after it count.
+        constituency_shares: National constituency shares in percent, by party.
+        list_shares: The same for the list.
+    """
+
+    name: str
+    polling_day: date
+    constituency_shares: Mapping[int, float]
+    list_shares: Mapping[int, float]
+
+
 @dataclass(frozen=True, slots=True, eq=False)
 class HolyroodRanges:
     """A run's simulations, with what is needed to explain them.
@@ -278,6 +323,10 @@ class HolyroodRanges:
         constituency_polls: The constituency average and its polls.
         list_polls: The same for the list, or None when the list takes the
             constituency swing.
+        last_election: The baseline election.
+        list_counts: Each region's central list count, by region id.
+        excluded_party_ids: Parties not standing, whose polls are ignored.
+        others_party_ids: The "Others" aggregate, which can win no list seat.
         party_names: Party names by id.
         region_names: Region names by id.
         seat_names: Seat names by id.
@@ -290,9 +339,65 @@ class HolyroodRanges:
     settings: PollSamplingConfig
     constituency_polls: HolyroodPollAggregation
     list_polls: HolyroodPollAggregation | None
+    last_election: LastElection
+    list_counts: Mapping[int, ListCount]
+    excluded_party_ids: Collection[int]
+    others_party_ids: Collection[int]
     party_names: Mapping[int, str]
     region_names: Mapping[int, str]
     seat_names: Mapping[int, str]
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class _Ballot:
+    """One ballot of a run, with everything its error budget is worked out from.
+
+    ``polls`` is None for a list ballot that takes the constituency swing.
+    """
+
+    polls: HolyroodPollAggregation | None
+    inputs: BallotInputs
+    scales: BallotScales
+    config: UncertaintyConfig
+    sds: SystematicSds
+    baseline_shares: Mapping[int, float]
+
+
+def _ballots(ranges: HolyroodRanges) -> tuple[_Ballot, _Ballot]:
+    """The constituency ballot, then the list ballot."""
+
+    def ballot(
+        polls: HolyroodPollAggregation | None,
+        inputs: BallotInputs,
+        scales: BallotScales,
+        config: UncertaintyConfig,
+        baseline_shares: Mapping[int, float],
+    ) -> _Ballot:
+        central = deterministic_projection(inputs.simulation, config).share[0]
+        sds = SystematicSds.of(inputs.simulation, scales.errors, central)
+        return _Ballot(polls, inputs, scales, config, sds, baseline_shares)
+
+    return (
+        ballot(
+            ranges.constituency_polls,
+            ranges.inputs.constituency,
+            ranges.run.scales[0],
+            ranges.config,
+            ranges.last_election.constituency_shares,
+        ),
+        ballot(
+            ranges.list_polls,
+            ranges.inputs.list_ballot,
+            ranges.run.scales[1],
+            list_ballot_config(ranges.config),
+            ranges.last_election.list_shares,
+        ),
+    )
+
+
+# ── The stored summary ────────────────────────────────────────────────────────
+
+NOT_STANDING = "Not standing, so its polls are ignored"
 
 
 def uncertainty_payload(
@@ -306,6 +411,13 @@ def uncertainty_payload(
 
     The settings, the simulation's version and *averaging* decide where the poll
     tracker's line breaks.
+
+    ``budget`` holds everything behind the averages and the errors. Its ``ballots`` have,
+    for the constituency ballot and the list, every poll (``polls``, by id) and every
+    party (``parties``): the fields of :func:`models.support.error_budget.error_row` and
+    the polls in the party's average. Each region has the same fields without the polls,
+    which are Scotland-wide, in its own ``budget``, by ballot then party; and in
+    ``list_count`` what the central forecast shared out its list seats from.
     """
     summary = ranges.run.summary
     national = summary.national_json() | {
@@ -315,9 +427,200 @@ def uncertainty_payload(
             str(party): [round(lo, 2), round(hi, 2)]
             for party, (lo, hi) in ranges.run.list_vote.items()
         },
-        "budget": {"poll_average": averaging.to_json()},
+        "input_hash": two_ballot_fingerprint(ranges.inputs),
+        "budget": {
+            "poll_average": averaging.to_json(),
+            "config": asdict(ranges.config),
+            "sampling": asdict(ranges.settings),
+            "last_election": {
+                "name": ranges.last_election.name,
+                "polling_day": ranges.last_election.polling_day.isoformat(),
+            },
+            "excluded_parties": sorted(ranges.excluded_party_ids),
+            "list_takes_constituency_swing": ranges.list_polls is None,
+            "shared_error_scope": "errors in the national share before seat projection",
+            "sampling_assumption": "one national sampling error, the same in every region",
+            "ballots": {
+                name: {
+                    "polls": _poll_details(ballot.polls, ranges),
+                    "parties": _national_rows(ballot, ranges),
+                }
+                for name, ballot in _named_ballots(ranges)
+            },
+        },
     }
-    return UncertaintyPayload(national, summary.regions_json(), summary.seats_json())
+    blocks = summary.regions_json()
+    budgets = {name: _region_rows(ballot) for name, ballot in _named_ballots(ranges)}
+    regions: dict[str, object] = {}
+    for region in ranges.inputs.constituency.simulation.region_ids:
+        block, count = blocks[str(region)], ranges.list_counts[region]
+        assert isinstance(block, dict)
+        regions[str(region)] = {
+            **block,
+            "budget": {name: rows[region] for name, rows in budgets.items()},
+            "list_count": {
+                "votes": {str(p): votes for p, votes in count.votes.items()},
+                "constituency_seats": {
+                    str(p): seats for p, seats in count.constituency_seats.items()
+                },
+                "winners": list(count.winners),
+                "cannot_win": sorted(ranges.others_party_ids),
+            },
+        }
+    return UncertaintyPayload(national, regions, summary.seats_json())
+
+
+def _named_ballots(ranges: HolyroodRanges) -> tuple[tuple[str, _Ballot], ...]:
+    constituency, list_ballot = _ballots(ranges)
+    return ("constituency", constituency), ("list", list_ballot)
+
+
+def _poll_details(
+    polls: HolyroodPollAggregation | None, ranges: HolyroodRanges
+) -> dict[str, object]:
+    """Every poll in the ballot's averages, by id, and the sample size it counts for."""
+    details: dict[str, object] = {}
+    for sample in chain(*(() if polls is None else polls.samples.values())):
+        _, start, end = sample.survey
+        size = poll_effective_n(sample, ranges.settings, ranges.config)
+        details[str(sample.poll_id)] = {
+            "pollster": sample.pollster,
+            "fieldwork_start": start.isoformat(),
+            "fieldwork_end": end.isoformat(),
+            "sample_size": sample.sample_size,
+            "is_size_assumed": poll_sample_size(sample, ranges.settings)[1],
+            **asdict(size),
+        }
+    return details
+
+
+def _evidence(
+    party: int, polls: HolyroodPollAggregation, ranges: HolyroodRanges
+) -> dict[str, object]:
+    """The polls in one party's average, and how precise they make it."""
+    samples = polls.samples.get(party, ())
+    if not samples:
+        return {"poll_count": 0, "polls": []}
+    # An average of 0 has a variance of 0, so there is always one.
+    variance = sampling_variances(polls, ranges.settings, ranges.config)[party]
+    return {
+        "poll_count": len(samples),
+        "kish_count": variance.kish_count,
+        "total_n_eff": variance.total_n_eff,
+        "average_n_eff": average_effective_n(samples, ranges.settings, ranges.config),
+        "poll_sampling_variance": variance.variance,
+        "poll_sampling_sd": variance.sd,
+        "polls": [
+            {
+                "poll_id": sample.poll_id,
+                "share": sample.share,
+                "weight": sample.weight,
+                "uncapped_weight": sample.uncapped_weight,
+            }
+            for sample in samples
+        ],
+    }
+
+
+def _national_rows(ballot: _Ballot, ranges: HolyroodRanges) -> dict[str, object]:
+    """Each party's average, swing and errors nationally.
+
+    The regional error largely cancels out over the country, so each row also has the
+    errors as they are within any one region (``region_*_sd``). The regions share one
+    average, so they are the same in all of them.
+    """
+    inputs, errors, sds = ballot.inputs.simulation, ballot.scales.errors, ballot.sds
+    sampling_sd = ballot.scales.sampling_sd
+    rows: dict[str, object] = {}
+    for k, party in enumerate(inputs.party_ids):
+        polls = ballot.polls
+        row = {} if polls is None else _evidence(party, polls, ranges)
+        row |= error_row(
+            k,
+            config=ballot.config,
+            national_average=inputs.national_average,
+            reference=sds.mean,
+            average=float(inputs.national_average[k]),
+            baseline=ballot.baseline_shares.get(party, 0.0),
+            swing=float(inputs.region_swing[0, k]),
+            sampling_source="constituency_ballot" if polls is None else "national",
+            sampling_sd=float(sampling_sd[k]),
+            sampling_exact=bool(ballot.scales.sampling.exact[0]),
+            national_raw_sd=float(errors.national_reach[0, k] * errors.national_sd[k]),
+            national_sd=float(sds.national[k]),
+            systematic_raw_sd=float(errors.regional_systematic_sd[0, k]),
+            systematic_sd=float(sds.regional[k]),
+            centring_weight=float(errors.national_region_weight[0, k]),
+            polled=bool(inputs.region_polled[0, k]),
+            fallback=False,
+            eligible=bool(inputs.region_proportional[:, k].any()),
+        )
+        row["region_national_sd"] = float(sds.national_by_region[0, k])
+        row["region_systematic_sd"] = float(sds.regional_by_region[0, k])
+        row["region_combined_sd"] = _region_polling_sd(ballot, k)
+        row["sampling_correlation"] = float(ranges.inputs.sampling_correlation[k])
+        if party in ranges.excluded_party_ids:
+            row |= {"poll_average": None, "polling_exclusion": NOT_STANDING}
+        elif polls is None or party not in polls.averages:
+            # The constituency ballot's average, or no average at all.
+            row["poll_average"] = None
+        rows[str(party)] = row
+    return rows
+
+
+def _region_polling_sd(ballot: _Ballot, k: int) -> float:
+    """SD of all of a party's polling errors within any one region."""
+    return math.hypot(
+        ballot.scales.sampling_sd[k],
+        ballot.sds.national_by_region[0, k],
+        ballot.sds.regional_by_region[0, k],
+    )
+
+
+def _region_rows(ballot: _Ballot) -> dict[int, dict[str, object]]:
+    """Each party's swing and errors in each region."""
+    inputs, errors, sds = ballot.inputs.simulation, ballot.scales.errors, ballot.sds
+    sampling_sd = ballot.scales.sampling_sd
+    central = swing_terms(inputs, ErrorDraws.zeros(inputs), ballot.config)
+    return {
+        region: {
+            str(party): error_row(
+                k,
+                config=ballot.config,
+                national_average=inputs.national_average,
+                reference=sds.region_mean[r],
+                average=float(inputs.region_average[r, k]),
+                baseline=float(inputs.region_baseline[r, k]),
+                swing=float(inputs.region_swing[r, k]),
+                sampling_source="constituency_ballot"
+                if ballot.polls is None
+                else "national",
+                sampling_sd=float(sampling_sd[k]),
+                sampling_exact=bool(ballot.scales.sampling.exact[0]),
+                national_raw_sd=float(
+                    errors.national_reach[r, k] * errors.national_sd[k]
+                ),
+                national_sd=float(sds.national_by_region[r, k]),
+                systematic_raw_sd=float(errors.regional_systematic_sd[r, k]),
+                systematic_sd=float(sds.regional_by_region[r, k]),
+                centring_weight=float(errors.regional_weight[r, k]),
+                polled=bool(inputs.region_polled[r, k]),
+                fallback=bool(inputs.region_fallback[r, k]),
+                eligible=bool(inputs.region_proportional[r, k]),
+            )
+            | {
+                "fall_fraction": float(central.fall[0, r, k]),
+                "proportional_fraction": float(central.fraction[0, r, k]),
+                "swing_type_sd": float(central.spread[0, r, k]),
+                "region_turnout_weight": float(sds.region_weights[r]),
+            }
+            for k, party in enumerate(inputs.party_ids)
+        }
+        for r, region in enumerate(inputs.region_ids)
+    }
+
+
+# ── The report ────────────────────────────────────────────────────────────────
 
 
 def ranges_report(ranges: HolyroodRanges, central_seats: Mapping[str, int]) -> str:
@@ -328,6 +631,7 @@ def ranges_report(ranges: HolyroodRanges, central_seats: Mapping[str, int]) -> s
         central_seats: Each party's seats in the central forecast, by name.
     """
     summary, config = ranges.run.summary, ranges.config
+    constituency, list_ballot = _ballots(ranges)
     heading = (
         f"\nRanges from {summary.simulations:,} simulations "
         f"(seed {summary.seed}), if an election were held on "
@@ -346,8 +650,7 @@ def ranges_report(ranges: HolyroodRanges, central_seats: Mapping[str, int]) -> s
             ranges,
             "Constituency ballot",
             ranges.constituency_polls,
-            ranges.inputs.constituency,
-            ranges.run.scales[0],
+            constituency,
             has_local_error=True,
         ),
     ]
@@ -361,8 +664,7 @@ def ranges_report(ranges: HolyroodRanges, central_seats: Mapping[str, int]) -> s
             ranges,
             "List ballot",
             ranges.list_polls,
-            ranges.inputs.list_ballot,
-            ranges.run.scales[1],
+            list_ballot,
             has_local_error=False,
         )
         correlation = ranges.inputs.sampling_correlation
@@ -384,17 +686,11 @@ def _span(values: FloatArray, spec: str) -> str:
     return lo if lo == hi else f"{lo} to {hi}"
 
 
-def _applied_sd(raw: FloatArray, weights: FloatArray) -> FloatArray:
-    """SD of an error once centred so that the parties' errors sum to zero."""
-    return raw * np.nan_to_num(centring_sd_ratio(raw, weights), nan=0.0)
-
-
 def _ballot_lines(
     ranges: HolyroodRanges,
     title: str,
     polls: HolyroodPollAggregation,
-    ballot: BallotInputs,
-    scales: BallotScales,
+    ballot: _Ballot,
     *,
     has_local_error: bool,
 ) -> list[str]:
@@ -415,17 +711,17 @@ def _ballot_lines(
         lines.append(
             f"  {sample.pollster}, {start.isoformat()} to {end.isoformat()}: "
             f"{size:,} people{assumed}, effective "
-            f"{poll_effective_n(sample, settings, config):,.0f}; "
+            f"{poll_effective_n(sample, settings, config).n_eff:,.0f}; "
             f"{_span(np.array(weights), '.0f')}% of the average's weight"
         )
 
-    inputs, errors = ballot.simulation, scales.errors
+    inputs, sds = ballot.inputs.simulation, ballot.sds
+    sampling_sd = ballot.scales.sampling_sd
     # Every region has the same polled parties and average, so the first stands for all.
-    national = _applied_sd(errors.national_sd, errors.national_region_weight[0])
-    regional = _applied_sd(errors.regional_systematic_sd[0], errors.regional_weight[0])
-    local = _applied_sd(
-        config.sigma_seat * share_scale_array(inputs.national_average, config),
-        centring_weights(inputs.national_average, inputs.national_polled),
+    national, regional = sds.national_by_region[0], sds.regional_by_region[0]
+    local = applied_sd(
+        config.sigma_seat * share_scale_array(sds.mean, config),
+        sds.mean / sds.mean.sum(),
     )
     lines.append(
         f"  {'Share, and SD of each error, in points':<40} {'Eff. n':>7} "
@@ -441,9 +737,9 @@ def _ballot_lines(
             f"{average - swing:.1f} {swing:+.1f} = {average:.1f}"
         )
         size_behind = average_effective_n(polls.samples[party], settings, config)
-        polling = math.hypot(scales.sampling_sd[k], national[k], regional[k])
+        polling = _region_polling_sd(ballot, k)
         lines.append(
-            f"  {label:<40} {size_behind:>7,.0f} {scales.sampling_sd[k]:>9.2f} "
+            f"  {label:<40} {size_behind:>7,.0f} {sampling_sd[k]:>9.2f} "
             f"{national[k]:>9.2f} {regional[k]:>9.2f} {polling:>8.2f}"
             + (f" {local[k]:>6.2f}" if has_local_error else "")
         )

@@ -5,9 +5,9 @@
 <section class="card">
   <p>Exact replay verified against saved winners, seats, votes and errors. Winner:
     <strong>{{ labels.parties.get(decomposition.winner, decomposition.winner) }}</strong>.</p>
-<p><a href="{{ url_for('uncertainty_explorer.simulation', index=index,
+<p><a href="{{ url_for(pages.explorer ~ '.simulation', index=index,
                       election_id=run.election_id) }}">Whole simulation</a> ·
-  <a href="{{ url_for('uncertainty_explorer.seat', seat_id=seat_id,
+  <a href="{{ url_for(pages.explorer ~ '.seat', seat_id=seat_id,
                       election_id=run.election_id) }}">Seat across all simulations</a></p>
 <p>Simulated swing D = central Δ + applied national + regional error, the same for every seat in
   the region. The fall fraction is how much of its regional share the party loses at D. The rule's
@@ -20,49 +20,7 @@
   fraction × (proportional D − D). Values below are rounded for display; the calculation uses the
   full saved inputs and regenerated draws.</p>
 {% if decomposition.fallback %}<p>Every party clamped to zero; the model restored the baseline before renormalising.</p>{% endif %}
-<div class="table-wrap">
-  <table>
-    <thead>
-      <tr>
-        <th scope="col">Party</th>
-        <th class="num" scope="col">Baseline</th>
-        <th class="num" scope="col">Central Δ</th>
-        <th class="num" scope="col">Applied national</th>
-        <th class="num" scope="col">Regional</th>
-        <th class="num" scope="col">Simulated swing D</th>
-        <th class="num" scope="col">Fall fraction</th>
-        <th class="num" scope="col">Rule's fraction</th>
-        <th class="num" scope="col">Party's draw × spread = λ</th>
-        <th class="num" scope="col">Total fraction</th>
-        <th class="num" scope="col">Proportional D</th>
-        <th class="num" scope="col">Swing-type adjustment</th>
-        <th class="num" scope="col">Seat error</th>
-        <th class="num" scope="col">Seat raw / applied SD</th>
-        <th class="num" scope="col">Pre-clamp x</th>
-        <th class="num" scope="col">Clamped</th>
-        <th class="num" scope="col">Normalised share</th>
-        <th class="num" scope="col">Central share</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for row in decomposition.rows %}
-        <tr>
-          <td>{{ labels.parties.get(row.party, row.party) }}</td>
-          {% for field in ['baseline','uniform','national','regional','region_swing','fall_fraction',
-                          'rule_fraction'] %}
-            <td class="num">{{ fmt(row[field], '.2f') }}</td>
-          {% endfor %}
-          <td class="num">{{ fmt(row.swing_type_draw) }} × {{ fmt(row.swing_type_sd) }} = {{ fmt(row.swing_type_error) }}</td>
-          {% for field in ['proportional_fraction','proportional','swing_type_term','seat'] %}
-            <td class="num">{{ fmt(row[field], '.2f') }}</td>
-          {% endfor %}
-          <td class="num">{{ fmt(row.seat_raw_sd, '.2f') }} / {{ fmt(row.seat_sd, '.2f') }}</td>
-          {% for field in ['x','clamped','share','central'] %}
-            <td class="num">{{ fmt(row[field], '.2f') }}</td>
-          {% endfor %}
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div>
-</section>{% endif %}{% endblock %}
+{% include '_uncertainty_decomposition.html' %}
+</section>{% if count %}
+{% include '_uncertainty_to_list_seats.html' %}
+{% endif %}{% endif %}{% endblock %}

@@ -1,8 +1,9 @@
 {% extends "uncertainty_run_base.html" %}
 {% block heading %}Polling error budget{% endblock %}
 {% block diagnostics %}
-{% if run %}
+{% if run and run.has_summary %}
 <section class="card">
+{%- block scale_notes %}
 <p>All shares and errors are percentage points. Raw systematic SD describes the independent draws
   before centring. Applied SD includes centring and geographic reach. Sampling errors are already
   zero-sum; the actual sampling SD may differ from the poll variance when an exact covariance fit is
@@ -11,6 +12,7 @@
   excludes seat noise, λ, clamping and renormalisation; it is
   <strong>not the simulation outcome interval</strong>. Seat SD here is a regional/national
   reference, not a constituency's SD.</p>
+{%- endblock %}
 {% set averaging = mapping(mapping(run.stored.national.get('budget')).get('poll_average')) %}
 {% if averaging %}{% set settings = mapping(averaging.settings) %}
 <p>Polls that ended from {{ averaging.since }} to {{ averaging.as_of }} count
@@ -28,6 +30,7 @@
 {% else %}
 <p>This run did not store its half-life or limit any pollster's share of the weight.</p>
 {% endif %}
+{%- block average_notes %}
 <p>Some polls publish one figure for several regions, such as the North. Each of those regions gets
   its own baseline share plus the area's swing, not a copy of the area's figure. The first average
   below has the area's figure in every region; the second has the area's swing. In the poll
@@ -48,6 +51,8 @@
   central swing. A party has one draw per simulation, independent of the other parties'. The spread
   is wider where the party falls than where it rises, and zero for Others and for parties very small
   in the region.</p>
+{%- endblock %}
+{%- block settings %}
 <details>
   <summary>Stored settings and national aggregation assumptions</summary>
   <pre>{{ mapping(run.stored.national.get('budget'))|round_display|tojson(indent=2)
@@ -57,12 +62,13 @@
 <p>{{ mapping(run.stored.national.get('budget')).get('shared_error_scope', '') }}.
   {{ mapping(run.stored.national.get('budget')).get('sampling_assumption', '') }}.</p>
 </details>
+{%- endblock %}
 {% if selected %}
 {% set v = selected["values"] %}
-<p class="alert">{{ labels.parties.get(selected.party, selected.party) }} in {{ labels.regions.get(selected_region, selected_region) }}:
+<p class="alert">{{ labels.parties.get(selected.party, selected.party) }} in {% if pages.has_list_ballot %}{{ selected_group }}{% else %}{{ labels.regions.get(selected_region, selected_region) }}{% endif %}:
 {% if selected.ineligible %}N/A: this party has no baseline presence in this region and has baseline presence elsewhere. No polling swing or error is applied.
-{% elif v.get('polling_exclusion') %}{{ v.polling_exclusion }}. Seat noise remains.
-{% else %}the poll average is {{ fmt(v.get('poll_average')) }}%, against a baseline of
+{% elif v.get('polling_exclusion') %}{{ v.polling_exclusion }}.{% if not pages.has_list_ballot %} Seat noise remains.{% endif %}
+{% else %}{% if pages.has_list_ballot and v.get('poll_average') is none %}there is no poll average{% else %}{{ "Scotland's" if pages.has_list_ballot else "the" }} poll average is {{ fmt(v.get('poll_average')) }}%{% endif %}, against a baseline{{ " here" if pages.has_list_ballot }} of
   {{ fmt(v.get('baseline_share')) }}%.
   {% if v.get('crossbreak_average') is not none %}{% if v.get('published_average') is not none %}The polls published an average of {{ fmt(v.published_average) }}% here, counting a wide area's figure in each of its regions. With each area's swing applied, they averaged {{ fmt(v.crossbreak_average) }}% before correction.{% else %}The crossbreaks averaged {{ fmt(v.crossbreak_average) }}% before correction.{% endif %}{% endif %}
   The central swing is {{ fmt(v.get('swing')) }} points.
@@ -74,7 +80,7 @@
 {% endif %}
 </section>
 {% for group in groups %}
-<section class="card" id="region-{{ group.id }}"><h3>{{ group.name }}</h3>
+<section class="card" id="{% if group.ballot %}{{ group.ballot }}-{% endif %}region-{{ group.id }}"><h3>{{ group.name }}</h3>
 {% if not group.cells %}<p>No error budget stored for this run.</p>{% endif %}
 <div class="table-wrap">
   <table>
@@ -84,7 +90,9 @@
         <th class="num" scope="col">Polls / Kish</th>
         <th class="num" scope="col">Total n_eff</th>
         <th class="num" scope="col">Largest pollster's weight before / after limit</th>
+        {%- if not pages.has_list_ballot %}
         <th class="num" scope="col">Average as published / with area swings / corrected</th>
+        {%- endif %}
         <th class="num" scope="col">Average / baseline / swing</th>
         <th class="num" scope="col">Fall / proportional fraction</th>
         <th class="num" scope="col">Swing-type spread</th>
@@ -93,18 +101,24 @@
         <th class="num" scope="col">Sampling poll / applied SD</th>
         <th class="num" scope="col">Combined polling SD</th>
         <th class="num" scope="col">Polling-only normal swing band</th>
+        {%- if group.ballot and group.id == 'national' %}
+        <th class="num" scope="col">Within any one region: national / regional / combined SD</th>
+        <th class="num" scope="col">Correlation with the other ballot's sampling error</th>
+        {%- endif %}
         <th scope="col">Evidence</th>
       </tr>
     </thead>
     <tbody>
 {% for cell in group.cells %}{% set v = cell["values"] %}<tr>
-<td><a href="{{ url_for('uncertainty_runs.budget', election_id=run.election_id,
-                      region=group.id, party=cell.party) }}">{{ labels.parties.get(cell.party, cell.party) }}</a>
+<td><a href="{{ url_for(pages.runs ~ '.budget', election_id=run.election_id,
+                      region=group.id, party=cell.party, ballot=group.ballot or none) }}">{{ labels.parties.get(cell.party, cell.party) }}</a>
   {%- if cell.ineligible %} (N/A: geographically ineligible){% endif %}
   {%- if v.get('polling_exclusion') %}<br>{{ v.polling_exclusion }}{% endif %}</td>
 <td class="num">{{ v.get('poll_count', '-') }} / {{ fmt(v.get('kish_count')) }}</td><td class="num">{{ fmt(v.get('total_n_eff'), '.0f') }}</td>
 <td class="num">{% if cell.pollsters %}{{ cell.pollsters[0].pollster }} {{ fmt(cell.pollsters[0].before) }}% / {{ fmt(cell.pollsters[0].after) }}%{% else %}-{% endif %}</td>
+{%- if not pages.has_list_ballot %}
 <td class="num">{% if cell.ineligible %}N/A{% elif v.get('crossbreak_average') is none %}-{% else %}{{ fmt(v.get('published_average')) }} / {{ fmt(v.crossbreak_average) }} / {{ fmt(v.get('poll_average')) }}{% endif %}</td>
+{%- endif %}
 <td class="num">{% if cell.ineligible %}N/A{% else %}{{ fmt(v.get('poll_average')) }} / {{ fmt(v.get('baseline_share')) }} / {{ fmt(v.get('swing')) }}{% endif %}</td>
 <td class="num">{% if cell.ineligible %}N/A{% else %}{{ fmt(v.get('fall_fraction')) }} / {{ fmt(v.get('proportional_fraction')) }}{% endif %}</td>
 <td class="num">{% if cell.ineligible %}N/A{% else %}{{ fmt(v.get('swing_type_sd')) }}
@@ -114,6 +128,10 @@
 <td class="num">{{ fmt(v.get('poll_sampling_sd')) }} / {{ fmt(v.get('sampling_sd')) }}</td>
 <td class="num">{{ fmt(v.get('combined_sd')) }}</td>
 <td class="num">{{ (v.get('swing_interval', '-') if not cell.ineligible else 'N/A')|round_display }}</td>
+{%- if group.ballot and group.id == 'national' %}
+<td class="num">{{ fmt(v.get('region_national_sd')) }} / {{ fmt(v.get('region_systematic_sd')) }} / {{ fmt(v.get('region_combined_sd')) }}</td>
+<td class="num">{{ fmt(v.get('sampling_correlation')) }}</td>
+{%- endif %}
 <td>
   <details>
     <summary>{{ v.get('sampling_source', 'not stored') }} · all fields and poll provenance</summary>

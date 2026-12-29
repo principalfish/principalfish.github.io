@@ -1,10 +1,10 @@
 """The background work of a model run page: the model, then an optional export.
 
-The Westminster, Holyrood and Westminster date-range run pages share one flow: run
-the model command, then, when "export when done" is ticked, the run is not a dry run
+The Westminster and Holyrood run pages, single and over a range of dates, share one
+flow: run the model command, then, when "export when done" is ticked, the run is not a dry run
 and the model exited 0, run the page's export command. They differ in the commands,
-the section the runs are logged under and the export they run. The date-range page
-also gives its own time limit, which grows with the range, and its own summary of a
+the section the runs are logged under and the export they run. The date-range pages
+also give their own time limit, which grows with the range, and their own summary of a
 failed run, which names the dates that failed.
 """
 

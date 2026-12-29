@@ -33,6 +33,8 @@ _BLUEPRINT_AREAS: Mapping[str, str] = {
     "uncertainty_runs": "westminster",
     "uncertainty_explorer": "westminster",
     "holyrood": "holyrood",
+    "holyrood_range_run": "holyrood",
+    "holyrood_uncertainty": "holyrood",
     "polls": ALL_POLLS,
     "admin": ADMIN,
     "export": EXPORT,
@@ -201,6 +203,21 @@ _MODEL_FORMS: Mapping[str, tuple[str, tuple[str, ...]]] = {
 }
 
 
+# The blueprint of each section's date-range run, whose form is its ``form`` endpoint.
+_RANGE_RUNS: Mapping[str, str] = {
+    "westminster": "range_run",
+    "holyrood": "holyrood_range_run",
+}
+
+_UNCERTAINTY: Mapping[str, tuple[str, tuple[str, ...]]] = {
+    "westminster": (
+        "uncertainty.uncertainty_hub",
+        ("uncertainty.", "uncertainty_runs.", "uncertainty_explorer."),
+    ),
+    "holyrood": ("holyrood_uncertainty.hub", ("holyrood_uncertainty.",)),
+}
+
+
 def section_links(section: Section) -> tuple[NavLink, ...]:
     """A section's navigation links, in display order."""
     links: list[NavLink] = [
@@ -261,23 +278,15 @@ def section_links(section: Section) -> tuple[NavLink, ...]:
         values = (("chamber", section.slug),) if section.slug in _US_CHAMBERS else ()
         links.append(NavLink("Run model", endpoint, values=values, matches=matches))
     if section.has(Capability.DATE_RANGE_RUN):
+        blueprint = _RANGE_RUNS[section.slug]
         links.append(
-            NavLink("Run date range", "range_run.form", matches=("range_run.",))
+            NavLink("Run date range", f"{blueprint}.form", matches=(f"{blueprint}.",))
         )
     endpoint, matches = _OUTPUTS[section.slug]
     links.append(NavLink("Outputs", endpoint, matches=matches))
     if section.has(Capability.UNCERTAINTY):
-        links.append(
-            NavLink(
-                "Uncertainty",
-                "uncertainty.uncertainty_hub",
-                matches=(
-                    "uncertainty.",
-                    "uncertainty_runs.",
-                    "uncertainty_explorer.",
-                ),
-            )
-        )
+        endpoint, matches = _UNCERTAINTY[section.slug]
+        links.append(NavLink("Uncertainty", endpoint, matches=matches))
     return tuple(links)
 
 

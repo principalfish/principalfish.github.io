@@ -69,6 +69,7 @@ see [the database page](docs/database.md) before pointing a script at another da
 |-|-|-|
 | `DATABASE_PATH` | `~/dbs/elections.db` | The live SQLite database; keep it on local disk |
 | `SIMULATIONS_PATH` | `~/dbs/simulations/westminster-latest.npz` | Latest Westminster Monte Carlo draws |
+| `HOLYROOD_SIMULATIONS_PATH` | `~/dbs/simulations/holyrood-latest.npz` | Latest Holyrood Monte Carlo draws; must be another file |
 | `ELECTIONS_ARCHIVE_DIR` | `~/dbs/elections` | Local database backups |
 | `ELECTIONS_BACKUP_KEEP` | `30` | How many local backups to keep |
 | `NYT_CACHE_DIR` | `~/dbs/nyt-cache` | Downloaded NYT results |

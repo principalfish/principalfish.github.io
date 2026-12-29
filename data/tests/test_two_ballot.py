@@ -13,11 +13,12 @@ from models.support.monte_carlo import FloatArray
 from models.support.two_ballot import (
     BallotInputs,
     TwoBallotInputs,
-    _Draws,
+    TwoBallotStreams,
     allocate_list_seats,
     ballot_scales,
     build_ballot_inputs,
     count_list_seats,
+    list_rounds,
     run_two_ballot_simulations,
 )
 from models.support.uncertainty import UncertaintyConfig, UncertaintyError
@@ -89,6 +90,22 @@ def test_no_party_that_can_win_leaves_the_seats_empty() -> None:
 
 
 # ── A small world: two regions, three parties ─────────────────────────────────
+
+
+def test_list_rounds_show_the_divisions_behind_each_seat() -> None:
+    votes = {1: 90.0, 2: 50.0, 3: 1000.0}
+
+    first, second = list_rounds(votes, {1: 1}, [2, 1], cannot_win=[3])
+
+    assert (first.winner, first.quotients) == (2, {1: 45.0, 2: 50.0})
+    assert (second.winner, second.quotients) == (1, {1: 45.0, 2: 25.0})
+    assert second.held == {1: 1, 2: 1, 3: 0}
+
+
+@pytest.mark.parametrize("winner", [1, 3])
+def test_a_list_winner_without_the_largest_quotient_is_an_error(winner: int) -> None:
+    with pytest.raises(UncertaintyError, match="did not win list seat 1"):
+        list_rounds({1: 90.0, 2: 50.0, 3: 1000.0}, {1: 1}, [winner], cannot_win=[3])
 
 
 def _ballot(
@@ -165,7 +182,9 @@ def _errors(
         ballot_scales(inputs.constituency, config),
         ballot_scales(inputs.list_ballot, replace(config, sigma_seat=0.0)),
     )
-    first, second = _Draws.from_seed(1).next(scales, inputs.sampling_correlation, count)
+    first, second = TwoBallotStreams.from_seed(1).next(
+        scales, inputs.sampling_correlation, count
+    )
     assert not second.seat.any()
     return (
         first.national_by_region + first.regional,

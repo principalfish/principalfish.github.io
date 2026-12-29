@@ -154,12 +154,39 @@ def replay_simulation(draws: SimulationDraws, index: int) -> ReplayedSimulation:
         remaining -= count
     errors = draw_errors(streams, scales, 1)
     projection = project_seats_vectorised(inputs, errors, config)
-    counts = np.bincount(projection.winner[0], minlength=inputs.party_count)
+    seats = np.bincount(projection.winner[0], minlength=inputs.party_count)
+    verify_replay(draws, index, inputs, central, errors, projection, seats)
+    return ReplayedSimulation(errors, projection, scales)
+
+
+def verify_replay(
+    draws: SimulationDraws,
+    index: int,
+    inputs: SimulationInputs,
+    central: SeatProjection,
+    errors: ErrorDraws,
+    projection: SeatProjection,
+    seats: NDArray[np.integer],
+) -> None:
+    """Check one regenerated simulation against what was saved for it.
+
+    Args:
+        draws: The saved simulations.
+        index: The simulation's number.
+        inputs: The saved inputs.
+        central: The central projection regenerated from them.
+        errors: The simulation's regenerated errors.
+        projection: Its regenerated shares and winners.
+        seats: Its regenerated seats by party, shape (K,).
+
+    Raises:
+        SimulationFileError: Something differs.
+    """
     vote = np.average(projection.share[0], axis=0, weights=inputs.seat_turnout)
     checks = (
         np.array_equal(central.winner[0], draws.projected_winner),
         np.array_equal(projection.winner[0], draws.winner[index]),
-        np.array_equal(counts, draws.seats[index]),
+        np.array_equal(seats, draws.seats[index]),
         np.array_equal(vote.astype(np.float32), draws.vote[index]),
         np.array_equal(errors.national[0].astype(np.float32), draws.e_nat[index]),
         np.array_equal(errors.regional[0].astype(np.float32), draws.e_reg[index]),
@@ -171,4 +198,3 @@ def replay_simulation(draws: SimulationDraws, index: int) -> ReplayedSimulation:
         raise SimulationFileError(
             "Exact replay failed verification against the saved results; decomposition withheld."
         )
-    return ReplayedSimulation(errors, projection, scales)

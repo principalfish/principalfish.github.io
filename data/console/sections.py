@@ -14,6 +14,8 @@ from enum import StrEnum
 
 # The map every Westminster importer and model targets.
 WESTMINSTER_MAP_NAME = "UK Constituencies post 2022"
+# The map of the Holyrood model's default baseline election.
+HOLYROOD_MAP_NAME = "Scottish Parliament Constituencies 2026"
 
 
 class Capability(StrEnum):
@@ -74,7 +76,12 @@ SECTIONS: tuple[Section, ...] = (
             }
         ),
     ),
-    Section(slug="holyrood", label="Holyrood", parliament="holyrood"),
+    Section(
+        slug="holyrood",
+        label="Holyrood",
+        parliament="holyrood",
+        capabilities=frozenset({Capability.UNCERTAINTY, Capability.DATE_RANGE_RUN}),
+    ),
     Section(
         slug="house",
         label="US House",

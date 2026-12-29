@@ -47,6 +47,10 @@ from core.schema import Election, ElectionType, Map
 from models.holyrood.run_holyrood_uns_model import load_holyrood_poll_average_config
 from models.support.poll_average import averaging_for
 
+# The choices the run pages offer for a number of days and for the half-life.
+DAY_WINDOWS = (0, 1, 3, 7, 14, 21, 30, 45, 60, 90, 120, 180, 365)
+HALF_LIVES = (7.0, 14.0, 21.0, 30.0, 45.0, 60.0, 90.0)
+
 bp = Blueprint("holyrood", __name__)
 register_outputs(bp)
 
@@ -144,8 +148,6 @@ def _choices_for_holyrood_model_form(db: Database) -> dict[str, object]:
             .order_by(Election.year.desc(), Election.name.asc())
         ).all()
 
-    day_window_options = [0, 1, 3, 7, 14, 21, 30, 45, 60, 90, 120, 180, 365]
-
     return {
         "election_options": [
             {
@@ -155,9 +157,9 @@ def _choices_for_holyrood_model_form(db: Database) -> dict[str, object]:
             }
             for election, map_row in election_rows
         ],
-        "as_of_days_back": day_window_options,
-        "since_days_back": day_window_options,
-        "half_life_days": [7.0, 14.0, 21.0, 30.0, 45.0, 60.0, 90.0],
+        "as_of_days_back": list(DAY_WINDOWS),
+        "since_days_back": list(DAY_WINDOWS),
+        "half_life_days": list(HALF_LIVES),
         "dry_run_options": [
             {"value": "true", "label": "Yes (preview only — writes nothing)"},
             {

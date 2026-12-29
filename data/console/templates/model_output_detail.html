@@ -15,10 +15,10 @@
       {% endif %}
     </p>
     <p><a class="button" href="{{ url_for(outputs_endpoint) }}">Back to Model Outputs</a></p>
-    {% if show_uncertainty_links %}<p><a href="{{ url_for('uncertainty_runs.results', election_id=election.id) }}">Uncertainty results</a> · <a href="{{ url_for('uncertainty_runs.budget', election_id=election.id) }}">Error budget</a></p>{% endif %}
+    {% if uncertainty %}<p><a href="{{ url_for(uncertainty.runs ~ '.results', election_id=election.id) }}">Uncertainty results</a> · <a href="{{ url_for(uncertainty.runs ~ '.budget', election_id=election.id) }}">Error budget</a></p>{% endif %}
   </section>
 
-  <section class="card">
+  {% block tables %}<section class="card">
     <h3>{% if shows_electoral_votes %}Electoral Votes{% else %}Seat Totals{% endif %} by Party</h3>
     <div class="table-wrap">
       <table>
@@ -82,14 +82,14 @@
     </div>
   </section>
 
-  <section class="card">
+  {% endblock %}<section class="card">
     <h3>All Seats (paginated)</h3>
     <p>
       Showing {{ ((pagination.page - 1) * pagination.page_size) + 1 }}
       to {{ ((pagination.page - 1) * pagination.page_size) + (seats|length) }}
       of {{ pagination.total_seats }} seats
     </p>
-    <div class="table-wrap">
+    {% block seat_table %}<div class="table-wrap">
       <table>
         <thead>
           <tr>
@@ -110,7 +110,7 @@
           {% endfor %}
         </tbody>
       </table>
-    </div>
+    </div>{% endblock %}
 
     <div class="pagination-controls">
       {% if pagination.page > 1 %}

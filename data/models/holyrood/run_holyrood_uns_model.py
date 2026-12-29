@@ -133,7 +133,13 @@ The model stores each run in the database and writes these files:
     that change nothing.
 
 The first three describe the latest stored run on any map, so a run dated before it
-leaves them alone.  A run over a range of dates writes them for its last date.
+leaves them alone.  A run over a range of dates writes them for the last date that
+worked.
+
+A run with ranges also writes every simulation to HOLYROOD_SIMULATIONS_PATH, outside the
+repo, if it is the latest stored run on any map (:func:`save_raw_simulations`).  A run
+over a range of dates writes that file only if its last date works.  The console explains
+single simulations from it.
 
 It does **not** touch ``map-modes.json``: the ``current-holyrood-prediction``
 entry is registered there once and preserved by ``export_elections.py`` (which is
@@ -167,7 +173,7 @@ import argparse
 import math
 import re
 from collections import defaultdict
-from collections.abc import Callable, Collection, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from itertools import chain
@@ -185,11 +191,14 @@ from models.holyrood.holyrood_uncertainty import (
     HolyroodPollAggregation,
     HolyroodPollSample,
     HolyroodRanges,
+    LastElection,
+    ListCount,
     PollSamplingConfig,
     load_poll_sampling_config,
     ranges_report,
     sampling_correlations,
     sampling_variances,
+    settings_hash,
     uncertainty_payload,
 )
 from models.support.cli import (
@@ -209,7 +218,9 @@ from models.support.io import (
     publish_json,
     validate_output_target,
 )
+from models.support.monte_carlo import DrawsMeta
 from models.support.persistence import (
+    OutputScope,
     OutputVote,
     UncertaintyPayload,
     UncertaintyStoreError,
@@ -254,6 +265,7 @@ from models.support.two_ballot import (
     build_ballot_inputs,
     run_two_ballot_simulations,
 )
+from models.support.two_ballot_replay import save_two_ballot_draws
 from models.support.uncertainty import (
     UncertaintyConfig,
     UncertaintyError,
@@ -378,6 +390,8 @@ class HolyroodSimulationConfig:
             changes the projection.
         simulate: Also simulate elections around the projection and return their
             ranges, which a run that is not a dry run stores.
+        keep_raw: Write a run's simulations to the raw file as well. Only runs that
+            store ranges do, and only the latest-dated one.
         excluded_parties: Names of the parties whose polls are ignored because they
             are not standing. None takes :data:`EXCLUDED_PARTIES`, which is right only
             for a forecast made now.
@@ -399,6 +413,7 @@ class HolyroodSimulationConfig:
     is_half_life_explicit: bool = True
     is_window_explicit: bool = True
     simulate: bool = False
+    keep_raw: bool = True
     excluded_parties: Collection[str] | None = None
 
     def __post_init__(self) -> None:
@@ -415,6 +430,18 @@ class HolyroodSimulationConfig:
             self.half_life_days,
             is_half_life_explicit=self.is_half_life_explicit,
             is_window_explicit=self.is_window_explicit,
+        )
+
+    def writes_raw(self, manual_poll_shares: Mapping[int, float] | None) -> bool:
+        """Whether the run writes a raw file, if it is the latest-dated one.
+
+        Shares given by hand get no simulations.
+        """
+        return (
+            self.simulate
+            and self.keep_raw
+            and not self.dry_run
+            and manual_poll_shares is None
         )
 
     def dated(
@@ -697,10 +724,12 @@ def collect_holyrood_poll_shares(
                     poll.fieldwork_end,
                 ),
                 pollster=pollster_name_by_id[poll.pollster_id],
+                share=share,
                 weight=weight,
+                uncapped_weight=uncapped,
                 sample_size=poll.sample_size,
             )
-            for (poll, _, _), weight in zip(observed, weights, strict=True)
+            for (poll, uncapped, share), weight in zip(observed, weights, strict=True)
         )
     return HolyroodPollAggregation(
         weighted_sums, total_weights, tuple(contributors), samples
@@ -1054,7 +1083,7 @@ def project_list_seats(
 # ── Data loading ──────────────────────────────────────────────────────────────
 
 
-def _is_list_seat(seat_name: str) -> bool:
+def is_list_seat(seat_name: str) -> bool:
     """Return True if the seat name ends with 'List <N>' (case-insensitive)."""
     return bool(_LIST_SEAT_RE.search(seat_name))
 
@@ -1218,7 +1247,7 @@ def load_baseline(db: Database, constituency_election_name: str) -> HolyroodBase
         )
     list_election = find_list_election(db, const_election.id)
     all_seats = load_seat_refs(db, const_election.map_id)
-    list_seats = [s for s in all_seats if _is_list_seat(s.seat_name)]
+    list_seats = [s for s in all_seats if is_list_seat(s.seat_name)]
     const_seat_votes = load_constituency_vote_state(db, const_election.id)
     if not const_seat_votes:
         raise ValueError(
@@ -1384,7 +1413,12 @@ def simulation_inputs(
                 for party_id, share in polls.averages.items()
                 if party_id not in excluded_party_ids
             },
-            sampling_variances=sampling_variances(polls, settings, config),
+            sampling_variances={
+                party_id: sampling.variance
+                for party_id, sampling in sampling_variances(
+                    polls, settings, config
+                ).items()
+            },
             flat_party_ids=flat_party_ids,
         )
 
@@ -1419,17 +1453,64 @@ def simulation_inputs(
     )
 
 
+def central_list_counts(
+    const_projected: list[dict[str, Any]],
+    list_projected: list[dict[str, Any]],
+    baseline: HolyroodBaseline,
+) -> dict[int, ListCount]:
+    """What each region's list seats were shared out from, by region id.
+
+    The rows must be :func:`run_holyrood_projection`'s own, before their votes are
+    rounded.
+    """
+    constituency_seats = collect_constituency_wins(
+        const_projected, baseline.region_by_seat_id
+    )
+    rows_by_seat: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    for row in list_projected:
+        rows_by_seat[row["seat_id"]].append(row)
+    return {
+        region_id: ListCount(
+            # Every list seat of a region repeats the region's votes.
+            votes={r["party_id"]: r["vote_total"] for r in rows_by_seat[seats[0].id]},
+            constituency_seats=dict(constituency_seats.get(region_id, {})),
+            winners=tuple(
+                row["party_id"]
+                for seat in seats
+                for row in rows_by_seat[seat.id]
+                if row["elected"]
+            ),
+        )
+        for region_id, seats in baseline.list_seats_by_region.items()
+    }
+
+
 def simulate_ranges(
     db: Database,
     cfg: HolyroodSimulationConfig,
     ballots: BallotAggregations,
     baseline: HolyroodBaseline,
+    *,
     map_id: int,
+    last_election: LastElection,
+    list_counts: Mapping[int, ListCount],
     excluded_party_ids: Collection[int],
+    keep_raw: bool,
 ) -> HolyroodRanges:
     """Simulate elections around the projection made with *cfg*'s swings.
 
     The seed is the run date, so a date and its data always give the same ranges.
+
+    Args:
+        db: Active database connection.
+        cfg: The run, holding the swings its projection used.
+        ballots: The poll averages behind those swings.
+        baseline: The baseline election's votes and seats.
+        map_id: The election's map.
+        last_election: The baseline election's name, date and national shares.
+        list_counts: The projection's list counts (:func:`central_list_counts`).
+        excluded_party_ids: Parties whose polls are ignored.
+        keep_raw: Also keep every simulation.
     """
     config = cfg.uncertainty or load_holyrood_uncertainty_config()
     settings = load_poll_sampling_config()
@@ -1444,15 +1525,83 @@ def simulate_ranges(
     return HolyroodRanges(
         as_of_date=cfg.as_of_date,
         inputs=inputs,
-        run=run_two_ballot_simulations(inputs, config, cfg.as_of_date.toordinal()),
+        run=run_two_ballot_simulations(
+            inputs, config, cfg.as_of_date.toordinal(), keep_raw=keep_raw
+        ),
         config=config,
         settings=settings,
         constituency_polls=ballots[0],
         list_polls=ballots[1] if cfg.list_swing_by_region_party else None,
+        last_election=last_election,
+        list_counts=list_counts,
+        excluded_party_ids=excluded_party_ids,
+        others_party_ids=baseline.others_party_ids,
         party_names=baseline.party_names,
         region_names={r.id: r.name for r in db.get_regions_for_map(map_id)},
         seat_names={seat.id: seat.seat_name for seat in baseline.seats},
     )
+
+
+def holyrood_raw_path(db: Database, *, protected: Iterable[Path] | None = None) -> Path:
+    """The file for the latest run's simulations, checked to be safe to replace.
+
+    The settings themselves refuse Westminster's file (:class:`DatabaseConfig`).
+
+    Args:
+        db: The run's database.
+        protected: Files besides the trends that the run also writes.
+
+    Raises:
+        ValueError: It is the database or another output, or cannot be written.
+    """
+    path = Path(DatabaseConfig.from_env().holyrood_simulations_path)
+    validate_output_target(path, database=database_file(db))
+    if path.resolve() in {
+        other.resolve() for other in (HOLYROOD_TREND_CACHE_JSON, *(protected or ()))
+    }:
+        raise ValueError("HOLYROOD_SIMULATIONS_PATH must not overwrite another output")
+    return path
+
+
+def save_raw_simulations(
+    sqlite_path: Path,
+    path: Path,
+    ranges: HolyroodRanges,
+    meta: DrawsMeta,
+    election_name: str,
+    scope: OutputScope,
+) -> None:
+    """Write a stored run's simulations, or say why the raw file was left alone.
+
+    One file serves every map, like the prediction files, so it belongs to the
+    latest-dated run on any of them.
+
+    Raises:
+        OutputPublicationError: The file could not be written; it is unchanged.
+    """
+    keeper = latest_saved_run(sqlite_path, scope, any_map=True)
+    if keeper is None or keeper[0] != meta.election_id:
+        latest_date = keeper[1].isoformat() if keeper is not None else "none"
+        print(
+            f"Raw simulations not written: {election_name} is not the latest dated "
+            f"run (latest: {latest_date}); the raw file is left unchanged."
+        )
+        return
+    assert ranges.run.draws is not None  # Kept whenever there is a path.
+    try:
+        save_two_ballot_draws(
+            path,
+            ranges.run.draws,
+            meta,
+            config_hash=settings_hash(ranges.config, ranges.settings),
+        )
+    except OSError as exc:
+        raise OutputPublicationError(
+            f"Election {meta.election_id} ({election_name}) and its ranges were "
+            f"committed, but raw simulations could not be published to {path}. The "
+            "previous raw file is unchanged, and the prediction files were not updated "
+            "either. Fix the destination and rerun this date."
+        ) from exc
 
 
 def run_holyrood_simulation(
@@ -1482,7 +1631,9 @@ def run_holyrood_simulation(
 
     Excluded-party swings are zeroed in both passes. In non-dry-run mode the
     projection is persisted to SQLite (idempotently, replacing any prior run for
-    the same date) and merged into the trend cache JSON.
+    the same date) and merged into the trend cache JSON. A run with ranges also writes
+    every simulation to the raw file, unless ``cfg.keep_raw`` is off or a later run is
+    stored.
 
     With ``cfg.simulate`` the output's ``ranges`` hold elections simulated around the
     projection, and their summary is persisted with it. Shares given by hand have no
@@ -1507,6 +1658,8 @@ def run_holyrood_simulation(
             has no votes.
         HolyroodPollsError: The baseline election has no date, or there are no
             constituency polls to average.
+        OutputPublicationError: The raw simulations could not be written. The run
+            is stored.
     """
     if manual_poll_shares is not None:
         for share in manual_poll_shares.values():
@@ -1517,6 +1670,10 @@ def run_holyrood_simulation(
     all_seats = baseline.seats
     region_ids = {s.region_id for s in all_seats if s.region_id is not None}
     baseline_shares = compute_baseline_national_shares(db, const_election.id)
+    list_baseline_shares = compute_baseline_national_shares(
+        db, find_list_election(db, const_election.id).id
+    )
+    raw_path = holyrood_raw_path(db) if cfg.writes_raw(manual_poll_shares) else None
 
     swing_by_region_party: dict[int, dict[int, float]] = {}
     list_swing_by_region_party: dict[int, dict[int, float]] = {}
@@ -1551,9 +1708,6 @@ def run_holyrood_simulation(
             region_ids=region_ids,
         )
         if list_polls:
-            list_baseline_shares = compute_baseline_national_shares(
-                db, find_list_election(db, const_election.id).id
-            )
             list_swing_by_region_party = compute_holyrood_swings(
                 baseline_national_shares=list_baseline_shares,
                 poll_shares=list_polls,
@@ -1593,6 +1747,7 @@ def run_holyrood_simulation(
     const_proj, list_proj, seat_summary = run_holyrood_projection(
         db, cfg, baseline=baseline
     )
+    list_counts = central_list_counts(const_proj, list_proj, baseline)
     const_proj = recorded_vote_rows(const_proj)
     list_proj = recorded_vote_rows(list_proj)
     election_name = _election_name(cfg.as_of_date)
@@ -1606,8 +1761,16 @@ def run_holyrood_simulation(
                 cfg,
                 poll_aggregations,
                 baseline,
-                const_election.map_id,
-                excluded_ids,
+                map_id=const_election.map_id,
+                last_election=LastElection(
+                    name=const_election.name,
+                    polling_day=last_election_date(const_election),
+                    constituency_shares=baseline_shares,
+                    list_shares=list_baseline_shares,
+                ),
+                list_counts=list_counts,
+                excluded_party_ids=excluded_ids,
+                keep_raw=raw_path is not None,
             )
 
     if not cfg.dry_run:
@@ -1641,6 +1804,15 @@ def run_holyrood_simulation(
             f"Persisted holyrood_uns election {election_name!r} "
             f"with {len(const_proj) + len(list_proj)} vote rows"
         )
+        if raw_path is not None and ranges is not None:
+            save_raw_simulations(
+                sqlite_path,
+                raw_path,
+                ranges,
+                DrawsMeta(election_id, cfg.as_of_date),
+                election_name,
+                holyrood_uns_scope(const_election.map_id),
+            )
 
     return HolyroodRunOutput(
         const_projected=const_proj,
@@ -1779,7 +1951,7 @@ def run_retrospective(
         db: Open Database instance.
         args: Parsed CLI arguments containing start_date, end_date, lookback_days,
             half_life_days, reset_existing, continue_on_error, progress_every,
-            dry_run, election_name, simulations, and no_uncertainty.
+            dry_run, election_name, simulations, no_uncertainty, and no_raw_sims.
         output_paths: Where to write the prediction files. None writes none.
 
     Raises:
@@ -1810,6 +1982,7 @@ def run_retrospective(
         uncertainty=_uncertainty_from_args(args),
         poll_average=poll_average,
         simulate=not args.no_uncertainty,
+        keep_raw=not args.no_raw_sims,
     ).dated(start_date, args.half_life_days, args.lookback_days)
 
     baseline = _baseline_election(db, args.election_name)
@@ -1822,7 +1995,7 @@ def run_retrospective(
     list_seats = [
         seat
         for seat in load_seat_refs(db, baseline.map_id)
-        if _is_list_seat(seat.seat_name)
+        if is_list_seat(seat.seat_name)
     ]
     if not load_list_regional_votes(db, list_baseline.id, list_seats):
         raise ValueError(f"No list votes found for election id={list_baseline.id}")
@@ -1848,7 +2021,10 @@ def run_retrospective(
 
         while current <= end_date:
             try:
-                cfg = first.dated(current, args.half_life_days, args.lookback_days)
+                cfg = replace(
+                    first.dated(current, args.half_life_days, args.lookback_days),
+                    keep_raw=first.keep_raw and current == end_date,
+                )
                 output = run_holyrood_simulation(db, cfg)
                 success_count += 1
                 last_success = output
@@ -2267,6 +2443,8 @@ def parse_args() -> argparse.Namespace:
     - ``--simulations`` (int, optional): elections to simulate for each date; the default
       comes from ``uncertainty_config.json``.
     - ``--no-uncertainty`` (flag): run only the central projection, without ranges.
+    - ``--no-raw-sims`` (flag): store the ranges without writing the raw simulations.
+      A range writes them for its last date.
 
     No window brings back a poll whose fieldwork began on or before the last election.
     """
@@ -2322,6 +2500,11 @@ def parse_args() -> argparse.Namespace:
         "--no-uncertainty",
         action="store_true",
         help="Run only the central projection, without ranges",
+    )
+    parser.add_argument(
+        "--no-raw-sims",
+        action="store_true",
+        help="Store the ranges without writing the raw simulations file",
     )
     # Single-date flags
     parser.add_argument("--as-of-days-back", type=int, default=0)
@@ -2412,6 +2595,7 @@ def _build_config_from_args(args: argparse.Namespace) -> HolyroodSimulationConfi
         uncertainty=uncertainty,
         poll_average=poll_average,
         simulate=not args.no_uncertainty,
+        keep_raw=not args.no_raw_sims,
         is_half_life_explicit=args.half_life_days is not None,
         is_window_explicit=has_explicit_window(args),
     )
@@ -2488,6 +2672,11 @@ def main(db_factory: Callable[[], Database] | None = None) -> None:
     if output_paths is not None:
         for destination in output_paths:
             validate_output_target(destination, database=database_file(db))
+    if not (
+        args.dry_run or args.no_uncertainty or args.no_raw_sims or args.poll_shares
+    ):
+        # Fails here, not after the other dates have been run.
+        holyrood_raw_path(db, protected=output_paths)
 
     # Retrospective backfill mode.
     if args.start_date and args.end_date:
@@ -2571,7 +2760,10 @@ def main(db_factory: Callable[[], Database] | None = None) -> None:
         enabled=not cfg.dry_run,
     ):
         for run_date in run_dates:
-            run_cfg = cfg.dated(run_date, args.half_life_days, window_days)
+            run_cfg = replace(
+                cfg.dated(run_date, args.half_life_days, window_days),
+                keep_raw=cfg.keep_raw and run_date == cfg.as_of_date,
+            )
             try:
                 output = run_holyrood_simulation(
                     db,

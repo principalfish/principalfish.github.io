@@ -2,20 +2,17 @@
 
 from __future__ import annotations
 
-import math
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field, replace
 
 import numpy as np
 
+from models.support.error_budget import SystematicSds, error_row
 from models.support.monte_carlo import (
     ErrorDraws,
-    FloatArray,
     SimulationInputs,
     SimulationRun,
-    centring_sd_ratio,
     deterministic_projection,
-    share_scale_array,
     swing_terms,
 )
 from models.support.persistence import UncertaintyPayload
@@ -188,10 +185,6 @@ def split_averages(
     return national, regions
 
 
-def _centred_sd(raw: FloatArray, weights: FloatArray) -> FloatArray:
-    return raw * np.nan_to_num(centring_sd_ratio(raw, weights), nan=0.0)
-
-
 def exclude_polling_regions(
     inputs: SimulationInputs,
     excluded: Mapping[int, str],
@@ -268,44 +261,10 @@ def uncertainty_payload(
     national = run.summary.national_json()
     region_blocks = run.summary.regions_json()
     projected = deterministic_projection(inputs, config).share[0]
-    regional_systematic = _centred_sd(
-        scales.regional_systematic_sd, scales.regional_weight
-    )
+    sds = SystematicSds.of(inputs, scales, projected)
     regional_sampling = scales.regional_sampling_sd
-    raw_national = scales.national_reach * scales.national_sd
-    regional_national = _centred_sd(raw_national, scales.national_region_weight)
-    turnouts = np.bincount(inputs.seat_region, weights=inputs.seat_turnout)
-    region_weights = turnouts / turnouts.sum()
-    region_mean = np.stack(
-        [
-            np.average(
-                projected[inputs.seat_region == r],
-                axis=0,
-                weights=inputs.seat_turnout[inputs.seat_region == r],
-            )
-            for r in range(inputs.region_count)
-        ]
-    )
-    mean = np.average(projected, axis=0, weights=inputs.seat_turnout)
-
-    # Each region applies a masked/recentred copy of the SAME national draw.
-    # Average its linear transforms before squaring, rather than treating
-    # regions as independent and shrinking the national uncertainty.
-    transform = (
-        np.eye(inputs.party_count)[np.newaxis] * scales.national_reach[:, :, None]
-    )
-    transform -= (
-        scales.national_region_weight[:, :, None] * scales.national_reach[:, None, :]
-    )
-    national_transform = np.einsum("r,rkj->kj", region_weights, transform)
-    national_applied = np.sqrt(
-        (national_transform**2 * scales.national_sd**2).sum(axis=1)
-    )
     national_sampling = np.sqrt(
-        (region_weights[:, None] ** 2 * regional_sampling**2).sum(axis=0)
-    )
-    national_systematic = np.sqrt(
-        (region_weights[:, None] ** 2 * regional_systematic**2).sum(axis=0)
+        (sds.region_weights[:, None] ** 2 * regional_sampling**2).sum(axis=0)
     )
 
     def row(
@@ -320,57 +279,34 @@ def uncertainty_payload(
         national_sd: float,
         systematic_raw_sd: float | None,
         systematic_sd: float,
-        seat_share: float,
         q: float,
         polled: bool,
         fallback: bool,
         eligible: bool,
         sampling_exact: bool,
     ) -> dict[str, object]:
-        regional_sd = math.hypot(sampling_sd, systematic_sd)
-        combined_sd = math.hypot(national_sd, regional_sd)
-        reference = region_mean[region] if region is not None else mean
-        seat_raw = config.sigma_seat * share_scale_array(reference, config)
-        seat_q = reference / reference.sum()
-        seat_sd = _centred_sd(seat_raw, seat_q)
-        result = _poll_budget(evidence_key, aggregation, sampling)
-        result.update(
-            {
-                "poll_average": average,
-                "baseline_share": baseline,
-                "swing": swing,
-                "sampling_source": "national"
-                if region is None
-                else ("national_fallback" if fallback else "crossbreaks"),
-                "sampling_sd": sampling_sd,
-                "sampling_exact": sampling_exact,
-                "share_scale": float(share_scale_array(np.array([average]), config)[0]),
-                "national_share_scale": float(
-                    share_scale_array(inputs.national_average, config)[k]
-                ),
-                "national_raw_sd": float(scales.national_sd[k]) if polled else 0.0,
-                "national_sd": national_sd,
-                "regional_systematic_raw_sd": systematic_raw_sd,
-                "regional_systematic_sd": systematic_sd,
-                "regional_sd": regional_sd,
-                "combined_sd": combined_sd,
-                "seat_reference_share": seat_share,
-                "seat_raw_sd": float(seat_raw[k]),
-                "seat_sd": float(seat_sd[k]),
-                "centring_weight": q,
-                "polled": polled,
-                "fallback": fallback,
-                "lambda_eligible": eligible,
-                "sampling_variance_fraction": (
-                    sampling_sd**2 / combined_sd**2 if combined_sd > 0 else 0.0
-                ),
-                "swing_interval": [
-                    swing - config.z * combined_sd,
-                    swing + config.z * combined_sd,
-                ],
-            }
+        return _poll_budget(evidence_key, aggregation, sampling) | error_row(
+            k,
+            config=config,
+            national_average=inputs.national_average,
+            reference=sds.mean if region is None else sds.region_mean[region],
+            average=average,
+            baseline=baseline,
+            swing=swing,
+            sampling_source="national"
+            if region is None
+            else ("national_fallback" if fallback else "crossbreaks"),
+            sampling_sd=sampling_sd,
+            sampling_exact=sampling_exact,
+            national_raw_sd=float(scales.national_sd[k]) if polled else 0.0,
+            national_sd=national_sd,
+            systematic_raw_sd=systematic_raw_sd,
+            systematic_sd=systematic_sd,
+            centring_weight=q,
+            polled=polled,
+            fallback=fallback,
+            eligible=eligible,
         )
-        return result
 
     national_budget: dict[str, object] = {}
     for k, party in enumerate(inputs.party_ids):
@@ -384,10 +320,9 @@ def uncertainty_payload(
             swing=average - baseline if inputs.national_polled[k] else 0.0,
             evidence_key=(None, party),
             sampling_sd=float(national_sampling[k]),
-            national_sd=float(national_applied[k]),
+            national_sd=float(sds.national[k]),
             systematic_raw_sd=None,
-            systematic_sd=float(national_systematic[k]),
-            seat_share=float(mean[k]),
+            systematic_sd=float(sds.regional[k]),
             q=float(scales.national_weight[k]),
             polled=bool(inputs.national_polled[k]),
             fallback=False,
@@ -424,10 +359,9 @@ def uncertainty_payload(
                 swing=float(inputs.region_swing[r, k]),
                 evidence_key=key,
                 sampling_sd=float(regional_sampling[r, k]),
-                national_sd=float(regional_national[r, k]),
+                national_sd=float(sds.national_by_region[r, k]),
                 systematic_raw_sd=float(scales.regional_systematic_sd[r, k]),
-                systematic_sd=float(regional_systematic[r, k]),
-                seat_share=float(region_mean[r, k]),
+                systematic_sd=float(sds.regional_by_region[r, k]),
                 q=float(scales.regional_weight[r, k]),
                 polled=polled,
                 fallback=fallback,
@@ -446,7 +380,7 @@ def uncertainty_payload(
                     ),
                     "sampling_shape": float(scales.regional_sampling_shape[r, k]),
                     "sampling_scale": float(scales.regional_sampling_scale[r]),
-                    "region_turnout_weight": float(region_weights[r]),
+                    "region_turnout_weight": float(sds.region_weights[r]),
                     "national_reach": bool(scales.national_reach[r, k]),
                 }
             )

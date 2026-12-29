@@ -1,9 +1,16 @@
+{% set run_id = run.election_id if run else none -%}
 <nav class="uncertainty-nav">
-  <a href="{{ url_for('uncertainty.uncertainty_hub') }}">Overview</a> ·
-  <a href="{{ url_for('uncertainty.uncertainty_calibration') }}">Calibration</a> ·
-  <a href="{{ url_for('uncertainty.uncertainty_validation') }}">Validation</a> ·
-  <a href="{{ url_for('uncertainty_runs.budget', election_id=run.election_id if run else none) }}">Error budget</a> ·
-  <a href="{{ url_for('uncertainty_runs.results', election_id=run.election_id if run else none) }}">Results</a> ·
-  <a href="{{ url_for('uncertainty_runs.history') }}">Odds history</a> ·
-  <a href="{{ url_for('uncertainty_explorer.simulations', election_id=run.election_id if run else none) }}">Explore simulations</a>
+  <a href="{{ url_for(pages.hub) }}">Overview</a> ·
+{%- if pages.calibration %}
+  <a href="{{ url_for(pages.calibration) }}">Calibration</a> ·
+{%- endif %}
+{%- if pages.validation %}
+  <a href="{{ url_for(pages.validation) }}">Validation</a> ·
+{%- endif %}
+  <a href="{{ url_for(pages.runs ~ '.budget', election_id=run_id) }}">Error budget</a> ·
+  <a href="{{ url_for(pages.runs ~ '.results', election_id=run_id) }}">Results</a> ·
+  <a href="{{ url_for(pages.runs ~ '.history') }}">Odds history</a>
+{%- if pages.explorer %} ·
+  <a href="{{ url_for(pages.explorer ~ '.simulations', election_id=run_id) }}">Explore simulations</a>
+{%- endif %}
 </nav>

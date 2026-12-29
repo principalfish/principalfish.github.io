@@ -1,0 +1,60 @@
+{% extends "uncertainty_budget.html" %}
+{% block scale_notes %}
+{% if groups %}
+<p>All shares and errors are percentage points. The two ballots have their own polls, averages and
+  errors, so each has its own tables: <a href="#constituency-region-national">constituency ballot</a>
+  and <a href="#list-region-national">list ballot</a>. Raw SD describes an error before centring;
+  applied SD includes it. The national and regional errors use the same draws on both ballots, each
+  scaled to that ballot's shares.</p>
+<p>The combined polling SD is √(national² + regional systematic² + sampling²). Its normal band
+  excludes the local error of each constituency, λ, clamping and renormalisation; it is
+  <strong>not the simulation outcome interval</strong>. The list has no local error, because its
+  votes are counted by region.</p>
+{% else %}
+<p class="alert"><strong>This run stored its ranges but not its error budget</strong>, so the polls
+  behind each average and the size of each error can't be shown. Run the model for {{ run.as_of }}
+  again to store them.</p>
+{% endif %}
+{% endblock %}
+{% block average_notes %}
+{% set newest_poll = groups[0].newest_poll if groups %}
+{% if groups %}
+{% set budget = mapping(run.stored.national.get('budget')) %}
+<p>Every poll is Scotland-wide, so all regions share one average and take the same swing, and the
+  sampling error is the same in each. The polls behind an average are in the Scotland table's
+  evidence column: <code>share</code> is the party's figure in the poll, <code>weight</code> the
+  poll's weight in the average and <code>uncapped_weight</code> its weight before the limit on its
+  pollster. The average is the shares' mean by weight. In a region's
+  table the baseline is the region's own, but the average and the swing are Scotland's.</p>
+{% if budget.list_takes_constituency_swing %}
+<p><strong>No list poll counted</strong>, so the list takes the constituency swing and the
+  constituency ballot's polling errors, with no average of its own.</p>
+{% endif %}
+{% if budget.last_election %}
+<p>Swings start from the {{ budget.last_election.name }}. Only polls begun after its polling day,
+  {{ budget.last_election.polling_day }}, count.</p>
+{% endif %}
+{% if newest_poll %}
+<p>Newest poll counted: {{ newest_poll.pollster }}, whose fieldwork ended on
+  {{ newest_poll.fieldwork_end }}.</p>
+{% endif %}
+<p>Regional errors largely cancel out over Scotland, so the Scotland tables also give the errors as
+  they are within any one region.</p>
+<p>The fall fraction is how much of its regional share a party loses on the central swing. The
+  proportional fraction it gives runs from 0 (every constituency in the region moves by the same
+  points) to 1 (each loses in proportion to the party's strength there). Each simulation works out
+  its own. The swing-type spread is the SD of the party's own random addition to that fraction, λ,
+  and is wider where the party falls than where it rises.
+  On the list, a region moves as a whole, so neither changes its share.</p>
+{% endif %}
+{% endblock %}
+{% block settings %}
+{% set budget = mapping(run.stored.national.get('budget')) %}
+{% if budget.config %}
+<details>
+  <summary>Stored settings and national aggregation assumptions</summary>
+  <pre>{{ {'config': budget.config, 'sampling': budget.sampling}|round_display|tojson(indent=2) }}</pre>
+  <p>{{ budget.shared_error_scope }}. {{ budget.sampling_assumption }}.</p>
+</details>
+{% endif %}
+{% endblock %}

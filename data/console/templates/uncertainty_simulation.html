@@ -2,7 +2,7 @@
 {% block heading %}Simulation #{{ index if index is defined else '?' }}{% endblock %}
 {% block diagnostics %}{% if index is defined %}
 <p>
-  <a class="button" href="{{ url_for('uncertainty_explorer.simulations', election_id=run.election_id) }}">← Back to all simulations</a>
+  <a class="button" href="{{ url_for(pages.explorer ~ '.simulations', election_id=run.election_id) }}">← Back to all simulations</a>
 </p>
 <section class="card">
   <h3>National result</h3>
@@ -21,8 +21,14 @@
         <th scope="col">Party</th>
         <th class="num" scope="col">Central seats</th>
         <th class="num" scope="col">Simulated seats</th>
-        <th class="num" scope="col">Central vote</th>
-        <th class="num" scope="col">Simulated vote</th>
+        {%- if raw.list_draws %}
+        <th class="num" scope="col">Central constituency + list</th>
+        <th class="num" scope="col">Simulated constituency + list</th>
+        <th class="num" scope="col">Central list vote</th>
+        <th class="num" scope="col">Simulated list vote</th>
+        {%- endif %}
+        <th class="num" scope="col">Central {{ "constituency " if raw.list_draws }}vote</th>
+        <th class="num" scope="col">Simulated {{ "constituency " if raw.list_draws }}vote</th>
         <th class="num" scope="col">Saved globally centred national error</th>
         <th class="num" scope="col">Swing-type draw</th>
         <th class="num" scope="col">λ where falling / rising</th>
@@ -35,6 +41,14 @@
           <td>{{ labels.parties.get(party|string, party) }}</td>
           <td class="num">{{ central.totals.get(party|string, 0) }}</td>
           <td class="num">{{ draws.seats[index, k] }}</td>
+          {%- if raw.list_draws %}
+          {%- set split = central.split %}
+          {%- set list_seats = raw.list_draws.seats[index, k] %}
+          <td class="num">{{ split.constituency.get(party|string, 0) }} + {{ split.list.get(party|string, 0) }}</td>
+          <td class="num">{{ draws.seats[index, k] - list_seats }} + {{ list_seats }}</td>
+          <td class="num">{{ fmt(split.list_vote.get(party|string, 0)) }}</td>
+          <td class="num">{{ fmt(raw.list_draws.vote[index, k]|float) }}</td>
+          {%- endif %}
           <td class="num">{{ fmt(central.vote.get(party|string, 0)) }}</td>
           <td class="num">{{ fmt(draws.vote[index, k]|float) }}</td>
           <td class="num">{{ fmt(draws.e_nat[index, k]|float) }}</td>
@@ -51,42 +65,38 @@
 </section>
 {% if regional_errors %}
 <section class="card">
-  <h3>Exact applied regional polling swings</h3>
+  <h3>Exact applied regional polling swings{{ ", constituency ballot" if list_errors }}</h3>
   <p>Verified against the saved results. Central swing + applied national error + total regional
     error gives the shared polling swing before seat noise. Two things change how it is blended
     between uniform and proportional in each seat: a party that loses a large part of its regional
     share loses more where it was strong, and the party's own λ adds a random part. Each seat
     decomposition shows both. Tail frequencies are
     two-sided marginal normal tails, not the probability of this whole election.</p>
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">Region</th>
-          <th scope="col">Party</th>
-          <th class="num" scope="col">Central Δ</th>
-          <th class="num" scope="col">Applied national (SD; z; 1 in N)</th>
-          <th class="num" scope="col">Regional (SD; z; 1 in N)</th>
-          <th class="num" scope="col">Effective polling swing</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for row in regional_errors %}
-          <tr>
-            <td>{{ labels.regions.get(row.region, row.region) }}</td>
-            <td>{{ labels.parties.get(row.party, row.party) }}{% if row.exclusion %}<br>{{ row.exclusion }}{% endif %}</td>
-            <td class="num">{{ fmt(row.swing) }}</td>
-            {% for term in [row.national, row.regional] %}
-              <td class="num">{{ fmt(term.value) }} ({{ fmt(term.sd) }}; {{ fmt(term.z) }}; {{ fmt(term.one_in, '.1f') }})</td>
-            {% endfor %}
-            <td class="num">{{ fmt(row.effective) }}</td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+{% include '_uncertainty_regional_errors.html' %}
 </section>
 {% endif %}
+{%- if list_errors %}
+<section class="card">
+  <h3>Exact applied regional polling swings, list ballot</h3>
+  <p>The two ballots share their national and regional draws, each scaled to that ballot's shares, and
+    their sampling errors are related. A region's list share moves by the effective polling swing, then
+    the shares are scaled to 100%.</p>
+{% with regional_errors = list_errors %}{% include '_uncertainty_regional_errors.html' %}{% endwith %}
+</section>
+{% for count in counts %}
+<section class="card" id="list-seats-{{ count.region }}">
+  <h3>{{ labels.regions.get(count.region, count.region) }}: list seats, round by round</h3>
+  {%- if loop.first %}
+  <p>Each round divides a party's list share by one more than the seats it holds in the region,
+    constituencies included. The largest result takes the seat. "-" is a party that cannot win a list
+    seat, or has no votes.</p>
+  {%- endif %}
+  <p>Central forecast's list seats here:
+    {% for party, seats in (central.region_split.get(count.region) or {}).get('list', {}).items() %}{{ labels.parties.get(party, party) }} {{ seats }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+{% include '_uncertainty_list_count.html' %}
+</section>
+{% endfor %}
+{%- endif %}
 {% if not regional_errors %}
 <section class="card">
   <h3>Saved regional errors</h3>
@@ -113,7 +123,7 @@
 </section>
 {% endif %}
 <section class="card">
-  <h3>{{ flips|length }} seats flipped from the central projection</h3>
+  <h3>{{ flips|length }} {{ "constituencies" if raw.list_draws else "seats" }} flipped from the central projection</h3>
   <div class="table-wrap">
     <table>
       <thead>
@@ -131,12 +141,12 @@
           {% set sid = draws.seat_ids[s]|string %}
           {% set label = labels.seats.get(sid, {}) %}
           <tr>
-            <td><a href="{{ url_for('uncertainty_explorer.seat', seat_id=sid, election_id=run.election_id) }}">{{ label.get('name', sid) }}</a></td>
+            <td><a href="{{ url_for(pages.explorer ~ '.seat', seat_id=sid, election_id=run.election_id) }}">{{ label.get('name', sid) }}</a></td>
             <td>{{ labels.regions.get(label.get('region'), '-') }}</td>
             <td>{{ labels.parties.get(draws.party_ids[draws.projected_winner[s]]|string, '?') }}</td>
             <td>{{ labels.parties.get(draws.party_ids[draws.winner[index, s]]|string, '?') }}</td>
             <td class="num">{{ fmt(draws.margin[index, s]|float) }}</td>
-            <td><a href="{{ url_for('uncertainty_explorer.simulation_seat', index=index, seat_id=sid, election_id=run.election_id) }}">Explain</a></td>
+            <td><a href="{{ url_for(pages.explorer ~ '.simulation_seat', index=index, seat_id=sid, election_id=run.election_id) }}">Explain</a></td>
           </tr>
         {% else %}
           <tr>
@@ -150,7 +160,7 @@
   <summary>Explain any seat in this simulation</summary>
   <ul>
     {% for sid in draws.seat_ids %}
-      <li><a href="{{ url_for('uncertainty_explorer.simulation_seat', index=index, seat_id=sid,
+      <li><a href="{{ url_for(pages.explorer ~ '.simulation_seat', index=index, seat_id=sid,
           election_id=run.election_id) }}">{{ labels.seats.get(sid|string, {}).get('name', sid) }}</a></li>
     {% endfor %}
   </ul>

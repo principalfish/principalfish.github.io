@@ -20,6 +20,7 @@ from console.shared.trends import load_trend_entries, trend_entry_as_of_date
 from core.db import Database
 from core.electoral_votes import allocation_year, get_electoral_votes
 from core.schema import Election, ElectionType, Map, Party, Region, Seat, Vote
+from models.holyrood.run_holyrood_uns_model import is_list_seat
 
 FALLBACK_COLOURS = [
     "#1d4ed8",
@@ -199,8 +200,10 @@ def build_outputs_context(
                         Vote.elected,
                         Party.name,
                         Party.colour,
+                        Seat.seat_name,
                     )
                     .join(Party, Vote.party_id == Party.id)
+                    .outerjoin(Seat, Vote.seat_id == Seat.id)
                     .where(Vote.election_id.in_(election_ids))
                     .order_by(Vote.election_id.asc())
                 ).all()
@@ -212,6 +215,7 @@ def build_outputs_context(
                     elected,
                     party_name,
                     party_colour,
+                    seat_name,
                 ) in vote_rows:
                     if party_id is None:
                         continue
@@ -229,9 +233,15 @@ def build_outputs_context(
                         party_series[party_key] = series
 
                     idx = election_index[election_id]
-                    series["vote_totals"][idx] = float(
-                        series["vote_totals"][idx]
-                    ) + float(vote_total or 0.0)
+                    # The vote is the constituency ballot's. Every list seat of a
+                    # region repeats that region's votes on the other ballot.
+                    if not (
+                        election_type == ElectionType.holyrood_uns
+                        and is_list_seat(seat_name or "")
+                    ):
+                        series["vote_totals"][idx] = float(
+                            series["vote_totals"][idx]
+                        ) + float(vote_total or 0.0)
                     if elected:
                         series["seats"][idx] = int(series["seats"][idx]) + 1
 

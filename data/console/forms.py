@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import re
-from datetime import date, timedelta
+from dataclasses import dataclass
+from datetime import date
 
 from pydantic import (
     BaseModel,
@@ -21,11 +22,6 @@ from models.support.cli import (
     validate_half_life,
     validate_prior_weight,
 )
-from models.westminster.build_final_poll_errors import POLLING_DAYS
-
-# The first date the Westminster model can be run for: the day after the general
-# election it swings from.
-FIRST_WESTMINSTER_RUN = max(POLLING_DAYS) + timedelta(days=1)
 
 # The kinds of content the site export can be narrowed to, in the order the
 # console passes them to the script.
@@ -77,11 +73,27 @@ class ModelRunForm(BaseModel):
         return self
 
 
-class DateRangeForm(BaseModel):
-    """Validated query for GET /westminster/model/range/preview.
+@dataclass(frozen=True, slots=True)
+class FirstRunDate:
+    """The first date a model can be run for.
 
     Attributes:
-        start_date: First date to run, from :data:`FIRST_WESTMINSTER_RUN`.
+        day: The day after the election it swings from.
+        election: What kind of election that is, in words.
+    """
+
+    day: date
+    election: str
+
+
+class DateRangeForm(BaseModel):
+    """Validated query for GET /<section>/model/range/preview.
+
+    Validate with a :class:`FirstRunDate` as the ``context`` to refuse a range that
+    starts before it.
+
+    Attributes:
+        start_date: First date to run.
         end_date: Last date to run: on or after the first, and not in the future.
         lookback_days: Polling window for every date; None leaves it to the
             model's settings.
@@ -122,17 +134,18 @@ class DateRangeForm(BaseModel):
         return None if value is None else validate_half_life(value)
 
     @model_validator(mode="after")
-    def check_range(self) -> DateRangeForm:
-        """Require an ordered range between the last general election and today.
+    def check_range(self, info: ValidationInfo) -> DateRangeForm:
+        """Require an ordered range between the model's last election and today.
 
         Raises:
             ValueError: The range ends before it starts, or reaches outside that.
         """
         validate_date_range(self.start_date, self.end_date)
-        if self.start_date < FIRST_WESTMINSTER_RUN:
+        first = info.context
+        if isinstance(first, FirstRunDate) and self.start_date < first.day:
             raise ValueError(
-                f"The start date can't be before {FIRST_WESTMINSTER_RUN}, the day "
-                "after the general election the model swings from"
+                f"The start date can't be before {first.day}, the day after the "
+                f"{first.election} the model swings from"
             )
         if self.end_date > date.today():
             raise ValueError("The end date can't be in the future")
@@ -145,7 +158,7 @@ class DateRangeForm(BaseModel):
 
 
 class DateRangeRunForm(BaseModel):
-    """Validated form data for POST /westminster/model/range/run/<token>.
+    """Validated form data for POST /<section>/model/range/run/<token>.
 
     The range is not here: it is the previewed one the token stands for.
     """

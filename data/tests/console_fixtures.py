@@ -29,8 +29,10 @@ from flask.testing import FlaskClient
 
 from console import create_app, db as console_db
 from console.sections import SECTIONS_BY_SLUG
+from console.shared.uncertainty.routes import section_runs
+from console.shared.uncertainty.run_data import RunRecord
 from console.us.matchups import race_map_name
-from console.westminster.uncertainty.run_data import stored_runs
+from console.westminster.uncertainty.runs import WESTMINSTER_UNCERTAINTY
 from core.db import Database
 from models.support.monte_carlo import load_draws
 from models.westminster import run_uns_model as runner
@@ -97,6 +99,11 @@ ALERT = re.compile(r'<div class="alert">(.*?)</div>', re.DOTALL)
 _HREF = re.compile(r'href="([^"]*)"')
 
 
+def westminster_runs(db: Database) -> list[RunRecord]:
+    """The stored Westminster runs the uncertainty pages show, newest first."""
+    return section_runs(db, WESTMINSTER_UNCERTAINTY)
+
+
 @pytest.fixture()
 def saved(
     db: Database,
@@ -109,17 +116,14 @@ def saved(
     monkeypatch.setattr(db.config, "simulations_path", str(path))
     monkeypatch.setattr(runner, "TREND_CACHE_JSON", tmp_path / "trend.json")
     monkeypatch.setattr(runner, "TREND_CACHE_META_JSON", tmp_path / "meta.json")
-    for module in ("runs", "explorer"):
-        monkeypatch.setattr(
-            f"console.westminster.uncertainty.{module}.get_db", lambda: db
-        )
+    monkeypatch.setattr("console.westminster.uncertainty.runs.get_db", lambda: db)
     _poll(db, westminster_world)
     cfg = _cfg(westminster_world)
     cfg = replace(
         cfg, uncertainty=replace(cfg.uncertainty, simulations=50, chunk_size=7)
     )
     runner.run_simulation(db, cfg)
-    record = stored_runs(db)[0]
+    record = westminster_runs(db)[0]
     draws, meta = load_draws(path)
     return {
         "path": path,

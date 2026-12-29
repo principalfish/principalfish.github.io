@@ -443,7 +443,6 @@ def _votes_as_averages(evidence: Evidence, db: Database) -> BallotAggregations:
     """The election's true shares on each ballot, as poll averages."""
     party_ids = {party.name: party.id for party in db.get_all_parties()}
     day = evidence.campaign.polling_day
-    everyone = HolyroodPollSample(0, ("votes", day, day), "votes", 1.0, _EVERYONE)
 
     def ballot(votes: Mapping[str, Mapping[str, int]]) -> HolyroodPollAggregation:
         shares = {
@@ -453,7 +452,20 @@ def _votes_as_averages(evidence: Evidence, db: Database) -> BallotAggregations:
             weighted_sums=shares,
             total_weights=dict.fromkeys(shares, 1.0),
             contributors=(),
-            samples=dict.fromkeys(shares, (everyone,)),
+            samples={
+                party_id: (
+                    HolyroodPollSample(
+                        poll_id=0,
+                        survey=("votes", day, day),
+                        pollster="votes",
+                        share=share,
+                        weight=1.0,
+                        uncapped_weight=1.0,
+                        sample_size=_EVERYONE,
+                    ),
+                )
+                for party_id, share in shares.items()
+            },
         )
 
     return ballot(evidence.result.constituencies), ballot(evidence.result.regions)

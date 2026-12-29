@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from numpy.typing import NDArray
 
-from console.westminster.uncertainty.run_data import RunRecord, mapping
+from console.shared.uncertainty.run_data import RunRecord, mapping
 from models.support.monte_carlo import (
     DrawsMeta,
+    ErrorDraws,
     SimulationDraws,
     SimulationFileError,
     deterministic_projection,
@@ -27,6 +29,56 @@ from models.support.simulation_replay import (
 )
 from models.support.swing import share_after_swing, swing_beyond_flat
 
+if TYPE_CHECKING:
+    from models.support.two_ballot_replay import ReplayedElection
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class ReplayedRun:
+    """One simulation worked out again: the constituencies and, if there is one, the list.
+
+    Attributes:
+        constituency: The errors, shares and scales behind every constituency.
+        election: Both ballots and the list seats, in a parliament with a list ballot.
+    """
+
+    constituency: ReplayedSimulation
+    election: ReplayedElection | None = None
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class RawRun:
+    """A stored run's raw simulations, checked against what was stored.
+
+    Attributes:
+        draws: The simulations. Everything is the constituencies', except ``seats``,
+            which counts seats of every kind.
+        seat_count: How many seats of every kind there are.
+        replay: Works one simulation out again, by its number.
+        list_draws: The list ballot's simulations, whose "seats" are the regions and
+            whose ``seats`` are the list seats won; None without a list ballot.
+    """
+
+    draws: SimulationDraws
+    seat_count: int
+    replay: Callable[[int], ReplayedRun]
+    list_draws: SimulationDraws | None = None
+
+
+def file_identity(path: Path) -> tuple[str, int, int, int]:
+    """What a cached file is known by, so that a replaced one is read again.
+
+    Raises:
+        SimulationFileError: The file is missing or cannot be reached.
+    """
+    try:
+        stat = path.stat()
+    except OSError as err:
+        raise SimulationFileError(
+            "Raw simulations are unavailable. Run the model with raw saving enabled."
+        ) from err
+    return str(path.resolve()), stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size
+
 
 @lru_cache(maxsize=2)
 def _load(
@@ -36,22 +88,61 @@ def _load(
 
 
 def raw_run(path: Path, run: RunRecord) -> SimulationDraws:
-    """Cache by file identity; a replaced or missing file cannot leave stale data."""
+    """Read a one-ballot run's file and check it is the stored run's."""
+    identity = file_identity(path)
     try:
-        stat = path.stat()
-        draws, meta = _load(
-            str(path.resolve()), stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size
-        )
+        draws, meta = _load(*identity)
     except OSError as err:
         raise SimulationFileError(
             "Raw simulations are unavailable. Run the model with raw saving enabled."
         ) from err
+    check_run(
+        draws,
+        meta,
+        run,
+        config_hash=draws.config_hash,
+        input_hash=input_fingerprint(draws.replay.inputs) if draws.replay else None,
+        seat_count=len(draws.seat_ids),
+    )
+    return draws
+
+
+def one_ballot_run(path: Path, run: RunRecord) -> RawRun:
+    """A run whose only seats are constituencies."""
+    draws = raw_run(path, run)
+    return RawRun(
+        draws, len(draws.seat_ids), lambda index: ReplayedRun(replay(path, index))
+    )
+
+
+def check_run(
+    draws: SimulationDraws,
+    meta: DrawsMeta,
+    run: RunRecord,
+    *,
+    config_hash: str,
+    input_hash: str | None,
+    seat_count: int,
+) -> None:
+    """Check that a raw file's simulations are the ones a run was summarised from.
+
+    Args:
+        draws: The simulations, with seats of every kind in ``seats``.
+        meta: The run the file says it belongs to.
+        run: The stored run.
+        config_hash: The settings hash in the file.
+        input_hash: The inputs' fingerprint, or None if the file has none to replay.
+        seat_count: Seats of every kind in the parliament.
+
+    Raises:
+        SimulationFileError: The file is of another run, or its figures differ.
+    """
     national = run.stored.national
     if (
         meta.election_id != run.election_id
         or meta.as_of_date != run.as_of
         or draws.seed != national.get("seed")
-        or draws.config_hash != national.get("config_hash")
+        or config_hash != national.get("config_hash")
         or draws.count != national.get("simulations")
         or set(map(str, draws.party_ids)) != set(mapping(national.get("parties")))
     ):
@@ -67,14 +158,18 @@ def raw_run(path: Path, run: RunRecord) -> SimulationDraws:
     ):
         raise SimulationFileError("Raw region ids do not match the stored run")
     saved_hash = national.get("input_hash")
-    if (
-        saved_hash
-        and draws.replay
-        and saved_hash != input_fingerprint(draws.replay.inputs)
-    ):
+    if saved_hash and input_hash and saved_hash != input_hash:
         raise SimulationFileError(
             "Raw inputs do not match this stored run; a same-date rerun replaced it."
         )
+    check_finite(draws)
+    if (draws.seats < 0).any() or not (draws.seats.sum(axis=1) == seat_count).all():
+        raise SimulationFileError("Raw file contains invalid seat totals")
+    _check_outcomes(draws, run)
+
+
+def check_finite(draws: SimulationDraws) -> None:
+    """Refuse simulations with a missing or infinite figure."""
     for array in (
         draws.vote,
         draws.swing_type,
@@ -84,12 +179,6 @@ def raw_run(path: Path, run: RunRecord) -> SimulationDraws:
     ):
         if not np.isfinite(array).all():
             raise SimulationFileError("Raw file contains non-finite values")
-    if (draws.seats < 0).any() or not (
-        draws.seats.sum(axis=1) == len(draws.seat_ids)
-    ).all():
-        raise SimulationFileError("Raw file contains invalid seat totals")
-    _check_outcomes(draws, run)
-    return draws
 
 
 def outcome_tail(national: Mapping[str, Any]) -> float:
@@ -122,23 +211,7 @@ def _check_outcomes(draws: SimulationDraws, run: RunRecord) -> None:
             .astype(int)
             .tolist()
         )
-        votes = np.quantile(draws.vote[:, k], [tail, 1 - tail])
-        # Summaries round float64 quantiles to 0.01 points; raw votes retain
-        # float32 precision. A value can cross a rounding boundary on storage.
-        tolerance = 0.005 + float(np.spacing(np.abs(draws.vote[:, k])).max())
-        saved_votes = item.get("v")
-        votes_match = (
-            isinstance(saved_votes, list)
-            and len(saved_votes) == 2
-            and all(
-                isinstance(value, int | float) and math.isfinite(value)
-                for value in saved_votes
-            )
-            and all(
-                abs(float(value) - saved) <= tolerance
-                for value, saved in zip(votes, saved_votes)
-            )
-        )
+        votes_match = votes_agree(draws.vote[:, k], item.get("v"), tail)
         # Summaries stored before mean seats have none; one that has a mean
         # must be this file's, rounded to its 2 dp.
         saved_mean = item.get("mean")
@@ -172,6 +245,25 @@ def _check_outcomes(draws: SimulationDraws, run: RunRecord) -> None:
                 )
 
 
+def votes_agree(votes: NDArray[np.float32], saved: object, tail: float) -> bool:
+    """Whether a party's simulated votes have the interval that was stored for them."""
+    if not (
+        isinstance(saved, list)
+        and len(saved) == 2
+        and all(
+            isinstance(value, int | float) and math.isfinite(value) for value in saved
+        )
+    ):
+        return False
+    # Summaries round float64 quantiles to 0.01 points; raw votes retain
+    # float32 precision. A value can cross a rounding boundary on storage.
+    tolerance = 0.005 + float(np.spacing(np.abs(votes)).max())
+    return all(
+        abs(float(value) - stored) <= tolerance
+        for value, stored in zip(np.quantile(votes, [tail, 1 - tail]), saved)
+    )
+
+
 def majority_threshold(run: RunRecord, draws: SimulationDraws) -> int | None:
     if draws.replay:
         return draws.replay.config.majority_threshold
@@ -182,9 +274,16 @@ def majority_threshold(run: RunRecord, draws: SimulationDraws) -> int | None:
 
 
 def filter_draws(
-    draws: SimulationDraws, args: Mapping[str, str], threshold: int | None
+    draws: SimulationDraws,
+    args: Mapping[str, str],
+    threshold: int | None,
+    seat_count: int | None = None,
 ) -> NDArray[np.bool_]:
-    """Combine all requested predicates; reject invalid filters, never ignore them."""
+    """Combine all requested predicates; reject invalid filters, never ignore them.
+
+    ``seat_count`` is the number of seats of every kind, if not all are constituencies.
+    """
+    most = len(draws.seat_ids) if seat_count is None else seat_count
     mask = np.ones(draws.count, dtype=bool)
     for name in ("majority", "largest"):
         if not args.get(name):
@@ -215,7 +314,7 @@ def filter_draws(
                 value = int(args[key]) if args.get(key) else None
             except ValueError as err:
                 raise SimulationFileError("Seat bounds must be whole numbers") from err
-            if value is not None and not 0 <= value <= len(draws.seat_ids):
+            if value is not None and not 0 <= value <= most:
                 raise SimulationFileError("Seat bounds must lie within the seat count")
             bounds.append(value)
         lo, hi = bounds
@@ -266,10 +365,7 @@ def _replay(
 
 
 def replay(path: Path, index: int) -> ReplayedSimulation:
-    stat = path.stat()
-    return _replay(
-        str(path.resolve()), stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size, index
-    )
+    return _replay(*file_identity(path), index)
 
 
 def normal_term(value: float, sd: float) -> dict[str, float | None]:
@@ -345,3 +441,24 @@ def seat_decomposition(
         "fallback": bool(clamped.sum() <= 0),
         "winner": str(inputs.party_ids[int(result.projection.winner[0, s])]),
     }
+
+
+def central_decomposition(
+    draws: SimulationDraws, result: ReplayedSimulation, seat_id: int
+) -> dict[str, Any]:
+    """The central forecast's working for a seat: a simulation with no errors.
+
+    Args:
+        draws: The ballot's simulations.
+        result: Any replayed simulation of theirs, for the error sizes.
+        seat_id: The seat.
+    """
+    if draws.replay is None:
+        raise SimulationFileError("No supported input snapshot for exact decomposition")
+    inputs, config = draws.replay.inputs, draws.replay.config
+    central = replace(
+        result,
+        errors=ErrorDraws.zeros(inputs),
+        projection=deterministic_projection(inputs, config),
+    )
+    return seat_decomposition(draws, central, seat_id)

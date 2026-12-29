@@ -1,30 +1,41 @@
 {% extends "base.html" %}
 {% block content %}
   <section class="card">
-    <h2>Westminster Uncertainty</h2>
+    <h2>{{ pages.label }} Uncertainty</h2>
     {% include "_uncertainty_nav.html" %}
     <p>
       Diagnostics for the polling-error model behind the projection's ranges
       and odds.
     </p>
     <p class="uncertainty-stored">{{ stored }}</p>
+    {%- if without_ranges %}
+    <p>{{ without_ranges }} stored run{{ " has" if without_ranges == 1 else "s have" }} no ranges, only
+      a central projection.</p>
+    {%- endif %}
     <ul>
+      {%- if pages.calibration %}
       <li>
-        <a href="{{ url_for('uncertainty.uncertainty_calibration') }}">Calibration</a>:
+        <a href="{{ url_for(pages.calibration) }}">Calibration</a>:
         every setting in use, where its value comes from, and the historical
         tables the calibrated ones were fitted on.
       </li>
+      {%- endif %}
+      {%- if pages.validation %}
       <li>
-        <a href="{{ url_for('uncertainty.uncertainty_validation') }}">Validation</a>:
+        <a href="{{ url_for(pages.validation) }}">Validation</a>:
         conditional historical coverage, favourite reliability, residual tails,
         and Monte Carlo precision on frozen inputs.
       </li>
-      <li><a href="{{ url_for('uncertainty_runs.budget') }}">Error budget</a>: polling evidence and raw versus applied error scales.</li>
-      <li><a href="{{ url_for('uncertainty_runs.results') }}">Simulation results</a>: odds, outcome ranges, histograms and competitive seats.</li>
-      <li><a href="{{ url_for('uncertainty_runs.history') }}">Odds history</a>: every retained national summary.</li>
-      <li><a href="{{ url_for('uncertainty_explorer.simulations') }}">Explore simulations</a>: filter outcomes, inspect draws and explain individual seats.</li>
+      {%- endif %}
+      <li><a href="{{ url_for(pages.runs ~ '.budget') }}">Error budget</a>: polling evidence and raw versus applied error scales.</li>
+      <li><a href="{{ url_for(pages.runs ~ '.results') }}">Simulation results</a>: odds, outcome ranges, histograms and competitive seats.</li>
+      <li><a href="{{ url_for(pages.runs ~ '.history') }}">Odds history</a>: every retained national summary.</li>
+      {%- if pages.explorer %}
+      <li><a href="{{ url_for(pages.explorer ~ '.simulations') }}">Explore simulations</a>: filter outcomes, inspect draws and explain individual seats.</li>
+      {%- endif %}
     </ul>
   </section>
+  {%- if preview or preview_error %}
   <section class="card uncertainty-export">
     <h2>Published export</h2>
     {% if preview_error %}
@@ -63,4 +74,5 @@
       {% endif %}
     {% endif %}
   </section>
+  {%- endif %}
 {% endblock %}

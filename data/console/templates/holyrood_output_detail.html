@@ -1,0 +1,95 @@
+{% extends "model_output_detail.html" %}
+{% macro name(party) %}{{ labels.parties.get(party, party) }}{% endmacro %}
+{% macro points(now, before) %}{{ "%+.1f"|format(now - before) if baseline_election else "-" }}{% endmacro %}
+{% block tables %}
+  <section class="card">
+    <h3>Seat Totals by Party</h3>
+    <p>Each ballot's votes are counted on their own. A region's list votes are stored with each of its
+      list seats, and are counted once.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Party</th>
+            <th class="num">Seats Won</th>
+            <th class="num">Constituency + list</th>
+            <th class="num">Diff vs base election</th>
+            <th class="num">Constituency vote %</th>
+            <th class="num">Diff vs base</th>
+            <th class="num">List vote %</th>
+            <th class="num">Diff vs base</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for party in parties %}
+            <tr>
+              <td>{{ name(party) }}</td>
+              <td class="num">{{ totals.get(party, 0) }}</td>
+              <td class="num">{{ split.constituency.get(party, 0) }} + {{ split.list.get(party, 0) }}</td>
+              <td class="num">{{ "%+d"|format(totals.get(party, 0) - totals_before.get(party, 0)) if baseline_election else "-" }}</td>
+              {% for ballot in ("vote", "list_vote") %}
+                <td class="num">{{ "%.1f"|format(split[ballot].get(party, 0)) }}</td>
+                <td class="num">{{ points(split[ballot].get(party, 0), split_before[ballot].get(party, 0)) }}</td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% for ballot, title in (("vote", "Constituency"), ("list_vote", "List")) %}
+  <section class="card">
+    <h3>Region / Party {{ title }} Vote % (Diff vs base election)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Party</th>
+            {% for region in regions %}
+              <th class="num">{{ labels.regions.get(region, region) }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for party in parties %}
+            <tr>
+              <td>{{ name(party) }}</td>
+              {% for region, block in regions.items() %}
+                {% set now = block[ballot].get(party, 0) %}
+                <td class="num">{{ "%.1f"|format(now) }} ({{ points(now, (regions_before.get(region) or {}).get(ballot, {}).get(party, 0)) }})</td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endfor %}
+{% endblock %}
+{% block seat_table %}
+    <p>A list seat's number is only the order in which its region's seats were won, so it is not compared
+      with the base election. Its votes are its region's.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Seat</th>
+            <th>Projected Winner</th>
+            <th>Votes</th>
+            <th>Change vs base election</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in seats %}
+            <tr>
+              <td>{{ row.seat_name }}</td>
+              <td>{{ name(row.winner) if row.winner else "Not stored" }}</td>
+              <td>{% for party, votes in row.votes %}{{ name(party) }} {{ "{:,.0f}".format(votes) }}{% if not loop.last %}; {% endif %}{% endfor %}</td>
+              <td>{% if row.is_list %}List seat{% elif not row.was %}N/A{% elif row.is_change %}Changed ({{ name(row.was) }} → {{ name(row.winner) }}){% else %}No change{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+{% endblock %}

@@ -7,7 +7,7 @@ import json
 import re
 from collections import Counter
 from collections.abc import Collection
-from dataclasses import replace
+from dataclasses import asdict, replace
 from datetime import date, timedelta
 from itertools import count
 from pathlib import Path
@@ -15,7 +15,9 @@ from typing import Any
 
 import numpy as np
 import pytest
+from pydantic import ValidationError
 
+from core.config import DatabaseConfig
 from core.db import Database
 from core.schema import ElectionType, Seat
 from models.holyrood import (
@@ -35,7 +37,13 @@ from models.holyrood.holyrood_uncertainty import (
 )
 from models.support.history import HistoryRecomputationError
 from models.support.io import OutputPublicationError
-from models.support.persistence import StoredUncertainty, load_uncertainty
+from models.support.monte_carlo import deterministic_projection
+from models.support.persistence import (
+    StoredUncertainty,
+    UncertaintyPayload,
+    load_uncertainty,
+)
+from models.support.poll_average import PollAveraging
 from models.support.public_uncertainty import seat_bands
 from models.support.two_ballot import (
     TWO_BALLOT_KERNEL_VERSION,
@@ -43,7 +51,15 @@ from models.support.two_ballot import (
     TwoBallotInputs,
     TwoBallotRun,
     ballot_scales,
+    list_rounds,
     run_two_ballot_simulations,
+)
+from models.support.two_ballot_replay import (
+    TwoBallotFile,
+    load_two_ballot_draws,
+    replay_election,
+    save_two_ballot_draws,
+    two_ballot_fingerprint,
 )
 from models.support.uncertainty import UncertaintyConfigError
 from tests import test_holyrood_model as holy
@@ -72,7 +88,13 @@ def _sample(
     pollster: str, weight: float, size: int | None = 1500
 ) -> HolyroodPollSample:
     return HolyroodPollSample(
-        next(_POLL_IDS), (pollster, AS_OF, AS_OF), pollster, weight, size
+        poll_id=next(_POLL_IDS),
+        survey=(pollster, AS_OF, AS_OF),
+        pollster=pollster,
+        share=0.0,  # Each party's average replaces it, in _polls.
+        weight=weight,
+        uncapped_weight=2 * weight,
+        sample_size=size,
     )
 
 
@@ -84,7 +106,10 @@ def _polls(
         {party: share * total for party, share in averages.items()},
         dict.fromkeys(averages, total),
         (),
-        dict.fromkeys(averages, samples),
+        {
+            party: tuple(replace(sample, share=share) for sample in samples)
+            for party, share in averages.items()
+        },
     )
 
 
@@ -99,7 +124,7 @@ def test_a_missing_sample_size_counts_as_the_setting(size: int | None) -> None:
             known, settings, CONFIG
         )
     # 1,000 people: 80% name a party, divided by the design effect of 1.5.
-    assert sampling_variances(unknown, SAMPLING, CONFIG)[1] == pytest.approx(
+    assert sampling_variances(unknown, SAMPLING, CONFIG)[1].variance == pytest.approx(
         40 * 60 / (1000 * 0.8 / 1.5)
     )
 
@@ -264,6 +289,16 @@ def _result_baseline() -> tuple[hmod.HolyroodBaseline, dict[str, int]]:
 BASELINE, PARTIES = _result_baseline()
 
 
+def _national_shares(votes: dict[int, dict[int, float]]) -> dict[int, float]:
+    """Each party's share in percent of all the votes."""
+    totals = dict.fromkeys(PARTIES.values(), 0.0)
+    for row in votes.values():
+        for party, value in row.items():
+            totals[party] += value
+    size = sum(totals.values())
+    return {party: 100 * value / size for party, value in totals.items()}
+
+
 def _forecast(
     *,
     list_polls: bool = True,
@@ -282,13 +317,8 @@ def _forecast(
     def swings(
         shares: dict[str, float], votes: dict[int, dict[int, float]]
     ) -> dict[int, dict[int, float]]:
-        totals = dict.fromkeys(PARTIES.values(), 0.0)
-        for row in votes.values():
-            for party, value in row.items():
-                totals[party] += value
-        size = sum(totals.values())
         return hmod.compute_holyrood_swings(
-            {party: 100 * value / size for party, value in totals.items()},
+            _national_shares(votes),
             {PARTIES[key]: share for key, share in shares.items()},
             set(BASELINE.list_votes),
         )
@@ -390,7 +420,9 @@ def test_without_errors_every_simulation_is_the_central_forecast(
 @pytest.fixture(scope="module")
 def simulated() -> tuple[TwoBallotInputs, TwoBallotRun]:
     _cfg, _ballots, inputs = _forecast()
-    return inputs, run_two_ballot_simulations(inputs, CONFIG, AS_OF.toordinal())
+    return inputs, run_two_ballot_simulations(
+        inputs, CONFIG, AS_OF.toordinal(), keep_raw=True
+    )
 
 
 def test_every_simulation_fills_all_129_seats(
@@ -467,10 +499,28 @@ def test_a_list_without_polls_takes_the_constituency_errors() -> None:
 # ── The report ────────────────────────────────────────────────────────────────
 
 
-@pytest.fixture(scope="module")
-def ranges(simulated: tuple[TwoBallotInputs, TwoBallotRun]) -> HolyroodRanges:
-    inputs, run = simulated
-    _cfg, ballots, _inputs = _forecast()
+def _ranges(
+    cfg: hmod.HolyroodSimulationConfig,
+    ballots: hmod.BallotAggregations,
+    inputs: TwoBallotInputs,
+    run: TwoBallotRun,
+    *,
+    excluded_party_ids: Collection[int] = (),
+) -> HolyroodRanges:
+    const_projected = hmod.project_constituency_seats(
+        BASELINE.constituency_votes,
+        cfg.swing_by_region_party,
+        BASELINE.region_by_seat_id,
+        others_party_ids=BASELINE.others_party_ids,
+        config=CONFIG,
+    )
+    list_projected = hmod.project_list_seats(
+        BASELINE.list_votes,
+        hmod.collect_constituency_wins(const_projected, BASELINE.region_by_seat_id),
+        BASELINE.list_seats_by_region,
+        cfg.list_swing_by_region_party or cfg.swing_by_region_party,
+        others_party_ids=BASELINE.others_party_ids,
+    )
     return HolyroodRanges(
         as_of_date=AS_OF,
         inputs=inputs,
@@ -478,11 +528,26 @@ def ranges(simulated: tuple[TwoBallotInputs, TwoBallotRun]) -> HolyroodRanges:
         config=CONFIG,
         settings=SAMPLING,
         constituency_polls=ballots[0],
-        list_polls=ballots[1],
+        list_polls=ballots[1] if cfg.list_swing_by_region_party else None,
+        last_election=evidence.LastElection(
+            "The last election",
+            date(2026, 5, 7),
+            _national_shares(BASELINE.constituency_votes),
+            _national_shares(BASELINE.list_votes),
+        ),
+        list_counts=hmod.central_list_counts(const_projected, list_projected, BASELINE),
+        excluded_party_ids=excluded_party_ids,
+        others_party_ids=BASELINE.others_party_ids,
         party_names=BASELINE.party_names,
         region_names={region: f"Region {region}" for region in BASELINE.list_votes},
         seat_names={seat.id: seat.seat_name for seat in BASELINE.seats},
     )
+
+
+@pytest.fixture(scope="module")
+def ranges(simulated: tuple[TwoBallotInputs, TwoBallotRun]) -> HolyroodRanges:
+    cfg, ballots, _inputs = _forecast()
+    return _ranges(cfg, ballots, *simulated)
 
 
 def _centred_sd(sigma: float, averages: dict[str, float], party: str) -> float:
@@ -496,6 +561,17 @@ def _centred_sd(sigma: float, averages: dict[str, float], party: str) -> float:
     weight = averages[party] / sum(averages.values())
     is_party = np.array([key == party for key in averages])
     return float(np.linalg.norm((is_party - weight) * raw))
+
+
+def _projected_shares(ballot: BallotInputs) -> dict[str, float]:
+    """The central forecast's national shares in percent, by party."""
+    simulation = ballot.simulation
+    shares = deterministic_projection(simulation, CONFIG).share[0]
+    mean = np.average(shares, axis=0, weights=simulation.seat_turnout)
+    return {
+        BASELINE.party_names[party]: float(share)
+        for party, share in zip(simulation.party_ids, mean, strict=True)
+    }
 
 
 def test_the_report_prints_the_evidence_and_errors_of_each_ballot(
@@ -558,7 +634,9 @@ def test_the_report_prints_the_evidence_and_errors_of_each_ballot(
             polling = (sampling**2 + national**2 + regional**2) ** 0.5
             expected = [sampling, national, regional, polling]
             if "Local" in columns:
-                expected.append(_centred_sd(CONFIG.sigma_seat, averages, name))
+                # Sized by the projected shares, which every party has.
+                projected = _projected_shares(ballot)
+                expected.append(_centred_sd(CONFIG.sigma_seat, projected, name))
             assert sds == [f"{sd:.2f}" for sd in expected]
 
     assert "Correlation of the two ballots' sampling errors: 0.80 (setting 0.8," in (
@@ -628,6 +706,151 @@ def test_the_report_prints_the_runs_own_numbers(ranges: HolyroodRanges) -> None:
     assert dict(printed) == {name: f"{p:.0%}" for name, p in chances.items()}
     order = [chances[name] for name, _ in printed]
     assert order == sorted(order, reverse=True)
+
+
+# ── The stored budget ─────────────────────────────────────────────────────────
+
+
+def _payload(ranges: HolyroodRanges) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The national and regional blocks stored for *ranges*, as read back."""
+    averaging = PollAveraging.for_run(AS_OF, hmod.load_holyrood_poll_average_config())
+    payload = evidence.uncertainty_payload(ranges, averaging)
+    national, regions = json.loads(json.dumps([payload.national, payload.regions]))
+    return national, regions
+
+
+def test_each_stored_average_can_be_worked_out_from_its_polls(
+    ranges: HolyroodRanges,
+) -> None:
+    national, _ = _payload(ranges)
+
+    for name, averages in (
+        ("constituency", CONSTITUENCY_AVERAGE),
+        ("list", LIST_AVERAGE),
+    ):
+        ballot = national["budget"]["ballots"][name]
+        for party, average in averages.items():
+            row = ballot["parties"][str(PARTIES[party])]
+            polls = row["polls"]
+            assert row["poll_count"] == len(polls) == 2
+            total = sum(poll["weight"] for poll in polls)
+            worked = sum(poll["share"] * poll["weight"] for poll in polls) / total
+            assert row["poll_average"] == pytest.approx(worked) == average
+            assert row["swing"] == pytest.approx(average - row["baseline_share"])
+            sizes = [ballot["polls"][str(poll["poll_id"])] for poll in polls]
+            assert [size["pollster"] for size in sizes] == ["a", "b"]
+            assert [size["is_size_assumed"] for size in sizes] == [False, True]
+            assert [size["n"] for size in sizes] == [1500, 1000]
+            assert [poll["uncapped_weight"] for poll in polls] == [4.0, 2.0]
+
+
+def test_the_stored_errors_are_those_the_run_printed(ranges: HolyroodRanges) -> None:
+    national, regions = _payload(ranges)
+    report = ranges_report(ranges, {})
+    texts = report.split("\nSeats, constituency and list")[0].split("\nList ballot\n")
+
+    for name, text in zip(("constituency", "list"), texts, strict=True):
+        printed = dict(re.findall(r"^  (\w+): .* = [\d.]+ +(.*)$", text, re.MULTILINE))
+        assert len(printed) >= 5
+        for party, columns in printed.items():
+            row = national["budget"]["ballots"][name]["parties"][str(PARTIES[party])]
+            shown = [
+                f"{row['average_n_eff']:,.0f}",
+                f"{row['sampling_sd']:.2f}",
+                f"{row['region_national_sd']:.2f}",
+                f"{row['region_systematic_sd']:.2f}",
+                f"{row['region_combined_sd']:.2f}",
+            ]
+            if name == "constituency":
+                shown.append(f"{row['seat_sd']:.2f}")
+            assert columns.split() == shown
+            for block in regions.values():
+                region = block["budget"][name][str(PARTIES[party])]
+                assert region["combined_sd"] == pytest.approx(row["region_combined_sd"])
+                assert region["swing"] == row["swing"]
+
+
+def test_the_national_share_moves_as_the_stored_errors_say(
+    ranges: HolyroodRanges,
+) -> None:
+    national, _ = _payload(ranges)
+    draws = ranges.run.draws
+    assert draws is not None
+
+    for name, ballot in (
+        ("constituency", ranges.inputs.constituency),
+        ("list", ranges.inputs.list_ballot),
+    ):
+        saved = draws.constituency if name == "constituency" else draws.list_ballot
+        turnout = np.bincount(
+            ballot.simulation.seat_region, weights=ballot.simulation.seat_turnout
+        )
+        errors = np.average(
+            saved.e_nat[:, np.newaxis] + saved.e_reg, axis=1, weights=turnout
+        )
+        rows = national["budget"]["ballots"][name]["parties"]
+        for k, party in enumerate(ballot.simulation.party_ids):
+            assert errors[:, k].std() == pytest.approx(
+                rows[str(party)]["combined_sd"], rel=0.2, abs=1e-6
+            )
+
+
+def test_the_stored_list_count_gives_the_central_list_seats(
+    ranges: HolyroodRanges,
+) -> None:
+    _, regions = _payload(ranges)
+
+    for region_id, seats in BASELINE.list_seats_by_region.items():
+        count = regions[str(region_id)]["list_count"]
+        votes = {int(party): value for party, value in count["votes"].items()}
+        # The region's votes once, not once for each of its seven seats.
+        assert sum(votes.values()) == pytest.approx(
+            sum(BASELINE.list_votes[region_id].values())
+        )
+        rounds = list_rounds(
+            votes,
+            {int(p): held for p, held in count["constituency_seats"].items()},
+            count["winners"],
+            cannot_win=count["cannot_win"],
+        )
+        assert len(rounds) == len(seats) == 7
+        assert count["cannot_win"] == [PARTIES["others"]]
+
+
+def test_a_borrowed_list_swing_is_stored_as_borrowed() -> None:
+    cfg, ballots, inputs = _forecast(list_polls=False)
+    run = run_two_ballot_simulations(inputs, CONFIG, 1)
+
+    national, _ = _payload(_ranges(cfg, ballots, inputs, run))
+
+    budget = national["budget"]
+    assert budget["list_takes_constituency_swing"] is True
+    assert budget["ballots"]["list"]["polls"] == {}
+    for party in CONSTITUENCY_AVERAGE:
+        row = budget["ballots"]["list"]["parties"][str(PARTIES[party])]
+        source = budget["ballots"]["constituency"]["parties"][str(PARTIES[party])]
+        assert row["sampling_source"] == "constituency_ballot"
+        assert row["poll_average"] is None
+        assert "polls" not in row
+        for name in ("swing", "sampling_sd", "national_sd"):
+            assert row[name] == pytest.approx(source[name])
+
+
+def test_an_excluded_partys_polls_are_stored_but_not_its_average() -> None:
+    green = PARTIES["green"]
+    cfg, ballots, inputs = _forecast(excluded_party_ids=[green])
+    run = run_two_ballot_simulations(inputs, CONFIG, 1)
+
+    national, _ = _payload(
+        _ranges(cfg, ballots, inputs, run, excluded_party_ids=[green])
+    )
+
+    row = national["budget"]["ballots"]["constituency"]["parties"][str(green)]
+    assert national["budget"]["excluded_parties"] == [green]
+    assert row["polling_exclusion"] == evidence.NOT_STANDING
+    assert row["poll_average"] is None
+    assert row["poll_count"] == 2
+    assert row["combined_sd"] == 0
 
 
 # ── Excluded parties ──────────────────────────────────────────────────────────
@@ -1304,7 +1527,12 @@ def test_the_stored_summary_says_how_the_run_was_made(
         cfg.uncertainty, load_poll_sampling_config()
     )
     assert national["kernel_version"] == TWO_BALLOT_KERNEL_VERSION
-    assert national["budget"] == {"poll_average": cfg.averaging.to_json()}
+    budget = national["budget"]
+    assert isinstance(budget, dict)
+    assert budget["poll_average"] == cfg.averaging.to_json()
+    assert budget["config"] == asdict(cfg.uncertainty)
+    assert budget["sampling"] == asdict(load_poll_sampling_config())
+    assert national["input_hash"] == two_ballot_fingerprint(output.ranges.inputs)
     assert isinstance(national["parties"], dict)
     assert national["list_vote"] == {
         str(party): [round(lo, 2), round(hi, 2)]
@@ -1345,3 +1573,227 @@ def test_the_trend_line_breaks_when_the_ranges_are_made_differently(
         assert entry["hung"] == 1.0
         for party in entry["parties"].values():
             assert party.keys() >= {"s", "v", "sl", "sh", "sm", "vl", "vh"}
+
+
+def test_a_run_stored_before_the_budget_was_still_loads(
+    db: Database,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    only_the_test_database: Path,
+) -> None:
+    outputs = holy._guard_writes(tmp_path, monkeypatch, only_the_test_database)
+    real = evidence.uncertainty_payload
+
+    def older(ranges: HolyroodRanges, averaging: PollAveraging) -> UncertaintyPayload:
+        payload = real(ranges, averaging)
+        national = dict(payload.national)
+        del national["input_hash"]
+        national["budget"] = {"poll_average": averaging.to_json()}
+        return replace(
+            payload,
+            national=national,
+            regions=ranges.run.summary.regions_json(),
+        )
+
+    monkeypatch.setattr(hmod, "uncertainty_payload", older)
+    argv = _seed(db)
+    holy._run_main(monkeypatch, db, *_range_argv(argv, AS_OF, AS_OF))
+    monkeypatch.setattr(hmod, "uncertainty_payload", real)
+    latest = AS_OF + timedelta(days=1)
+    holy._run_main(monkeypatch, db, *_range_argv(argv, latest, latest))
+
+    first, second = (_stored(only_the_test_database, day) for day in (AS_OF, latest))
+    assert first is not None
+    assert second is not None
+    assert isinstance(first.national["budget"], dict)
+    assert first.national["budget"].keys() == {"poll_average"}
+    # The settings are the same, so the tracker's line runs on through both.
+    one, two = json.loads(outputs.trend.read_text())
+    assert one["segment_id"] == two["segment_id"]
+
+
+def test_an_earlier_date_keeps_its_national_budget(
+    db: Database,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    only_the_test_database: Path,
+) -> None:
+    holy._guard_writes(tmp_path, monkeypatch, only_the_test_database)
+
+    holy._run_main(
+        monkeypatch, db, *_range_argv(_seed(db), AS_OF, AS_OF + timedelta(days=1))
+    )
+
+    stored = _stored(only_the_test_database, AS_OF)
+    assert stored is not None
+    assert stored.regions is None
+    budget = stored.national["budget"]
+    assert isinstance(budget, dict)
+    for ballot in budget["ballots"].values():
+        assert ballot["polls"]
+        assert ballot["parties"]
+
+
+# ── The raw simulation file ───────────────────────────────────────────────────
+
+
+def _raw_path() -> Path:
+    return Path(DatabaseConfig.from_env().holyrood_simulations_path)
+
+
+def _raw(database: Path, as_of: date) -> TwoBallotFile:
+    """The raw file, checked to be that of the run stored for *as_of*."""
+    raw = load_two_ballot_draws(_raw_path())
+    stored = _stored(database, as_of)
+    assert stored is not None
+    assert (raw.meta.election_id, raw.meta.as_of_date) == (stored.election_id, as_of)
+    assert raw.config_hash == stored.national["config_hash"]
+    assert raw.input_hash == stored.national["input_hash"]
+    assert raw.draws.constituency.count == stored.national["simulations"]
+    return raw
+
+
+@pytest.mark.parametrize("is_range", [False, True], ids=["single", "range"])
+def test_a_run_writes_its_last_dates_simulations_to_holyroods_own_file(
+    db: Database,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    only_the_test_database: Path,
+    is_range: bool,
+) -> None:
+    holy._guard_writes(tmp_path, monkeypatch, only_the_test_database)
+    westminster = Path(DatabaseConfig.from_env().simulations_path)
+    westminster.write_bytes(b"Westminster's")
+    argv, last = _seed(db), AS_OF
+    if is_range:
+        last += timedelta(days=2)
+        argv = _range_argv(argv, AS_OF, last)
+    saves: list[Path] = []
+    real = save_two_ballot_draws
+
+    def record(path: Path, *args: Any, **kwargs: Any) -> None:
+        saves.append(path)
+        real(path, *args, **kwargs)
+
+    monkeypatch.setattr(hmod, "save_two_ballot_draws", record)
+    holy._run_main(monkeypatch, db, *argv)
+
+    raw = _raw(only_the_test_database, last)
+    assert saves == [_raw_path()]
+    assert tmp_path in _raw_path().parents
+    assert westminster.read_bytes() == b"Westminster's"
+    election = replay_election(raw.draws, 49)
+    regions = election.inputs.list_ballot.simulation.region_ids
+    list_seats = sum(len(election.list_rounds(region)) for region in regions)
+    assert list_seats + election.constituency_seats.sum() == raw.draws.seats[49].sum()
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        ["--dry-run"],
+        ["--no-uncertainty"],
+        ["--no-raw-sims"],
+        ["--poll-shares", '{"snp": 60, "lab": 40}'],
+    ],
+    ids=lambda extra: extra[0],
+)
+def test_other_runs_leave_the_raw_file_alone(
+    db: Database,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    only_the_test_database: Path,
+    extra: list[str],
+) -> None:
+    holy._guard_writes(tmp_path, monkeypatch, only_the_test_database)
+    _raw_path().write_bytes(b"previous")
+
+    holy._run_main(monkeypatch, db, *_seed(db), *extra)
+
+    assert _raw_path().read_bytes() == b"previous"
+
+
+def test_an_older_date_leaves_the_latest_runs_simulations(
+    db: Database,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    only_the_test_database: Path,
+) -> None:
+    holy._guard_writes(tmp_path, monkeypatch, only_the_test_database)
+    argv = _seed(db)
+    latest = AS_OF + timedelta(days=2)
+    holy._run_main(monkeypatch, db, *_range_argv(argv, latest, latest))
+    before = _raw_path().read_bytes()
+
+    holy._run_main(monkeypatch, db, *_range_argv(argv, AS_OF, AS_OF))
+
+    assert _raw_path().read_bytes() == before
+    assert "Raw simulations not written" in capsys.readouterr().out
+    _raw(only_the_test_database, latest)
+
+
+def test_a_failure_to_write_the_simulations_says_the_run_is_stored(
+    db: Database,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    only_the_test_database: Path,
+) -> None:
+    outputs = holy._guard_writes(tmp_path, monkeypatch, only_the_test_database)
+
+    def fail(*_args: object, **_kwargs: object) -> None:
+        raise OSError("disk failed")
+
+    monkeypatch.setattr(hmod, "save_two_ballot_draws", fail)
+    with pytest.raises(
+        OutputPublicationError,
+        match="committed, but raw simulations.*prediction files were not updated",
+    ):
+        holy._run_main(monkeypatch, db, *_seed(db))
+
+    assert not outputs.prediction.exists()
+
+    assert _stored(only_the_test_database, AS_OF) is not None
+
+
+@pytest.mark.parametrize("target", ["database", "trend", "prediction"])
+def test_the_raw_file_cannot_be_another_output(
+    db: Database,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    only_the_test_database: Path,
+    target: str,
+) -> None:
+    outputs = holy._guard_writes(tmp_path, monkeypatch, only_the_test_database)
+    path = only_the_test_database if target == "database" else getattr(outputs, target)
+    monkeypatch.setenv("HOLYROOD_SIMULATIONS_PATH", str(path))
+
+    with pytest.raises(ValueError, match="is the database|must not overwrite"):
+        holy._run_main(monkeypatch, db, *_seed(db))
+
+    assert db.get_election_by_name("Holyrood UNS 2026-05-30") is None
+
+
+@pytest.mark.parametrize("is_link", [False, True], ids=["same path", "link"])
+def test_the_two_parliaments_cannot_share_a_raw_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, is_link: bool
+) -> None:
+    westminster = tmp_path / "westminster.npz"
+    westminster.write_bytes(b"")
+    holyrood = westminster
+    if is_link:
+        holyrood = tmp_path / "holyrood.npz"
+        holyrood.symlink_to(westminster)
+    monkeypatch.setenv("SIMULATIONS_PATH", str(westminster))
+    monkeypatch.setenv("HOLYROOD_SIMULATIONS_PATH", str(holyrood))
+
+    with pytest.raises(ValidationError, match="must be different files"):
+        DatabaseConfig.from_env()
+
+
+def test_the_raw_files_live_side_by_side_by_default() -> None:
+    fields = DatabaseConfig.model_fields
+    westminster = Path(fields["simulations_path"].default)
+    holyrood = Path(fields["holyrood_simulations_path"].default)
+
+    assert holyrood == westminster.with_name("holyrood-latest.npz")

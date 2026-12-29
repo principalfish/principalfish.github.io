@@ -44,11 +44,13 @@ from models.support.monte_carlo import (
     FloatArray,
     IndexArray,
     SamplingMultinomial,
+    SimulationDraws,
     SimulationInputs,
     SimulationSummary,
     SimulationTallies,
     build_simulation_inputs,
     centring_weights,
+    config_hash,
     deterministic_projection,
     draw_errors,
     error_scales,
@@ -58,6 +60,7 @@ from models.support.monte_carlo import (
     sampling_errors,
     summarise,
 )
+from models.support.simulation_replay import ReplaySnapshot
 from models.support.uncertainty import UncertaintyConfig, UncertaintyError
 
 # Bump the first part when the mathematics here changes, so that the poll tracker's bands
@@ -257,6 +260,21 @@ def ballot_scales(ballot: BallotInputs, config: UncertaintyConfig) -> BallotScal
     )
 
 
+def list_ballot_config(config: UncertaintyConfig) -> UncertaintyConfig:
+    """The settings of the list ballot, which has no local error."""
+    return replace(config, sigma_seat=0.0)
+
+
+def two_ballot_scales(
+    inputs: TwoBallotInputs, config: UncertaintyConfig
+) -> tuple[BallotScales, BallotScales]:
+    """Work out the error sizes of the constituency and the list ballot."""
+    return (
+        ballot_scales(inputs.constituency, config),
+        ballot_scales(inputs.list_ballot, list_ballot_config(config)),
+    )
+
+
 def _add_sampling(
     errors: ErrorDraws, normals: FloatArray, scales: BallotScales
 ) -> ErrorDraws:
@@ -272,7 +290,7 @@ def _add_sampling(
 
 
 @dataclass(frozen=True, slots=True, eq=False)
-class _Draws:
+class TwoBallotStreams:
     """The random streams of a run; :meth:`next` advances them together."""
 
     constituency: ErrorStreams
@@ -280,7 +298,7 @@ class _Draws:
     sampling: np.random.Generator
 
     @classmethod
-    def from_seed(cls, seed: int) -> _Draws:
+    def from_seed(cls, seed: int) -> TwoBallotStreams:
         # Two copies of the same streams, so the ballots share their national and
         # regional normals, which have the same shape on both. The seat stream does
         # not matter to the list ballot, whose seat error is 0.
@@ -368,6 +386,123 @@ def count_list_seats(winners: IndexArray, parties: int) -> NDArray[np.int32]:
     return counts.reshape(simulations, regions, width)[..., 1:].astype(np.int32)
 
 
+@dataclass(frozen=True, slots=True)
+class ListRound:
+    """One round of D'Hondt in one region.
+
+    Attributes:
+        held: Seats each party holds before it, constituencies included.
+        quotients: Each party's votes divided by one more than that.
+        winner: The party that takes the seat.
+    """
+
+    held: dict[int, int]
+    quotients: dict[int, float]
+    winner: int
+
+
+def list_rounds(
+    votes: Mapping[int, float],
+    constituency_seats: Mapping[int, int],
+    winners: Iterable[int],
+    *,
+    cannot_win: Collection[int] = (),
+) -> tuple[ListRound, ...]:
+    """Show how a region's list seats were shared out, round by round.
+
+    The winners are given, not worked out again, so what is shown is what was counted;
+    each is checked against its round.
+
+    Args:
+        votes: List votes or shares by party.
+        constituency_seats: Constituencies won in the region by party.
+        winners: The party that took each seat, in the order won.
+        cannot_win: Parties that can win none, which get no quotient.
+
+    Raises:
+        UncertaintyError: A winner does not have its round's largest quotient.
+    """
+    held = {party: constituency_seats.get(party, 0) for party in votes}
+    rounds: list[ListRound] = []
+    for winner in winners:
+        quotients = {
+            party: value / (held[party] + 1)
+            for party, value in votes.items()
+            if value > 0 and party not in cannot_win
+        }
+        if winner not in quotients or quotients[winner] < max(quotients.values()):
+            raise UncertaintyError(
+                f"party {winner} did not win list seat {len(rounds) + 1}"
+            )
+        rounds.append(ListRound(dict(held), quotients, winner))
+        held[winner] += 1
+    return tuple(rounds)
+
+
+# ── Every simulation ──────────────────────────────────────────────────────────
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class TwoBallotDraws:
+    """Every simulated election of a run.
+
+    Each ballot is held as the one-ballot engine holds a whole election, so what reads
+    those reads these too.
+
+    Attributes:
+        constituency: The constituency ballot; its ``seats`` are constituencies.
+        list_ballot: The list ballot, with the regions as its "seats". Its ``seats``
+            are the list seats won, but its ``winner`` only the party with the most list
+            votes in the region and ``margin`` that party's lead.
+        list_winners: Party index of each list seat's winner in the order won, shape
+            (S, R, most list seats in a region), int16; -1 past a region's last seat.
+        inputs: What was simulated, or None if the file is from another version of the
+            simulation, which cannot be replayed.
+    """
+
+    constituency: SimulationDraws
+    list_ballot: SimulationDraws
+    list_winners: NDArray[np.int16]
+    inputs: TwoBallotInputs | None
+
+    @classmethod
+    def empty(
+        cls, inputs: TwoBallotInputs, config: UncertaintyConfig, seed: int
+    ) -> TwoBallotDraws:
+        """Preallocate the arrays of a run."""
+
+        def ballot(
+            simulation: SimulationInputs, settings: UncertaintyConfig
+        ) -> SimulationDraws:
+            central = deterministic_projection(simulation, settings)
+            draws = SimulationDraws.empty(
+                simulation,
+                settings.simulations,
+                seed=seed,
+                config_hash=config_hash(settings),
+                projected_winner=central.winner[0],
+            )
+            return replace(draws, replay=ReplaySnapshot(simulation, settings))
+
+        regions, rounds = len(inputs.list_seats), int(inputs.list_seats.max(initial=0))
+        return cls(
+            constituency=ballot(inputs.constituency.simulation, config),
+            list_ballot=ballot(
+                inputs.list_ballot.simulation, list_ballot_config(config)
+            ),
+            list_winners=np.full(
+                (config.simulations, regions, rounds), -1, dtype=np.int16
+            ),
+            inputs=inputs,
+        )
+
+    @property
+    def seats(self) -> NDArray[np.int16]:
+        """Seats of both kinds per simulation and party, shape (S, K)."""
+        total: NDArray[np.int16] = self.constituency.seats + self.list_ballot.seats
+        return total
+
+
 # ── Running ───────────────────────────────────────────────────────────────────
 
 
@@ -387,6 +522,7 @@ class TwoBallotRun:
         constituency_shares: National constituency share per simulation and party in
             percent, shape (S, K).
         list_shares: National list share, same shape.
+        draws: Every simulation, or None unless asked for.
     """
 
     summary: SimulationSummary
@@ -396,10 +532,15 @@ class TwoBallotRun:
     list_seats: NDArray[np.int32]
     constituency_shares: FloatArray
     list_shares: FloatArray
+    draws: TwoBallotDraws | None = None
 
 
 def run_two_ballot_simulations(
-    inputs: TwoBallotInputs, config: UncertaintyConfig, seed: int
+    inputs: TwoBallotInputs,
+    config: UncertaintyConfig,
+    seed: int,
+    *,
+    keep_raw: bool = False,
 ) -> TwoBallotRun:
     """Simulate ``config.simulations`` elections on both ballots.
 
@@ -410,6 +551,7 @@ def run_two_ballot_simulations(
         inputs: Both ballots.
         config: The settings; ``majority_threshold`` counts seats of both kinds.
         seed: Non-negative random seed, such as the run date's ordinal.
+        keep_raw: Also return every simulation.
 
     Raises:
         UncertaintyError: *seed* is negative, ``majority_threshold`` is not more than
@@ -422,21 +564,21 @@ def run_two_ballot_simulations(
             f"majority_threshold {config.majority_threshold} is not a majority "
             f"of {sizes.sum()} seats"
         )
-    draws = _Draws.from_seed(seed)
-    list_config = replace(config, sigma_seat=0.0)
-    scales = (
-        ballot_scales(inputs.constituency, config),
-        ballot_scales(inputs.list_ballot, list_config),
-    )
+    streams = TwoBallotStreams.from_seed(seed)
+    list_config = list_ballot_config(config)
+    scales = two_ballot_scales(inputs, config)
     tallies = SimulationTallies.empty(first, config.simulations)
     list_seats = np.zeros_like(tallies.region_seats)
     list_shares = np.zeros_like(tallies.national_vote)
+    draws = TwoBallotDraws.empty(inputs, config, seed) if keep_raw else None
     for start in range(0, config.simulations, config.chunk_size):
         count = min(config.chunk_size, config.simulations - start)
         chunk = slice(start, start + count)
-        errors, list_errors = draws.next(scales, inputs.sampling_correlation, count)
-        tallies.record(first, start, project_seats_vectorised(first, errors, config))
-        shares = project_seats_vectorised(second, list_errors, list_config).share
+        errors, list_errors = streams.next(scales, inputs.sampling_correlation, count)
+        projection = project_seats_vectorised(first, errors, config)
+        tallies.record(first, start, projection)
+        list_projection = project_seats_vectorised(second, list_errors, list_config)
+        shares = list_projection.share
         winners = allocate_list_seats(
             shares,
             tallies.region_seats[chunk],
@@ -445,6 +587,22 @@ def run_two_ballot_simulations(
         )
         list_seats[chunk] = count_list_seats(winners, first.party_count)
         list_shares[chunk] = np.average(shares, axis=1, weights=second.seat_turnout)
+        if draws is not None:
+            draws.constituency.record(
+                start,
+                errors,
+                projection,
+                seats=tallies.national_seats[chunk],
+                vote=tallies.national_vote[chunk],
+            )
+            draws.list_ballot.record(
+                start,
+                list_errors,
+                list_projection,
+                seats=list_seats[chunk].sum(axis=1),
+                vote=list_shares[chunk],
+            )
+            draws.list_winners[chunk] = winners
     tallies.region_seats += list_seats
     tallies.national_seats += list_seats.sum(axis=1, dtype=np.int32)
     if (tallies.region_seats.sum(axis=2) != sizes).any():
@@ -461,4 +619,5 @@ def run_two_ballot_simulations(
         list_seats=list_seats,
         constituency_shares=tallies.national_vote,
         list_shares=list_shares,
+        draws=draws,
     )

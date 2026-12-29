@@ -10,6 +10,7 @@ import sqlite3
 from collections.abc import Generator
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import pytest
 from sqlalchemy import event
@@ -71,6 +72,9 @@ def _never_open_the_live_database(
 
     monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "default-guard.db"))
     monkeypatch.setenv("SIMULATIONS_PATH", str(tmp_path / "simulations-guard.npz"))
+    monkeypatch.setenv(
+        "HOLYROOD_SIMULATIONS_PATH", str(tmp_path / "holyrood-simulations-guard.npz")
+    )
     # The console's after_request hook starts a background backup of the
     # default database. It must never run from a test: by the time its thread
     # wakes, this fixture has restored the live DATABASE_PATH.
@@ -121,7 +125,11 @@ def db(tmp_path: Path) -> Generator[Database, None, None]:
     Each test gets its own fresh SQLite file in a pytest temp directory, so
     tests are fully isolated and real data is never touched.
     """
-    config = DatabaseConfig.model_construct(database_path=str(tmp_path / "test.db"))
+    config = DatabaseConfig.model_construct(
+        database_path=str(tmp_path / "test.db"),
+        simulations_path=str(tmp_path / "simulations-guard.npz"),
+        holyrood_simulations_path=str(tmp_path / "holyrood-simulations-guard.npz"),
+    )
     database = Database(config)
     database.create_tables()
     yield database
@@ -182,7 +190,10 @@ def only_the_test_database(db: Database, monkeypatch: pytest.MonkeyPatch) -> Pat
     real_connect = sqlite3.connect
 
     def guarded(database: Any, *args: Any, **kwargs: Any) -> sqlite3.Connection:
-        if Path(database).resolve() != allowed:
+        name = str(database)
+        if kwargs.get("uri"):
+            name = urlsplit(name).path
+        if Path(name).resolve() != allowed:
             raise AssertionError(
                 f"sqlite3.connect outside the test database: {database}"
             )

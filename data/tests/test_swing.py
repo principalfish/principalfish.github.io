@@ -14,7 +14,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from console.westminster.uncertainty.explorer_data import seat_decomposition
+from console.shared.uncertainty.explorer_data import seat_decomposition
 from models.support.calibration import (
     ElectionVotes,
     PairCells,

@@ -1,0 +1,51 @@
+{#- One region's list seats, round by round. Takes `count`, a RegionCount. -#}
+{% macro votes_text(value) %}{{ fmt(value) if count.is_percent else fmt(value, ',.0f') }}{% endmacro %}
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">List seat</th>
+        {% for party in count.votes %}
+        <th class="num" scope="col">{{ labels.parties.get(party, party) }}</th>
+        {% endfor %}
+        <th scope="col">Won by</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row">{{ "List share, %" if count.is_percent else "List votes" }}</th>
+        {% for party, votes in count.votes.items() %}
+        <td class="num">{{ votes_text(votes) }}</td>
+        {% endfor %}
+        <td></td>
+      </tr>
+      <tr>
+        <th scope="row">Constituencies won here</th>
+        {% for party in count.votes %}
+        <td class="num">{{ count.constituency_seats.get(party, 0) }}</td>
+        {% endfor %}
+        <td></td>
+      </tr>
+      {% for round in count.rounds %}
+      <tr>
+        <th scope="row">{{ loop.index }}</th>
+        {% for party in count.votes %}
+        <td class="num">{% if party in round.quotients -%}
+          {%- if party == round.winner %}<strong>{% endif -%}
+          {{ votes_text(round.quotients[party]) }} (÷{{ round.held.get(party, 0) + 1 }})
+          {%- if party == round.winner %}</strong>{% endif -%}
+          {%- else %}-{% endif %}</td>
+        {% endfor %}
+        <td>{{ labels.parties.get(round.winner, round.winner) }}</td>
+      </tr>
+      {% endfor %}
+      <tr>
+        <th scope="row">Constituency + list seats</th>
+        {% for party in count.votes %}
+        <td class="num">{{ count.constituency_seats.get(party, 0) }} + {{ count.list_seats.get(party, 0) }}</td>
+        {% endfor %}
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
+</div>

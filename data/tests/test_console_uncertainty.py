@@ -21,12 +21,9 @@ from typing import Any
 import pytest
 from flask import Flask
 
-from console.westminster.uncertainty.hub import (
-    exclusion_pivot,
-    fmt,
-    party_lambda_pivot,
-    status_line,
-)
+from console.shared.uncertainty.display import fmt
+from console.shared.uncertainty.routes import status_line
+from console.westminster.uncertainty.hub import exclusion_pivot, party_lambda_pivot
 from core.db import Database
 from models.support.calibration import CALIBRATION_REPORT_SCHEMA, POLLBASE_URL
 from models.support.persistence import (

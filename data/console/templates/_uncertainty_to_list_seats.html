@@ -1,0 +1,46 @@
+{#- From a constituency's winner to its region's list seats. Takes `decomposition` (the
+    constituency's), `region_seats`, `list_decomposition` and `count`; `index` is the
+    simulation, or undefined for the central forecast. -#}
+{% set region_name = labels.regions.get(decomposition.region, decomposition.region) %}
+<section class="card">
+  <h3>{{ region_name }}: constituencies won</h3>
+  <p>{{ labels.parties.get(decomposition.winner, decomposition.winner) }}'s win above is one of these
+    {{ region_seats|length }}. A party starts the list count with the constituencies it won here.</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th scope="col">Party</th><th class="num" scope="col">Won</th><th scope="col">Constituencies</th></tr>
+      </thead>
+      <tbody>
+        {% for party in count.votes if count.constituency_seats.get(party) %}
+        <tr>
+          <td>{{ labels.parties.get(party, party) }}</td>
+          <td class="num">{{ count.constituency_seats[party] }}</td>
+          <td>{% for item in region_seats if item.winner == party -%}
+            <a href="{{ url_for(pages.explorer ~ '.simulation_seat', index=index, seat_id=item.id, election_id=run.election_id)
+              if index is defined else url_for(pages.explorer ~ '.seat', seat_id=item.id, election_id=run.election_id) }}">
+              {{- labels.seats.get(item.id|string, {}).get('name', item.id) }}</a>{% if not loop.last %}, {% endif %}
+            {%- endfor %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+<section class="card">
+  <h3>{{ region_name }}: list share</h3>
+  <p>The region is counted as a whole, so it moves by D: its list has no seat error, and neither the
+    fall fraction nor λ changes its share. <a href="{{ url_for(pages.runs ~ '.budget',
+      election_id=run.election_id) }}#list-region-{{ decomposition.region }}">The list's error budget
+    here</a>.</p>
+{% with decomposition = list_decomposition %}{% include '_uncertainty_decomposition.html' %}{% endwith %}
+</section>
+<section class="card">
+  <h3>{{ region_name }}: list seats, round by round</h3>
+  <p>Each round divides a party's {{ "list share" if count.is_percent else "list votes" }} by one more
+    than the seats it holds here, constituencies included. The largest result takes the seat. "-" is a
+    party that cannot win a list seat, or has no votes.
+    {%- if not count.is_percent %} These are the votes the model counted, before they were rounded to
+    be stored.{% endif %}</p>
+{% include '_uncertainty_list_count.html' %}
+</section>

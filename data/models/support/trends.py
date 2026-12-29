@@ -501,9 +501,9 @@ def _averaging_identity(national: Mapping[str, object]) -> str | None:
 def _unpolled(national: Mapping[str, object]) -> bool:
     """Whether a stored block's error budget shows no national polls at all.
 
-    Only the Westminster budget records ``poll_count`` per party. Any other or
-    malformed budget is private and unvalidated, so it counts as polled and
-    its run is kept.
+    Only the Westminster budget has ``parties`` with a ``poll_count`` here. Any
+    other or malformed budget is private and unvalidated, so it counts as polled
+    and its run is kept.
     """
     budget = national.get("budget")
     parties = budget.get("parties") if isinstance(budget, Mapping) else None

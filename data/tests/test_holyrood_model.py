@@ -1931,6 +1931,7 @@ def _retro_args(**overrides: object) -> argparse.Namespace:
         "election_name": "2021 Test Holyrood Election",
         "simulations": 50,
         "no_uncertainty": True,
+        "no_raw_sims": True,
     }
     base.update(overrides)
     return argparse.Namespace(**base)
@@ -2107,6 +2108,7 @@ class TestParseArgs:
             "progress_every": 25,
             "simulations": None,
             "no_uncertainty": False,
+            "no_raw_sims": False,
         }
 
     def test_every_flag_is_parsed(self, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -2143,6 +2145,7 @@ class TestParseArgs:
             "--simulations",
             "200",
             "--no-uncertainty",
+            "--no-raw-sims",
         )
 
         assert vars(args) == {
@@ -2164,6 +2167,7 @@ class TestParseArgs:
             "progress_every": 5,
             "simulations": 200,
             "no_uncertainty": True,
+            "no_raw_sims": True,
         }
 
 

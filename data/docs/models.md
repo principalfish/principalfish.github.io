@@ -378,6 +378,22 @@ region's seats were shared out. The stored settings hash also covers
 `poll_sampling_config.json`, so changing either of its settings breaks the poll tracker's
 line, as changing an error size or the poll average's rules does.
 
+The national ranges carry the run's error budget, for each ballot and party: every poll
+with its share, weight and effective sample size, the average, the swing, and the size of
+each error. The latest-dated run also keeps the budget of each region, and the unrounded
+votes and constituency wins its list seats were shared out from. A run with
+`--no-uncertainty` or `--poll-shares` stores none of this, and one stored before the budget
+was has only its half-life and window.
+
+**Every simulated election** of the latest-dated run goes to `HOLYROOD_SIMULATIONS_PATH`
+(default `~/dbs/simulations/holyrood-latest.npz`), so that a single one can be worked
+through again. `--no-raw-sims` leaves the file alone, as do dry runs and runs without
+ranges. A range of dates writes it only if its last date works, though the prediction files
+are for the last date that worked. A run dated before the latest stored one, on any map,
+does not touch it. It can be made again, so it is not backed up.
+Westminster's runs have [their own file](westminster-uncertainty.md#archived-upgrade-scripts-and-the-evidence-builder),
+in another format; if the two settings lead to one file, neither model runs.
+
 **What is published.** The run writes these files in `electionmaps/data/results/` itself:
 
 | File | Holds |

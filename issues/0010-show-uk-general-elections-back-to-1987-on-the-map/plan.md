@@ -153,7 +153,7 @@ Rejected:
    - Depends on: 4, 5, 6
    - Acceptance: 1992 opens from the list with 651 seats and the published totals; 1997 shows party-total changes against it
    - Tests: the piece 5 file check covers 1992; the 1992 page loads under jsdom with the published seat totals; 1997's entry is marked totals-only against 1992
-   - Manual review: as piece 5, for 1992 and 1997
+   - Manual review: as piece 5, for 1992 and 1997. Also the credits page: Phil settles its four "To check" notes (the year in the OS credit, the Open Government Licence link, the wording for Ordnance Survey and OS Northern Ireland, and the credit the Open Parliament Licence asks for), the builder puts the answers in, and no "To check" note is left on the page. PR 99 isn't ready until this is done.
    - Live steps, each needing Phil's own go-ahead: the backup, and the import into the live database
 
 ## Checkpoints

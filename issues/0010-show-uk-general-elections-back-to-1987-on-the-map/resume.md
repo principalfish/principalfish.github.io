@@ -13,6 +13,7 @@ None. Phil approved piece 5 ("Looked, approve it", 2026-12-29); the builder has 
 When the builder reports the commit: ingest, confirm on origin, tick issue 95, report the cost, brief piece 6 and ask Phil whether to start it.
 
 ## Before the merge
+Remind Phil at piece 7's manual review to settle the four "To check" notes on the credits page (Phil: "dont forget that").
 Phil reads the Open Parliament Licence and the Open Government Licence (both pages refuse scripts).
 
 ## Don't

@@ -1,7 +1,7 @@
 # Resume point — read this first
 
 ## Where we are
-Pieces 1 to 6 are committed and pushed (last `cf647af8`), and live step L1 is done; draft PR 98 is open. The builder (session `local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8`) is waiting with a clean worktree. State `building`.
+Pieces 1 to 7 are committed and pushed (last `a98e7cf2`), and live step L1 is done; draft PR 98 is open. The builder (session `local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8`) is waiting with a clean worktree. State `building`.
 
 ## How it got here — decisions already answered, in order
 1. 2026-12-28 — What the site shows → forecast with ranges, and a poll tracker
@@ -21,17 +21,12 @@ Pieces 1 to 6 are committed and pushed (last `cf647af8`), and live step L1 is do
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
 ## The pending decision (exact)
-None right now. Piece 7 was approved on 2026-12-29 ("Commit, add credit"): the builder is fixing one sentence in `database.md`, setting `elections.source_note` for the recast 2021 result, then committing and pushing. Next: check the commit, then ask Phil for L1b.
+Live step L1b, not yet asked for or approved. Piece 7 is committed (`a98e7cf2`).
 
-L1b, once committed and approved separately, from `data/` in the builder's worktree: a fresh backup (issue 0010 wrote elections at 15:29 on 2026-12-29, so the L1 backup must not be restored whole); `import_holyrood_seats.py --refresh --dry-run`, then without `--dry-run` (six moves); `import_holyrood_elections.py --only-remapped --refresh --dry-run`, then without (elections 100003 and 4517). Not while issue 0010 is importing; tell its planner chat first.
+L1b, from `data/` in the builder's worktree: a fresh backup (issue 0010 wrote elections at 15:29 on 2026-12-29, so the L1 backup must not be restored whole); `import_holyrood_seats.py --refresh --dry-run`, then without `--dry-run` (six moves); `import_holyrood_elections.py --only-remapped --refresh --dry-run`, then without (elections 100003 and 4517). The preview for 100003 also says it would set the source note. Not while issue 0010 is importing; tell its planner chat first.
 
-## Next: piece 7, the wrong regions
-Phil, 2026-12-29: "Add the piece". It is piece 7 in `plan.md`, with live step L1b; the old 7 to 10 are now 8 to 11. Not started: brief Phil, and tell the issue 0010 planner chat before L1b.
-
-`data/inputs/holyrood/constituency_regions.json`, and so the database and the published maps and results, put six constituencies in the wrong region. Checked by the planner 2026-12-29 against Wikipedia's 2026 list, and by vote totals: in 2026, constituency votes are 1.45 times list votes in Central Scotland and Lothians West and 0.69 in South Scotland, and 0.99 to 1.00 in the five unaffected regions.
-- 2026 boundaries (map 12): East Kilbride; Hamilton, Larkhall and Stonehouse; Midlothian South, Tweeddale and Lauderdale all belong in South Scotland; Midlothian North in Edinburgh and Lothians East. All four are stored in Central Scotland and Lothians West.
-- Boundaries to 2021 (map 11): Midlothian South, Tweeddale and Lauderdale belongs in South Scotland (stored in Lothian); Paisley in West Scotland (stored in South Scotland).
-- Effect: no backtest score moves, no central seat on the stored polls, a few ranges by one. Regional tables and region views are wrong today, on the live site too.
+## Next: piece 8, not started
+It needs Phil's go-ahead.
 
 For piece 8: the summary's config hash doesn't cover the two sampling settings.
 

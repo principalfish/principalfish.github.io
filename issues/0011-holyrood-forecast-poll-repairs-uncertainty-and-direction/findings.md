@@ -118,4 +118,7 @@
 | round | docs | low | docs | verified | fixed | `data/docs/database.md:185` | Unclear what to redo after a region change |
 | round | coverage | low | test | dropped | - | `data/importers/results/holyrood/import_holyrood_elections.py:342` | No test of a no-difference preview - dropped: exact difference counts already cover it |
 | round | correctness | low | docs | dropped | - | `data/inputs/holyrood/holyrood-2021-list.json` | 2011, 2016 and 2021 winners by region use the old regions - dropped: outside this piece and never read |
-| re-check | docs | low | docs | verified | open | `data/docs/database.md:185` | The redo sentence leaves out `seats` in the 2026 list file |
+| re-check | docs | low | docs | verified | fixed | `data/docs/database.md:185` | The redo sentence leaves out `seats` in the 2026 list file |
+| manual | user | - | change | verified | fixed | `data/importers/results/holyrood/import_holyrood_elections.py` | Show Chris Hanretty's credit under the map for the recast 2021 result |
+| re-check | coverage | low | test | verified | open | `data/importers/results/holyrood/import_holyrood_elections.py:374` | No test of the note for a recast stored with no votes |
+| re-check | docs | low | docs | verified | open | `data/docs/database.md:185` | No command shown to re-import 2026 after a region change |

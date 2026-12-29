@@ -8,31 +8,37 @@ The site's Holyrood forecast is hidden, has no ranges, and is built on polls tha
 
 **Testing.** The model is run on past Holyrood elections, 2026 above all, and the results are recorded. In a trial it put 18 of 387 seats wrong over three elections, and its 90% ranges held 14 times out of 16.
 
-**On the site.** The forecast shows each party's seat range, the map can be shaded by how sure each constituency is, and there is a poll tracker. The Holyrood prediction page stays off.
+**On the site.** The forecast shows each party's seat range, the map can be shaded by how sure each constituency is, and there is a poll tracker. A Predict 2031 page lets people try their own shares, and each Holyrood election says where its figures come from.
 
 ## Plan
 
-_2026-12-29 · 9 of 11 pieces done, stored polls repaired · regions corrected in the database · now: piece 10 waiting for Phil to look at a copy of the site_
+_2026-12-29 · 9 of 14 pieces done, stored polls repaired · regions corrected in the database · now: piece 10, two small fixes then commit_
 
-- [x] **1/11 Read the Wikipedia tables properly** · 5c4de288
+- [x] **1/14 Read the Wikipedia tables properly** · 5c4de288
   Read merged cells and footnoted headings correctly, and warn when a poll looks wrong.
-- [x] **2/11 Refresh stored polls from the page** · fe953def
+- [x] **2/14 Refresh stored polls from the page** · fe953def
   Update stored polls from the page with a preview. The 2021 to 2026 polls were repaired on 29 December 2026.
-- [x] **3/11 Westminster's seat rule, and no list seats for Others** · 2350a451
+- [x] **3/14 Westminster's seat rule, and no list seats for Others** · 2350a451
   Use Westminster's seat rule, and leave Others out of the list seats.
-- [x] **4/11 Shared poll average with Holyrood's settings** · f8868766
+- [x] **4/14 Shared poll average with Holyrood's settings** · f8868766
   Use Westminster's averaging with Holyrood's own settings; only polls since the last election count.
-- [x] **5/11 Two-ballot simulation** · 2f4e01c1
+- [x] **5/14 Two-ballot simulation** · 2f4e01c1
   Simulate both votes together, for ranges and chances.
-- [x] **6/11 Test on past elections** · cf647af8
+- [x] **6/14 Test on past elections** · cf647af8
   Run the model on 2016, 2021 and 2026 and report how it did.
-- [x] **7/11 Put constituencies in their right regions** · a98e7cf2
+- [x] **7/14 Put constituencies in their right regions** · a98e7cf2
   Correct five constituencies stored in the wrong region, in the data and on the map, and use published figures for the 2021 result on the 2026 boundaries. The database was corrected on 29 December 2026.
-- [x] **8/11 Store and export the ranges** · 58ae43c0
+- [x] **8/14 Store and export the ranges** · 58ae43c0
   Save the ranges with each run and write the files the site needs.
-- [x] **9/11 Console: results, error budget, history and simulations** · 3be52399
+- [x] **9/14 Console: results, error budget, history and simulations** · 3be52399
   Show every step of the forecast in the data console.
-- [ ] **10/11 The site: ranges, shading and tracker** · waiting on you
+- [ ] **10/14 The site: ranges, shading and tracker** · in progress
   Seat ranges, map shading and the poll tracker for Holyrood.
-- [ ] **11/11 Go live** · not started
+- [ ] **11/14 Seat ranges for each ballot** · not started
+  Ranges for constituency seats and list seats in their own tabs, and in the popup for a region's list seats.
+- [ ] **12/14 The Predict 2031 page** · not started
+  Try your own vote shares on both ballots, with the forecast's seat rule.
+- [ ] **13/14 Go live** · not started
   Import this cycle's polls, build the daily forecasts since 26 June 2026 and publish.
+- [ ] **14/14 Credits for the Holyrood elections** · not started
+  Say where each election's results, map and polls come from, on the credits page that PR #99 adds.

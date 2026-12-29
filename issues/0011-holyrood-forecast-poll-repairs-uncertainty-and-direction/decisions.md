@@ -5,7 +5,7 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 ## Settled
 - Use GitHub issue 97; no second one (2026-12-28, brief)
 - Reruns, imports and exports each need Phil's go-ahead at the time (2026-12-28, brief)
-- **The site shows the Holyrood forecast with ranges, and a poll tracker.** The prediction page stays off. (Phil, 2026-12-28: "Forecast with ranges"; "just make a visible prediction / polltracker on the page")
+- **The site shows the Holyrood forecast with ranges, and a poll tracker.** The prediction page stays off (changed on 2026-12-29: see the end of this list). (Phil, 2026-12-28: "Forecast with ranges"; "just make a visible prediction / polltracker on the page")
 - **The importer is fixed so polls are stored properly from now on.** (Phil, 2026-12-28: "lets make the logic work properly for storing polls")
 - **The stored 2021 to 2026 polls are repaired in this issue,** so the model can be tested on the 2026 election. This replaces the same day's decision to leave them. (Phil, 2026-12-28: "2021-2026 polls for 2026 should be referenced so maybe fixing saved polls should be part of this". Planner's reading: used to test the model on 2026, never counted for 2031.)
 - **This cycle's polls are imported as part of this issue.** (Phil, 2026-12-28: "lets import the polls from this cycle as part of this issue")
@@ -42,6 +42,10 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **Piece 9 is approved after the manual review of the console pages, with its three small findings fixed first.** (Phil, 2026-12-29: "Pages fine, commit")
 - **Piece 10 is started.** (Phil, 2026-12-29: "continue with piece 10", then three choices, each the recommended one) The poll tracker opens with SNP, Labour, Conservative, Green, Reform and Lib Dem ticked and Others unticked. Its Votes chart opens on Constituency.
 - **The 1987 maps branch (PR 99) merges first.** (Phil, 2026-12-29: "Start now, 1987 first") Piece 10 doesn't wait for it, but this branch takes master in once PR 99 is merged and before piece 11 goes live. Phil merges.
+- **Phil tried the site copy and asked for four things.** (Phil, 2026-12-29: "key over credit bottom right"; "are we planning to display ranges for lists and seats separaltely in their tables?"; "we want a predict 2031 page"; "we want credit like the 1987 has added for each  - however make this the final piece after that has merged and we have updated as we need its new credit page"; then "can the vote totals table show ranges that is" and "and maybe the seat popup for a list seat can show ranges? may not be easy") So: the region key is moved in piece 10; seat ranges by ballot in the table and ranges in the region's list popup; a Predict 2031 page; credits for each Holyrood election last.
+- **The plan is now 14 pieces:** 10 finishes the page, 11 ranges by ballot, 12 Predict 2031, 13 go live, 14 credits. (Phil, 2026-12-29: "Yes, use that plan")
+- **Piece 10 is approved once the region key and the tracker's note are fixed.** (Phil, 2026-12-29: "Fix both, then commit")
+- **On Predict 2031, changing the constituency shares leaves the list votes alone.** (Phil, 2026-12-29: "Leave them as they are")
 
 ## Open
 None.

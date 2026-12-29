@@ -148,14 +148,14 @@ Rejected:
    - Manual review: with Holyrood test data, look at the shading, ranges and tracker in a browser.
 
 11. Seat ranges for each ballot
-   - Files: `data/models/support/two_ballot.py`, `data/models/holyrood/holyrood_uncertainty.py`, `data/models/support/public_uncertainty.py`; `EL/uncertainty.js`, `EL/dom.js`; `map-modes.md`; both bundles; Vitest and pytest
+   - Files: `data/models/support/two_ballot.py`, `data/models/holyrood/holyrood_uncertainty.py`, `data/models/support/public_uncertainty.py`; `EL/uncertainty.js`, `EL/dom.js`; `map-modes.md`; the Holyrood uncertainty pages in `data/console/`, `data/docs/console.md`; both bundles; Vitest and pytest
    - Asked for by Phil on 2026-12-29: ranges for list and constituency seats in their own tables, and in the popup for a region's list seats.
-   - What: each simulation already counts constituency and list seats apart and works out every region's list shares, but a run saves neither. Save, nationally and for each region: 90% ranges of constituency seats, of list seats and, by region, of the list vote. In the vote totals table the Constituency and List tabs get their own seat range column, for Scotland and for one region. The region's list popup shows each party's vote range and list seat range. Overall is unchanged.
+   - What: each simulation already counts constituency and list seats apart and works out every region's list shares, but a run saves neither. Save, nationally and for each region: 90% ranges of constituency seats, of list seats and, by region, of the list vote. In the vote totals table the Constituency and List tabs get their own seat range column, for Scotland and for one region. The region's list popup shows each party's vote range and list seat range. Overall is unchanged. The data console's Holyrood results page shows the new ranges too, as every published figure is meant to be there.
    - Notes: the public file gains keys and keeps its schema name only if older files still read correctly. A run without the new figures shows no range on those tabs. The two ballots' ranges do not add up to the overall range, so nothing on the page should suggest they do.
    - Depends on: 8, 10
    - Acceptance: the saved ranges equal ranges worked out directly from the run's own simulations; simulated results for a given seed are unchanged; all three tabs and all eight region popups show ranges with Holyrood data; Westminster and US pages are unchanged.
    - Tests: ranges by ballot against the raw simulations; list range of a party that wins no list seats; tabs with and without the new figures; the region popup; no change for Westminster.
-   - Manual review: in a site copy, the three tabs, a region's list popup, and the moved region key at narrow and wide widths.
+   - Manual review: in a site copy, the three tabs, a region's list popup, and the moved region key at narrow and wide widths (981 to 1175px and 641px are the tightest).
 
 12. The Predict 2031 page
    - Files: `EL/features/predict.js`, `EL/features/predict-controller.js`, `EL/features/predict-view.js`; `map-modes-shell.json`, `map-modes.md`; `electionmaps` bundle; Vitest and pytest

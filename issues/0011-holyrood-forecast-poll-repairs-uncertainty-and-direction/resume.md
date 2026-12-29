@@ -21,10 +21,10 @@ Pieces 1 to 10 are committed and pushed (last `1abb3cd9`), and live step L1 (wit
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
 ## The pending decision (exact)
-None for piece 10. Piece 11 (seat ranges by ballot) starts only on Phil's go-ahead.
+Whether the builder may start piece 11 (ranges by ballot), including the new ranges on the console's results page. Piece 10 is committed (`1abb3cd9`) and checked by the planner; its last fix, to the region key's width, was worked out from the CSS and has not been seen in a browser.
 
 ## Next
-Check piece 10's commit, then pieces 11 and 12, which do not need PR 99. Before piece 13 (go live): PR 99 merged by Phil, then master merged into this branch. Piece 14 (credits) is last and needs PR 99's credits page.
+Pieces 11 and 12, which do not need PR 99. Before piece 13 (go live): PR 99 merged by Phil, then master merged into this branch. Piece 14 (credits) is last and needs PR 99's credits page.
 
 At the end of the branch: regenerate Westminster's `uncertainty_validation_report.json`, with its own go-ahead.
 

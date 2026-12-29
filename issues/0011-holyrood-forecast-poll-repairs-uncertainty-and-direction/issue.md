@@ -12,7 +12,7 @@ The site's Holyrood forecast is hidden, has no ranges, and is built on polls tha
 
 ## Plan
 
-_2026-12-29 · 9 of 14 pieces done, stored polls repaired · regions corrected in the database · now: piece 10, two small fixes then commit_
+_2026-12-29 · 10 of 14 pieces done, stored polls repaired · regions corrected in the database · next: piece 11_
 
 - [x] **1/14 Read the Wikipedia tables properly** · 5c4de288
   Read merged cells and footnoted headings correctly, and warn when a poll looks wrong.
@@ -32,7 +32,7 @@ _2026-12-29 · 9 of 14 pieces done, stored polls repaired · regions corrected i
   Save the ranges with each run and write the files the site needs.
 - [x] **9/14 Console: results, error budget, history and simulations** · 3be52399
   Show every step of the forecast in the data console.
-- [ ] **10/14 The site: ranges, shading and tracker** · in progress
+- [x] **10/14 The site: ranges, shading and tracker** · 1abb3cd9
   Seat ranges, map shading and the poll tracker for Holyrood.
 - [ ] **11/14 Seat ranges for each ballot** · not started
   Ranges for constituency seats and list seats in their own tabs, and in the popup for a region's list seats.

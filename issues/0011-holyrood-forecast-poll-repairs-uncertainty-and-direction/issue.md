@@ -27,7 +27,7 @@ _2026-12-29 · 5 of 11 pieces done, stored polls repaired · now: piece 6 approv
 - [ ] **6/11 Test on past elections** · in progress
   Run the model on 2016, 2021 and 2026 and report how it did.
 - [ ] **7/11 Put constituencies in their right regions** · not started
-  Correct six constituencies stored in the wrong region, in the data and on the map.
+  Correct five constituencies stored in the wrong region, in the data and on the map.
 - [ ] **8/11 Store and export the ranges** · not started
   Save the ranges with each run and write the files the site needs.
 - [ ] **9/11 Console: results, error budget, history and simulations** · not started

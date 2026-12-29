@@ -146,7 +146,7 @@ Rejected:
 ## Checkpoints
 - [x] 1. The 2026 page is read correctly
 - [x] 2. The dry run lists exactly the known faults
-- [ ] L1. Stored 2021 to 2026 polls repaired
+- [x] L1. Stored 2021 to 2026 polls repaired
 - [ ] 3. The 2026 result reproduces, with the shared rule
 - [ ] 4. Only this cycle's polls count
 - [ ] 5. The no-error simulation equals the forecast

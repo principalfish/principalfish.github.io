@@ -1,7 +1,7 @@
 # Resume point — read this first
 
 ## Where we are
-Pieces 1 and 2 are committed and pushed (`5c4de288`, `fe953def`); draft PR 98 is open. The builder (session `local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8`) is waiting with a clean worktree, branch `claude/holyrood-forecast-poll-repairs-uncertainty-and-dir-f2b36c`. State `building`.
+Pieces 1 and 2 are committed and pushed, and live step L1 is done (`5c4de288`, `fe953def`); draft PR 98 is open. The builder (session `local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8`) is waiting with a clean worktree, branch `claude/holyrood-forecast-poll-repairs-uncertainty-and-dir-f2b36c`. State `building`.
 
 ## How it got here — decisions already answered, in order
 1. 2026-12-28 — What the site shows → forecast with ranges, and a poll tracker
@@ -20,13 +20,10 @@ Pieces 1 and 2 are committed and pushed (`5c4de288`, `fe953def`); draft PR 98 is
 - 2026-12-28 — Piece 2's diff → "Fix both, then commit" (stricter removal guard and the missing test; no second approval unless the re-check finds something new)
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
-## In progress: live step L1
-Relayed to the builder 2026-12-29 07:50; nothing had the database open. When it reports, check the result read-only, tick L1 in `plan.md`, update issue 97, then brief piece 3. The facts it was approved on, checked 2026-12-28:
-- Today's Wikipedia page still gives 144 updated and 1 removed a ballot (669, 798).
-- The undo was rehearsed into a scratch folder from the 20:53 archive: 23 seconds, polls identical to the live database.
-- The commands, all from the builder's worktree: back up with `scripts/backup_db.py` and copy the archive to `~/dbs/elections-before-l1/`; preview both ballots with `--refresh --remove-unlisted --dry-run`; the same without `--dry-run`; preview again. Undo: `ELECTIONS_ARCHIVE_DIR=~/dbs/elections-before-l1 … scripts/backup_db.py restore`, which puts back the whole database.
+## The pending decision (exact)
+Start piece 3 (Westminster's seat rule, Others off the list seats, Holyrood settings file)? Briefed to Phil 2026-12-29. No choices for Phil in it. Builder's plan: make Holyrood's settings file required, since a missing one would silently use Westminster's majority of 326.
 
-Piece 3 does not depend on L1. Its briefing follows; the builder has no decisions for Phil and plans to make Holyrood's settings file required.
+L1 was run 2026-12-29 07:53 and checked read-only by the planner: 288 polls from the 2026 page, 29 with corrected figures, 286 sample sizes filled, 669 and 798 gone, no other table changed. Backup: `~/dbs/elections-before-l1/` (archive plus a plain copy, about 840 MB); keep until piece 6 has used the repaired polls, then ask Phil before deleting. Undo restores the whole database: `ELECTIONS_ARCHIVE_DIR=~/dbs/elections-before-l1 ./election_data/bin/python scripts/backup_db.py restore`, but it would also lose anything written since.
 
 ## Don't
 - Write to the live database, or start a builder, without Phil's go-ahead.

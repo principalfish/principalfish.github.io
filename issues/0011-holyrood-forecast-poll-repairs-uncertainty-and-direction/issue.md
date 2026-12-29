@@ -12,12 +12,12 @@ The site's Holyrood forecast is hidden, has no ranges, and is built on polls tha
 
 ## Plan
 
-_2026-12-28 · 2 of 10 pieces done · now: waiting on a go-ahead to repair the stored polls_
+_2026-12-29 · 2 of 10 pieces done, stored polls repaired · now: waiting on a go-ahead for piece 3_
 
 - [x] **1/10 Read the Wikipedia tables properly** · 5c4de288
   Read merged cells and footnoted headings correctly, and warn when a poll looks wrong.
 - [x] **2/10 Refresh stored polls from the page** · fe953def
-  Update stored polls from the page with a preview; repairs the 2021 to 2026 polls.
+  Update stored polls from the page with a preview. The 2021 to 2026 polls were repaired on 29 December 2026.
 - [ ] **3/10 Westminster's seat rule, and no list seats for Others** · not started
   Use Westminster's seat rule, and leave Others out of the list seats.
 - [ ] **4/10 Shared poll average with Holyrood's settings** · not started

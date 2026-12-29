@@ -160,7 +160,7 @@ Rejected:
 
 - [x] 1. 1997 and 2005 map files built, right counts and size, seen by Phil
 - [x] 2. Four election inputs written; seat totals match a published source
-- [ ] 3. Import and export work on a temporary database
+- [x] 3. Import and export work on a temporary database
 - [ ] 4. Party totals compare across maps with no false seat gains
 - [ ] 5. 1997, 2001 and 2005 on the site, seen by Phil
 - [ ] 6. 1992 map built, seen by Phil
@@ -266,4 +266,4 @@ Concern (2001, 2005), Respect (2005).
 - Piece 3 for piece 5's live steps: run `import_parties.py --skip-existing` (without the flag
   it rewrites the live UKIP row's short name), `import_topojson.py --skip-existing`, then
   `import_general_elections.py --only-year 1997 --only-year 2001 --only-year 2005`.
-
+- Piece 3 committed 17bdc977 (Phil: "Approve it"); checks passed (8243 pytest, 1731 Vitest).

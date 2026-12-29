@@ -54,6 +54,7 @@
   - What was edited: "Leave out the detail", so the page just says the figures and shapes are edited.
   - By-election results: "Yes, Wikipedia".
   - "Yes, use all four": 2026 as the year in the ONS maps' OS credit; parlconst.org's own credit as it stands; "Contains Parliamentary information licensed under the Open Parliament Licence v3.0."; a link to Wikipedia's article on each general election from 2010 to 2024.
+  - The Open Government Licence link opens the right page (Phil: "Yes, right page"), so all seven notes are settled.
 
 ## Found
 - Shapes exist and can be downloaded for all five elections; seat counts match 650, 651 (after a small build step), 659 and 646. Detail: `analysis/boundary-sources.md` (2026-12-28)
@@ -66,7 +67,6 @@
 - After the merge, as separate work (recommended to Phil beside the piece 5 approval):
   - The page works out a seat's majority from its rows, so a combined "Others" row can count as the runner-up. Counted by the planner: wrong in 12 new seats (3 in 1992, 1 in 1997, 3 in 2001, 5 in 2005) and in 22 already on the site (17 in 2024, 3 in 2019, 2 in 2010). The true majority is in the inputs but not in the exported files.
   - A party with no votes in the shown election gets no row in the changes, so 2010 leaves out Health Concern -1 and Respect -1.
-- Before PR 99 is ready: Phil opens the Open Government Licence link on the credits page and says whether it is the right page. Then its "To check" note goes.
 
 ## Assumed
 - The four elections ship together in one PR.

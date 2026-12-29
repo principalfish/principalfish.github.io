@@ -7,7 +7,7 @@ until the PR merges, don't run a full export, a Westminster results export or a 
 save from a checkout without this branch.
 
 ## The pending decision (exact)
-Phil opens the Open Government Licence link and says whether it is the right page. The other six "To check" notes are settled (`decisions.md`), and the builder has the answers.
+None. All seven "To check" notes are settled (`decisions.md`), and the builder has the answers.
 
 ## Next step
 Confirm piece 7's commit on origin, tick issue 95, save the cost. Then the credits round: check, brief Phil, relay the approval. Then the recap, and suggest `/review self`.

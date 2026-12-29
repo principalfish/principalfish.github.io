@@ -108,3 +108,14 @@
 | re-check | coverage | low | test | verified | fixed | `data/models/holyrood/run_backtest.py:226` | The actual-votes side of the flat-swing gap is untested |
 | re-check | coverage | low | test | verified | fixed | `data/models/holyrood/run_backtest.py:217` | "None was missed." is unasserted |
 | re-check | coverage | low | docs | dropped | - | `data/models/holyrood/run_backtest.py:595` | Fixed text "45% above" - dropped: correct, and the region test would prompt a look |
+
+## piece 7 · 2026-12-29 · Put constituencies in their right regions
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | coverage | low | test | verified | fixed | `data/tests/test_holyrood_inputs.py:43` | Stored winners were never checked against the votes |
+| round | docs | low | docs | verified | fixed | `data/docs/database.md:180` | "List votes" read as summed from constituency-ballot votes |
+| round | docs | low | docs | verified | fixed | `data/docs/database.md:185` | Unclear what to redo after a region change |
+| round | coverage | low | test | dropped | - | `data/importers/results/holyrood/import_holyrood_elections.py:342` | No test of a no-difference preview - dropped: exact difference counts already cover it |
+| round | correctness | low | docs | dropped | - | `data/inputs/holyrood/holyrood-2021-list.json` | 2011, 2016 and 2021 winners by region use the old regions - dropped: outside this piece and never read |
+| re-check | docs | low | docs | verified | open | `data/docs/database.md:185` | The redo sentence leaves out `seats` in the 2026 list file |

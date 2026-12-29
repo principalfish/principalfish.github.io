@@ -15,7 +15,7 @@ from importers.results.westminster import convert_historic_results as converter
 from importers.results.westminster.geometry import constituency_sources
 
 PAGE_DIR = Path(__file__).resolve().parents[2] / "electionmaps"
-YEARS = (1997, 2001, 2005)
+YEARS = (1992, 1997, 2001, 2005)
 
 
 @pytest.fixture(scope="module")
@@ -94,13 +94,72 @@ def test_the_seat_counts_match_the_map_recipes(page: BeautifulSoup) -> None:
     first, second = (constituency_sources.RECIPES[year] for year in (1997, 2005))
     assert f"one of {first.seats} seats for 1997 and 2001" in text
     assert f"one of {second.seats} seats for 2005" in text
-    assert f"{first.gb_seats} seats on the first map and {second.gb_seats}" in text
-    assert f"All {len(constituency_sources.NI_SEAT_NAMES)} seats, on both maps" in text
+    assert (
+        f"{first.gb_seats} seats on the 1997 map and {second.gb_seats} on the" in text
+    )
+    assert f"all {len(constituency_sources.NI_SEAT_NAMES)} seats there" in text
+    results_1992 = json.loads(
+        (converter.INPUTS_DIR / "1992election.json").read_text(encoding="utf-8")
+    )
+    assert f"one of {len(results_1992)} seats for 1992" in text
+    assert f"All {constituency_sources.SCOTLAND_1983_SEATS} seats, from the" in text
 
 
-@pytest.mark.parametrize("name", ["1992", "Kimber", "Boundary Commission"])
-def test_no_1992_source_is_named(page: BeautifulSoup, name: str) -> None:
-    assert name not in str(page)
+def test_the_scottish_commission_gets_its_exact_credit(page: BeautifulSoup) -> None:
+    quotes = [" ".join(quote.get_text().split()) for quote in page("blockquote")]
+    assert (
+        "© Boundary Commission for Scotland, Local Government Boundary Commission for "
+        "Scotland. Contains Ordnance Survey data © Crown copyright and database rights "
+        "2013"
+    ) in quotes
+
+
+def test_the_other_1992_doubts_match_the_converters_list(page: BeautifulSoup) -> None:
+    listed = " ".join((converter.__doc__ or "").split())
+    text = _text(page)
+    for in_converter, on_page in (
+        (
+            "Thirty 1992 figures in named parties",
+            "Thirty figures for the parties named",
+        ),
+        ("by 1,996 in Mid Ulster", "by 1,996 in Mid Ulster"),
+        ("Walthamstow lacks a Green", "Walthamstow lacks a Green"),
+        ("Alliance vote may be 20 too high", "in South Antrim may be 20 too high"),
+    ):
+        assert in_converter in listed
+        assert on_page in text
+
+
+def test_the_later_maps_credit_their_sources(
+    page: BeautifulSoup,
+) -> None:
+    section = page.select_one("#since-2010")
+    assert section is not None
+    text = " ".join(section.get_text(" ").split())
+    assert "2010, 2015, 2017, 2019 and 2024" in text
+    for covered in ("changed boundaries", "current parliament", "2016 EU referendum"):
+        assert covered in text
+    assert "The election figures, by-elections included, come from Wikipedia." in text
+    licence = "https://creativecommons.org/licenses/by-sa/4.0/"
+    assert section.select_one(f'a[href="{licence}"]') is not None
+    assert "England, Scotland and Wales come from Ordnance Survey data." in text
+    assert "The EU referendum figures are Chris Hanretty’s" in text
+    # The links are the ones in the information box on the referendum map.
+    fragment = PAGE_DIR.parent / "electionmapslogic/fragments/referendum-info.html"
+    box = BeautifulSoup(fragment.read_text(encoding="utf-8"), "html.parser")
+    paper_links = {str(link["href"]) for link in box.select("a[href]")}
+    assert len(paper_links) == 2
+    assert paper_links <= {str(link["href"]) for link in section.select("a[href]")}
+    # Where Northern Ireland's shapes on these maps came from is not stated.
+    assert "Northern Ireland" not in text
+
+
+def test_the_page_introduces_every_election_it_covers(page: BeautifulSoup) -> None:
+    description = page.select_one('meta[name="description"]')
+    lead = page.select_one(".site-lead")
+    assert description is not None and lead is not None
+    for text in (str(description["content"]), " ".join(lead.get_text().split())):
+        assert "general elections since 1992 and the 2016 EU referendum" in text
 
 
 def test_the_maps_link_to_the_page() -> None:

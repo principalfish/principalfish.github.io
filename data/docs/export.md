@@ -31,7 +31,7 @@ rules in sequence:
 2. List Westminster's general elections and the EU referendum newest first, by the year
    at the start or end of the id. Current Parliament, which has no year, and Holyrood
    keep their places. The referendum has no database row: each export carries it over
-   from the previous manifest.
+   from the previous manifest, so its `sourceNote` is edited there by hand.
 3. Reapply supplemental anchors. A non-null `insertBeforeId` takes precedence
    over `insertAfterId`; a missing selected anchor appends the entry.
 4. List each US chamber's results newest first (`us_house` and `us_senate` only; the
@@ -62,6 +62,10 @@ Holyrood entry (or append if absent). Final rules can override those initial
 positions. Comparison assignment still runs both before restoration and after
 final ordering, retaining links already set (a `comparisonTotalsOnly` link is worked out again). Default selection is independent of
 final order and preserves a valid configured default.
+
+"2019 Election (changed boundaries)" takes its results from a file, but its `sourceNote`
+from its database row. For the other entries, see `sourceNote` in the
+[manifest reference](../../electionmaps/data/map-modes.md#election-entries-elections).
 
 Dry-run:
 

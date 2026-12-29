@@ -41,6 +41,7 @@ PARTY_NAME_TO_KEY = {
 
 # Westminster map name (as ``normalize_token`` gives it) -> its boundary file.
 WESTMINSTER_MAP_TEMPLATES = {
+    "ukconstituencies1992": "constituencies-1992.json",
     "ukconstituencies1997": "constituencies-1997.json",
     "ukconstituencies2005": "constituencies-2005.json",
     "ukconstituenciespre2019": "650map.json",

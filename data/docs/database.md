@@ -157,21 +157,19 @@ the committed `electionmaps/data/maps/map-*.topo.json`. `import_topojson.py`
 (Westminster) and `import_holyrood_seats.py` create seats from the committed files
 under `inputs/`; no PostGIS is required.
 
-### The 1997, 2001 and 2005 general elections
+### The general elections of 1992 to 2005
 
 These use inputs built from published data, all committed under `inputs/westminster/`:
 
 | Input | Built by | From |
 |-|-|-|
+| `constituencies-1992.json` | `geometry/build_constituency_topojson.py` | parlconst.org, and the Boundary Commission for Scotland for Scotland; ONS boundaries for the coast and Milton Keynes |
 | `constituencies-1997.json` (1997 and 2001), `constituencies-2005.json` | `geometry/build_constituency_topojson.py` | ONS boundaries, and parlconst.org for Northern Ireland |
-| `1997election.json`, `2001election.json`, `2005election.json` | `fetch_historic_results.py`, then `convert_historic_results.py` | Parliament's results pages |
+| `1992election.json`, `1997election.json`, `2001election.json`, `2005election.json` | `fetch_historic_results.py`, then `convert_historic_results.py` | Parliament's results pages |
 
-The scripts are in `importers/results/westminster/`. They also write the 1992 map and
-results, `constituencies-1992.json` and `1992election.json`, which are not imported yet.
-That map's shapes come from parlconst.org and the Boundary Commission for Scotland, with
-ONS boundaries for the coast and Milton Keynes.
+The scripts are in `importers/results/westminster/`.
 
-To add the three elections to an existing database, [back it up](#backups), then import
+To add the four elections to an existing database, [back it up](#backups), then import
 the parties, the maps and the results, in that order. `--skip-existing` leaves the parties
 and maps already there alone:
 
@@ -179,10 +177,16 @@ and maps already there alone:
 ./election_data/bin/python importers/seed/import_parties.py --skip-existing
 ./election_data/bin/python importers/results/westminster/import_topojson.py --skip-existing
 ./election_data/bin/python importers/results/westminster/import_general_elections.py \
-  --only-year 1997 --only-year 2001 --only-year 2005
+  --only-year 1992 1997 2001 2005
 ```
 
-The site shows them only after an [export](export.md).
+Name only the years to add: one that already has votes stops the run. To add 1992 to a
+database that has the other three, use `--only-year 1992`.
+
+The site shows them only after an [export](export.md). Each new map also needs an entry
+under `mapModes` in `electionmaps/data/map-modes-shell.json`, keyed by the id the import
+gave it (`"26": { "name": "westminster-1997" }`); without one the export prints a warning
+and leaves out the map's regions.
 
 With `--dry-run`, the last command writes nothing, and reports the seats it matched, any
 party it would have to create and any election that already has votes. It needs the maps in
@@ -215,6 +219,28 @@ The converter puts right the errors listed in its `VOTE_CORRECTIONS`, `PARTY_COR
 totals. Sources, licences and the number of corrections are on the
 [credits page](../../electionmaps/credits.html): after changing a correction, update it too (a
 test compares them).
+
+### Westminster credit lines
+
+The election importer holds the credit shown under each Westminster general election's map,
+and writes it with the results. The EU referendum's is
+[edited by hand](export.md#full-export-elections-and-latest-forecasts). To write only the
+credits of elections already in the database, use `--notes-only`. [Back up](#backups)
+first, and look at the dry run:
+
+```bash
+./election_data/bin/python importers/results/westminster/import_general_elections.py \
+  --notes-only --only-year 2010 2015 2017 2019 2024 --dry-run
+./election_data/bin/python importers/results/westminster/import_general_elections.py \
+  --notes-only --only-year 2010 2015 2017 2019 2024
+```
+
+It prints each old and new credit and changes nothing else. 2019 also covers "2019 Election
+(changed boundaries)", so these years are six rows. If any row is missing, nothing is
+written.
+
+Never use `--refresh` on 2010 to 2024 just to write credits: it deletes those elections'
+votes and imports them again. `--notes-only` refuses it, and `--skip-existing` too.
 
 ### Presidential electoral-vote allocations
 

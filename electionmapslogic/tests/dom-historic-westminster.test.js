@@ -19,14 +19,27 @@ vi.mock("../../site/vendor/topojson-client.v3.esm.js", () => {
 const PAGE_DIR = resolve(process.cwd(), "electionmaps");
 const MANIFEST = JSON.parse(readFileSync(resolve(PAGE_DIR, "data/map-modes.json"), "utf8"));
 const SOURCE_NOTE = "Sources: UK Parliament, ONS, parlconst.org (edited).";
+const SOURCE_NOTE_1992 =
+  "Sources: UK Parliament, ONS, parlconst.org, Scottish Boundary Commission (edited).";
 
 // The published seat totals, by the names the page shows, written out here so that a change to
-// the data shows. They are those of UK Political Info (http://www.ukpolitical.info/1997.htm and
+// the data shows. They are those of UK Political Info (http://www.ukpolitical.info/1992.htm and
 // likewise for the other years) and, for Northern Ireland, ARK
-// (https://www.ark.ac.uk/elections/fw97.htm, fw01, fw05), as recorded in SEATS_WON in
+// (https://www.ark.ac.uk/elections/fw92.htm, fw97, fw01, fw05), as recorded in SEATS_WON in
 // data/importers/results/westminster/convert_historic_results.py. "Others" is Tatton and the
 // Speaker in 1997, the Speaker in 2001, and Blaenau Gwent and the Speaker in 2005.
 const PUBLISHED_SEATS = {
+  1992: {
+    Conservative: 336,
+    Labour: 271,
+    "Liberal Democrats": 20,
+    "Ulster Unionist Party": 9,
+    "Plaid Cymru": 4,
+    SDLP: 4,
+    "Democratic Unionist Party": 3,
+    "Scottish National Party": 3,
+    "Ulster Popular Unionist Party": 1,
+  },
   1997: {
     Labour: 418,
     Conservative: 165,
@@ -84,11 +97,13 @@ async function fetchFromDisk(url) {
   return { ok: true, status: 200, text: async () => text, json: async () => JSON.parse(text) };
 }
 
-/** Loads the page at `?election=<year>-general`, as electionmaps/index.html does. */
-async function openElection(year) {
+const openElection = (year) => openPage(`${year}-general`);
+
+/** Loads the page at `?election=<id>`, as electionmaps/index.html does. */
+async function openPage(id) {
   requested = [];
   vi.resetModules();
-  const search = `?election=${year}-general`;
+  const search = `?election=${id}`;
   dom?.window.close();
   // The page's own scripts don't run in this window: the lines below stand in for them.
   dom = new JSDOM(readFileSync(resolve(PAGE_DIR, "index.html"), "utf8"), {
@@ -114,7 +129,7 @@ async function openElection(year) {
   await vi.waitFor(
     () => {
       if (window.location.search === search && !consoleError.mock.calls.length) {
-        throw new Error(`${year} is still loading`);
+        throw new Error(`${id} is still loading`);
       }
     },
     { timeout: 30_000 },
@@ -159,6 +174,15 @@ const gains = () =>
     return [{ to: foldOther(winner.title), from: foldOther(from.title) }];
   });
 
+function expectCreditLine(note) {
+  const line = $("mapsSourceNote");
+  expect(line.hidden).toBe(false);
+  expect(line.textContent).toBe(`${note} Full credits`);
+  const link = line.querySelector("a");
+  expect(link.textContent).toBe("Full credits");
+  expect(link.getAttribute("href")).toBe("credits.html");
+}
+
 beforeAll(() => {
   const Observer = class {
     observe() {}
@@ -179,6 +203,7 @@ afterAll(() => {
 });
 
 describe.each([
+  { year: 1992, seatCount: 651, mapName: "westminster-1992" },
   { year: 1997, seatCount: 659, mapName: "westminster-1997" },
   { year: 2001, seatCount: 659, mapName: "westminster-1997" },
   { year: 2005, seatCount: 646, mapName: "westminster-2005" },
@@ -220,19 +245,16 @@ describe.each([
   });
 
   it("shows the credit line with a link to the credits page", () => {
-    const line = $("mapsSourceNote");
-    expect(line.hidden).toBe(false);
-    expect(line.textContent).toBe(`${SOURCE_NOTE} Full credits`);
-    const link = line.querySelector("a");
-    expect(link.textContent).toBe("Full credits");
-    expect(link.getAttribute("href")).toBe("credits.html");
+    expectCreditLine(year === 1992 ? SOURCE_NOTE_1992 : SOURCE_NOTE);
   });
 });
 
 describe.each([
-  // unlisted: parties that won seats last time and have no row now, so their loss isn't shown.
+  // unlisted: a known limit of the page. A party that won seats last time but has no votes now
+  // gets no row, so its loss isn't shown.
   { year: 2010, previous: 2005, unlisted: ["Health Concern", "Respect"] },
   { year: 2005, previous: 2001, unlisted: [] },
+  { year: 1997, previous: 1992, unlisted: ["Ulster Popular Unionist Party"] },
 ])("$year compared with $previous, on another map", ({ year, previous, unlisted }) => {
   beforeAll(() => openElection(year), 60_000);
 
@@ -297,11 +319,28 @@ describe("2001 compared with 1997, on the same map", () => {
   });
 });
 
-describe("1997, the earliest election", () => {
-  beforeAll(() => openElection(1997), 60_000);
+describe("1992, the earliest election", () => {
+  beforeAll(() => openElection(1992), 60_000);
 
   it("shows no comparison", () => {
     expect(changesHidden()).toBe(true);
     expect(gains()).toEqual([]);
   });
+});
+
+describe("the credit line of the other past entries", () => {
+  it.each([
+    ["eu-referendum-2016", "2016 EU Referendum", "Chris Hanretty"],
+    ["current-parliament", "Current Parliament", "Wikipedia"],
+    ["2019-general-changed-boundaries", "2019 Election (changed boundaries)", "Wikipedia"],
+    ["2019-general", "2019 Election", "Wikipedia"],
+  ])(
+    "shows on %s, with the link to the credits page",
+    async (id, name, source) => {
+      await openPage(id);
+      expect($("mapsSubtitle").textContent).toContain(name);
+      expectCreditLine(`Sources: ${source}, Ordnance Survey (edited).`);
+    },
+    60_000,
+  );
 });

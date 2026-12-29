@@ -24,7 +24,8 @@
         "Arbroath and Broughty Ferry",
         "Makerfield",
         "Holborn and St Pancras"
-      ]
+      ],
+      "sourceNote": "Sources: Wikipedia, Ordnance Survey (edited)."
     },
     {
       "id": "2024-general",
@@ -32,6 +33,7 @@
       "type": "uk_general",
       "mapId": 2,
       "parliament": "westminster",
+      "sourceNote": "Sources: Wikipedia, Ordnance Survey (edited).",
       "comparisonElectionId": "2019-general-changed-boundaries"
     },
     {
@@ -39,7 +41,8 @@
       "name": "2019 Election (changed boundaries)",
       "type": "uk_general",
       "mapId": 2,
-      "parliament": "westminster"
+      "parliament": "westminster",
+      "sourceNote": "Sources: Wikipedia, Ordnance Survey (edited)."
     },
     {
       "id": "current-holyrood-prediction",
@@ -79,6 +82,7 @@
       "type": "uk_general",
       "mapId": 1,
       "parliament": "westminster",
+      "sourceNote": "Sources: Wikipedia, Ordnance Survey (edited).",
       "comparisonElectionId": "2017-general"
     },
     {
@@ -87,6 +91,7 @@
       "type": "uk_general",
       "mapId": 1,
       "parliament": "westminster",
+      "sourceNote": "Sources: Wikipedia, Ordnance Survey (edited).",
       "comparisonElectionId": "2015-general"
     },
     {
@@ -108,7 +113,8 @@
         "metricLabel": "Leave vote share"
       },
       "mapId": 1,
-      "parliament": "westminster"
+      "parliament": "westminster",
+      "sourceNote": "Sources: Chris Hanretty, Ordnance Survey (edited)."
     },
     {
       "id": "2011-holyrood",
@@ -123,6 +129,7 @@
       "type": "uk_general",
       "mapId": 1,
       "parliament": "westminster",
+      "sourceNote": "Sources: Wikipedia, Ordnance Survey (edited).",
       "comparisonElectionId": "2010-general"
     },
     {
@@ -131,6 +138,7 @@
       "type": "uk_general",
       "mapId": 1,
       "parliament": "westminster",
+      "sourceNote": "Sources: Wikipedia, Ordnance Survey (edited).",
       "comparisonElectionId": "2005-general",
       "comparisonTotalsOnly": true
     },
@@ -159,7 +167,17 @@
       "type": "uk_general",
       "mapId": 26,
       "parliament": "westminster",
-      "sourceNote": "Sources: UK Parliament, ONS, parlconst.org (edited)."
+      "sourceNote": "Sources: UK Parliament, ONS, parlconst.org (edited).",
+      "comparisonElectionId": "1992-general",
+      "comparisonTotalsOnly": true
+    },
+    {
+      "id": "1992-general",
+      "name": "1992 Election",
+      "type": "uk_general",
+      "mapId": 28,
+      "parliament": "westminster",
+      "sourceNote": "Sources: UK Parliament, ONS, parlconst.org, Scottish Boundary Commission (edited)."
     }
   ],
   "misc": {
@@ -641,6 +659,59 @@
         }
       ]
     },
+    "28": {
+      "name": "westminster-1992",
+      "regions": [
+        {
+          "id": 283,
+          "name": "East Midlands"
+        },
+        {
+          "id": 286,
+          "name": "East of England"
+        },
+        {
+          "id": 284,
+          "name": "London"
+        },
+        {
+          "id": 289,
+          "name": "North East England"
+        },
+        {
+          "id": 282,
+          "name": "North West England"
+        },
+        {
+          "id": 288,
+          "name": "Northern Ireland"
+        },
+        {
+          "id": 279,
+          "name": "Scotland"
+        },
+        {
+          "id": 280,
+          "name": "South East England"
+        },
+        {
+          "id": 287,
+          "name": "South West England"
+        },
+        {
+          "id": 278,
+          "name": "Wales"
+        },
+        {
+          "id": 281,
+          "name": "West Midlands"
+        },
+        {
+          "id": 285,
+          "name": "Yorkshire and The Humber"
+        }
+      ]
+    },
     "27": {
       "name": "westminster-2005",
       "regions": [
@@ -712,7 +783,8 @@
         "11": "maps/map-11.topo.json",
         "1": "maps/map-1.topo.json",
         "27": "maps/map-27.topo.json",
-        "26": "maps/map-26.topo.json"
+        "26": "maps/map-26.topo.json",
+        "28": "maps/map-28.topo.json"
       },
       "electionsById": {
         "current-prediction": "results/prediction-simulation.json",
@@ -732,7 +804,8 @@
         "eu-referendum-2016": "results/eu-referendum-2016.json",
         "2005-general": "results/uk-general-2005.json",
         "2001-general": "results/uk-general-2001.json",
-        "1997-general": "results/uk-general-1997.json"
+        "1997-general": "results/uk-general-1997.json",
+        "1992-general": "results/uk-general-1992.json"
       }
     },
     "meta": {

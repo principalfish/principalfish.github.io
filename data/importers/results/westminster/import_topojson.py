@@ -10,6 +10,7 @@ Loads:
     - inputs/westminster/650map_new.json       → map "UK Constituencies post 2022"
     - inputs/westminster/constituencies-1997.json → map "UK Constituencies 1997"
     - inputs/westminster/constituencies-2005.json → map "UK Constituencies 2005"
+    - inputs/westminster/constituencies-1992.json → map "UK Constituencies 1992"
 """
 
 import argparse
@@ -27,6 +28,7 @@ WESTMINSTER_MAPS = (
     ("650map_new.json", "UK Constituencies post 2022"),
     ("constituencies-1997.json", "UK Constituencies 1997"),
     ("constituencies-2005.json", "UK Constituencies 2005"),
+    ("constituencies-1992.json", "UK Constituencies 1992"),
 )
 
 REGION_DISPLAY_NAMES = {

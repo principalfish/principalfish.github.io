@@ -216,6 +216,7 @@ class TestChooseMapTemplateFilename:
             ("UK Constituencies post 2022", "650map_new.json"),
             ("uk constituencies POST 2022", "650map_new.json"),
             ("UK 2024 Constituencies", "650map_new.json"),
+            ("UK Constituencies 1992", "constituencies-1992.json"),
             ("UK Constituencies 1997", "constituencies-1997.json"),
             ("UK Constituencies 2005", "constituencies-2005.json"),
         ],
@@ -223,7 +224,7 @@ class TestChooseMapTemplateFilename:
     def test_known_names(self, name: str, expected: str) -> None:
         assert self._choose(name) == expected
 
-    @pytest.mark.parametrize("name", ["UK Constituencies 1992", "Westminster", ""])
+    @pytest.mark.parametrize("name", ["UK Constituencies 1974", "Westminster", ""])
     def test_unknown_name_raises(self, name: str) -> None:
         with pytest.raises(ValueError, match="No map template for Westminster map"):
             self._choose(name)

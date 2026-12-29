@@ -6,8 +6,13 @@ Usage:
     python importers/results/westminster/import_general_elections.py --dry-run
     python importers/results/westminster/import_general_elections.py --skip-existing
     python importers/results/westminster/import_general_elections.py --only-year 2024 --skip-existing
+    python importers/results/westminster/import_general_elections.py --only-year 2024 --notes-only
+
+``--notes-only`` imports nothing: it writes the credit line of elections already in the
+database, and changes nothing else.
 
 By default imports:
+    - 1992election.json
     - 1997election.json
     - 2001election.json
     - 2005election.json
@@ -22,6 +27,7 @@ Map routing:
     - 2010/2015/2017/2019 -> pre-2019 map candidates
     - 2005 -> 2005 map
     - 1997/2001 -> 1997 map
+    - 1992 -> 1992 map
 
 Only the maps the chosen years need have to be in the database.
 """
@@ -31,10 +37,13 @@ from __future__ import annotations
 import argparse
 import json
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import Any
+
+from sqlalchemy import select
 
 from core.db import Database
 from core.schema import Election, ElectionType, Map, Party, Seat
@@ -51,14 +60,25 @@ PRE_2019_MAP_NAME_CANDIDATES = (
 
 # Map group -> the names its map may have, in the order tried, and its label in errors.
 MAP_GROUPS: dict[str, tuple[tuple[str, ...], str]] = {
+    "1992": (("UK Constituencies 1992",), "1992"),
     "1997": (("UK Constituencies 1997",), "1997"),
     "2005": (("UK Constituencies 2005",), "2005"),
     "pre": (PRE_2019_MAP_NAME_CANDIDATES, "pre-2019"),
     "post": (POST_2022_MAP_NAME_CANDIDATES, "post-2022"),
 }
 
-# Shown under the map, so kept to one short line.
+# Shown under the map, so each is kept to one short line.
+SOURCE_NOTE_1992 = (
+    "Sources: UK Parliament, ONS, parlconst.org, Scottish Boundary Commission (edited)."
+)
 HISTORIC_SOURCE_NOTE = "Sources: UK Parliament, ONS, parlconst.org (edited)."
+WIKIPEDIA_SOURCE_NOTE = "Sources: Wikipedia, Ordnance Survey (edited)."
+
+# Year -> elections of that year this script doesn't import but ``--notes-only`` covers,
+# each with its note.
+NOTES_WITHOUT_IMPORT: dict[int, dict[str, str]] = {
+    2019: {"2019 Election (changed boundaries)": WIKIPEDIA_SOURCE_NOTE},
+}
 
 FILES_DIR = Path(__file__).resolve().parents[3] / "inputs" / "westminster"
 
@@ -73,48 +93,86 @@ class ElectionImportSpec:
         filename: JSON data file name relative to FILES_DIR.
         map_group: Key of :data:`MAP_GROUPS` naming the boundaries the election was
             fought on, used to select the correct map when matching seats.
+        source_note: Credit for the results and the map.
         election_date: Polling day, or None to leave the stored date alone.
-        source_note: Credit for the results, or None to leave the stored note alone.
     """
 
     year: int
     name: str
     filename: str
     map_group: str
+    source_note: str
     election_date: date | None = None
-    source_note: str | None = None
 
 
 ELECTION_SPECS: tuple[ElectionImportSpec, ...] = (
+    ElectionImportSpec(
+        1992,
+        "1992 General Election",
+        "1992election.json",
+        "1992",
+        SOURCE_NOTE_1992,
+        date(1992, 4, 9),
+    ),
     ElectionImportSpec(
         1997,
         "1997 General Election",
         "1997election.json",
         "1997",
-        date(1997, 5, 1),
         HISTORIC_SOURCE_NOTE,
+        date(1997, 5, 1),
     ),
     ElectionImportSpec(
         2001,
         "2001 General Election",
         "2001election.json",
         "1997",
-        date(2001, 6, 7),
         HISTORIC_SOURCE_NOTE,
+        date(2001, 6, 7),
     ),
     ElectionImportSpec(
         2005,
         "2005 General Election",
         "2005election.json",
         "2005",
-        date(2005, 5, 5),
         HISTORIC_SOURCE_NOTE,
+        date(2005, 5, 5),
     ),
-    ElectionImportSpec(2010, "2010 General Election", "2010election.json", "pre"),
-    ElectionImportSpec(2015, "2015 General Election", "2015election.json", "pre"),
-    ElectionImportSpec(2017, "2017 General Election", "2017election.json", "pre"),
-    ElectionImportSpec(2019, "2019 General Election", "2019election.json", "pre"),
-    ElectionImportSpec(2024, "2024 General Election", "2024election.json", "post"),
+    ElectionImportSpec(
+        2010,
+        "2010 General Election",
+        "2010election.json",
+        "pre",
+        WIKIPEDIA_SOURCE_NOTE,
+    ),
+    ElectionImportSpec(
+        2015,
+        "2015 General Election",
+        "2015election.json",
+        "pre",
+        WIKIPEDIA_SOURCE_NOTE,
+    ),
+    ElectionImportSpec(
+        2017,
+        "2017 General Election",
+        "2017election.json",
+        "pre",
+        WIKIPEDIA_SOURCE_NOTE,
+    ),
+    ElectionImportSpec(
+        2019,
+        "2019 General Election",
+        "2019election.json",
+        "pre",
+        WIKIPEDIA_SOURCE_NOTE,
+    ),
+    ElectionImportSpec(
+        2024,
+        "2024 General Election",
+        "2024election.json",
+        "post",
+        WIKIPEDIA_SOURCE_NOTE,
+    ),
 )
 
 # The years ``--only-year`` accepts.
@@ -307,9 +365,9 @@ def note_missing_party(db: Database, missing: dict[str, bool], party_key: str) -
 def store_election_details(
     db: Database, election_id: int, spec: ElectionImportSpec
 ) -> None:
-    """Write the date and source note ``spec`` gives onto the election row.
+    """Write the source note and any date ``spec`` gives onto the election row.
 
-    A field the spec leaves as None keeps whatever the row already holds.
+    Without a date in the spec, the row keeps the one it has.
 
     Args:
         db: Active database connection.
@@ -320,8 +378,51 @@ def store_election_details(
         election = session.get_one(Election, election_id)
         if spec.election_date is not None:
             election.election_date = spec.election_date
-        if spec.source_note is not None:
-            election.source_note = spec.source_note
+        election.source_note = spec.source_note
+
+
+def write_source_notes(
+    db: Database, specs: Sequence[ElectionImportSpec], *, dry_run: bool
+) -> None:
+    """Write only the source notes of ``specs``' elections, printing old and new.
+
+    Covers the elections of the same years in :data:`NOTES_WITHOUT_IMPORT` too. All the
+    notes are written together or, on any error, none.
+
+    Args:
+        db: Active database connection.
+        specs: The elections to write notes for; their rows must exist.
+        dry_run: Print the changes without making them.
+
+    Raises:
+        ValueError: If any of the elections is not in the database.
+    """
+    notes: dict[str, str] = {}
+    for spec in specs:
+        notes[spec.name] = spec.source_note
+        notes |= NOTES_WITHOUT_IMPORT.get(spec.year, {})
+
+    with db.session() as session:
+        rows = {
+            election.name: election
+            for election in session.scalars(
+                select(Election).where(Election.name.in_(notes))
+            )
+        }
+        missing = [name for name in notes if name not in rows]
+        if missing:
+            raise ValueError(
+                f"Not in the database: {', '.join(missing)}. No notes were written."
+            )
+        for name, note in notes.items():
+            print(f"{name}\n  old: {rows[name].source_note}\n  new: {note}")
+            if not dry_run:
+                rows[name].source_note = note
+
+    if dry_run:
+        print("Dry-run mode: no database writes")
+    else:
+        print(f"Source notes written: {len(notes)}")
 
 
 def pick_winner_key(current_key: str, party_info: dict[str, Any]) -> str:
@@ -367,8 +468,11 @@ def main() -> None:
         --map-name-pre (str, optional): Override the map name used for 2010/2015/
             2017/2019 imports only.
         --map-name-post (str, optional): Override the map name used for 2024 imports only.
-        --only-year (int, optional, repeatable): Restrict import to one or more
+        --only-year (int, one or more, repeatable): Restrict the run to one or more
             years; valid values are :data:`ELECTION_YEARS`.
+        --notes-only (flag): Write only the source notes of elections already in the
+            database (see :func:`write_source_notes`), instead of importing. Not with
+            ``--refresh`` or ``--skip-existing``.
         --dry-run (flag): Parse and match data without writing anything to the database.
             Reports the seats matched, the parties an import would create, and any
             election that already has votes, with what an import would do to it. The
@@ -377,8 +481,8 @@ def main() -> None:
             database instead of raising an error.
 
     Raises:
-        ValueError: If no election specs are selected, or if a required map cannot
-            be resolved.
+        ValueError: If no election specs are selected, if a required map cannot
+            be resolved, or if ``--notes-only`` finds an election missing.
         FileNotFoundError: If a JSON data file for a selected election year is missing.
         RuntimeError: If an election already has vote data and ``--skip-existing`` is
             not set.
@@ -394,9 +498,10 @@ def main() -> None:
     parser.add_argument(
         "--only-year",
         type=int,
-        action="append",
+        nargs="+",
+        action="extend",
         choices=ELECTION_YEARS,
-        help="Restrict import to one or more years (can be provided multiple times)",
+        help="Restrict the run to one or more years (can be provided multiple times)",
     )
     parser.add_argument(
         "--dry-run",
@@ -416,7 +521,17 @@ def main() -> None:
             "re-inserting, preserving the election id and its links"
         ),
     )
+    parser.add_argument(
+        "--notes-only",
+        action="store_true",
+        help=(
+            "Write only the source notes of elections already in the database; "
+            "import nothing"
+        ),
+    )
     args = parser.parse_args()
+    if args.notes_only and (args.refresh or args.skip_existing):
+        parser.error("--notes-only cannot be used with --refresh or --skip-existing")
 
     specs = [
         spec
@@ -425,6 +540,10 @@ def main() -> None:
     ]
     if not specs:
         raise ValueError("No elections selected to import")
+
+    if args.notes_only:
+        write_source_notes(Database(), specs, dry_run=args.dry_run)
+        return
 
     for spec in specs:
         data_file = FILES_DIR / spec.filename

@@ -376,6 +376,7 @@ class TestMain:
             "650map_new.json",
             "constituencies-1997.json",
             "constituencies-2005.json",
+            "constituencies-1992.json",
         ):
             _write(inputs / filename, _topology())
         monkeypatch.setattr(
@@ -394,14 +395,15 @@ class TestMain:
             "UK Constituencies post 2022",
             "UK Constituencies 1997",
             "UK Constituencies 2005",
+            "UK Constituencies 1992",
         ]
         before = {
             name: _assert_map(db, name, {"Alpha": "London", "Beta": "Wales"})
             for name in names
         }
         # Ids follow the list order: a fresh database must give "post 2022" the second.
-        assert [state[0] - unrelated[0] for state in before.values()] == [1, 2, 3, 4]
-        assert len(db.get_all_maps()) == 5
+        assert [state[0] - unrelated[0] for state in before.values()] == [1, 2, 3, 4, 5]
+        assert len(db.get_all_maps()) == 6
         output = capsys.readouterr().out
         for name in names:
             assert f"{name}: 2 regions, 2 seats" in output
@@ -417,14 +419,14 @@ class TestMain:
                 for name in names
             }
             assert after == before
-            assert len(db.get_all_maps()) == 5
+            assert len(db.get_all_maps()) == 6
             output = capsys.readouterr().out
             expected = (
                 "Skipping existing map"
                 if repeat_flag == "--skip-existing"
                 else "Reusing existing map"
             )
-            assert output.count(expected) == 4
+            assert output.count(expected) == 5
         _assert_unrelated(db, unrelated)
 
     def test_dry_run_is_rejected_before_database_access(

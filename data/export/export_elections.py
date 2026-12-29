@@ -1871,6 +1871,15 @@ def _export_page(
             if scope is None
             else set(scope.results_parliaments & parliaments)
         ),
+        # Their results come from files, but one with a database row takes its credit.
+        source_notes={
+            name.strip().lower(): note
+            for name, note in session.execute(
+                select(Election.name, Election.source_note).where(
+                    Election.source_note.is_not(None)
+                )
+            )
+        },
     )
 
     if default_election_id is None and (scope is None or manifest_entries):
@@ -1974,6 +1983,9 @@ def _export_page(
                 "comparisonElectionId": parent_manifest_id,
                 "byElectionSeats": [change["seat"] for change in all_changes],
             }
+            # No database row of its own: it is the parent's results with by-elections.
+            if parent_entry and parent_entry.get("sourceNote"):
+                composite_entry["sourceNote"] = parent_entry["sourceNote"]
 
             insert_current_parliament_entry(manifest_entries, composite_entry)
             default_election_id = composite_manifest_id

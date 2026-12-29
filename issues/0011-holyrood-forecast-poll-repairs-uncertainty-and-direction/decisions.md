@@ -32,7 +32,7 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **Piece 6, the test on past elections.** (Phil, 2026-12-29: "Start as recommended") Each past forecast uses the model's own poll rule as of the day before polling. The 2016 and 2021 campaign polls are read once from Wikipedia into committed files, not the database. The report only scores today's settings; any change to them is Phil's decision after reading it.
 
 ## Open
-- None
+- **Wrong regions.** Should the constituencies stored in the wrong region be corrected in this issue, as an extra piece before piece 7? Recommended: yes. To be asked once piece 6 is committed.
 
 ## Assumed
 - The tracker starts at the first poll of this cycle, 26 June 2026.

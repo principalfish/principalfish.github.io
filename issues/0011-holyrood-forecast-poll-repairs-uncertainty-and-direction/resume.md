@@ -20,8 +20,15 @@ Pieces 1 to 5 are committed and pushed, and live step L1 is done (`5c4de288`, `f
 - 2026-12-28 — Piece 2's diff → "Fix both, then commit" (stricter removal guard and the missing test; no second approval unless the re-check finds something new)
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
-## In progress: piece 6
-Phil: "Start as recommended" (2026-12-29); the three points are in `decisions.md`. Relayed to the builder with the election ids and page notes. It stops for diff approval, and earlier if the scores are clearly worse than the trial (18 of 387 seats wrong, ranges held 14 of 16). Manual review: Phil reads the report before anything is stored or shown.
+## The pending decision (exact)
+Has Phil read the report, and is piece 6 approved? Uncommitted in the builder's worktree; the report is `data/docs/holyrood-backtest.md` there. The planner read it, reran the backtest (same report, 19 seconds) and ran 346 tests, all passed. From polls: 18 of 387 seats wrong, 15 of 16 ranges held (trial 18 and 14). A yes includes fixing three low findings first: `models.md` says "nothing is fitted to it", which reads as a blind test; two report sentences lack a test assertion. Manual review: relay approval only if Phil's words say they have read it.
+
+## Then ask: the wrong regions
+`data/inputs/holyrood/constituency_regions.json`, and so the database and the published maps and results, put six constituencies in the wrong region. Checked by the planner 2026-12-29 against Wikipedia's 2026 list, and by vote totals: in 2026, constituency votes are 1.45 times list votes in Central Scotland and Lothians West and 0.69 in South Scotland, and 0.99 to 1.00 in the five unaffected regions.
+- 2026 boundaries (map 12): East Kilbride; Hamilton, Larkhall and Stonehouse; Midlothian South, Tweeddale and Lauderdale all belong in South Scotland; Midlothian North in Edinburgh and Lothians East. All four are stored in Central Scotland and Lothians West.
+- Boundaries to 2021 (map 11): Midlothian South, Tweeddale and Lauderdale belongs in South Scotland (stored in Lothian); Paisley in West Scotland (stored in South Scotland).
+- Effect: no backtest score moves, no central seat on the stored polls, a few ranges by one. Regional tables and region views are wrong today, on the live site too.
+- Recommended: an extra piece before piece 7 (input file, a test against the known region sizes and vote totals, the topology and result files that carry the region), with its own live step to correct the database. The site changes at the L4 export.
 
 For piece 7: the summary's config hash doesn't cover the two sampling settings.
 

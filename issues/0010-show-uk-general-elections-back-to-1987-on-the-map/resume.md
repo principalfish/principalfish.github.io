@@ -6,8 +6,8 @@ Piece 2 of 7: fetcher, converter, tests and the four results files are written a
 /home/philiph/election-pages. Piece 1 is committed and pushed (e06a0636).
 
 ## The pending decision (exact)
-1. Correct the errors in Parliament's vote figures with a written-out table (recommended;
-   29 main-party seats, 2 wrong parties, 3 small-party figures), or publish them as they are?
+None. Phil said "Correct them" (2026-12-29): the builder adds the corrections table, then runs the
+piece 2 checks and reviews.
 
 ## Next step
 Piece 2 (first unticked checkpoint): apply the answer, then the review round.

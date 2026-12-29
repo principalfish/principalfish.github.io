@@ -16,6 +16,7 @@
 - Piece 1 map look (Phil: "Make all four"): move Orkney and Shetland beside Aberdeenshire; cut out Lough Neagh and Strangford Lough; cut off Bristol North West's Severn spike; add the three missing tests. The 1992 map follows the same rules (2026-12-28)
 - Piece 1 approved after a second look at the maps (Phil: "Looked, approve it"). Fair Isle and North Rona stay off the 1997 and 2005 maps, as recommended to Phil with the approval; the 1992 map does the same (2026-12-29)
 - Start piece 2, reading about 2,615 of Parliament's pages at no more than one a second, kept in `/home/philiph/election-pages` (Phil: "Start piece 2") (2026-12-29)
+- Correct the errors in Parliament's vote figures with a written-out table: 29 seats with a wrong main-party figure, 2 candidates under the wrong party, 3 small-party figures, using Wikipedia's figures. About 13 seats that differ only in the combined small-party vote stay as Parliament has them. No winner changes (Phil: "Correct them") (2026-12-29)
 
 ## Found
 - Shapes exist and can be downloaded for all five elections; seat counts match 650, 651 (after a small build step), 659 and 646. Detail: `analysis/boundary-sources.md` (2026-12-28)

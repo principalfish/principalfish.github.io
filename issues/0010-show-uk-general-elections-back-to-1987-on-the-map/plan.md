@@ -156,7 +156,7 @@ Rejected:
 
 ## Checkpoints
 
-- [ ] 1. 1997 and 2005 map files built, right counts and size, seen by Phil
+- [x] 1. 1997 and 2005 map files built, right counts and size, seen by Phil
 - [ ] 2. Four election inputs written; seat totals match a published source
 - [ ] 3. Import and export work on a temporary database
 - [ ] 4. Party totals compare across maps with no false seat gains
@@ -231,3 +231,6 @@ Concern (2001, 2005), Respect (2005).
   would land on Orkney, and North Rona alone would make the map about 5% taller.
 - Piece 1: the loughs are the gaps map-1's own seats leave. The Severn cut runs from
   -2.7208, 51.5021 to -2.7018, 51.5232.
+- Piece 1 committed e06a0636 (2026-12-29) after Phil looked at the maps ("Looked, approve
+  it"). The converter in piece 2 must match Parliament's seat names to the map names: the
+  maps use ONS spellings, with "and" for "&" and "Belfast East" style for Northern Ireland.

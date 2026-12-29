@@ -12,7 +12,7 @@ The site's Holyrood forecast is hidden, has no ranges, and is built on polls tha
 
 ## Plan
 
-_2026-12-29 · 4 of 10 pieces done, stored polls repaired · now: building piece 5_
+_2026-12-29 · 4 of 10 pieces done, stored polls repaired · now: piece 5 waiting for approval_
 
 - [x] **1/10 Read the Wikipedia tables properly** · 5c4de288
   Read merged cells and footnoted headings correctly, and warn when a poll looks wrong.
@@ -22,7 +22,7 @@ _2026-12-29 · 4 of 10 pieces done, stored polls repaired · now: building piece
   Use Westminster's seat rule, and leave Others out of the list seats.
 - [x] **4/10 Shared poll average with Holyrood's settings** · f8868766
   Use Westminster's averaging with Holyrood's own settings; only polls since the last election count.
-- [ ] **5/10 Two-ballot simulation** · in progress
+- [ ] **5/10 Two-ballot simulation** · waiting on you
   Simulate both votes together, for ranges and chances.
 - [ ] **6/10 Test on past elections** · not started
   Run the model on 2016, 2021 and 2026 and report how it did.

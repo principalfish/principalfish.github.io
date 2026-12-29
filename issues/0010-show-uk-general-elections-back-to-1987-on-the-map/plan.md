@@ -21,7 +21,8 @@ still says 1987; 1987 was dropped and is in `todo.md`.)
 - Changes since last time: party totals compare with the election before (1997 with 1992,
   2005 with 2001, and 2010 with 2005). Single seats show changes and gains only where both
   elections share a map, so only 2001 (with 1997) among the new ones. 1992 shows no changes.
-- Named parties: the Referendum Party, plus any party that won a seat. All other small
+- Named parties: the Referendum Party, any party that won a seat, and UKIP, Green and
+  Alliance, which the 2010 file already names (Phil: "Name all three"). All other small
   parties go to "Others". Independents and the Speaker who won go to "Other", as today.
 - Regions: today's twelve, for every map.
 - The sources' terms are accepted, and so is the parlconst reconstruction.

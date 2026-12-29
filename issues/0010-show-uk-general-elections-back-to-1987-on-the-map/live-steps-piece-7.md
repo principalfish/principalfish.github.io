@@ -47,3 +47,17 @@ Undo 5: copy the two files back and delete `maps/map-28.topo.json` and
 `results/uk-general-1992.json`.
 
 Not during 1 to 4: console saves, model runs, poll imports, a restore.
+
+## Run record, 2026-12-29 (all five done, each once; Phil: "Yes, run all five")
+
+No process held the database open. Counts before: elections 1814, votes 8,225,247, seats 4,274,
+maps 11, regions 109, parties 29. After: 1815, 8,227,996, 4,925, 12, 121, 29.
+
+1. The script made no new archive (unchanged since `elections-2026-12-29-180626.db.gz`); that one is
+   copied into `~/dbs/elections-before-1992-import/`, `gzip -t` OK, and its unpacked copy passed
+   `integrity_check` with the same row counts as live.
+2. Map 28, 12 regions, 651 seats.
+3. Dry run as rehearsed; election 107288, 2,749 votes.
+4. Dry run as rehearsed; six notes written.
+5. Exported. The diff is map 28, `uk-general-1992.json`, the manifest (1992, seven notes, 1997
+   against 1992) and the shell's new `mapModes` entry; no other result file changed.

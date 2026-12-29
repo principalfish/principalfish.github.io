@@ -114,3 +114,11 @@
 | round | docs | low | docs | verified | fixed | `data/docs/export.md:66` | Said every entry's credit comes from the database, and repeated the manifest reference |
 | round | docs | low | docs | verified | fixed | `data/docs/database.md:225` | Said the importer holds the credit under every Westminster map |
 
+## piece 7 (export and its tests) · 2026-12-29
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | coverage | low | test | verified | fixed | `data/tests/test_exported_westminster_seats.py` | Nothing tied the committed votes of 1992 to 2005 to their inputs |
+| round | correctness | low | style | dropped | dropped | `electionmaps/data/map-modes-shell.json:277` | mapModes entry 28 sits before 27 (no effect) |
+| round | coverage | low | test | dropped | dropped | `electionmapslogic/tests/dom-historic-westminster.test.js` | Vote-share changes not asserted exactly (another test does, on the same path) |
+

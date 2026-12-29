@@ -77,7 +77,9 @@ other modes.
 
 The export checks its inputs (pre-built maps, map templates, supplemental files) before
 writing anything: a real run with any missing fails with nothing written, and a dry run
-prints each as "Missing (a real export would fail): …" and carries on.
+prints each as "Missing (a real export would fail): …" and carries on. A Westminster
+election on a map whose name is not in `WESTMINSTER_MAP_TEMPLATES`
+(`data/export/naming.py`) stops either run with an error.
 
 ## Filtered exports
 

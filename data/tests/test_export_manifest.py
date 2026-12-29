@@ -936,7 +936,7 @@ class TestUsResultsExport:
         # A complete Westminster page goes first; the US page's map is missing. The
         # preflight must refuse before the Westminster page is written.
         output_root = self._seed(db, tmp_path)
-        uk_map = db.add_map("Westminster 2010", parliament="westminster")
+        uk_map = db.add_map("UK Constituencies pre 2019", parliament="westminster")
         uk_seat = db.add_seat(
             uk_map.id, "Aberavon", region_id=db.add_region(uk_map.id, "Wales").id
         )
@@ -1100,7 +1100,7 @@ class TestMissingExportInputs:
         type: ElectionType,
         map_id: int,
         parliament: str,
-        map_name: str = "Westminster 2010",
+        map_name: str = "UK Constituencies pre 2019",
     ) -> Any:
         return SimpleNamespace(
             name=name,

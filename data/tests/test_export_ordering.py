@@ -107,7 +107,7 @@ def _assert_manifest(
 
 @pytest.fixture
 def uk_page(db: Database, tmp_path: Path) -> tuple[Path, list[int]]:
-    old_westminster = db.add_map("UK Constituencies old")
+    old_westminster = db.add_map("UK Constituencies pre 2019")
     westminster = db.add_map("UK Constituencies post 2022")
     old_holyrood = db.add_map("Holyrood 2021", parliament="holyrood")
     holyrood = db.add_map("Holyrood 2026", parliament="holyrood")

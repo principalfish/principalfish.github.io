@@ -31,6 +31,21 @@ def test_generate_short_name(name: str, expected: str) -> None:
     assert parties.generate_short_name(name) == expected
 
 
+@pytest.mark.parametrize(
+    ("name", "colour"),
+    [
+        ("Referendum Party", "#E5007D"),
+        ("Respect", "#8B1E3F"),
+        ("Health Concern", "#00A3A3"),
+        ("UK Unionist Party", "#1F3A93"),
+        ("Ulster Popular Unionist Party", "#B565A7"),
+        ("UK Independence Party", "#70147A"),
+    ],
+)
+def test_parties_of_older_elections_are_defined(name: str, colour: str) -> None:
+    assert {"name": name, "colour": colour} in parties.PARTY_DEFINITIONS
+
+
 @pytest.mark.parametrize("dry_run", [False, True])
 def test_upsert_creates_only_requested_party(db: Database, dry_run: bool) -> None:
     unrelated = db.add_party("Unrelated", short_name="untouched", colour="#123456")

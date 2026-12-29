@@ -23,6 +23,13 @@ PARTY_NAME_TO_KEY = {
     "sinnfein": "sinnfein",
     "scottishnationalparty": "snp",
     "ulsterunionistparty": "uu",
+    "healthconcern": "healthconcern",
+    "referendumparty": "referendum",
+    "respect": "respect",
+    "ukindependenceparty": "ukip",
+    "ukip": "ukip",
+    "ukunionistparty": "ukunionist",
+    "ulsterpopularunionistparty": "ulsterpopularunionist",
     "democratic": "democrat",
     "republican": "republican",
     "independent": "independent",
@@ -30,6 +37,15 @@ PARTY_NAME_TO_KEY = {
     "usgreen": "usgreen",
     "other": "other",
     "others": "others",
+}
+
+# Westminster map name (as ``normalize_token`` gives it) -> its boundary file.
+WESTMINSTER_MAP_TEMPLATES = {
+    "ukconstituencies1997": "constituencies-1997.json",
+    "ukconstituencies2005": "constituencies-2005.json",
+    "ukconstituenciespre2019": "650map.json",
+    "ukconstituenciespost2022": "650map_new.json",
+    "uk2024constituencies": "650map_new.json",
 }
 
 
@@ -141,22 +157,28 @@ def normalize_vote_total_value(value: float) -> int | float:
 
 
 def choose_map_template_filename(map_row: Map) -> str:
-    """Return the legacy map template filename appropriate for a map row.
+    """Return the map template filename for a Westminster map row.
 
-    Selects the post-2022 boundary file (``650map_new.json``) when the map
-    name contains ``"post 2022"`` or ``"2024"``; falls back to
-    ``650map.json`` for older boundaries.
+    Looks the map's name up in :data:`WESTMINSTER_MAP_TEMPLATES`, ignoring case,
+    spaces and punctuation (``"pre 2019"`` and ``"pre-2019"`` are the same map).
 
     Args:
-        map_row: Map ORM row whose ``name`` is used for detection.
+        map_row: Map ORM row whose ``name`` is looked up.
 
     Returns:
         Filename string (without directory prefix) of the template to use.
+
+    Raises:
+        ValueError: If the name is not a known Westminster map. Guessing would
+            publish the election on another map's shapes.
     """
-    name = map_row.name.lower()
-    if "post 2022" in name or "2024" in name:
-        return "650map_new.json"
-    return "650map.json"
+    template = WESTMINSTER_MAP_TEMPLATES.get(normalize_token(map_row.name))
+    if template is None:
+        raise ValueError(
+            f"No map template for Westminster map {map_row.name!r}; "
+            "add it to WESTMINSTER_MAP_TEMPLATES in export/naming.py"
+        )
+    return template
 
 
 def map_filename_for_map_id(map_id: int) -> str:

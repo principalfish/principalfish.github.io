@@ -8,6 +8,9 @@ Usage:
     python importers/results/westminster/import_general_elections.py --only-year 2024 --skip-existing
 
 By default imports:
+    - 1997election.json
+    - 2001election.json
+    - 2005election.json
     - 2010election.json
     - 2015election.json
     - 2017election.json
@@ -17,6 +20,10 @@ By default imports:
 Map routing:
     - 2024 -> post-2022 map candidates
     - 2010/2015/2017/2019 -> pre-2019 map candidates
+    - 2005 -> 2005 map
+    - 1997/2001 -> 1997 map
+
+Only the maps the chosen years need have to be in the database.
 """
 
 from __future__ import annotations
@@ -25,11 +32,12 @@ import argparse
 import json
 import re
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import Any
 
 from core.db import Database
-from core.schema import ElectionType, Map, Party, Seat
+from core.schema import Election, ElectionType, Map, Party, Seat
 
 POST_2022_MAP_NAME_CANDIDATES = (
     "UK 2024 Constituencies",
@@ -40,6 +48,17 @@ PRE_2019_MAP_NAME_CANDIDATES = (
     "UK Constituencies pre 2019",
     "UK Constituencies pre-2019",
 )
+
+# Map group -> the names its map may have, in the order tried, and its label in errors.
+MAP_GROUPS: dict[str, tuple[tuple[str, ...], str]] = {
+    "1997": (("UK Constituencies 1997",), "1997"),
+    "2005": (("UK Constituencies 2005",), "2005"),
+    "pre": (PRE_2019_MAP_NAME_CANDIDATES, "pre-2019"),
+    "post": (POST_2022_MAP_NAME_CANDIDATES, "post-2022"),
+}
+
+# Shown under the map, so kept to one short line.
+HISTORIC_SOURCE_NOTE = "Sources: UK Parliament, ONS, parlconst.org (edited)."
 
 FILES_DIR = Path(__file__).resolve().parents[3] / "inputs" / "westminster"
 
@@ -52,17 +71,45 @@ class ElectionImportSpec:
         year: The election year (e.g. 2024).
         name: Human-readable election name stored in the database (e.g. "2024 General Election").
         filename: JSON data file name relative to FILES_DIR.
-        map_group: Either "pre" (pre-2019 boundaries) or "post" (post-2022 boundaries),
-            used to select the correct map when matching seats.
+        map_group: Key of :data:`MAP_GROUPS` naming the boundaries the election was
+            fought on, used to select the correct map when matching seats.
+        election_date: Polling day, or None to leave the stored date alone.
+        source_note: Credit for the results, or None to leave the stored note alone.
     """
 
     year: int
     name: str
     filename: str
     map_group: str
+    election_date: date | None = None
+    source_note: str | None = None
 
 
 ELECTION_SPECS: tuple[ElectionImportSpec, ...] = (
+    ElectionImportSpec(
+        1997,
+        "1997 General Election",
+        "1997election.json",
+        "1997",
+        date(1997, 5, 1),
+        HISTORIC_SOURCE_NOTE,
+    ),
+    ElectionImportSpec(
+        2001,
+        "2001 General Election",
+        "2001election.json",
+        "1997",
+        date(2001, 6, 7),
+        HISTORIC_SOURCE_NOTE,
+    ),
+    ElectionImportSpec(
+        2005,
+        "2005 General Election",
+        "2005election.json",
+        "2005",
+        date(2005, 5, 5),
+        HISTORIC_SOURCE_NOTE,
+    ),
     ElectionImportSpec(2010, "2010 General Election", "2010election.json", "pre"),
     ElectionImportSpec(2015, "2015 General Election", "2015election.json", "pre"),
     ElectionImportSpec(2017, "2017 General Election", "2017election.json", "pre"),
@@ -70,20 +117,28 @@ ELECTION_SPECS: tuple[ElectionImportSpec, ...] = (
     ElectionImportSpec(2024, "2024 General Election", "2024election.json", "post"),
 )
 
+# The years ``--only-year`` accepts.
+ELECTION_YEARS = tuple(spec.year for spec in ELECTION_SPECS)
+
 
 PARTY_KEY_TO_NAME = {
     "alliance": "Alliance",
     "conservative": "Conservative",
     "dup": "Democratic Unionist Party",
     "green": "Green",
+    "healthconcern": "Health Concern",
     "labour": "Labour",
     "libdems": "Liberal Democrats",
     "plaidcymru": "Plaid Cymru",
+    "referendum": "Referendum Party",
     "reform": "Reform UK",
+    "respect": "Respect",
     "sdlp": "SDLP",
     "sinnfein": "Sinn Féin",
     "snp": "Scottish National Party",
     "ukip": "UK Independence Party",
+    "ukunionist": "UK Unionist Party",
+    "ulsterpopularunionist": "Ulster Popular Unionist Party",
     "uu": "Ulster Unionist Party",
     "other": "Other",
     "others": "Others",
@@ -198,7 +253,8 @@ def choose_map(
     candidates = ", ".join(map_candidates)
     raise ValueError(
         f"No suitable {label} map found. Tried: "
-        f"{candidates}. Use --map-name-pre/--map-name-post (or --map-name) to specify explicitly."
+        f"{candidates}. Import it first, or name the map with --map-name "
+        "(or --map-name-pre/--map-name-post)."
     )
 
 
@@ -228,6 +284,26 @@ def ensure_party(db: Database, cache: dict[str, Party], party_key: str) -> Party
         existing = db.add_party(party_name)
     cache[normalized_key] = existing
     return existing
+
+
+def store_election_details(
+    db: Database, election_id: int, spec: ElectionImportSpec
+) -> None:
+    """Write the date and source note ``spec`` gives onto the election row.
+
+    A field the spec leaves as None keeps whatever the row already holds.
+
+    Args:
+        db: Active database connection.
+        election_id: Primary key of the election being imported.
+        spec: The election's import specification.
+    """
+    with db.session() as session:
+        election = session.get_one(Election, election_id)
+        if spec.election_date is not None:
+            election.election_date = spec.election_date
+        if spec.source_note is not None:
+            election.source_note = spec.source_note
 
 
 def pick_winner_key(current_key: str, party_info: dict[str, Any]) -> str:
@@ -261,7 +337,7 @@ def pick_winner_key(current_key: str, party_info: dict[str, Any]) -> str:
 def main() -> None:
     """Entry point for the general election import script.
 
-    Parses CLI arguments, resolves the correct boundary maps, and iterates over
+    Parses CLI arguments, resolves the maps the chosen years need, and iterates over
     the selected :data:`ELECTION_SPECS`. For each spec the corresponding JSON
     file is read, each seat is matched against the database by name (with a
     normalised fallback), and vote rows are inserted. Progress and summary
@@ -274,7 +350,7 @@ def main() -> None:
             2017/2019 imports only.
         --map-name-post (str, optional): Override the map name used for 2024 imports only.
         --only-year (int, optional, repeatable): Restrict import to one or more
-            years; valid values are 2010, 2015, 2017, 2019, 2024.
+            years; valid values are :data:`ELECTION_YEARS`.
         --dry-run (flag): Parse and match data without writing anything to the database.
         --skip-existing (flag): Skip any election that already has vote rows in the
             database instead of raising an error.
@@ -298,7 +374,7 @@ def main() -> None:
         "--only-year",
         type=int,
         action="append",
-        choices=[2010, 2015, 2017, 2019, 2024],
+        choices=ELECTION_YEARS,
         help="Restrict import to one or more years (can be provided multiple times)",
     )
     parser.add_argument(
@@ -337,14 +413,12 @@ def main() -> None:
     db = Database()
     db.create_tables()
 
-    pre_map_name = args.map_name or args.map_name_pre
-    post_map_name = args.map_name or args.map_name_post
-
+    map_name_by_group = {"pre": args.map_name_pre, "post": args.map_name_post}
     selected_map_by_group = {
-        "pre": choose_map(db, pre_map_name, PRE_2019_MAP_NAME_CANDIDATES, "pre-2019"),
-        "post": choose_map(
-            db, post_map_name, POST_2022_MAP_NAME_CANDIDATES, "post-2022"
-        ),
+        group: choose_map(
+            db, args.map_name or map_name_by_group.get(group), *MAP_GROUPS[group]
+        )
+        for group in dict.fromkeys(spec.map_group for spec in specs)
     }
 
     seats_cache: dict[int, tuple[dict[str, Seat], dict[str, Seat]]] = {}
@@ -406,6 +480,7 @@ def main() -> None:
             else:
                 election = existing_election
                 print(f"Reusing empty existing election: {election.name}")
+            store_election_details(db, election.id, spec)
 
         stats = ImportStats()
         unknown_seats: list[str] = []

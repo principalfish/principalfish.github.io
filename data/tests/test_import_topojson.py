@@ -359,7 +359,7 @@ class TestImportFile:
 
 class TestMain:
     @pytest.mark.parametrize("repeat_flag", [None, "--skip-existing", "--refresh"])
-    def test_cli_imports_both_temp_inputs_into_env_database(
+    def test_cli_imports_every_temp_input_into_env_database(
         self,
         db: Database,
         tmp_path: Path,
@@ -371,8 +371,13 @@ class TestMain:
         root = tmp_path / "data"
         inputs = root / "inputs/westminster"
         inputs.mkdir(parents=True)
-        _write(inputs / "650map.json", _topology())
-        _write(inputs / "650map_new.json", _topology())
+        for filename in (
+            "650map.json",
+            "650map_new.json",
+            "constituencies-1997.json",
+            "constituencies-2005.json",
+        ):
+            _write(inputs / filename, _topology())
         monkeypatch.setattr(
             importer,
             "__file__",
@@ -384,13 +389,19 @@ class TestMain:
 
         importer.main()
 
-        names = ["UK Constituencies pre 2019", "UK Constituencies post 2022"]
+        names = [
+            "UK Constituencies pre 2019",
+            "UK Constituencies post 2022",
+            "UK Constituencies 1997",
+            "UK Constituencies 2005",
+        ]
         before = {
             name: _assert_map(db, name, {"Alpha": "London", "Beta": "Wales"})
             for name in names
         }
-        assert len({unrelated[0], *(state[0] for state in before.values())}) == 3
-        assert len(db.get_all_maps()) == 3
+        # Ids follow the list order: a fresh database must give "post 2022" the second.
+        assert [state[0] - unrelated[0] for state in before.values()] == [1, 2, 3, 4]
+        assert len(db.get_all_maps()) == 5
         output = capsys.readouterr().out
         for name in names:
             assert f"{name}: 2 regions, 2 seats" in output
@@ -406,14 +417,14 @@ class TestMain:
                 for name in names
             }
             assert after == before
-            assert len(db.get_all_maps()) == 3
+            assert len(db.get_all_maps()) == 5
             output = capsys.readouterr().out
             expected = (
                 "Skipping existing map"
                 if repeat_flag == "--skip-existing"
                 else "Reusing existing map"
             )
-            assert output.count(expected) == 2
+            assert output.count(expected) == 4
         _assert_unrelated(db, unrelated)
 
     def test_dry_run_is_rejected_before_database_access(

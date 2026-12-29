@@ -8,6 +8,8 @@ Usage:
 Loads:
     - inputs/westminster/650map.json           → map "UK Constituencies pre 2019"
     - inputs/westminster/650map_new.json       → map "UK Constituencies post 2022"
+    - inputs/westminster/constituencies-1997.json → map "UK Constituencies 1997"
+    - inputs/westminster/constituencies-2005.json → map "UK Constituencies 2005"
 """
 
 import argparse
@@ -16,6 +18,16 @@ from pathlib import Path
 from typing import Any
 
 from core.db import Database
+
+# (file under inputs/westminster, map name), in import order. The first two stay first:
+# a fresh database numbers maps in this order, and the export's "2019 Election (changed
+# boundaries)" entry is fixed to map 2.
+WESTMINSTER_MAPS = (
+    ("650map.json", "UK Constituencies pre 2019"),
+    ("650map_new.json", "UK Constituencies post 2022"),
+    ("constituencies-1997.json", "UK Constituencies 1997"),
+    ("constituencies-2005.json", "UK Constituencies 2005"),
+)
 
 REGION_DISPLAY_NAMES = {
     "eastmidlands": "East Midlands",
@@ -237,10 +249,9 @@ def import_file(
 def main() -> None:
     """Parse CLI arguments and run the TopoJSON import pipeline.
 
-    Initialises the database, then calls :func:`import_file` for each of
-    the two canonical map files (pre-2019 and post-2022 constituency
-    boundaries).  Prints a summary of maps, regions, and seats after the
-    import completes.
+    Initialises the database, then calls :func:`import_file` for
+    each map in :data:`WESTMINSTER_MAPS`.  Prints a summary of maps, regions,
+    and seats after the import completes.
 
     CLI flags:
         --skip-existing: Skip any map whose name already exists in the
@@ -269,20 +280,14 @@ def main() -> None:
     db = Database()
     db.create_tables()
 
-    import_file(
-        db,
-        str(base / "650map.json"),
-        "UK Constituencies pre 2019",
-        args.skip_existing,
-        args.refresh,
-    )
-    import_file(
-        db,
-        str(base / "650map_new.json"),
-        "UK Constituencies post 2022",
-        args.skip_existing,
-        args.refresh,
-    )
+    for filename, map_name in WESTMINSTER_MAPS:
+        import_file(
+            db,
+            str(base / filename),
+            map_name,
+            args.skip_existing,
+            args.refresh,
+        )
 
     # Summary
     print("\n--- Summary ---")

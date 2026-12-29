@@ -34,7 +34,7 @@
 - The results repository named in issue 95 no longer exists. Detail: `analysis/results-sources.md` (2026-12-28)
 
 ## Open
-- None.
+- Piece 4, put to Phil 2026-12-29: the "Full credits" address is one site setting, `parliamentFeatures.westminster.creditsUrl` in `map-modes-shell.json`; the link shows after the credit line of any Westminster election that has one. Piece 4 builds it, piece 5 adds the setting with the page.
 
 ## Assumed
 - The four elections ship together in one PR.

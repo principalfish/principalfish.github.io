@@ -6,11 +6,10 @@ A recheck of disputed vote figures found more errors in Parliament's pages. Full
 results: recheck2/per_seat_results.csv in the builder session's scratchpad.
 
 ## The pending decision (exact)
-1. Add the 52 settled new errors to the corrections table (recommended)? With them, 1997's
-   Conservative, Labour and Lib Dem totals match the published ones exactly.
-2. Also add 30 probable 1992 figures (recommended: no, list them in Notes)?
-3. Two existing 2001 corrections are doubtful (Portsmouth South, Stoke Central); keep
-   (recommended) or revert?
+With Phil, full list in `analysis/vote-corrections.md`:
+1. Add the 52 settled corrections? Recommended yes.
+2. Add the 30 or so probable 1992 ones? Recommended no; list them in Notes.
+3. Keep the two doubtful 2001 corrections already in? Recommended yes.
 
 ## Next step
 Piece 2 (first unticked checkpoint): apply the answer, light re-check, review request.

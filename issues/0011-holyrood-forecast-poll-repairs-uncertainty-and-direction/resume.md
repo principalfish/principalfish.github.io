@@ -20,18 +20,8 @@ Pieces 1 to 5 are committed and pushed, and live step L1 is done (`5c4de288`, `f
 - 2026-12-28 — Piece 2's diff → "Fix both, then commit" (stricter removal guard and the missing test; no second approval unless the re-check finds something new)
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
-## The pending decision (exact)
-Start piece 6 (test on past elections) as recommended? Briefed to Phil 2026-12-29. A yes accepts:
-- each past run uses the model's own poll rule as of the day before polling: polls begun after the election before, a year's window, 30-day half-life, the final-weeks speed-up;
-- the 2016 and 2021 campaign polls are read once from Wikipedia into committed files in `data/inputs/holyrood/`, with no database writes;
-- the report only scores today's settings; any tuning is Phil's call after reading it.
-Phil reads the report before anything is stored or shown (manual review). Clearly worse than the trial (18 of 387 seats wrong, ranges held 14 of 16): stop and take it to Phil.
-
-To pass on with the go-ahead, from the saved pages of 2026-12-28 (rough counts):
-- 2016 page: 22 polls a ballot in 2016 and 24 in 2015, one row a ballot without a sample size (may be the result itself); separate tables by year, whose dates lack the year; the constituency tables have no Greens column.
-- 2021 page: about 90 rows a ballot, 4 without a sample size (results among them); column order differs between the ballots.
-- Past runs: 2011 to 2016 (elections 4503/100004 to 100001/4515), 2016 to 2021 (100001/4515 to 100002/4516), 2021 on 2026 boundaries to 2026 (100003/4517 to 100015/101288).
-- `polling_day` in the settings is 2031, so each past run needs its own polling day for the speed-up.
+## In progress: piece 6
+Phil: "Start as recommended" (2026-12-29); the three points are in `decisions.md`. Relayed to the builder with the election ids and page notes. It stops for diff approval, and earlier if the scores are clearly worse than the trial (18 of 387 seats wrong, ranges held 14 of 16). Manual review: Phil reads the report before anything is stored or shown.
 
 For piece 7: the summary's config hash doesn't cover the two sampling settings.
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 import dataclasses
 import sys
 from collections.abc import Callable
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -233,7 +233,14 @@ def test_holyrood_ballot_exact_date_tie_uses_actual_poll_id(
         db, "get_polls_for_map", lambda _map: polls[::-1] if reverse else polls
     )
     latest = holyrood.collect_holyrood_poll_shares(
-        db, world.map_id, suffix, TODAY, TODAY, 30.0
+        db,
+        world.map_id,
+        suffix,
+        TODAY,
+        TODAY,
+        30.0,
+        last_election=TODAY - timedelta(days=30),
+        poll_average=holyrood.load_holyrood_poll_average_config(),
     ).latest
     assert latest is not None
     assert latest.poll_id == max(poll.id for poll in polls)
@@ -310,7 +317,14 @@ def test_holyrood_and_us_direct_polling_reject_invalid_half_life(
 ) -> None:
     with pytest.raises(ValueError, match="half-life-days"):
         holyrood.collect_holyrood_poll_shares(
-            db, 1, "_holyrood", TODAY, TODAY, half_life
+            db,
+            1,
+            "_holyrood",
+            TODAY,
+            TODAY,
+            half_life,
+            last_election=TODAY - timedelta(days=30),
+            poll_average=holyrood.load_holyrood_poll_average_config(),
         )
     with pytest.raises(ValueError, match="half-life-days"):
         _common.collect_poll_readings(db, 1, TODAY, TODAY, half_life, {}, {})

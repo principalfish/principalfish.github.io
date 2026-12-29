@@ -73,6 +73,7 @@ def history_case(
         map_id = world.map_id
     elif model == "holyrood":
         world = seed_holyrood_world(db)
+        holy._seed_scenario_polls(db, world, constituency=True, list_ballot=True)
         outputs = holy._guard_writes(tmp_path, monkeypatch, only_the_test_database)
         cache = outputs.trend
         args = holy._retro_args(

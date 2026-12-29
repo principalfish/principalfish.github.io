@@ -47,7 +47,7 @@ from models.support.io import OutputPublicationError
 from models.support.persistence import output_dates, westminster_uns_scope
 from models.support.uncertainty import load_uncertainty_config
 from models.westminster import run_uns_model
-from models.westminster.poll_average import load_poll_average_config
+from models.westminster.run_uns_model import load_westminster_poll_average_config
 from tests.console_fixtures import (
     RecordingRunner,
     flashes,
@@ -469,8 +469,12 @@ class TestTrackerBreak:
         self, db: Database, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         # Dates from 2025-03-05 are within 42 days of it, so get a shorter half-life.
-        near = replace(load_poll_average_config(), polling_day=date(2025, 4, 15))
-        monkeypatch.setattr(range_run, "load_poll_average_config", lambda: near)
+        near = replace(
+            load_westminster_poll_average_config(), polling_day=date(2025, 4, 15)
+        )
+        monkeypatch.setattr(
+            range_run, "load_westminster_poll_average_config", lambda: near
+        )
 
         preview = build_preview(db, _form(*RANGE.values()))
 

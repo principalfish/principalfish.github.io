@@ -319,12 +319,13 @@ def test_holyrood_default_dry_run_preserves_all_outputs(
     )
     world = seed_holyrood_world(db)
     holy._seed_scenario_polls(db, world, constituency=True, list_ballot=True)
-    holy._seed_holyrood_run(db, world, date(2026, 5, 29))
+    for day in (29, 30):
+        holy._seed_holyrood_run(db, world, date(2026, 5, day))
     seed_files([outputs.trend, outputs.prediction, outputs.meta], existing)
     before_db = database_snapshot(only_the_test_database)
     before_files = file_snapshot(tmp_path / "results")
     argv = (
-        ["--start-date", "2026-05-29", "--end-date", "2026-05-30", "--reset-existing"]
+        ["--start-date", "2026-05-30", "--end-date", "2026-05-31", "--reset-existing"]
         if mode == "retrospective"
         else ["--as-of-date", "2026-05-30", "--since-date", "2026-05-01"]
     )

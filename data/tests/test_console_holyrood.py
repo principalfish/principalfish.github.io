@@ -659,8 +659,11 @@ class TestRunHolyroodModelFormRoute:
         assert response.status_code == 200
         body = response.get_data(as_text=True)
         assert '<option value="0" selected>' in _select_block(body, "as_of_days_back")
-        assert '<option value="30" selected>' in _select_block(body, "since_days_back")
-        assert '<option value="30.0" selected>' in _select_block(body, "half_life_days")
+        # A number here would be passed as a flag, which overrides the settings file.
+        window = _select_block(body, "since_days_back")
+        assert '<option value="" selected>Automatic (365 days today)' in window
+        half_life = _select_block(body, "half_life_days")
+        assert '<option value="" selected>Automatic (' in half_life
         assert '<option value="true" selected>' in _select_block(body, "dry_run")
 
 
@@ -774,6 +777,21 @@ class TestRunHolyroodModelExecute:
         # e.g. a plain " ".join that would leave it unquoted and ambiguous.
         body = response.get_data(as_text=True)
         assert _command_line(body) == shlex.join(expected_command)
+
+    def test_automatic_choices_are_left_to_the_model(
+        self,
+        app: Flask,
+        db: Database,
+        recording_runner: _RecordingRunner,
+    ) -> None:
+        world = seed_holyrood_world(db)
+        form = _valid_form(world, since_days_back="", half_life_days="")
+
+        app.test_client().post("/holyrood/model", data=form)
+
+        [command] = recording_runner.calls
+        assert "--since-days-back" not in command
+        assert "--half-life-days" not in command
 
     def test_non_dry_run_success_runs_export(
         self,

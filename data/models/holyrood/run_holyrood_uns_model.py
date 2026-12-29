@@ -70,9 +70,15 @@ the database.  Constituency and list polls are handled separately:
     Swing = list poll average − baseline list national share.
     Falls back to constituency swing if no list polls are found.
 
-Each poll is weighted by exp(−λ × days_since_fieldwork_end) with a half-life
-of 28 days, multiplied by the pollster's weight field.  Only polls within the
-last 365 days are included.
+Each poll is weighted by its age and its pollster's weight field, with a limit on
+any one pollster's share, as in the Westminster model (models.support.poll_average).
+The half-life, the polling window and the limit are in poll_average_config.json
+beside this script. The file is required.  A half-life or window given on the command
+line replaces the file's.
+
+Only polls whose fieldwork began after the last election count, whatever the window.
+The last election is the baseline election, so its election_date must be set.  A run
+with no constituency poll to average is an error.
 
 Since Scottish polls are published at the national level (not per-region),
 a single national swing is computed per party and applied uniformly to every
@@ -148,7 +154,7 @@ import math
 import re
 from collections import defaultdict
 from collections.abc import Callable, Collection, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
@@ -160,6 +166,7 @@ from core.config import DatabaseConfig
 from core.db import Database
 from core.schema import Election, ElectionType, Pollster, Seat
 from models.support.cli import (
+    has_explicit_window,
     parse_manual_shares,
     single_date_window,
     validate_date_range,
@@ -170,7 +177,11 @@ from models.support.cli import (
     validate_run_arguments,
 )
 from models.support.history import HistoryRecomputationError
-from models.support.io import publish_json, validate_output_target
+from models.support.io import (
+    OutputPublicationError,
+    publish_json,
+    validate_output_target,
+)
 from models.support.persistence import (
     OutputScope,
     OutputVote,
@@ -178,11 +189,19 @@ from models.support.persistence import (
     output_dates,
     replace_output,
 )
+from models.support.poll_average import (
+    PollAverageConfig,
+    PollAverageConfigError,
+    PollAveraging,
+    automatic_window_days,
+    averaging_for,
+    limited_poll_weights,
+    load_poll_average_config,
+)
 from models.support.polling import (
     PollAggregation,
     PollContributor,
     PollSource,
-    candidate_since,
     effective_pollster_weight,
     select_poll_endpoint,
 )
@@ -199,7 +218,11 @@ from models.support.trends import (
     trend_batch,
     validate_trend_scope,
 )
-from models.support.uncertainty import UncertaintyConfig, load_uncertainty_config
+from models.support.uncertainty import (
+    UncertaintyConfig,
+    UncertaintyError,
+    load_uncertainty_config,
+)
 
 BASELINE_ELECTION_NAME = "2026 Scottish Parliament Election"
 LIST_SEATS_PER_REGION = 7
@@ -208,6 +231,11 @@ LIST_SEATS_PER_REGION = 7
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 HOLYROOD_TREND_CACHE_JSON = default_trend_path("holyrood")
 HOLYROOD_UNCERTAINTY_CONFIG_PATH = Path(__file__).with_name("uncertainty_config.json")
+HOLYROOD_POLL_AVERAGE_CONFIG_PATH = Path(__file__).with_name("poll_average_config.json")
+
+
+class HolyroodPollsError(ValueError):
+    """The polls of this parliament cannot be averaged."""
 
 
 def load_holyrood_uncertainty_config() -> UncertaintyConfig:
@@ -218,6 +246,15 @@ def load_holyrood_uncertainty_config() -> UncertaintyConfig:
             loader's defaults are Westminster's, so none is ever used here.
     """
     return load_uncertainty_config(HOLYROOD_UNCERTAINTY_CONFIG_PATH, required=True)
+
+
+def load_holyrood_poll_average_config() -> PollAverageConfig:
+    """Load Holyrood's poll average settings.
+
+    Raises:
+        PollAverageConfigError: The file is missing, incomplete or malformed.
+    """
+    return load_poll_average_config(HOLYROOD_POLL_AVERAGE_CONFIG_PATH)
 
 
 def default_sqlite_path() -> Path:
@@ -258,6 +295,10 @@ _LIST_SEAT_RE = re.compile(r"\bList\s+\d+$", re.IGNORECASE)
 _LIST_SEAT_NUMBER_RE = re.compile(r"List\s+(\d+)$", re.IGNORECASE)
 
 
+# The constituency ballot's polls, then the list ballot's.
+type BallotAggregations = tuple[PollAggregation[int], PollAggregation[int]]
+
+
 @dataclass
 class SeatRef:
     """Lightweight reference to a seat row fetched from the database."""
@@ -267,18 +308,20 @@ class SeatRef:
     seat_name: str
 
 
-# Poll-averaging defaults (shared by the config and the DB fetch helper).
-_DEFAULT_HALF_LIFE_DAYS = 30.0
-_DEFAULT_LOOKBACK_DAYS = 365
-
-
 @dataclass
 class HolyroodSimulationConfig:
     """Configuration for a Holyrood UNS projection run.
 
     Attributes:
+        as_of_date: Upper bound for poll fieldwork end dates, and the date label for
+            the projection (used in output names).
+        since_date: Lower bound for poll fieldwork end dates. It never brings back a
+            poll from before the last election.
+        half_life_days: Exponential decay half-life in days for poll averaging. This
+            and ``since_date`` are the values used, whatever ``poll_average`` would give.
         constituency_election_name: Display name of the holyrood_general election
-            used as the baseline for constituency vote-shares.
+            used as the baseline for constituency vote-shares. Its date is that of
+            the last election.
         swing_by_region_party: Nested dict of region_id → party_id → swing in
             percentage points (0–100 scale) for constituency seats.  An empty
             dict gives zero swing.
@@ -287,29 +330,57 @@ class HolyroodSimulationConfig:
             empty, so passing only swing_by_region_party preserves the old
             single-swing behaviour.
         dry_run: When True, compute the projection but skip any DB writes.
-        as_of_date: Date label for the projection (used in output names).
-        since_date: Lower bound for poll fieldwork end dates when averaging polls
-            from the DB.  None until a run computes it from the lookback window.
-        half_life_days: Exponential decay half-life in days for poll averaging.
         uncertainty: The settings, whose ``proportional_fall_*`` fields drive the
             constituency swing.  None reads Holyrood's settings file.
+        poll_average: Settings of the poll average, which hold the limit on one
+            pollster's weight. Holyrood's settings file by default.
+        is_half_life_explicit: Whether the half-life was asked for, rather than taken
+            from ``poll_average``.
+        is_window_explicit: The same for the polling window. Neither of these two
+            changes the projection.
     """
 
+    as_of_date: date
+    since_date: date
+    half_life_days: float
     constituency_election_name: str = BASELINE_ELECTION_NAME
     swing_by_region_party: dict[int, dict[int, float]] = field(default_factory=dict)
     list_swing_by_region_party: dict[int, dict[int, float]] = field(
         default_factory=dict
     )
     dry_run: bool = True
-    as_of_date: date = field(default_factory=date.today)
-    since_date: date | None = None
-    half_life_days: float = _DEFAULT_HALF_LIFE_DAYS
     uncertainty: UncertaintyConfig | None = None
+    poll_average: PollAverageConfig = field(
+        default_factory=load_holyrood_poll_average_config
+    )
+    is_half_life_explicit: bool = True
+    is_window_explicit: bool = True
 
     def __post_init__(self) -> None:
         validate_half_life(self.half_life_days)
-        if self.since_date is not None:
-            validate_date_window(self.since_date, self.as_of_date)
+        validate_date_window(self.since_date, self.as_of_date)
+
+    def dated(
+        self, as_of: date, half_life_days: float | None, window_days: int | None
+    ) -> HolyroodSimulationConfig:
+        """The same run for another date, with that date's half-life and window.
+
+        The two values are the ones asked for; None takes the settings' own.
+        """
+        averaging = PollAveraging.for_run(
+            as_of,
+            self.poll_average,
+            half_life_days=half_life_days,
+            window_days=window_days,
+        )
+        return replace(
+            self,
+            as_of_date=averaging.as_of,
+            since_date=averaging.since,
+            half_life_days=averaging.half_life_days,
+            is_half_life_explicit=averaging.is_half_life_explicit,
+            is_window_explicit=averaging.is_window_explicit,
+        )
 
 
 @dataclass
@@ -446,8 +517,10 @@ def collect_holyrood_poll_shares(
     ballot_suffix: str,
     as_of_date: date,
     since_date: date,
-    half_life_days: float = _DEFAULT_HALF_LIFE_DAYS,
+    half_life_days: float,
     *,
+    last_election: date,
+    poll_average: PollAverageConfig,
     source: PollSource | None = None,
 ) -> PollAggregation[int]:
     """Collect national observations and admitted polls for one Holyrood ballot.
@@ -459,6 +532,13 @@ def collect_holyrood_poll_shares(
     multiplied by the pollster's ``weight`` (1.0 when unset). Repeated party rows
     are summed within a poll before weighting. Regional crossbreaks are excluded
     because the averages represent national support.
+
+    A poll counts only if its fieldwork began after ``last_election``, whatever
+    ``since_date`` allows: earlier answers are about another parliament.
+
+    One pollster's share of each average's weight is limited by ``poll_average``. The
+    limit is worked out for each party on its own, since not every poll has them all.
+    The half-life and dates are always the ones given, not those of the settings.
     """
     # Build a lookup of pollster_id → identifier for fast filtering
     if source is None:
@@ -482,8 +562,8 @@ def collect_holyrood_poll_shares(
     validate_half_life(half_life_days)
     validate_date_window(since_date, as_of_date)
 
-    weighted_sums: dict[int, float] = defaultdict(float)
-    total_weights: dict[int, float] = defaultdict(float)
+    # party_id → the pollster, weight and share of each poll that has the party.
+    observations: dict[int, list[tuple[int, float, float]]] = defaultdict(list)
     contributors: list[PollContributor] = []
 
     for poll in polls:
@@ -491,6 +571,8 @@ def collect_holyrood_poll_shares(
         if not pollster_suffix_by_id.get(poll.pollster_id, False):
             continue
         if poll.fieldwork_end < since_date or poll.fieldwork_end > as_of_date:
+            continue
+        if poll.fieldwork_start <= last_election:
             continue
 
         days_since = (as_of_date - poll.fieldwork_end).days
@@ -527,10 +609,79 @@ def collect_holyrood_poll_shares(
         )
 
         for party_id, share in poll_shares.items():
-            weighted_sums[party_id] += share * poll_weight
-            total_weights[party_id] += poll_weight
+            observations[party_id].append((poll.pollster_id, poll_weight, share))
 
+    weighted_sums: dict[int, float] = {}
+    total_weights: dict[int, float] = {}
+    for party_id, observed in observations.items():
+        weights = limited_poll_weights(
+            [(pollster_id, weight) for pollster_id, weight, _ in observed],
+            poll_average,
+        )
+        weighted_sums[party_id] = sum(
+            share * weight
+            for (_, _, share), weight in zip(observed, weights, strict=True)
+        )
+        total_weights[party_id] = sum(weights)
     return PollAggregation(weighted_sums, total_weights, tuple(contributors))
+
+
+def last_election_date(baseline: Election) -> date:
+    """The day of the baseline election, after which a poll must have begun.
+
+    Raises:
+        HolyroodPollsError: The election has no ``election_date``.
+    """
+    if baseline.election_date is None:
+        raise HolyroodPollsError(
+            f"Baseline election {baseline.name!r} has no election_date, so polls from "
+            "before it cannot be left out"
+        )
+    return baseline.election_date
+
+
+def collect_ballots(
+    db: Database,
+    baseline: Election,
+    cfg: HolyroodSimulationConfig,
+    *,
+    source: PollSource | None = None,
+) -> BallotAggregations:
+    """Average the constituency polls and the list polls for one run."""
+
+    def collect(ballot_suffix: str) -> PollAggregation[int]:
+        return collect_holyrood_poll_shares(
+            db,
+            baseline.map_id,
+            ballot_suffix,
+            cfg.as_of_date,
+            cfg.since_date,
+            cfg.half_life_days,
+            last_election=last_election_date(baseline),
+            poll_average=cfg.poll_average,
+            source=source,
+        )
+
+    return collect("_holyrood"), collect("_holyrood_list")
+
+
+def require_constituency_polls(
+    ballots: BallotAggregations | None,
+    baseline: Election,
+    cfg: HolyroodSimulationConfig,
+) -> None:
+    """Refuse a run whose constituency swing would rest on no poll.
+
+    Raises:
+        HolyroodPollsError: *ballots* has no constituency average.
+    """
+    if ballots is None or not ballots[0].averages:
+        raise HolyroodPollsError(
+            "No constituency polls to average: none ended between "
+            f"{cfg.since_date.isoformat()} and {cfg.as_of_date.isoformat()} with "
+            "fieldwork that began after the last election "
+            f"({last_election_date(baseline).isoformat()})"
+        )
 
 
 # ── Pure projection functions ─────────────────────────────────────────────────
@@ -1056,7 +1207,7 @@ def run_holyrood_simulation(
     cfg: HolyroodSimulationConfig,
     manual_poll_shares: dict[int, float] | None = None,
     *,
-    poll_aggregations: tuple[PollAggregation[int], PollAggregation[int]] | None = None,
+    poll_aggregations: BallotAggregations | None = None,
 ) -> HolyroodRunOutput:
     """Run a full single-date Holyrood UNS pipeline: swings → projection → persist.
 
@@ -1071,7 +1222,8 @@ def run_holyrood_simulation(
     - the database (``manual_poll_shares is None``): time-decayed poll averages are
       fetched separately for constituency (``"_holyrood"``) and list
       (``"_holyrood_list"``) ballots and turned into swings vs their respective
-      national shares in the baseline election (2026 by default).
+      national shares in the baseline election (2026 by default). With no list
+      polls the list takes the constituency swing.
 
     Excluded-party swings are zeroed in both passes. In non-dry-run mode the
     projection is persisted to SQLite (idempotently, replacing any prior run for
@@ -1091,25 +1243,17 @@ def run_holyrood_simulation(
 
     Raises:
         ValueError: If the constituency election is not found.
+        HolyroodPollsError: The baseline election has no date, or there are no
+            constituency polls to average.
     """
     if manual_poll_shares is not None:
         for share in manual_poll_shares.values():
             validate_manual_share(share)
-    const_election = db.get_election_by_name(cfg.constituency_election_name)
-    if const_election is None:
-        raise ValueError(
-            f"Baseline election not found: {cfg.constituency_election_name!r}"
-        )
+    const_election = _baseline_election(db, cfg.constituency_election_name)
 
     all_seats = load_seat_refs(db, const_election.map_id)
     region_ids = {s.region_id for s in all_seats if s.region_id is not None}
     baseline_shares = compute_baseline_national_shares(db, const_election.id)
-
-    since_date = (
-        cfg.since_date
-        if cfg.since_date is not None
-        else cfg.as_of_date - timedelta(days=_DEFAULT_LOOKBACK_DAYS)
-    )
 
     swing_by_region_party: dict[int, dict[int, float]] = {}
     list_swing_by_region_party: dict[int, dict[int, float]] = {}
@@ -1125,24 +1269,9 @@ def run_holyrood_simulation(
         mode = "manual poll shares"
     else:
         if poll_aggregations is None:
-            const_result = collect_holyrood_poll_shares(
-                db,
-                const_election.map_id,
-                "_holyrood",
-                cfg.as_of_date,
-                since_date,
-                cfg.half_life_days,
-            )
-            list_result = collect_holyrood_poll_shares(
-                db,
-                const_election.map_id,
-                "_holyrood_list",
-                cfg.as_of_date,
-                since_date,
-                cfg.half_life_days,
-            )
-        else:
-            const_result, list_result = poll_aggregations
+            poll_aggregations = collect_ballots(db, const_election, cfg)
+        require_constituency_polls(poll_aggregations, const_election, cfg)
+        const_result, list_result = poll_aggregations
         const_polls = const_result.averages
         list_polls = list_result.averages
         latest = max(
@@ -1153,12 +1282,11 @@ def run_holyrood_simulation(
         if latest is not None:
             latest_poll_name = latest.pollster
             latest_poll_date = latest.fieldwork_end
-        if const_polls:
-            swing_by_region_party = compute_holyrood_swings(
-                baseline_national_shares=baseline_shares,
-                poll_shares=const_polls,
-                region_ids=region_ids,
-            )
+        swing_by_region_party = compute_holyrood_swings(
+            baseline_national_shares=baseline_shares,
+            poll_shares=const_polls,
+            region_ids=region_ids,
+        )
         if list_polls:
             list_baseline_shares = compute_baseline_national_shares(
                 db, find_list_election(db, const_election.id).id
@@ -1168,10 +1296,15 @@ def run_holyrood_simulation(
                 poll_shares=list_polls,
                 region_ids=region_ids,
             )
-        if const_polls or list_polls:
-            mode = f"db poll averages (constituency={'yes' if const_polls else 'no'}, list={'yes' if list_polls else 'no'})"
-        else:
-            mode = "zero swing (no polls found)"
+        mode = (
+            f"db poll averages (constituency=yes, list={'yes' if list_polls else 'no'})"
+        )
+        print(
+            f"Polls ending {cfg.since_date.isoformat()} to "
+            f"{cfg.as_of_date.isoformat()}, begun after "
+            f"{last_election_date(const_election).isoformat()}; "
+            f"half-life {round(cfg.half_life_days, 2)} days"
+        )
 
     # Zero out swings for excluded parties in both passes, and collect their IDs
     # so they can be stripped from the output payload too.
@@ -1241,11 +1374,15 @@ def run_holyrood_simulation(
 # ── Backfill helpers ──────────────────────────────────────────────────────────
 
 
-def _output_map_id(db: Database, election_name: str) -> int:
+def _baseline_election(db: Database, election_name: str) -> Election:
     election = db.get_election_by_name(election_name)
     if election is None:
         raise ValueError(f"Baseline election not found: {election_name!r}")
-    return election.map_id
+    return election
+
+
+def _output_map_id(db: Database, election_name: str) -> int:
+    return _baseline_election(db, election_name).map_id
 
 
 def dates_to_run_for_cfg(
@@ -1356,8 +1493,10 @@ def run_retrospective(db: Database, args: argparse.Namespace) -> None:
     Raises:
         ValueError: If ``end_date`` is before ``start_date``, ``lookback_days``
             is negative, or ``half_life_days`` is not positive.
-        UncertaintyConfigError: Holyrood's settings file is missing or unusable;
-            no date is run.
+        UncertaintyConfigError: Holyrood's uncertainty settings are missing or
+            unusable; no date is run.
+        PollAverageConfigError: The same for its poll average settings.
+        HolyroodPollsError: The baseline election has no date; no date is run.
         Exception: Re-raises any exception thrown by ``run_holyrood_simulation``
             for a given date when ``args.continue_on_error`` is ``False``.
     """
@@ -1365,13 +1504,21 @@ def run_retrospective(db: Database, args: argparse.Namespace) -> None:
     end_date = date.fromisoformat(args.end_date)
 
     validate_date_range(start_date, end_date)
-    validate_day_count(args.lookback_days, "--lookback-days")
-    validate_half_life(args.half_life_days)
-    uncertainty = load_holyrood_uncertainty_config()
+    if args.lookback_days is not None:
+        validate_day_count(args.lookback_days, "--lookback-days")
+    poll_average = load_holyrood_poll_average_config()
+    first = HolyroodSimulationConfig(
+        constituency_election_name=args.election_name,
+        as_of_date=start_date,
+        since_date=start_date,
+        half_life_days=poll_average.half_life_days,
+        dry_run=args.dry_run,
+        uncertainty=load_holyrood_uncertainty_config(),
+        poll_average=poll_average,
+    ).dated(start_date, args.half_life_days, args.lookback_days)
 
-    baseline = db.get_election_by_name(args.election_name)
-    if baseline is None:
-        raise ValueError(f"Baseline election not found: {args.election_name!r}")
+    baseline = _baseline_election(db, args.election_name)
+    last_election_date(baseline)
     list_baseline = find_list_election(db, baseline.id)
     if list_baseline.map_id != baseline.map_id:
         raise ValueError("Constituency and list baseline maps do not match")
@@ -1407,14 +1554,7 @@ def run_retrospective(db: Database, args: argparse.Namespace) -> None:
 
         while current <= end_date:
             try:
-                cfg = HolyroodSimulationConfig(
-                    constituency_election_name=args.election_name,
-                    as_of_date=current,
-                    since_date=current - timedelta(days=args.lookback_days),
-                    half_life_days=args.half_life_days,
-                    dry_run=args.dry_run,
-                    uncertainty=uncertainty,
-                )
+                cfg = first.dated(current, args.half_life_days, args.lookback_days)
                 output = run_holyrood_simulation(db, cfg)
                 success_count += 1
 
@@ -1435,9 +1575,9 @@ def run_retrospective(db: Database, args: argparse.Namespace) -> None:
 
         print("SUMMARY")
         print(f"START={start_date.isoformat()} END={end_date.isoformat()}")
-        print(
-            f"LOOKBACK_DAYS={args.lookback_days} HALF_LIFE_DAYS={args.half_life_days}"
-        )
+        lookback = "auto" if args.lookback_days is None else args.lookback_days
+        half_life = "auto" if args.half_life_days is None else args.half_life_days
+        print(f"LOOKBACK_DAYS={lookback} HALF_LIFE_DAYS={half_life}")
         print(f"DRY_RUN={args.dry_run}")
         print(f"SUCCESS={success_count} FAILED={failed_count}")
 
@@ -1694,20 +1834,26 @@ def parse_args() -> argparse.Namespace:
     - ``--as-of-date`` (ISO date, optional): upper-bound date for poll inclusion.
     - ``--as-of-days-back`` (int ≥ 0, default 0): fallback when ``--as-of-date`` absent.
     - ``--since-date`` (ISO date, optional): lower-bound date for poll inclusion.
-    - ``--since-days-back`` (int ≥ 0, default 30): fallback when ``--since-date`` absent.
+    - ``--since-days-back`` (int ≥ 0, optional): fallback when ``--since-date`` absent. With
+      neither, the window comes from ``poll_average_config.json``.
 
     Retrospective mode (triggered by ``--start-date`` + ``--end-date``):
 
     - ``--start-date`` (ISO date): first date to simulate.
     - ``--end-date`` (ISO date): last date to simulate.
-    - ``--lookback-days`` (int ≥ 0, default 365): poll history window per date.
+    - ``--lookback-days`` (int ≥ 0, optional): poll history window per date. Without it each
+      date gets the window ``poll_average_config.json`` gives it.
     - ``--reset-existing`` / ``--no-reset-existing``: recompute dates while retaining previous results until replacement succeeds (default: enabled).
     - ``--continue-on-error`` (flag): finish other dates, then report failures with a non-success outcome.
     - ``--progress-every`` (int, default 25): print progress every N successes.
 
     Shared flags:
 
-    - ``--half-life-days`` (float, default 30.0), ``--dry-run`` (flag).
+    - ``--half-life-days`` (float, optional): the half-life for every date, instead of the one
+      ``poll_average_config.json`` gives each date.
+    - ``--dry-run`` (flag).
+
+    No window brings back a poll whose fieldwork began on or before the last election.
     """
     parser = argparse.ArgumentParser(description="Run Holyrood UNS projection")
     parser.add_argument(
@@ -1739,7 +1885,12 @@ def parse_args() -> argparse.Namespace:
             'Example: \'{"snp": 34, "lab": 29, "con": 20, "ld": 7, "green": 8, "alba": 2}\''
         ),
     )
-    parser.add_argument("--half-life-days", type=float, default=30.0)
+    parser.add_argument(
+        "--half-life-days",
+        type=float,
+        default=None,
+        help="Days over which a poll's weight halves (default: poll_average_config.json)",
+    )
     parser.add_argument(
         "--dry-run",
         action="store_true",
@@ -1747,7 +1898,12 @@ def parse_args() -> argparse.Namespace:
     )
     # Single-date flags
     parser.add_argument("--as-of-days-back", type=int, default=0)
-    parser.add_argument("--since-days-back", type=int, default=30)
+    parser.add_argument(
+        "--since-days-back",
+        type=int,
+        default=None,
+        help="Start of the polling window (default: poll_average_config.json)",
+    )
     parser.add_argument("--as-of-date", default=None)
     parser.add_argument("--since-date", default=None)
     # Retrospective mode flags
@@ -1761,7 +1917,12 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Last date for retrospective backfill (YYYY-MM-DD)",
     )
-    parser.add_argument("--lookback-days", type=int, default=365)
+    parser.add_argument(
+        "--lookback-days",
+        type=int,
+        default=None,
+        help="Polling window per retrospective date (default: poll_average_config.json)",
+    )
     parser.add_argument(
         "--reset-existing",
         action=argparse.BooleanOptionalAction,
@@ -1777,7 +1938,8 @@ def _build_config_from_args(args: argparse.Namespace) -> HolyroodSimulationConfi
     """Construct a HolyroodSimulationConfig from parsed single-date CLI arguments.
 
     Parses ``--as-of-date``/``--as-of-days-back`` and ``--since-date``/``--since-days-back``
-    into concrete dates, validates ordering, and populates the config.
+    into concrete dates, validates ordering, and populates the config. A half-life or
+    window not given comes from the poll average settings.
 
     Args:
         args: Parsed argument namespace from :func:`parse_args`.
@@ -1789,14 +1951,25 @@ def _build_config_from_args(args: argparse.Namespace) -> HolyroodSimulationConfi
     Raises:
         ValueError: If ``since_date`` is later than ``as_of_date``.
     """
-    validate_half_life(args.half_life_days)
-    since_date, as_of_date = single_date_window(args, date.today())
+    poll_average = load_holyrood_poll_average_config()
+    since_date, as_of_date = single_date_window(
+        args,
+        date.today(),
+        automatic_window_days(poll_average, args.half_life_days),
+    )
+    half_life_days, _window = averaging_for(
+        as_of_date, poll_average, half_life_days=args.half_life_days
+    )
     return HolyroodSimulationConfig(
         constituency_election_name=args.election_name,
         as_of_date=as_of_date,
         since_date=since_date,
-        half_life_days=args.half_life_days,
+        half_life_days=half_life_days,
         dry_run=args.dry_run,
+        uncertainty=load_holyrood_uncertainty_config(),
+        poll_average=poll_average,
+        is_half_life_explicit=args.half_life_days is not None,
+        is_window_explicit=has_explicit_window(args),
     )
 
 
@@ -1852,7 +2025,11 @@ def main(db_factory: Callable[[], Database] | None = None) -> None:
         raise ValueError(
             "--poll-shares cannot be combined with --start-date/--end-date"
         )
-    validate_run_arguments(args, date.today())
+    validate_run_arguments(
+        args,
+        date.today(),
+        automatic_window_days(load_holyrood_poll_average_config(), args.half_life_days),
+    )
     raw_manual_shares = (
         parse_manual_shares(args.poll_shares) if args.poll_shares else None
     )
@@ -1863,82 +2040,56 @@ def main(db_factory: Callable[[], Database] | None = None) -> None:
         run_retrospective(db, args)
         return
 
-    uncertainty = load_holyrood_uncertainty_config()
+    cfg = _build_config_from_args(args)
     if output_paths is not None:
         for destination in output_paths:
             validate_output_target(destination, database=database_file(db))
 
-    cfg = _build_config_from_args(args)
+    # An explicit window keeps its length when the date moves; an automatic one is
+    # worked out again for each date, as is the half-life.
+    window_days = (
+        (cfg.as_of_date - cfg.since_date).days if has_explicit_window(args) else None
+    )
 
     # Manual poll-shares override is single-run only (no gap-fill / cap).
     manual_poll_shares: dict[int, float] | None = None
     if raw_manual_shares is not None:
         manual_poll_shares = resolve_poll_shares(raw_manual_shares, db)
 
-    selected_polls: tuple[PollAggregation[int], PollAggregation[int]] | None = None
+    selected_polls: BallotAggregations | None = None
     # Manual snapshots remain uncapped; database runs use either ballot's
-    # newest contributing endpoint in its own preserved window.
+    # newest contributing endpoint, each in its own window.
     if manual_poll_shares is None:
-        baseline_election = db.get_election_by_name(cfg.constituency_election_name)
-        if baseline_election is not None:
-            source = PollSource.load(db, [baseline_election.map_id], cfg.as_of_date)
-            since = cfg.since_date or cfg.as_of_date - timedelta(
-                days=_DEFAULT_LOOKBACK_DAYS
+        baseline_election = _baseline_election(db, cfg.constituency_election_name)
+        source = PollSource.load(db, [baseline_election.map_id], cfg.as_of_date)
+        requested = cfg
+        _, latest_poll_date, selected_polls = select_poll_endpoint(
+            (poll.fieldwork_end for poll in source.polls),
+            cfg.as_of_date,
+            cfg.since_date,
+            lambda _since, end: collect_ballots(
+                db,
+                baseline_election,
+                requested.dated(end, args.half_life_days, window_days),
+                source=source,
+            ),
+            lambda results, end: (
+                results is not None
+                and any(
+                    poll.fieldwork_end == end
+                    for result in results
+                    for poll in result.contributors
+                )
+            ),
+        )
+        if latest_poll_date is not None and cfg.as_of_date > latest_poll_date:
+            print(
+                f"CAPPING as_of_date from {cfg.as_of_date.isoformat()} "
+                f"to latest poll date {latest_poll_date.isoformat()}"
             )
-
-            def collect_ballots(
-                lower: date, upper: date
-            ) -> tuple[PollAggregation[int], PollAggregation[int]]:
-                const_result = collect_holyrood_poll_shares(
-                    db,
-                    baseline_election.map_id,
-                    "_holyrood",
-                    upper,
-                    lower,
-                    cfg.half_life_days,
-                    source=source,
-                )
-                list_result = collect_holyrood_poll_shares(
-                    db,
-                    baseline_election.map_id,
-                    "_holyrood_list",
-                    upper,
-                    lower,
-                    cfg.half_life_days,
-                    source=source,
-                )
-                return const_result, list_result
-
-            _, latest_poll_date, selected_polls = select_poll_endpoint(
-                (poll.fieldwork_end for poll in source.polls),
-                cfg.as_of_date,
-                since,
-                collect_ballots,
-                lambda results, end: (
-                    results is not None
-                    and any(
-                        poll.fieldwork_end == end
-                        for result in results
-                        for poll in result.contributors
-                    )
-                ),
-            )
-            if latest_poll_date is not None and cfg.as_of_date > latest_poll_date:
-                print(
-                    f"CAPPING as_of_date from {cfg.as_of_date.isoformat()} "
-                    f"to latest poll date {latest_poll_date.isoformat()}"
-                )
-                cfg = HolyroodSimulationConfig(
-                    constituency_election_name=cfg.constituency_election_name,
-                    as_of_date=latest_poll_date,
-                    since_date=candidate_since(
-                        latest_poll_date, cfg.as_of_date - since
-                    ),
-                    half_life_days=cfg.half_life_days,
-                    dry_run=cfg.dry_run,
-                )
-
-    lookback_days = max(0, (cfg.as_of_date - (cfg.since_date or cfg.as_of_date)).days)
+            cfg = cfg.dated(latest_poll_date, args.half_life_days, window_days)
+        # Checked before any missing date is run and written.
+        require_constituency_polls(selected_polls, baseline_election, cfg)
 
     # Gap-fill: run every missing date, but skip gap-fill entirely in manual mode.
     run_dates = (
@@ -1973,22 +2124,23 @@ def main(db_factory: Callable[[], Database] | None = None) -> None:
         enabled=not cfg.dry_run,
     ):
         for run_date in run_dates:
-            run_cfg = HolyroodSimulationConfig(
-                constituency_election_name=cfg.constituency_election_name,
-                as_of_date=run_date,
-                since_date=run_date - timedelta(days=lookback_days),
-                half_life_days=cfg.half_life_days,
-                dry_run=cfg.dry_run,
-                uncertainty=uncertainty,
-            )
-            output = run_holyrood_simulation(
-                db,
-                run_cfg,
-                manual_poll_shares if run_date == cfg.as_of_date else None,
-                poll_aggregations=selected_polls
-                if run_date == cfg.as_of_date
-                else None,
-            )
+            run_cfg = cfg.dated(run_date, args.half_life_days, window_days)
+            try:
+                output = run_holyrood_simulation(
+                    db,
+                    run_cfg,
+                    manual_poll_shares if run_date == cfg.as_of_date else None,
+                    poll_aggregations=selected_polls
+                    if run_date == cfg.as_of_date
+                    else None,
+                )
+            except HolyroodPollsError as exc:
+                if run_date == cfg.as_of_date:
+                    raise
+                # Nobody asked for this date. Stopping here would block every later
+                # run too, because each would try to fill the same gap first.
+                print(f"SKIPPED as_of={run_date.isoformat()}: {exc}")
+                continue
             _print_seat_table(output.seat_summary)
             if run_date == cfg.as_of_date:
                 final_output = output
@@ -2022,4 +2174,12 @@ def main(db_factory: Callable[[], Database] | None = None) -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (
+        HolyroodPollsError,
+        PollAverageConfigError,
+        UncertaintyError,
+        OutputPublicationError,
+    ) as exc:
+        raise SystemExit(f"error: {exc}") from exc

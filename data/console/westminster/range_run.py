@@ -47,9 +47,10 @@ from core.db import Database
 from core.schema import Poll
 from models.support.monte_carlo import WESTMINSTER_KERNEL_VERSION, config_hash
 from models.support.persistence import westminster_uns_scope
+from models.support.poll_average import PollAveraging
 from models.support.trends import TrendIdentity, segment_id, stored_identities
 from models.support.uncertainty import load_uncertainty_config
-from models.westminster.poll_average import PollAveraging, load_poll_average_config
+from models.westminster.run_uns_model import load_westminster_poll_average_config
 
 bp = Blueprint("range_run", __name__)
 
@@ -161,7 +162,7 @@ def _tracker_break(
     line too. One stored before identities were continues the line, so it does not.
     """
     uncertainty = config_hash(load_uncertainty_config())
-    poll_average = load_poll_average_config()
+    poll_average = load_westminster_poll_average_config()
 
     def joins_up(run: TrendIdentity) -> bool:
         if not run.has_summary:

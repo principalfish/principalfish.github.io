@@ -31,13 +31,11 @@ from console.shared.run_form import (
     EXPORT_CHECKBOX_NAME,
     RunForm,
     RunFormField,
-    RunFormOption,
-    day_options,
+    automatic_averaging_fields,
     days_field,
     dry_run_field,
     election_options,
     export_checkbox,
-    half_life_options,
     name_options,
     output_csv_options,
     ticked,
@@ -46,7 +44,8 @@ from console.shared.runner import run_command
 from console.westminster.outputs import register_outputs
 from core.db import Database
 from core.schema import Election, Map
-from models.westminster.poll_average import averaging_for, load_poll_average_config
+from models.support.poll_average import averaging_for
+from models.westminster.run_uns_model import load_westminster_poll_average_config
 
 # The choices the run pages offer for a number of days and for the half-life.
 DAY_WINDOWS = (0, 1, 3, 7, 14, 21, 30, 45, 60, 90, 120, 180, 365)
@@ -140,23 +139,11 @@ def _model_arg_explanations() -> list[dict[str, str]]:
     ]
 
 
-def _automatic_options() -> tuple[RunFormOption, RunFormOption]:
-    """The window and half-life choices that leave the value to the model's settings.
-
-    Their labels give the values for a run dated today.
-    """
-    half_life, window = averaging_for(date.today(), load_poll_average_config())
-    return (
-        RunFormOption("", f"Automatic ({window} days today)"),
-        RunFormOption("", f"Automatic ({half_life:.1f} days today)"),
-    )
-
-
 def _model_run_form(choices: dict[str, object]) -> RunForm:
     """Describe the UNS model run form's fields from the dropdown choices."""
-    automatic_window, automatic_half_life = _automatic_options()
-    windows = day_options(cast("list[int]", choices["since_days_back"]))
-    half_lives = half_life_options(cast("list[float]", choices["half_life_days"]))
+    half_life_days, window_days = averaging_for(
+        date.today(), load_westminster_poll_average_config()
+    )
     return RunForm(
         title="Run UNS Model",
         action_endpoint="westminster.model_run_execute",
@@ -173,17 +160,8 @@ def _model_run_form(choices: dict[str, object]) -> RunForm:
                 election_options(choices),
             ),
             days_field("as_of_days_back", "--as-of-days-back", choices),
-            RunFormField(
-                "since_days_back",
-                "--since-days-back",
-                [automatic_window, *windows],
-                required=False,
-            ),
-            RunFormField(
-                "half_life_days",
-                "--half-life-days",
-                [automatic_half_life, *half_lives],
-                required=False,
+            *automatic_averaging_fields(
+                choices, half_life_days=half_life_days, window_days=window_days
             ),
             RunFormField(
                 "output_csv",

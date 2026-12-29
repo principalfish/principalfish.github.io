@@ -19,6 +19,7 @@ from models.support.monte_carlo import (
     swing_terms,
 )
 from models.support.persistence import UncertaintyPayload
+from models.support.poll_average import PollAveraging
 from models.support.poll_bases import ResolvedN
 from models.support.polling import PollAggregation
 from models.support.uncertainty import (
@@ -28,7 +29,6 @@ from models.support.uncertainty import (
     effective_n,
     weighted_average_variance,
 )
-from models.westminster.poll_average import PollAveraging
 
 PollKey = tuple[int | None, int]
 NI_REGION_NAME = "Northern Ireland"

@@ -29,6 +29,7 @@ from core.config import DatabaseConfig
 from core.db import Database
 from core.schema import Election, Map, Region
 from models.support.cli import (
+    has_explicit_window,
     single_date_window,
     validate_date_range,
     validate_date_window,
@@ -59,6 +60,15 @@ from models.support.persistence import (
     output_dates,
     replace_output,
     westminster_uns_scope,
+)
+from models.support.poll_average import (
+    PollAverageConfig,
+    PollAverageConfigError,
+    PollAveraging,
+    automatic_window_days,
+    averaging_for,
+    limited_poll_weights,
+    load_poll_average_config,
 )
 from models.support.poll_bases import PollNIndex
 from models.support.polling import (
@@ -91,14 +101,6 @@ from models.westminster.poll_areas import (
     apply_area_swings,
     find_areas,
 )
-from models.westminster.poll_average import (
-    PollAverageConfig,
-    PollAverageConfigError,
-    PollAveraging,
-    averaging_for,
-    cap_pollster_weights,
-    load_poll_average_config,
-)
 from models.westminster.regional_correction import correct_regional_averages
 from models.westminster.westminster_uncertainty import (
     NI_POLLING_EXCLUSION,
@@ -113,6 +115,18 @@ from models.westminster.westminster_uncertainty import (
 )
 
 TREND_CACHE_JSON = default_trend_path("westminster")
+WESTMINSTER_POLL_AVERAGE_CONFIG_PATH = Path(__file__).with_name(
+    "poll_average_config.json"
+)
+
+
+def load_westminster_poll_average_config() -> PollAverageConfig:
+    """Load Westminster's poll average settings.
+
+    Raises:
+        PollAverageConfigError: The file is missing, incomplete or malformed.
+    """
+    return load_poll_average_config(WESTMINSTER_POLL_AVERAGE_CONFIG_PATH)
 
 
 def default_sqlite_path() -> Path:
@@ -191,7 +205,9 @@ class SimulationConfig:
     dry_run: bool
     uncertainty: UncertaintyConfig | None = None
     keep_raw: bool = True
-    poll_average: PollAverageConfig = field(default_factory=load_poll_average_config)
+    poll_average: PollAverageConfig = field(
+        default_factory=load_westminster_poll_average_config
+    )
     is_half_life_explicit: bool = True
     is_window_explicit: bool = True
 
@@ -440,19 +456,6 @@ def _uncertainty_from_args(args: argparse.Namespace) -> UncertaintyConfig | None
     return config if simulations is None else replace(config, simulations=simulations)
 
 
-def _automatic_window_days(
-    args: argparse.Namespace, config: PollAverageConfig
-) -> Callable[[date], int]:
-    """The settings' polling window for a date, given any explicit half-life."""
-    return lambda as_of: averaging_for(
-        as_of, config, half_life_days=args.half_life_days
-    )[1]
-
-
-def _has_explicit_window(args: argparse.Namespace) -> bool:
-    return bool(args.since_date) or args.since_days_back is not None
-
-
 def _build_config_from_args(args: argparse.Namespace) -> SimulationConfig:
     """Construct a SimulationConfig from parsed single-date CLI arguments.
 
@@ -470,9 +473,9 @@ def _build_config_from_args(args: argparse.Namespace) -> SimulationConfig:
     Raises:
         ValueError: If ``since_date`` is later than ``as_of_date``.
     """
-    poll_average = load_poll_average_config()
+    poll_average = load_westminster_poll_average_config()
     since_date, as_of_date = single_date_window(
-        args, date.today(), _automatic_window_days(args, poll_average)
+        args, date.today(), automatic_window_days(poll_average, args.half_life_days)
     )
     half_life_days, _window = averaging_for(
         as_of_date, poll_average, half_life_days=args.half_life_days
@@ -489,7 +492,7 @@ def _build_config_from_args(args: argparse.Namespace) -> SimulationConfig:
         keep_raw=not getattr(args, "no_raw_sims", False),
         poll_average=poll_average,
         is_half_life_explicit=args.half_life_days is not None,
-        is_window_explicit=_has_explicit_window(args),
+        is_window_explicit=has_explicit_window(args),
     )
 
 
@@ -561,7 +564,7 @@ def run_retrospective(db: Database, args: argparse.Namespace) -> None:
         validate_day_count(args.lookback_days, "--lookback-days")
     if not args.dry_run:
         validate_output_target(TREND_CACHE_META_JSON, database=database_file(db))
-    poll_average = load_poll_average_config()
+    poll_average = load_westminster_poll_average_config()
     first = SimulationConfig(
         map_name=args.map_name,
         baseline_election_name=args.baseline_election_name,
@@ -1159,7 +1162,13 @@ def collect_poll_shares(
     total_weights: dict[PollKey, float] = defaultdict(float)
     samples: dict[PollKey, tuple[PollSample, ...]] = {}
     for key, observed in observations.items():
-        weights = _limited_weights(observed, poll_average)
+        weights = (
+            [item.weight for item in observed]
+            if poll_average is None
+            else limited_poll_weights(
+                [(item.pollster_id, item.weight) for item in observed], poll_average
+            )
+        )
         weighted_sums[key] = sum(
             item.share * weight for item, weight in zip(observed, weights, strict=True)
         )
@@ -1198,25 +1207,6 @@ class _Observation:
     weight: float
     share: float
     sample: PollSample | None
-
-
-def _limited_weights(
-    observed: list[_Observation], poll_average: PollAverageConfig | None
-) -> list[float]:
-    """Each poll's weight once no pollster is over the limit.
-
-    A pollster's polls keep their weights relative to each other.
-    """
-    if poll_average is None:
-        return [item.weight for item in observed]
-    by_pollster: dict[int, float] = defaultdict(float)
-    for item in observed:
-        by_pollster[item.pollster_id] += item.weight
-    limited = cap_pollster_weights(by_pollster, poll_average)
-    return [
-        item.weight * (limited[item.pollster_id] / by_pollster[item.pollster_id])
-        for item in observed
-    ]
 
 
 def latest_poll_snippet(latest_poll_usage: LatestPollUsage | None) -> str:
@@ -2155,7 +2145,9 @@ def main(db_factory: Callable[[], Database] | None = None) -> None:
     validate_run_arguments(
         args,
         date.today(),
-        _automatic_window_days(args, load_poll_average_config()),
+        automatic_window_days(
+            load_westminster_poll_average_config(), args.half_life_days
+        ),
     )
     # Read polls and elections from SQLite, and write the model runs back to
     # the same SQLite file.
@@ -2176,7 +2168,7 @@ def main(db_factory: Callable[[], Database] | None = None) -> None:
     # keeps its length when the date moves; an automatic one is worked out again for each
     # date, as is the half-life.
     window_days = (
-        (cfg.as_of_date - cfg.since_date).days if _has_explicit_window(args) else None
+        (cfg.as_of_date - cfg.since_date).days if has_explicit_window(args) else None
     )
 
     def collect(as_of: date) -> WestminsterPollAggregation:

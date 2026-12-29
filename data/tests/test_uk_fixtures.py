@@ -422,7 +422,10 @@ class TestSeedHolyroodWorld:
         """Each region: SNP and Labour hold one seat each; list goes SNP, Con, SNP."""
         world = seed_holyrood_world(db)
         cfg = HolyroodSimulationConfig(
-            constituency_election_name=world.constituency_election_name
+            as_of_date=date(2026, 6, 1),
+            since_date=date(2026, 5, 8),
+            half_life_days=30.0,
+            constituency_election_name=world.constituency_election_name,
         )
 
         _, _, summary = run_holyrood_projection(db, cfg)

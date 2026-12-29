@@ -1,0 +1,10 @@
+{
+  "half_life_days": 30.0,
+  "polling_day_half_life_days": 4.0,
+  "speed_up_days": 42,
+  "window_half_lives": 4.0,
+  "min_window_days": 365,
+  "max_pollster_share": 0.25,
+  "pollster_share_headroom": 1.25,
+  "polling_day": "2031-05-01"
+}

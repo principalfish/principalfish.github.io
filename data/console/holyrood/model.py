@@ -7,6 +7,7 @@ registered from :mod:`console.holyrood.outputs`.
 from __future__ import annotations
 
 import sys
+from datetime import date
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask.typing import ResponseReturnValue
@@ -27,11 +28,11 @@ from console.shared.run_form import (
     EXPORT_CHECKBOX_NAME,
     RunForm,
     RunFormField,
+    automatic_averaging_fields,
     days_field,
     dry_run_field,
     election_options,
     export_checkbox,
-    half_life_field,
     ticked,
 )
 from console.shared.run_log import section_context
@@ -43,6 +44,8 @@ from console.shared.runner import (
 from console.us.models import model_run_slot
 from core.db import Database
 from core.schema import Election, ElectionType, Map
+from models.holyrood.run_holyrood_uns_model import load_holyrood_poll_average_config
+from models.support.poll_average import averaging_for
 
 bp = Blueprint("holyrood", __name__)
 register_outputs(bp)
@@ -182,11 +185,11 @@ def _holyrood_model_arg_explanations() -> list[dict[str, str]]:
         },
         {
             "flag": "--since-days-back",
-            "description": "How many days back from today to include polls from (window start).",
+            "description": "How many days back from today to include polls from (window start). Automatic takes it from Holyrood's poll_average_config.json: a year, unless a half-life chosen here needs longer. No window brings back a poll whose fieldwork began on or before the last election.",
         },
         {
             "flag": "--half-life-days",
-            "description": "Time-decay half-life for poll weighting. Lower values favor more recent polls.",
+            "description": "Time-decay half-life for poll weighting. Lower values favor more recent polls. Automatic takes it from Holyrood's poll_average_config.json, which shortens it as polling day approaches; a value here is used for every date.",
         },
         {
             "flag": "--dry-run",
@@ -204,6 +207,9 @@ _FORECAST_FILE_HELP = (
 
 def _holyrood_run_form(choices: dict[str, object]) -> RunForm:
     """Describe the Holyrood model run form's fields from the dropdown choices."""
+    half_life_days, window_days = averaging_for(
+        date.today(), load_holyrood_poll_average_config()
+    )
     return RunForm(
         title="Run Holyrood Model",
         action_endpoint="holyrood.run_holyrood_model",
@@ -211,8 +217,9 @@ def _holyrood_run_form(choices: dict[str, object]) -> RunForm:
         fields=[
             RunFormField("election_name", "--election-name", election_options(choices)),
             days_field("as_of_days_back", "--as-of-days-back", choices),
-            days_field("since_days_back", "--since-days-back", choices),
-            half_life_field(choices),
+            *automatic_averaging_fields(
+                choices, half_life_days=half_life_days, window_days=window_days
+            ),
             dry_run_field(choices),
         ],
         checkboxes=[export_checkbox(_FORECAST_FILE_HELP)],
@@ -236,8 +243,8 @@ def run_holyrood_model_form() -> str:
         form_values={
             "election_name": default_election,
             "as_of_days_back": "0",
-            "since_days_back": "30",
-            "half_life_days": "30.0",
+            "since_days_back": "",
+            "half_life_days": "",
             "dry_run": "true",
             EXPORT_CHECKBOX_NAME: "on",
         },
@@ -254,8 +261,10 @@ def run_holyrood_model() -> ResponseReturnValue:
     Form parameters:
         election_name (str): Baseline holyrood_general election providing seat-level votes.
         as_of_days_back (int, >=0): Poll cut-off offset from today in days.
-        since_days_back (int, >=as_of_days_back): How far back in days to include polls from.
-        half_life_days (float, >0): Time-decay half-life for poll weighting.
+        since_days_back (int, >=as_of_days_back, optional): How far back in days to
+            include polls from. Blank leaves the window to the model's settings.
+        half_life_days (float, >0, optional): Time-decay half-life for poll weighting.
+            Blank leaves it to the model's settings.
         dry_run (str): 'true' to preview without writing; 'false' to commit.
         export_when_done (checkbox): With 'on', a successful non-dry run is followed
             by the full static export; unticked, the model runs alone. A dry run
@@ -299,11 +308,12 @@ def run_holyrood_model() -> ResponseReturnValue:
         form.election_name,
         "--as-of-days-back",
         str(form.as_of_days_back),
-        "--since-days-back",
-        str(form.since_days_back),
-        "--half-life-days",
-        str(form.half_life_days),
     ]
+    # A flag is a fixed value for every date, so a blank choice must leave it out.
+    if form.since_days_back is not None:
+        command += ["--since-days-back", str(form.since_days_back)]
+    if form.half_life_days is not None:
+        command += ["--half-life-days", str(form.half_life_days)]
     if form.dry_run:
         # Preview: write nothing (no DB rows, no prediction JSON).
         command += ["--dry-run", "--no-output"]

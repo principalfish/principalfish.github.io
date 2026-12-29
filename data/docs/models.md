@@ -58,9 +58,10 @@ President. Their electoral allocation remains specific to each contest.
 - **Date caps:** ordinary database-poll runs use the freshest contributing poll
   endpoint. Each candidate endpoint is checked in its own window of the
   requested length, including matchup/materiality, weight and row filters.
-  Westminster's automatic window is instead [worked out for each
+  The automatic windows of Westminster and Holyrood are instead [worked out for each
   endpoint](#how-polls-are-weighed).
-  With no contributor the requested date remains. Retrospective dates are
+  With no contributor the requested date remains, except in Holyrood, where a run with
+  [no constituency poll](#which-polls-count-for-holyrood) is an error. Retrospective dates are
   explicit and uncapped. Holyrood manual `--poll-shares` is also an uncapped,
   single snapshot: omitted parties retain zero swing and no database-poll
   metadata is attached.
@@ -139,8 +140,8 @@ actual model recomputation for affected historical dates first.
    retrospective mode does not publish those current snapshot files, and a
    Westminster range run writes the latest-poll metadata only when its last
    successful date is the latest stored run. Keep matching
-   baseline/map and polling-window choices for this run. Westminster needs no
-   window flags: its [settings file](#how-polls-are-weighed) gives each date's.
+   baseline/map and polling-window choices for this run. Westminster and Holyrood need
+   no window flags: their [settings files](#how-polls-are-weighed) give each date's.
 4. Regenerate scoped trend caches from the refreshed database, then perform the
    final site export. Resolve each numeric map ID from its intended output map;
    the repair command checks that the map belongs to the selected model.
@@ -166,8 +167,7 @@ applicable command separately, stopping on failure before the next stage:
   --start-date <first-date> --end-date <last-date> --continue-on-error
 ./election_data/bin/python models/holyrood/run_holyrood_uns_model.py \
   --election-name '<baseline-name>' \
-  --start-date <first-date> --end-date <last-date> \
-  --lookback-days <window-days> --continue-on-error
+  --start-date <first-date> --end-date <last-date> --continue-on-error
 
 # Automatic US rebuild range, using the console's normal polling windows:
 ./election_data/bin/python models/us/run_us_house_model.py --since-days-back 60 --rebuild-history
@@ -179,11 +179,11 @@ applicable command separately, stopping on failure before the next stage:
   --start-date <first-date> --end-date <last-date> \
   --lookback-days <window-days> --continue-on-error
 
-# Ordinary current snapshot, using the chosen UK scope and polling window:
+# Ordinary current snapshot, using the chosen UK scope:
 ./election_data/bin/python models/westminster/run_uns_model.py \
   --map-name '<map-name>' --baseline-election-name '<baseline-name>'
 ./election_data/bin/python models/holyrood/run_holyrood_uns_model.py \
-  --election-name '<baseline-name>' --since-days-back <window-days>
+  --election-name '<baseline-name>'
 ./election_data/bin/python models/us/run_us_house_model.py --since-days-back 60
 ./election_data/bin/python models/us/run_us_senate_model.py --since-days-back 60
 ./election_data/bin/python models/us/run_us_presidential_model.py --since-days-back 120
@@ -206,9 +206,11 @@ before exporting. Historical per-era EV modelling remains separate work.
 
 ## How polls are weighed
 
-The Westminster average weighs polls by age and limits any one pollster. The settings are
-in `models/westminster/poll_average_config.json` and the code in
-`models/westminster/poll_average.py`.
+The Westminster and Holyrood averages weigh polls by age and limit any one pollster. The
+code is in `models/support/poll_average.py`. Each parliament has its own
+`poll_average_config.json`, in `models/westminster/` and `models/holyrood/`. The file must
+exist and hold every setting; if not, the run stops with an error. The figures here are
+Westminster's; [Holyrood's differences](#which-polls-count-for-holyrood) follow.
 
 **Age.** A poll's weight halves every half-life. That is 15 days, until 42 days before a
 known polling day. From there it falls in a straight line to 4 days on polling day. Polls
@@ -228,14 +230,15 @@ goes to the others in proportion to their weights, so the total stays the same. 
 than five pollsters the limit is 1.25 divided by their number: 31% for four, 63% for two
 and none for one. The limit applies to each region and party on its own, and to the
 national average, because not every poll covers them all. The averages, the area swings,
-the regional correction and the sampling error all use the limited weights.
+the regional correction and the sampling error all use the limited weights. In Holyrood
+the limit applies to each ballot and party.
 
 `--half-life-days`, and `--since-days-back`, `--since-date` or `--lookback-days` for the
 window, override the settings for every date of a run. A window not given is still four of
 the half-lives used (at least 21 days). The console's run form leaves both on "Automatic" unless a number is
 chosen. The limit has no flag, and `--no-uncertainty` runs use it too.
 
-Each run's uncertainty budget stores the half-life, window and settings used, and each
+Each Westminster run's uncertainty budget stores the half-life, window and settings used, and each
 poll's weight before and after the limit. The console shows them, with every pollster's
 share. A `--no-uncertainty` run has no budget, so it stores none of this.
 The poll tracker's line breaks between runs that weighed polls by different rules. It
@@ -253,6 +256,31 @@ everything else as it is now:
 | **Both (used)** | **40** | **21** | **72** | **133** | **61** | **15 of 15** |
 
 The values were fixed before scoring.
+
+### Which polls count for Holyrood
+
+Three of Holyrood's settings differ from Westminster's:
+
+| Setting | Westminster | Holyrood |
+|-|-|-|
+| `half_life_days` | 15 | 30 |
+| `min_window_days` | 21 | 365 |
+| `polling_day` | `null` | `"2031-05-01"` |
+
+Scottish polls are rarer, so each counts for longer. The window is the longer of four
+half-lives and `min_window_days`, so it is a year, and stays a year while the half-life
+falls from 30 days to 4 before polling day. Only a half-life of more than 91 days, given
+with `--half-life-days`, makes it longer.
+
+**A poll counts only if its fieldwork began after the last election,** whatever the
+window, including one given on the command line or in the console. A poll that straddles
+election day does not count, nor does one that began on it. The last election is the
+baseline election, by its `election_date` in the database; a baseline without a date is an
+error, unless the run uses `--poll-shares`.
+
+**A run with no constituency poll to average is an error,** not a forecast of no change.
+When a run also fills in missing earlier dates, it prints `SKIPPED` for those with no such
+poll and carries on. With no list polls, the list takes the constituency swing.
 
 ## How a Westminster regional swing reaches the seats
 

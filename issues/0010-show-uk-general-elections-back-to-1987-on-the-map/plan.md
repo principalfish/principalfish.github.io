@@ -165,7 +165,7 @@ Rejected:
 - [x] 3. Import and export work on a temporary database
 - [x] 4. Party totals compare across maps with no false seat gains
 - [x] 5. 1997, 2001 and 2005 on the site, seen by Phil
-- [ ] 6. 1992 map built, seen by Phil
+- [x] 6. 1992 map built, seen by Phil
 - [ ] 7. 1992 on the site, seen by Phil
 
 ## Verification
@@ -302,4 +302,5 @@ Concern (2001, 2005), Respect (2005).
   than 25% off its area, on all three maps; 1997 and 2005 still rebuild byte-identical.
 - Piece 6: the Commission's file link was read from its data files page (one request), and each of
   the six files was fetched once with User-Agent `election-maps-build`. None was refused.
-
+- Piece 6 committed 082cf173 and pushed (Phil: "Looked, approve it", from pictures the planner drew
+  from the built files). Milford Haven stays with the inlet closed.

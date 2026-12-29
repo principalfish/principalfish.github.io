@@ -1,16 +1,17 @@
 # Resume point: read this first
 
 ## Where we are
-Pieces 1 to 5 of 7 committed and pushed (e06a0636, 42f2a4ef, 17bdc977, c4b72f99, 49deec6f).
-Piece 6 (the 1992 map) is built, checked and reviewed, uncommitted. The live database holds
-maps 26 and 27 and the 1997, 2001 and 2005 elections, so until the PR merges, don't run a full
-export, a Westminster results export or a by-election save from a checkout without this branch.
+Pieces 1 to 6 of 7 committed and pushed (e06a0636, 42f2a4ef, 17bdc977, c4b72f99, 49deec6f,
+082cf173). The live database holds maps 26 and 27 and the 1997, 2001 and 2005 elections, so
+until the PR merges, don't run a full export, a Westminster results export or a by-election
+save from a checkout without this branch.
 
 ## The pending decision (exact)
-None. Phil approved piece 6 ("Looked, approve it", 2026-12-29); the builder has been told to commit and push it.
+Whether to start piece 7 (put 1992 on the site). Waiting for Phil's go-ahead, relayed by the
+planner.
 
 ## Next step
-When the builder reports the commit: ingest, confirm on origin, tick issue 95, report the cost, settle the 2010 to 2024 credit questions (Open in `decisions.md`) and brief piece 7.
+Piece 7, only on that go-ahead. Its live steps each need their own go-ahead.
 
 ## Before the merge
 Phil reads the Open Parliament Licence and the Open Government Licence (both pages refuse

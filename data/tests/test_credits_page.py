@@ -142,7 +142,18 @@ def test_the_later_maps_credit_their_sources(
     assert "The election figures, by-elections included, come from Wikipedia." in text
     licence = "https://creativecommons.org/licenses/by-sa/4.0/"
     assert section.select_one(f'a[href="{licence}"]') is not None
-    assert "England, Scotland and Wales come from Ordnance Survey data." in text
+    for year in (2010, 2015, 2017, 2019, 2024):
+        article = (
+            f"https://en.wikipedia.org/wiki/{year}_United_Kingdom_general_election"
+        )
+        link = section.select_one(f'a[href="{article}"]')
+        assert link is not None and link.get_text() == str(year)
+    assert (
+        "England, Scotland and Wales come from Ordnance Survey’s Boundary-Line." in text
+    )
+    assert section.select_one('a[href*="/open-government-licence/version/3/"]')
+    assert "Contains OS data © Crown copyright and database right 2026" in text
+    assert "The figures and the shapes are edited." in text
     assert "The EU referendum figures are Chris Hanretty’s" in text
     # The links are the ones in the information box on the referendum map.
     fragment = PAGE_DIR.parent / "electionmapslogic/fragments/referendum-info.html"
@@ -152,6 +163,30 @@ def test_the_later_maps_credit_their_sources(
     assert paper_links <= {str(link["href"]) for link in section.select("a[href]")}
     # Where Northern Ireland's shapes on these maps came from is not stated.
     assert "Northern Ireland" not in text
+
+
+def test_parliament_and_ons_get_their_credits(page: BeautifulSoup) -> None:
+    quotes = [" ".join(quote.get_text(" ").split()) for quote in page("blockquote")]
+    assert (
+        "Contains Parliamentary information licensed under the Open Parliament Licence "
+        "v3.0."
+    ) in quotes
+    assert (
+        "Source: Office for National Statistics licensed under the Open Government "
+        "Licence v.3.0 Contains OS data © Crown copyright and database right 2026"
+    ) in quotes
+    # Once under the ONS maps, once under the Ordnance Survey ones.
+    licence = (
+        "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+    )
+    assert len(page.select(f'a[href="{licence}"]')) == 2
+
+
+def test_no_open_question_is_left_on_the_page(page: BeautifulSoup) -> None:
+    source = str(page).lower()
+    assert "to check" not in source
+    assert "to-check" not in source
+    assert "[year]" not in source
 
 
 def test_the_page_introduces_every_election_it_covers(page: BeautifulSoup) -> None:

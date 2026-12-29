@@ -7,11 +7,10 @@ maps 26 and 27 and the 1997, 2001 and 2005 elections, so until the PR merges, do
 export, a Westminster results export or a by-election save from a checkout without this branch.
 
 ## The pending decision (exact)
-Phil looks at the 1992 map page and approves piece 6, or asks for changes. Waiting for that,
-relayed by the planner.
+None. Phil approved piece 6 ("Looked, approve it", 2026-12-29); the builder has been told to commit and push it.
 
 ## Next step
-On approval: commit piece 6 and push. Then the piece 7 look-ahead; don't start it unasked.
+When the builder reports the commit: ingest, confirm on origin, tick issue 95, report the cost, settle the 2010 to 2024 credit questions (Open in `decisions.md`) and brief piece 7.
 
 ## Before the merge
 Phil reads the Open Parliament Licence and the Open Government Licence (both pages refuse

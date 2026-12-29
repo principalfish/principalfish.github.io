@@ -40,6 +40,7 @@
   - England and Wales are trimmed to the ONS 2001 outline used for 1997, with the same Severn cut. Northern Ireland is trimmed to the 1997 outline if it carries sea.
   - The builder sets the gap tolerance from what the build gives and states it at review.
   - Go ahead under the Scottish commission's terms, with their exact credit on the credits page in piece 7.
+- Piece 6 approved after Phil looked at pictures of the 1992 map (Phil: "Looked, approve it"): commit as is, with the Milford Haven inlet closed on the 1992 map, as recommended beside it (2026-12-29)
 
 ## Found
 - Shapes exist and can be downloaded for all five elections; seat counts match 650, 651 (after a small build step), 659 and 646. Detail: `analysis/boundary-sources.md` (2026-12-28)
@@ -53,7 +54,6 @@
   - A party with no votes in the shown election gets no row in the changes, so 2010 leaves out Health Concern -1 and Respect -1.
 - At piece 7's manual review, before the merge (Phil: "dont forget that"), Phil settles the four "To check" notes on the credits page: the year in the OS credit, the Open Government Licence link, the wording for Ordnance Survey and OS Northern Ireland, and the credit the Open Parliament Licence asks for.
 - Credits for 2010 to 2024, before piece 7 starts: where the Northern Ireland shapes came from (Ordnance Survey's Boundary-Line covers Great Britain only, and neither the repo nor its history says); and whether the 2019 election on changed boundaries, the current parliament and the EU referendum get a credit too, with their sources.
-- Piece 6 manual review and approval, with Phil since 2026-12-29. To judge: at Milford Haven the simplified 1992 map closes the inlet, because both shores are one seat (about 30 km² of water drawn as land; 1997 shows it open). Recommended: accept.
 
 ## Assumed
 - The four elections ship together in one PR.

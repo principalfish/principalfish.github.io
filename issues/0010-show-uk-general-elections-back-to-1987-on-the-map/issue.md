@@ -12,7 +12,7 @@ The Referendum Party, and any small party that won a seat, get their own name an
 
 ## Plan
 
-_2026-12-29 · 6 of 7 pieces done · now: piece 7 in review_
+_2026-12-29 · 7 of 7 pieces done · next: credits page wording, then a full review_
 
 - [x] **1/7 Build the 1997 and 2005 maps** · done
   Join the official shapes for Great Britain with Northern Ireland, at the size of the current maps.
@@ -26,5 +26,5 @@ _2026-12-29 · 6 of 7 pieces done · now: piece 7 in review_
   Import the data, export the pages and credit the sources.
 - [x] **6/7 Build the 1992 map** · done
   Join the older shapes, trim them to the coast and rebuild the three seats around Milton Keynes.
-- [ ] **7/7 Put 1992 on the site** · in review
+- [x] **7/7 Put 1992 on the site** · done
   Import and export 1992, which also gives 1997 an election to compare with. Add credits for the 2010 to 2024 elections.

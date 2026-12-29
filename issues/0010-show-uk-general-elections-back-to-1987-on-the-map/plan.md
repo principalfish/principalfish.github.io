@@ -319,4 +319,6 @@ Concern (2001, 2005), Respect (2005).
   `geometry/build_constituency_topojson.py` 717-767 (25 lines) is `main`, argument handling around
   tested functions (accepted in piece 1's review); `convert_historic_results.py:932` and
   `fetch_historic_results.py:354` are the `sys.exit(main())` script guards.
+- Credits page round committed f1eaa82e and pushed (Phil: "Approve the wording"). The planner
+  checked the five Wikipedia links: each returns 200 with no redirect.
 

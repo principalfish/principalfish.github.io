@@ -18,9 +18,10 @@ Pieces 1 and 2 are committed and pushed (`5c4de288`, `fe953def`); draft PR 98 is
 9. 2026-12-28 — Piece 1's diff → "Fix both, then commit" (no second approval unless the re-check finds something new)
 10. 2026-12-28 — Piece 2 and its four choices → "Start piece 2" (recommendations accepted; in `decisions.md`)
 - 2026-12-28 — Piece 2's diff → "Fix both, then commit" (stricter removal guard and the missing test; no second approval unless the re-check finds something new)
+- 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
-## The pending decision (exact)
-Run live step L1? Put to Phil with these facts, checked 2026-12-28:
+## In progress: live step L1
+Relayed to the builder 2026-12-29 07:50; nothing had the database open. When it reports, check the result read-only, tick L1 in `plan.md`, update issue 97, then brief piece 3. The facts it was approved on, checked 2026-12-28:
 - Today's Wikipedia page still gives 144 updated and 1 removed a ballot (669, 798).
 - The undo was rehearsed into a scratch folder from the 20:53 archive: 23 seconds, polls identical to the live database.
 - The commands, all from the builder's worktree: back up with `scripts/backup_db.py` and copy the archive to `~/dbs/elections-before-l1/`; preview both ballots with `--refresh --remove-unlisted --dry-run`; the same without `--dry-run`; preview again. Undo: `ELECTIONS_ARCHIVE_DIR=~/dbs/elections-before-l1 … scripts/backup_db.py restore`, which puts back the whole database.

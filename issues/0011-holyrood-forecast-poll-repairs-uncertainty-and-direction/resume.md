@@ -20,13 +20,8 @@ Pieces 1 to 3 are committed and pushed, and live step L1 is done (`5c4de288`, `f
 - 2026-12-28 — Piece 2's diff → "Fix both, then commit" (stricter removal guard and the missing test; no second approval unless the re-check finds something new)
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
-## The pending decision (exact)
-Start piece 4 (shared poll average) as recommended? Briefed to Phil 2026-12-29. A yes accepts:
-- polling day set to 1 May 2031 in Holyrood's settings, so polls count for less time in the last six weeks (Westminster's is unset, as its date is not known);
-- the last election's date read from the baseline election in the database, not a second setting;
-- single-date and date-range runs both use the file's window of a year (30 and 365 days today);
-- Holyrood's `poll_average_config.json` required, like the uncertainty file.
-Until L2 only two polls a ballot count (YouGov June, Survation August 2026), so the forecast stays rough.
+## In progress: piece 4
+Phil: "Start as recommended" (2026-12-29); the four points are in `decisions.md`. Relayed to the builder, which stops for diff approval. It may come back sooner with a question: what to do when only the list ballot has no polls (today it uses the constituency swing), or if a stored baseline has no election date.
 
 At the end of the branch: regenerate Westminster's `uncertainty_validation_report.json`, with its own go-ahead.
 

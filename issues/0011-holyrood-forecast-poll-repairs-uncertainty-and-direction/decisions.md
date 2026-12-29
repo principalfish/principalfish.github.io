@@ -23,6 +23,7 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **Piece 3 started as planned.** (Phil, 2026-12-29: "Start piece 3") Holyrood's settings file is required, so a missing one is an error; Phil was told and did not object.
 - **A party with no constituency votes in a region takes the full Scotland-wide swing there,** unlike Westminster, which gives it none: Holyrood polls are Scotland-wide and count its support everywhere. (Phil, 2026-12-29: "Commit as recommended")
 - **Westminster's validation report is regenerated once, at the end of the branch,** because its fingerprints of `swing.py` and `uncertainty.py` are out of date. It needs its own go-ahead then. (Phil, 2026-12-29: "Commit as recommended")
+- **Piece 4, the poll average.** (Phil, 2026-12-29: "Start as recommended") Holyrood's polling day is set to 1 May 2031, so polls count for less time in the last six weeks. The last election's date is the baseline election's date in the database. Single-date and date-range runs both use the file's one-year window. Holyrood's averaging settings file is required.
 
 ## Open
 - None

@@ -60,3 +60,26 @@
 | round | coverage | medium | test | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:615` | The pollster limit applying to each party was untested |
 | round | docs | low | docs | verified | fixed | `data/docs/models.md:232` | A sentence about Holyrood made Westminster-only features read as Holyrood's |
 | round | correctness | low | docs | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:337` | Docstring did not say the two explicit-value flags leave the projection unchanged |
+
+## piece 5 · 2026-12-29 · Two-ballot simulation
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | coverage | medium | test | verified | fixed | `data/models/holyrood/holyrood_uncertainty.py:229` | Nothing checked the value of the sampling correlation between ballots |
+| round | coverage | medium | test | verified | fixed | `data/models/support/two_ballot.py:420` | "No local error on the list" was untested |
+| round | coverage | medium | test | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:1337` | No simulation with a polled but excluded party |
+| round | coverage | medium | test | verified | fixed | `data/models/holyrood/holyrood_uncertainty.py:343` | The printed report's numbers were barely asserted |
+| round | correctness | low | defect | verified | fixed | `data/models/holyrood/holyrood_uncertainty.py:205` | Two polls with one pollster and dates overwrote each other (also raised by coverage) |
+| round | correctness | low | defect | noticed | fixed | `data/models/holyrood/holyrood_uncertainty.py:354` | The report printed such polls as one line |
+| round | correctness | low | defect | verified | fixed | `data/models/support/two_ballot.py:279` | A negative seed raised the wrong error type |
+| round | coverage | low | test | verified | fixed | `data/models/support/two_ballot.py:185` | Missing-variance error and the polled-share cut-off untested |
+| round | docs | low | docs | verified | fixed | `data/models/support/two_ballot.py:10` | Equal shares give equal errors only before centring |
+| round | docs | low | docs | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:352` | Comment did not say what else the settings drive |
+| round | docs | low | docs | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:1434` | Docstring omitted the ranges |
+| round | docs | low | docs | verified | fixed | `data/models/support/swing.py:11` | Named only Westminster's simulation |
+| round | correctness | low | cleanup | verified | fixed | `data/models/support/two_ballot.py:446` | Repeated the interval-quantile helper |
+| round | correctness | low | cleanup | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:1387` | Baseline loaded twice |
+| re-check | coverage | medium | test | verified | open | `data/models/holyrood/run_holyrood_uns_model.py:1378` | With list polls, the correlation passed to the simulation is never asserted |
+| re-check | coverage | medium | test | verified | open | `data/models/holyrood/holyrood_uncertainty.py` | The report's per-party error table and poll weights are unasserted |
+| re-check | docs | low | docs | verified | open | `data/models/holyrood/holyrood_uncertainty.py:296` | The report says national and regional errors are the same on both ballots; only the draws are |
+| re-check | coverage | low | test | verified | open | `data/models/holyrood/run_holyrood_uns_model.py:1566` | Nothing checks that excluded parties are passed to the simulation |

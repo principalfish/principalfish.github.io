@@ -27,6 +27,7 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **A date the model fills in by itself is skipped if no constituency poll since the election covers it,** and the run says so. A requested date with none is an error. (Phil, 2026-12-29: "Commit as recommended")
 - **With constituency polls but no list polls, the list uses the constituency swing,** as before, and the run says so. (Phil, 2026-12-29: "Commit as recommended")
 - **Piece 5, the simulation.** (Phil, 2026-12-29: "Start as recommended") A poll with no sample size counts as 1,000 people, a setting, and the run says so. Constituencies get Westminster's local error; the list ballot gets none. Westminster's error sizes and 10,000 simulations to start with; piece 6 tests them.
+- **Piece 5's diff is approved, with its four small findings fixed first.** (Phil, 2026-12-29: "Fix all, then commit") The two ballots' sampling errors are linked at 0.8, a setting; Phil was told, and the 90% seat ranges are the same from 0 to 1.
 
 ## Open
 - None

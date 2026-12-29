@@ -20,10 +20,10 @@ Pieces 1 to 4 are committed and pushed, and live step L1 is done (`5c4de288`, `f
 - 2026-12-28 — Piece 2's diff → "Fix both, then commit" (stricter removal guard and the missing test; no second approval unless the re-check finds something new)
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
-## The pending decision (exact)
-Fix the four small re-check findings, then commit piece 5? Briefed to Phil 2026-12-29; uncommitted in the builder's worktree. The planner read the simulation module, ran 618 tests (all passed) and the trial run (same figures, database file unchanged). Findings: three missing test assertions (two medium, one low) and one line of report wording (low); none changes a number.
-Told to Phil: the two ballots' sampling errors are linked at 0.8, a setting and a judgement; 0 to 1 gives the same 90% seat ranges. The 1,000-person default is unused today, as More in Common's survey predates the election. Ranges are for an election held now, not for 2031.
-On yes: relay quoting Phil, tick piece 5, report its cost, brief piece 6. Builder's look-ahead for piece 6:
+## In progress: fixing, then committing piece 5
+Phil: "Fix all, then commit" (2026-12-29); no second approval unless the re-check finds something new. Relayed. When the builder reports the SHA: check it, tick piece 5, report its cost, brief piece 6.
+
+Builder's look-ahead for piece 6:
 - each past run uses the model's own poll rule as of the day before polling;
 - 2016 and 2021 campaign polls come from Wikipedia pages the importer can't read yet, kept as committed files in `data/inputs/holyrood/`, no database writes;
 - the report only scores today's settings; any tuning is Phil's call after reading it.

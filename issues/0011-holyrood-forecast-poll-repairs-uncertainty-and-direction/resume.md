@@ -1,7 +1,7 @@
 # Resume point — read this first
 
 ## Where we are
-Pieces 1 and 2 are committed and pushed, and live step L1 is done (`5c4de288`, `fe953def`); draft PR 98 is open. The builder (session `local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8`) is waiting with a clean worktree, branch `claude/holyrood-forecast-poll-repairs-uncertainty-and-dir-f2b36c`. State `building`.
+Pieces 1 to 3 are committed and pushed, and live step L1 is done (`5c4de288`, `fe953def`, `2350a451`); draft PR 98 is open. The builder (session `local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8`) is waiting with a clean worktree, branch `claude/holyrood-forecast-poll-repairs-uncertainty-and-dir-f2b36c`. State `building`.
 
 ## How it got here — decisions already answered, in order
 1. 2026-12-28 — What the site shows → forecast with ranges, and a poll tracker
@@ -20,12 +20,15 @@ Pieces 1 and 2 are committed and pushed, and live step L1 is done (`5c4de288`, `
 - 2026-12-28 — Piece 2's diff → "Fix both, then commit" (stricter removal guard and the missing test; no second approval unless the re-check finds something new)
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
-## In progress: committing piece 3
-Phil: "Commit as recommended" (2026-12-29), both recommendations accepted. Relayed. When the builder reports the SHA: check it, tick piece 3, report its cost, brief piece 4.
+## The pending decision (exact)
+Start piece 4 (shared poll average) as recommended? Briefed to Phil 2026-12-29. A yes accepts:
+- polling day set to 1 May 2031 in Holyrood's settings, so polls count for less time in the last six weeks (Westminster's is unset, as its date is not known);
+- the last election's date read from the baseline election in the database, not a second setting;
+- single-date and date-range runs both use the file's window of a year (30 and 365 days today);
+- Holyrood's `poll_average_config.json` required, like the uncertainty file.
+Until L2 only two polls a ballot count (YouGov June, Survation August 2026), so the forecast stays rough.
 
 At the end of the branch: regenerate Westminster's `uncertainty_validation_report.json`, with its own go-ahead.
-
-The builder's look-ahead for piece 4: last election's date from the baseline election's `election_date`; Holyrood's `poll_average_config.json` required (half-life 30, window 365, rest as Westminster); single-date and date-range runs both take the file's window (30 and 365 days today).
 
 L1 was run 2026-12-29 07:53 and checked read-only by the planner: 288 polls from the 2026 page, 29 with corrected figures, 286 sample sizes filled, 669 and 798 gone, no other table changed. Backup: `~/dbs/elections-before-l1/` (archive plus a plain copy, about 840 MB); keep until piece 6 has used the repaired polls, then ask Phil before deleting. Undo restores the whole database: `ELECTIONS_ARCHIVE_DIR=~/dbs/elections-before-l1 ./election_data/bin/python scripts/backup_db.py restore`, but it would also lose anything written since.
 

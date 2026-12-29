@@ -5,12 +5,13 @@ Piece 1 of 7 is committed (e06a0636) and pushed, approved by Phil ("Looked, appr
 2026-12-29).
 
 ## The pending decision (exact)
-1. Start piece 2 (read Parliament's results pages into election inputs)? It needs Phil's own
-   go-ahead, including for fetching about 2,615 pages.
+Piece 1 is committed and pushed (e06a0636). Waiting for Phil:
+1. Start piece 2, including reading about 2,615 of Parliament's pages, one a second?
+2. Keep the fetched pages in `/home/philiph/election-pages` (recommended) or in temporary storage?
 
 ## Next step
-Piece 2 (first unticked checkpoint).
+On a yes, mark piece 2 in progress on issue 95 and relay Phil's words to the builder.
 
 ## Don't
-- Add shape files or fetched pages to the repo, or write to the live database.
+- Write to the live database.
 - Start piece 2 or fetch Parliament's pages before Phil's go-ahead.

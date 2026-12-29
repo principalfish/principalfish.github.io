@@ -51,3 +51,12 @@
 | round | coverage | low | test | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:701` | No test of a constituency seat with no region |
 | round | docs | low | docs | dropped | - | `data/models/holyrood/run_holyrood_uns_model.py:139` | Command example names 2021 — dropped: it is headed "use a different baseline election" |
 | re-check | correctness | low | docs | noticed | - | `data/models/holyrood/run_holyrood_uns_model.py:73` | Docstring says half-life 28 days and window 365, predating this piece; piece 4 corrects it |
+
+## piece 4 · 2026-12-29 · Shared poll average with Holyrood's settings
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | coverage | medium | test | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:1556` | Nothing checked that each date of a range, gap-fill or capped run gets its own half-life |
+| round | coverage | medium | test | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:615` | The pollster limit applying to each party was untested |
+| round | docs | low | docs | verified | fixed | `data/docs/models.md:232` | A sentence about Holyrood made Westminster-only features read as Holyrood's |
+| round | correctness | low | docs | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:337` | Docstring did not say the two explicit-value flags leave the projection unchanged |

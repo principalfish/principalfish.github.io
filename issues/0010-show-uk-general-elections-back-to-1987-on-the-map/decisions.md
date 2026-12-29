@@ -32,7 +32,7 @@
 - The results repository named in issue 95 no longer exists. Detail: `analysis/results-sources.md` (2026-12-28)
 
 ## Open
-- None.
+- Piece 3 review, put to Phil 2026-12-29 with the approval: (1) polling dates stay in the database and off the site; (2) piece 5 lists all general elections together, with the EU referendum last; (3) piece 5 first fixes the election importer's `--dry-run`, which can still create missing parties.
 
 ## Assumed
 - The four elections ship together in one PR.

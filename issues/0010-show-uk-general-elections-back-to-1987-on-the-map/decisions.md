@@ -24,6 +24,7 @@
   - Party colours: Referendum Party #E5007D, Respect #8B1E3F, Health Concern #00A3A3, UK Unionists #1F3A93, Ulster Popular Unionists #B565A7, UKIP #70147A (its stored colour). Suggestions, to be judged on screen in piece 5.
   - Credit line, cut down because Phil asked for "one line max": "Sources: UK Parliament, ONS, parlconst.org (edited). Full credits", where "Full credits" links to a small credits page with every source, licence and change. Piece 3 stores the text, piece 4 adds the link, piece 5 writes the page.
   - CC BY 4.0 section 3(a)(2) allows credit through a link where reasonable. The Open Government Licence page refused the script (403), so Phil should read it and the Open Parliament Licence before piece 5 publishes.
+- Piece 3 approved (Phil: "Approve it"), with the three recommendations put beside it (2026-12-29): polling dates stay in the database and off the site; piece 5 moves the EU referendum to the end of the election list; piece 5 starts by fixing the election importer's `--dry-run`, which can still create missing parties.
 
 ## Found
 - Shapes exist and can be downloaded for all five elections; seat counts match 650, 651 (after a small build step), 659 and 646. Detail: `analysis/boundary-sources.md` (2026-12-28)
@@ -32,7 +33,7 @@
 - The results repository named in issue 95 no longer exists. Detail: `analysis/results-sources.md` (2026-12-28)
 
 ## Open
-- Piece 3 review, put to Phil 2026-12-29 with the approval: (1) polling dates stay in the database and off the site; (2) piece 5 lists all general elections together, with the EU referendum last; (3) piece 5 first fixes the election importer's `--dry-run`, which can still create missing parties.
+- None.
 
 ## Assumed
 - The four elections ship together in one PR.

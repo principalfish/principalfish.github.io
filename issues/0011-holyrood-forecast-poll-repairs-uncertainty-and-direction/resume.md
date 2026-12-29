@@ -23,14 +23,16 @@ Pieces 1 to 9 are committed and pushed (last `3be52399`), and live step L1 (with
 ## The pending decision (exact)
 Piece 10: Phil looks at the review copy of the site (builder scratchpad, `review-site/start.sh`, port 8765), then says whether it may be committed, and whether the tracker's "seats each party wins on the map" note is reworded for Holyrood first. Phil's older console copy was still running on port 5066; the builder removes it once it is stopped.
 
+The planner checked piece 10 on 2026-12-29: code read, 1,739 page tests and 288 data tests pass, the copy's files match the branch, live database untouched. Phil was told that approving includes rewording the note. The credit for Chris Hanretty also shows in this copy, on the 2021 result on the 2026 boundaries, and Phil was asked to look at it there.
+
 ## Next
-When the builder reports piece 10: ingest, check, and brief Phil on its manual review, a scratch copy of the site in a browser. Before piece 11: PR 99 merged by Phil, then master merged into this branch.
+On Phil's words that they looked: relay them, then check the commit. Before piece 11: PR 99 merged by Phil, then master merged into this branch.
 
 At the end of the branch: regenerate Westminster's `uncertainty_validation_report.json`, with its own go-ahead.
 
 L1 was run 2026-12-29 07:53 and checked read-only by the planner: 288 polls from the 2026 page, 29 with corrected figures, 286 sample sizes filled, 669 and 798 gone, no other table changed. Backup: `~/dbs/elections-before-l1/` (archive plus a plain copy, about 840 MB); keep until piece 6 has used the repaired polls, then ask Phil before deleting. Undo restores the whole database: `ELECTIONS_ARCHIVE_DIR=~/dbs/elections-before-l1 ./election_data/bin/python scripts/backup_db.py restore`, but it would also lose anything written since.
 
-At piece 11's manual review, remind Phil to check Hanretty's credit under the map (asked for on 2026-12-29). It first reaches the page with the L4 export.
+At piece 11's manual review, remind Phil to check Hanretty's credit under the map (asked for on 2026-12-29). It first reaches the live page with the L4 export; piece 10's review copy shows it too.
 
 ## Don't
 - Write to the live database, or start a builder, without Phil's go-ahead.

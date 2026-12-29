@@ -140,7 +140,7 @@ Rejected:
    - Live steps, each needing Phil's own go-ahead: the backup, the imports into the live database, and the export into the worktree. Commands and undo are in `live-steps-piece-5.md`. The dry-run fix is written, tested and reviewed before any of them
 6. Build the 1992 map
    - Files: the piece 1 scripts and tests; `data/inputs/westminster/constituencies-1992.json` (new)
-   - What: join parlconst 1983 England and Wales, the Scottish commission's 3rd review and parlconst 1983 Northern Ireland. Trim England and Wales to the ONS coastline. Replace Milton Keynes and Buckingham with three seats: North East Milton Keynes and Milton Keynes South West from the ONS 2001 shapes, and Buckingham as its 1983 shape less Milton Keynes South West. Tidy the slivers (about 2 km²). Expand all shortened names. Same map look as piece 1: Orkney and Shetland moved, both loughs cut out, no Severn spike.
+   - What: join parlconst 1983 England and Wales, the Scottish commission's 3rd review and parlconst 1983 Northern Ireland. Trim England and Wales to the ONS 2001 outline used for 1997, with the same Severn cut, and Northern Ireland to the 1997 outline if it carries sea. Replace Milton Keynes and Buckingham with three seats: North East Milton Keynes and Milton Keynes South West from the ONS 2001 shapes, and Buckingham as its 1983 shape less Milton Keynes South West. Tidy the slivers (about 2 km²). Expand all shortened names. Same map look as piece 1: Orkney and Shetland moved, both loughs cut out, no Severn spike.
    - Functions: as piece 1
    - Depends on: 1, 2
    - Acceptance: 651 seats, unique names, matching the 1992 results one to one; 170 to 210 KB; no overlaps, and no gaps beyond the tolerance written in the test

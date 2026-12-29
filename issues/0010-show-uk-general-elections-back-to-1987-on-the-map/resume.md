@@ -7,10 +7,10 @@ PR merges, don't run a full export, a Westminster results export or a by-electio
 checkout without this branch.
 
 ## The pending decision (exact)
-Whether to start piece 6 (build the 1992 map). Waiting for Phil's go-ahead, relayed by the planner.
+None. Phil started piece 6 ("Start piece 6", 2026-12-29) and the builder is on it.
 
 ## Next step
-Piece 6, only on that go-ahead.
+When the builder reports: ingest, check, and brief Phil on the manual review of the 1992 map.
 
 ## Before piece 7
 Settle the open points on the 2010 to 2024 credits (Open in `decisions.md`).

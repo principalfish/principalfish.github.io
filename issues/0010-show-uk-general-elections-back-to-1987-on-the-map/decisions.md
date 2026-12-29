@@ -35,6 +35,11 @@
 - Piece 5's live steps approved (Phil: "Yes, run all five", to "Fix the three small points, then run all five live steps?"): fix the points and check them first, then the backup, parties, maps, results and the export in `live-steps-piece-5.md`, once, stopping at the first surprise (2026-12-29)
 - Piece 5 approved after Phil's manual review (Phil: "Looked, approve it"): commit as is, with the two older display faults fixed separately after the merge, as recommended beside it (2026-12-29)
 - Credit the 2010, 2015, 2017, 2019 and 2024 elections too, in piece 7 (Phil: "can we also make the pre-existing maps have this crediting - 2010 through 2024 were done through os boundary map and wikipedia") (2026-12-29)
+- Start piece 6 (Phil: "Start piece 6"), with the choices listed beside it (2026-12-29):
+  - Six downloads to a folder outside the repo: five parlconst 1983 layers and the Scottish commission's shapefile.
+  - England and Wales are trimmed to the ONS 2001 outline used for 1997, with the same Severn cut. Northern Ireland is trimmed to the 1997 outline if it carries sea.
+  - The builder sets the gap tolerance from what the build gives and states it at review.
+  - Go ahead under the Scottish commission's terms, with their exact credit on the credits page in piece 7.
 
 ## Found
 - Shapes exist and can be downloaded for all five elections; seat counts match 650, 651 (after a small build step), 659 and 646. Detail: `analysis/boundary-sources.md` (2026-12-28)
@@ -48,7 +53,6 @@
   - A party with no votes in the shown election gets no row in the changes, so 2010 leaves out Health Concern -1 and Respect -1.
 - At piece 7's manual review, before the merge (Phil: "dont forget that"), Phil settles the four "To check" notes on the credits page: the year in the OS credit, the Open Government Licence link, the wording for Ordnance Survey and OS Northern Ireland, and the credit the Open Parliament Licence asks for.
 - Credits for 2010 to 2024, before piece 7 starts: where the Northern Ireland shapes came from (Ordnance Survey's Boundary-Line covers Great Britain only, and neither the repo nor its history says); and whether the 2019 election on changed boundaries, the current parliament and the EU referendum get a credit too, with their sources.
-- Piece 6, asked with its go-ahead: the new downloads; the coastline that trims England and Wales; trimming Northern Ireland if it carries sea; the gap tolerance set from the build; going ahead under the Scottish commission's terms, which say "use" and don't mention publishing.
 
 ## Assumed
 - The four elections ship together in one PR.

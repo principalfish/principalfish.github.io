@@ -47,6 +47,7 @@
   - Northern Ireland shapes on the 2010 and 2024 maps: "cant remember tbh - i think i may have drawn them manually. no need to mention i think". So the credits page credits Ordnance Survey for England, Scotland and Wales, and leaves Northern Ireland's source out.
 - Start piece 7 (Phil: "Start piece 7"): the code, tests and credits page only; each live step still needs its own go-ahead. Settled with it: 1992's credit line is "Sources: UK Parliament, ONS, parlconst.org, Scottish Boundary Commission (edited).", with the commission's exact credit on the credits page (2026-12-29)
 - The EU referendum's figures are credited to Chris Hanretty, not Wikipedia (Phil: "Credit Hanretty"), because the site's own referendum box already thanks him for the data. Its line is "Sources: Chris Hanretty, Ordnance Survey (edited).", and the credits page names him and links to his paper (2026-12-29)
+- Piece 7's live steps approved (Phil: "Yes, run all five"): backup, 1992 map, 1992 results, credit lines and export, in the order in `live-steps-piece-7.md`, once, stopping at the first surprise (2026-12-29)
 
 ## Found
 - Shapes exist and can be downloaded for all five elections; seat counts match 650, 651 (after a small build step), 659 and 646. Detail: `analysis/boundary-sources.md` (2026-12-28)
@@ -58,7 +59,6 @@
 - After the merge, as separate work (recommended to Phil beside the piece 5 approval):
   - The page works out a seat's majority from its rows, so a combined "Others" row can count as the runner-up. Counted by the planner: wrong in 9 new seats (1 in 1997, 3 in 2001, 5 in 2005) and in 22 already on the site (17 in 2024, 3 in 2019, 2 in 2010). The true majority is in the inputs but not in the exported files.
   - A party with no votes in the shown election gets no row in the changes, so 2010 leaves out Health Concern -1 and Respect -1.
-- Piece 7's five live steps (`live-steps-piece-7.md`): put to Phil on 2026-12-29, none run yet.
 - Three more "To check" notes on the credits page, for the same review: which Wikipedia pages the figures came from; which Ordnance Survey product the 2010 and 2024 maps used, its licence and credit; what was changed in those figures and shapes. The page also says the by-election figures come from Wikipedia, which Phil hasn't confirmed.
 - At piece 7's manual review, before the merge (Phil: "dont forget that"), Phil settles the four older "To check" notes on the credits page: the year in the OS credit, the Open Government Licence link, the wording for Ordnance Survey and OS Northern Ireland, and the credit the Open Parliament Licence asks for.
 

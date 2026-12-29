@@ -32,6 +32,7 @@
   - Export only past Westminster results and metadata, not a full export.
   - The credits page is a plain page with a short summary of the vote corrections by year and a link to the full table in the repo.
   - One PR stays, with 1992 in it. Between the live import and the merge, no full export, Westminster-results export or console by-election save from a checkout without this branch.
+- Piece 5's live steps approved (Phil: "Yes, run all five", to "Fix the three small points, then run all five live steps?"): fix the points and check them first, then the backup, parties, maps, results and the export in `live-steps-piece-5.md`, once, stopping at the first surprise (2026-12-29)
 
 ## Found
 - Shapes exist and can be downloaded for all five elections; seat counts match 650, 651 (after a small build step), 659 and 646. Detail: `analysis/boundary-sources.md` (2026-12-28)
@@ -40,7 +41,6 @@
 - The results repository named in issue 95 no longer exists. Detail: `analysis/results-sources.md` (2026-12-28)
 
 ## Open
-- Piece 5, put to Phil 2026-12-29: fix the three small points from the re-check, then, if the checks are clean, run the five live steps in `live-steps-piece-5.md`, stopping at the first surprise.
 - Before the merge, Phil settles the four "To check" notes on the credits page: the year in the OS credit, the Open Government Licence link, the wording for Ordnance Survey and OS Northern Ireland, and the credit the Open Parliament Licence asks for.
 
 ## Assumed

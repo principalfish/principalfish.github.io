@@ -1,6 +1,6 @@
-# Piece 5 live steps (none approved yet)
+# Piece 5 live steps (all five approved by Phil on 2026-12-29: "Yes, run all five")
 
-All from the builder's worktree `data/` folder, on `~/dbs/elections.db`. Each needs Phil's go-ahead, asked for once the dry-run fix is written, tested and reviewed.
+All from the builder's worktree `data/` folder, on `~/dbs/elections.db`. They run after the three small fixes are checked. A rerun after a failure, or the undo, needs a new go-ahead.
 
 1. Backup: `./election_data/bin/python scripts/backup_db.py`. About 20 s, about 153 MB. It skips the archive if nothing changed since the last one. Copy the newest archive into a new folder, `~/dbs/elections-before-1997-2005-import/`, so it can't be pruned (only 30 archives are kept, and there are 30 now).
 2. `./election_data/bin/python importers/seed/import_parties.py --skip-existing`: 5 party rows, seconds. Preview with `--dry-run` (writes nothing here: the live database already has every table).

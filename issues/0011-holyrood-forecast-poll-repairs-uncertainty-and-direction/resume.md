@@ -20,8 +20,11 @@ Pieces 1 and 2 are committed and pushed, and live step L1 is done (`5c4de288`, `
 - 2026-12-28 — Piece 2's diff → "Fix both, then commit" (stricter removal guard and the missing test; no second approval unless the re-check finds something new)
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
-## In progress: piece 3
-Phil: "Start piece 3" (2026-12-29). Relayed to the builder, which stops for diff approval. Nothing waits on Phil until then. It also stops if the 2026 votes don't give the 2026 result in some region.
+## The pending decision (exact)
+Approve piece 3's diff? Briefed to Phil 2026-12-29; uncommitted in the builder's worktree, planner read the diff and ran 610 tests, all passed. Two choices go with it, both recommended:
+- Westminster's `uncertainty_validation_report.json` records fingerprints of `swing.py` and `uncertainty.py`, now out of date (low). Recommended: regenerate once at the end of the branch, not now.
+- A party with no constituency votes in a region (the Greens in five of eight) takes the full swing there, as Holyrood does today; Westminster gives it none. Recommended: keep.
+On yes: relay to the builder quoting Phil, tick piece 3, report its cost, then brief piece 4. The builder's look-ahead for piece 4: last election's date from the baseline election's `election_date`; Holyrood's `poll_average_config.json` required (half-life 30, window 365, rest as Westminster); single-date and date-range runs both take the file's window (30 and 365 days today).
 
 L1 was run 2026-12-29 07:53 and checked read-only by the planner: 288 polls from the 2026 page, 29 with corrected figures, 286 sample sizes filled, 669 and 798 gone, no other table changed. Backup: `~/dbs/elections-before-l1/` (archive plus a plain copy, about 840 MB); keep until piece 6 has used the repaired polls, then ask Phil before deleting. Undo restores the whole database: `ELECTIONS_ARCHIVE_DIR=~/dbs/elections-before-l1 ./election_data/bin/python scripts/backup_db.py restore`, but it would also lose anything written since.
 

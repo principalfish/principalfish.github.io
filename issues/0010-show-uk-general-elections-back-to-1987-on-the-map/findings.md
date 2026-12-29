@@ -27,3 +27,19 @@
 | round | coverage | low | test | verified | fixed | `data/importers/results/westminster/geometry/build_constituency_topojson.py:426` | Removing the zero-area filter went unnoticed |
 | round | coverage | low | test | verified | fixed | `data/importers/results/westminster/geometry/build_constituency_topojson.py:139` | A seat emptied by the water cut was untested |
 | round | coverage | low | test | verified | fixed | `data/importers/results/westminster/geometry/build_constituency_topojson.py:108` | Removing the host check before a download went unnoticed |
+
+## piece 2 · 2026-12-29 · Read Parliament's results into election inputs
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | coverage | medium | test | verified | fixed | `data/importers/results/westminster/convert_historic_results.py:561` | No test runs the 1992 branches |
+| round | coverage | medium | test | verified | fixed | `data/importers/results/westminster/convert_historic_results.py:634` | All-or-none writing untested |
+| round | coverage | low | test | verified | fixed | `data/importers/results/westminster/convert_historic_results.py:584` | Two results for one seat untested |
+| round | coverage | low | test | verified | fixed | `data/importers/results/westminster/fetch_historic_results.py:161` | Pages missing the constituency row or election link untested |
+| round | coverage | low | test | verified | fixed | `data/importers/results/westminster/convert_historic_results.py:72` | No test fails if the "Plaid Cymru-Greens Alliance" label is dropped |
+| round | coverage | low | test | verified | fixed | `data/importers/results/westminster/fetch_historic_results.py:256` | A run over a bad list page is untested |
+| round | correctness | low | cleanup | verified | fixed | `data/importers/results/westminster/convert_historic_results.py:587` | A bad seat page is reported without naming the file |
+| round | correctness | - | defect | dropped | - | `data/importers/results/westminster/convert_historic_results.py:82` | Croydon South 1997 "UK Independent" kept in others — dropped: Wikipedia lists the candidate as Independent |
+| manual | user | - | defect | - | fixed | `data/importers/results/westminster/convert_historic_results.py` | Name UKIP, Green and Alliance |
+| manual | user | - | defect | - | fixed | `data/importers/results/westminster/convert_historic_results.py` | Correct Parliament's vote figures |
+| manual | user | - | defect | - | fixed | `data/importers/results/westminster/convert_historic_results.py` | Correct the five 1997 Referendum and UKIP figures |

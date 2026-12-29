@@ -28,6 +28,10 @@
 - The EU referendum goes in date order, between 2015 and 2017 (Phil: "actually i think EU referendum should appear chronologically - between 2015 and 2017 elections"). Replaces putting it last (2026-12-29)
 - Start piece 4 (Phil: "Start piece 4"), with the "Full credits" address kept as one setting for the Westminster pages, `parliamentFeatures.westminster.creditsUrl`, as recommended beside it (2026-12-29)
 - Piece 4 approved, with two small fixes first (Phil: "Approve, fix both"): the party menus of a totals-only election leave out parties only the other election has, and the wrong comment at `data/tests/test_export_elections.py:443` is corrected (2026-12-29)
+- Start piece 5 (Phil: "Start piece 5"), asked for the code and credits page only; the live steps and the export each still need a go-ahead. Settled with the three recommendations beside it (2026-12-29):
+  - Export only past Westminster results and metadata, not a full export.
+  - The credits page is a plain page with a short summary of the vote corrections by year and a link to the full table in the repo.
+  - One PR stays, with 1992 in it. Between the live import and the merge, no full export, Westminster-results export or console by-election save from a checkout without this branch.
 
 ## Found
 - Shapes exist and can be downloaded for all five elections; seat counts match 650, 651 (after a small build step), 659 and 646. Detail: `analysis/boundary-sources.md` (2026-12-28)
@@ -36,7 +40,7 @@
 - The results repository named in issue 95 no longer exists. Detail: `analysis/results-sources.md` (2026-12-28)
 
 ## Open
-- Piece 5, put to Phil 2026-12-29 (go-ahead asked for the code and page only, not the live steps): (1) export only past Westminster results and metadata, not a full export; (2) credits page is a plain `electionmaps/credits.html`, with a short summary of the vote corrections by year and a link to the full table in the repo; (3) one PR stays, so between the live import and the merge nobody runs a full or Westminster-results export, or saves a by-election in the console, from a checkout without this branch.
+- None.
 
 ## Assumed
 - The four elections ship together in one PR.

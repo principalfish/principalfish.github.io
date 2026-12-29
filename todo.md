@@ -61,17 +61,11 @@ Added 2026-12-28 by the planner; not agreed by Phil. Reports:
   evidence it is more accurate. Measure it after the YouGov polls are repaired.
 - **Published MRP totals beside ours in the console.** Small.
 
-## Holyrood prediction page: two faults before it is turned on
+## Holyrood: all maps share one trends file
 
-Added 2026-12-28 by the planner, left out of issue 0011 (GitHub 97), which keeps the page
-off. From issue 0009's `analysis/predict-page-audit.md`, HR2 and HR3:
-
-- A shared link does not remember whether the Constituency or List tab was open.
-- A list seat can look changed when only the order of the winners differs.
-
-Also for Holyrood, found 2026-12-29 in issue 0011's piece 8 and older than it: all maps share
-one trends file, so a forecast run on the older boundaries would replace the poll tracker's
-history. No ordinary run does that.
+Found 2026-12-29 in issue 0011's piece 8 and older than it: a forecast run on the older
+boundaries would replace the poll tracker's history. No ordinary run does that. (The
+prediction page's two faults that were listed here are now in issue 0011's piece 12.)
 
 ## US forecasts: uncertainty and direction
 

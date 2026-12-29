@@ -85,3 +85,26 @@
 | re-check | coverage | low | test | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:1566` | Nothing checks that excluded parties are passed to the simulation |
 | re-check | coverage | low | test | verified | fixed | `data/tests/test_holyrood_uncertainty.py:417` | Nothing checks that the simulation's correlation is scaled by survey overlap |
 | re-check | coverage | low | test | verified | fixed | `data/tests/test_holyrood_uncertainty.py:509` | Only the first party's row of the error table is checked |
+
+## piece 6 · 2026-12-29 · Test on past elections
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | correctness | medium | defect | verified | fixed | `data/models/holyrood/run_backtest.py:186` | Report conclusions were fixed text around live numbers (also raised by coverage) |
+| round | docs | medium | docs | verified | fixed | `data/models/holyrood/run_backtest.py:439` | A false reason for leaving the input faults in |
+| round | correctness | medium | docs | verified | fixed | `data/models/holyrood/run_backtest.py:436` | Identical rows in the faults table went unexplained |
+| round | docs | medium | docs | verified | fixed | `data/models/holyrood/run_backtest.py:221` | The chance of the score arising by luck was overstated |
+| round | coverage | medium | test | verified | fixed | `data/models/holyrood/backtest.py:426` | Nothing checked that the flat-swing settings give flat swing |
+| round | coverage | medium | test | verified | fixed | `data/models/holyrood/backtest.py:549` | The old poll average's settings were unasserted |
+| round | correctness | low | docs | verified | fixed | `data/models/holyrood/run_backtest.py:203` | Hid that the newer average did worse in 2026 |
+| round | correctness | low | defect | verified | fixed | `data/models/holyrood/run_backtest.py:371` | Two or more unsized polls printed as none (also raised by docs and coverage) |
+| round | coverage | low | test | verified | fixed | `data/models/holyrood/backtest.py:413` | UKIP, RISE and SSP joining Others untested |
+| round | coverage | low | test | verified | fixed | `data/models/holyrood/backtest.py:459` | List averages from actual votes unasserted |
+| round | coverage | low | test | verified | fixed | `data/models/holyrood/backtest.py:306` | Seat and region mismatch error uncovered |
+| round | coverage | low | test | verified | fixed | `data/tests/test_holyrood_backtest.py:338` | An unwritable output path was untested |
+| round | docs | low | docs | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:1438` | Docstring omitted the poll averages input |
+| round | correctness | low | docs | dropped | - | `data/inputs/holyrood/holyrood-2026-polls.json` | No page revision - dropped: taken from stored polls, address and date are recorded |
+| re-check | docs | low | docs | verified | open | `data/docs/models.md:564` | "Nothing is fitted to it" reads as if the score were out of sample |
+| re-check | coverage | low | test | verified | open | `data/models/holyrood/run_backtest.py:226` | The actual-votes side of the flat-swing gap is untested |
+| re-check | coverage | low | test | verified | open | `data/models/holyrood/run_backtest.py:217` | "None was missed." is unasserted |
+| re-check | coverage | low | docs | dropped | - | `data/models/holyrood/run_backtest.py:595` | Fixed text "45% above" - dropped: correct, and the region test would prompt a look |

@@ -267,3 +267,12 @@ Concern (2001, 2005), Respect (2005).
   it rewrites the live UKIP row's short name), `import_topojson.py --skip-existing`, then
   `import_general_elections.py --only-year 1997 --only-year 2001 --only-year 2005`.
 - Piece 3 committed 17bdc977 (Phil: "Approve it"); checks passed (8243 pytest, 1731 Vitest).
+- Piece 4: `data/export/ordering.py` changed too: a totals-only comparison no longer decides
+  where an entry sits, or 2005 would be placed beside 2010.
+- Piece 4: the page tests are in `election-load-view.test.js` and `dom-uncalled.test.js`,
+  which have the page set up, not `vote-totals-view.test.js` or `seat.test.js`.
+- Piece 4: if "2019 (changed boundaries)" were missing from the manifest, 2024 would compare
+  with 2019 by totals. The predict view ignores the mark (its baseline is on its own map).
+- Piece 4 for piece 5: the 1997 and 2005 maps need `mapModes` entries in
+  `map-modes-shell.json`, or their regions are not exported and region totals do not work.
+

@@ -57,3 +57,16 @@
 | round | docs | low | docs | verified | fixed | `data/export/export_elections.py:824` | parse_args docstring behind the --legacy-files-dir help text |
 | round | correctness | low | cleanup | verified | fixed | `data/importers/results/westminster/import_general_elections.py:374` | --only-year choices repeat the years in ELECTION_SPECS |
 
+## piece 4 · 2026-12-29 · Compare party totals across a boundary change
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | coverage | low | test | verified | fixed | `data/export/ordering.py:173` | No test stops a totals-only comparison deciding where a new entry goes |
+| round | docs | low | docs | verified | fixed | `data/export/export_elections.py:2097` | Comment said compared entries are skipped; totals-only ones are recomputed |
+| round | docs | low | docs | verified | fixed | `data/export/manifest.py:412` | Docstring said a second pass only fills unresolved entries |
+| round | docs | low | docs | verified | fixed | `electionmapslogic/state.js:58` | Doc missed that totals-only elections drop the delta columns under non-region filters |
+| round | docs | low | docs | verified | fixed | `data/export/manifest.py:401` | "Only the oldest has none" missed the re-cast entry |
+| round | docs | low | docs | verified | fixed | `data/export/manifest.py:23` | Cross-map type set read as the whole list |
+| round | docs | low | docs | verified | fixed | `data/tests/test_export_elections.py:442` | Comment counted three kept entries, wrong on the US page |
+| re-check | docs | low | docs | verified | open | `data/tests/test_export_elections.py:443` | Reworded comment still says the export sets or restores entries it does not |
+

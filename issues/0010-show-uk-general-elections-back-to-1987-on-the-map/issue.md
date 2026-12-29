@@ -12,13 +12,13 @@ The Referendum Party, and any small party that won a seat, get their own name an
 
 ## Plan
 
-_2026-12-29 · 2 of 7 pieces done · now: piece 3 in review_
+_2026-12-29 · 3 of 7 pieces done · next: piece 4_
 
 - [x] **1/7 Build the 1997 and 2005 maps** · done
   Join the official shapes for Great Britain with Northern Ireland, at the size of the current maps.
 - [x] **2/7 Read Parliament's results into election inputs** · done
   Collect the 1992, 1997, 2001 and 2005 results from Parliament's pages and check seat totals against a published source.
-- [ ] **3/7 Import and export the new maps and elections** · in review
+- [x] **3/7 Import and export the new maps and elections** · done
   Teach the importers and the export about the older maps, elections and parties.
 - [ ] **4/7 Compare party totals across a boundary change** · not started
   Show party-total changes when the constituencies changed, without false seat gains.

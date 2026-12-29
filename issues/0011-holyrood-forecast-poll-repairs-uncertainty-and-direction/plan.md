@@ -166,7 +166,7 @@ Rejected:
 - [x] 7. Every constituency in its right region
 - [x] L1b. Regions corrected in the database
 - [x] 8. Prediction, ranges and trends files agree
-- [ ] 9. Console pages traced
+- [x] 9. Console pages traced
 - [ ] 10. Page checked with Holyrood data
 - [ ] 11. Forecast live on the branch (L2, L3, L4)
 
@@ -208,4 +208,5 @@ After each piece: `./check.sh` from the repo root, `git diff --check`, and `npm 
 - L1b run on 2026-12-29 at 18:04 GMT (Phil: "Run the fix"): six seats moved; elections 100003 and 4517 re-imported with ids kept; 100003 has the source note. Archives in `~/dbs/elections/`: before `elections-2026-12-29-160308.db.gz`, after `elections-2026-12-29-180626.db.gz`. Nothing exported.
 - Piece 8 committed as `58ae43c0` and pushed (Phil: "Fix all, then commit"). Westminster's exports were byte-identical on a database copy. `export_elections.py` needed no change. The older-date rule compares with the latest run on any map. One minor wording point stands (`findings.md`). Hand-entered-shares runs still publish; the shared trends file is on the to-do list.
 - For piece 9: only the overall poll-average error budget is stored; per-party and regional budgets are printed, not saved. Only the latest-dated run keeps regional ranges and constituency chances, and raw draws are not saved.
-- Piece 9, built and checked, awaiting Phil's review: no database schema change. New setting `HOLYROOD_SIMULATIONS_PATH` (default `/home/philiph/dbs/simulations/holyrood-latest.npz`); it must differ from `SIMULATIONS_PATH`. The raw file is written only by the latest-dated run on any map (Westminster checks its own map). The existing Holyrood output page and outputs chart counted list votes seven times; both fixed. The Holyrood hub has no published-export panel; regional list-vote ranges are not stored, as the site does not show them.
+- Piece 9, committed as `3be52399` and pushed (Phil: "Pages fine, commit"): no database schema change. New setting `HOLYROOD_SIMULATIONS_PATH` (default `/home/philiph/dbs/simulations/holyrood-latest.npz`); it must differ from `SIMULATIONS_PATH`. The raw file is written only by the latest-dated run on any map (Westminster checks its own map). The existing Holyrood output page and outputs chart counted list votes seven times; both fixed. The Holyrood hub has no published-export panel; regional list-vote ranges are not stored, as the site does not show them.
+- For piece 10: once the trends file carries list shares, add them to the table in `data/docs/console.md` of where each public figure is shown, and to its test.

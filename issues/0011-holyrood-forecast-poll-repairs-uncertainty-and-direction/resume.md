@@ -1,7 +1,7 @@
 # Resume point — read this first
 
 ## Where we are
-Pieces 1 to 8 are committed and pushed (last `58ae43c0`), and live step L1 is done; draft PR 98 is open. The builder (session `local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8`) is waiting with a clean worktree. State `building`.
+Pieces 1 to 9 are committed and pushed (last `3be52399`), and live step L1 (with L1b) is done; draft PR 98 is open. The builder (session `local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8`) has a clean worktree. State `building`.
 
 ## How it got here — decisions already answered, in order
 1. 2026-12-28 — What the site shows → forecast with ranges, and a poll tracker
@@ -21,7 +21,7 @@ Pieces 1 to 8 are committed and pushed (last `58ae43c0`), and live step L1 is do
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
 ## The pending decision (exact)
-None right now. Phil looked at the console pages and approved piece 9 on 2026-12-29 ("Pages fine, commit"). The builder is fixing the three small findings, then committing and pushing. Next: check the commit, then brief piece 10.
+None right now. Piece 9 is committed (Phil: "Pages fine, commit"). Next: brief Phil on piece 10 and get their go-ahead. The review console copy is still in the builder's scratchpad because a server was running from it on port 5066; remove it once that is stopped.
 
 ## Next: piece 10, the site
 Choices to brief: the tracker's default parties (builder recommends SNP, Conservative, Labour, Green, Reform and Lib Dem on, Alba and Others off); how Phil reviews it in a browser (a scratch copy of the site with a scratch Holyrood export on a spare port); whether issue 0010 should be merged first, because both branches change `map-modes-shell.json`, `map-modes.json`, `map-modes.md`, `dom.js`, `state.js` and the bundles.

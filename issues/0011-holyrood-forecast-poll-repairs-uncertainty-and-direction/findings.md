@@ -158,6 +158,8 @@
 | round | coverage | low | test | verified | fixed | `data/tests/test_console_holyrood_uncertainty.py` | Changed and unchanged constituencies not asserted |
 | round | docs | low | docs | verified | fixed | `data/docs/models.md:391` | A range was said to write the raw file under the same rule as the prediction files |
 | round | docs | low | docs | verified | fixed | `data/console/shared/outputs_routes.py:5` | Docstring left out what now differs by section |
-| re-check | coverage | low | test | verified | open | `data/console/templates/uncertainty_results.html:112` | No test that the "not stored" note is absent on a normal run |
-| re-check | coverage | low | cleanup | verified | open | `data/console/shared/range_run.py:378` | When every date fails the page reads "0 worked and were saved" |
-| re-check | verify | low | test | noticed | open | `data/tests/test_console_holyrood_uncertainty.py:596` | The list-count assertion is also a substring of the "not stored" note |
+| re-check | coverage | low | test | verified | fixed | `data/console/templates/uncertainty_results.html:112` | No test that the "not stored" note is absent on a normal run |
+| re-check | coverage | low | cleanup | verified | fixed | `data/console/shared/range_run.py:378` | When every date fails the page reads "0 worked and were saved" |
+| re-check | verify | low | test | noticed | fixed | `data/tests/test_console_holyrood_uncertainty.py:596` | The list-count assertion is also a substring of the "not stored" note |
+| manual | user | low | cleanup | verified | fixed | `data/console/shared/range_run.py:374` | Phil approved the commit with the three open findings fixed first ("Pages fine, commit") |
+| re-check | coverage | low | cleanup | noticed | accepted | `data/console/shared/range_run.py:375` | A single success reads "1 worked and were saved", as it already did before this piece |

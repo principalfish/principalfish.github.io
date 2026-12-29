@@ -68,5 +68,5 @@
 | round | docs | low | docs | verified | fixed | `data/export/manifest.py:401` | "Only the oldest has none" missed the re-cast entry |
 | round | docs | low | docs | verified | fixed | `data/export/manifest.py:23` | Cross-map type set read as the whole list |
 | round | docs | low | docs | verified | fixed | `data/tests/test_export_elections.py:442` | Comment counted three kept entries, wrong on the US page |
-| re-check | docs | low | docs | verified | open | `data/tests/test_export_elections.py:443` | Reworded comment still says the export sets or restores entries it does not |
-
+| re-check | docs | low | docs | verified | fixed | `data/tests/test_export_elections.py:443` | Reworded comment still says the export sets or restores entries it does not |
+| manual | planner | low | defect | - | fixed | `electionmapslogic/state.js` | Party menus of a totals-only election list parties that only the compared election has |

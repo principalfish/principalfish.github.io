@@ -161,7 +161,7 @@ Rejected:
 - [x] 1. 1997 and 2005 map files built, right counts and size, seen by Phil
 - [x] 2. Four election inputs written; seat totals match a published source
 - [x] 3. Import and export work on a temporary database
-- [ ] 4. Party totals compare across maps with no false seat gains
+- [x] 4. Party totals compare across maps with no false seat gains
 - [ ] 5. 1997, 2001 and 2005 on the site, seen by Phil
 - [ ] 6. 1992 map built, seen by Phil
 - [ ] 7. 1992 on the site, seen by Phil
@@ -275,4 +275,5 @@ Concern (2001, 2005), Respect (2005).
   with 2019 by totals. The predict view ignores the mark (its baseline is on its own map).
 - Piece 4 for piece 5: the 1997 and 2005 maps need `mapModes` entries in
   `map-modes-shell.json`, or their regions are not exported and region totals do not work.
-
+- Piece 4 committed c4b72f99 (Phil: "Approve, fix both"), with the menu fix and the comment;
+  checks passed (8253 pytest, 1751 Vitest) and the light re-check was clean.

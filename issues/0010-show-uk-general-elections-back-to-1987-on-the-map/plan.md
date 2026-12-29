@@ -166,7 +166,7 @@ Rejected:
 - [x] 4. Party totals compare across maps with no false seat gains
 - [x] 5. 1997, 2001 and 2005 on the site, seen by Phil
 - [x] 6. 1992 map built, seen by Phil
-- [ ] 7. 1992 on the site, seen by Phil
+- [x] 7. 1992 on the site, seen by Phil
 
 ## Verification
 
@@ -313,4 +313,5 @@ Concern (2001, 2005), Respect (2005).
   manifest entry, 1997's totals against 1992 and the seven notes, and changed no result file.
   Both database undo commands left the copy's maps, regions, seats and elections identical to
   live. Commands: `live-steps-piece-7.md`.
-
+- Piece 7 committed e51b66c7 and pushed (Phil: "Looked, approve it"). The changed-lines coverage
+  run waits until the credits page round is in.

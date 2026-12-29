@@ -182,3 +182,4 @@ After each piece: `./check.sh` from the repo root, `git diff --check`, and `npm 
 - Piece 3 committed as `2350a451` and pushed.
 - Piece 4, approved by Phil on 2026-12-29 ("Commit as recommended"): a date the model fills in by itself with no constituency poll since the election is skipped with a SKIPPED line, while a requested date is an error; with constituency polls but no list polls, the list keeps using the constituency swing and the run says so.
 - Piece 4 committed as `f8868766` and pushed.
+- Piece 5, approved by Phil on 2026-12-29 ("Fix all, then commit"). The ballots' sampling errors are linked at 0.8, a setting. For piece 7: a simulation summary's config hash does not cover the two sampling settings in `poll_sampling_config.json`, so stored ranges need them recorded as well. Known limit: with no list polls the list takes the constituency ballot's errors, so its ranges are too narrow.

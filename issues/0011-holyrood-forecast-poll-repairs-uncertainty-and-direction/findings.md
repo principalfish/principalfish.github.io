@@ -79,7 +79,9 @@
 | round | docs | low | docs | verified | fixed | `data/models/support/swing.py:11` | Named only Westminster's simulation |
 | round | correctness | low | cleanup | verified | fixed | `data/models/support/two_ballot.py:446` | Repeated the interval-quantile helper |
 | round | correctness | low | cleanup | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:1387` | Baseline loaded twice |
-| re-check | coverage | medium | test | verified | open | `data/models/holyrood/run_holyrood_uns_model.py:1378` | With list polls, the correlation passed to the simulation is never asserted |
-| re-check | coverage | medium | test | verified | open | `data/models/holyrood/holyrood_uncertainty.py` | The report's per-party error table and poll weights are unasserted |
-| re-check | docs | low | docs | verified | open | `data/models/holyrood/holyrood_uncertainty.py:296` | The report says national and regional errors are the same on both ballots; only the draws are |
-| re-check | coverage | low | test | verified | open | `data/models/holyrood/run_holyrood_uns_model.py:1566` | Nothing checks that excluded parties are passed to the simulation |
+| re-check | coverage | medium | test | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:1378` | With list polls, the correlation passed to the simulation is never asserted |
+| re-check | coverage | medium | test | verified | fixed | `data/models/holyrood/holyrood_uncertainty.py` | The report's per-party error table and poll weights are unasserted |
+| re-check | docs | low | docs | verified | fixed | `data/models/holyrood/holyrood_uncertainty.py:296` | The report says national and regional errors are the same on both ballots; only the draws are |
+| re-check | coverage | low | test | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:1566` | Nothing checks that excluded parties are passed to the simulation |
+| re-check | coverage | low | test | verified | open | `data/tests/test_holyrood_uncertainty.py:417` | Nothing checks that the simulation's correlation is scaled by survey overlap |
+| re-check | coverage | low | test | verified | open | `data/tests/test_holyrood_uncertainty.py:509` | Only the first party's row of the error table is checked |

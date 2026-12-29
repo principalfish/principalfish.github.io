@@ -7,10 +7,10 @@ until the PR merges, don't run a full export, a Westminster results export or a 
 save from a checkout without this branch.
 
 ## The pending decision (exact)
-Phil's answers to the seven "To check" notes on the credits page (suggested answers under Open in `decisions.md`). Piece 7 itself is approved ("Looked, approve it", 2026-12-29); the builder has been told to commit and push it.
+Phil opens the Open Government Licence link and says whether it is the right page. The other six "To check" notes are settled (`decisions.md`), and the builder has the answers.
 
 ## Next step
-When the builder reports the commit: ingest, confirm on origin, tick issue 95, save the cost, give the recap. Relay the answers on the notes as their own round, then suggest `/review self`.
+Confirm piece 7's commit on origin, tick issue 95, save the cost. Then the credits round: check, brief Phil, relay the approval. Then the recap, and suggest `/review self`.
 
 ## Before the merge
 Phil reads the Open Parliament Licence and the Open Government Licence (both pages refuse

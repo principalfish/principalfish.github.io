@@ -49,6 +49,11 @@
 - The EU referendum's figures are credited to Chris Hanretty, not Wikipedia (Phil: "Credit Hanretty"), because the site's own referendum box already thanks him for the data. Its line is "Sources: Chris Hanretty, Ordnance Survey (edited).", and the credits page names him and links to his paper (2026-12-29)
 - Piece 7's live steps approved (Phil: "Yes, run all five"): backup, 1992 map, 1992 results, credit lines and export, in the order in `live-steps-piece-7.md`, once, stopping at the first surprise (2026-12-29)
 - Piece 7 approved after Phil's manual review (Phil: "Looked, approve it"): commit as is. The seven "To check" notes stay on the credits page for now and are settled as their own round before PR 99 is ready (2026-12-29)
+- Credits page notes settled (Phil's answers, 2026-12-29), put in as a round of their own after piece 7's commit:
+  - The 2010 and 2024 maps' Ordnance Survey data is "Boundary-Line": Open Government Licence, "Contains OS data © Crown copyright and database right 2026".
+  - What was edited: "Leave out the detail", so the page just says the figures and shapes are edited.
+  - By-election results: "Yes, Wikipedia".
+  - "Yes, use all four": 2026 as the year in the ONS maps' OS credit; parlconst.org's own credit as it stands; "Contains Parliamentary information licensed under the Open Parliament Licence v3.0."; a link to Wikipedia's article on each general election from 2010 to 2024.
 
 ## Found
 - Shapes exist and can be downloaded for all five elections; seat counts match 650, 651 (after a small build step), 659 and 646. Detail: `analysis/boundary-sources.md` (2026-12-28)
@@ -61,16 +66,7 @@
 - After the merge, as separate work (recommended to Phil beside the piece 5 approval):
   - The page works out a seat's majority from its rows, so a combined "Others" row can count as the runner-up. Counted by the planner: wrong in 12 new seats (3 in 1992, 1 in 1997, 3 in 2001, 5 in 2005) and in 22 already on the site (17 in 2024, 3 in 2019, 2 in 2010). The true majority is in the inputs but not in the exported files.
   - A party with no votes in the shown election gets no row in the changes, so 2010 leaves out Health Concern -1 and Respect -1.
-- Three more "To check" notes on the credits page, for the same review: which Wikipedia pages the figures came from; which Ordnance Survey product the 2010 and 2024 maps used, its licence and credit; what was changed in those figures and shapes. The page also says the by-election figures come from Wikipedia, which Phil hasn't confirmed.
-- At piece 7's manual review, before the merge (Phil: "dont forget that"), Phil settles the four older "To check" notes on the credits page: the year in the OS credit, the Open Government Licence link, the wording for Ordnance Survey and OS Northern Ireland, and the credit the Open Parliament Licence asks for.
-- Before PR 99 is ready, asked beside the piece 7 approval and not answered yet: did the by-election results come from Wikipedia, as the credits page says? And the answers suggested to Phil for the seven "To check" notes, none settled yet:
-  - Year in the OS credit: 2026, the year the data was downloaded; OS and Digimap pages give no rule for open data.
-  - Open Government Licence link: Phil opens it.
-  - parlconst.org: delete the note, since the page already gives parlconst's own credit and names its bases; no exact OSNI wording was found on an official page.
-  - Open Parliament Licence: "Contains Parliamentary information licensed under the Open Parliament Licence v3.0." (SPDX's copy of the licence).
-  - Wikipedia: link its article on each general election.
-  - Ordnance Survey: Boundary-Line, Open Government Licence, "Contains OS data © Crown copyright and database right 2026", if Phil confirms the product.
-  - Changes: outlines simplified, Orkney and Shetland moved, smaller parties added together as "Others", if Phil confirms.
+- Before PR 99 is ready: Phil opens the Open Government Licence link on the credits page and says whether it is the right page. Then its "To check" note goes.
 
 ## Assumed
 - The four elections ship together in one PR.

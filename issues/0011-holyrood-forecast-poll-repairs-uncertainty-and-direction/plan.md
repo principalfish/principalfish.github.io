@@ -110,38 +110,47 @@ Rejected:
    - Tests: the committed scores reproduce; the scoring functions on hand-worked cases.
    - Manual review: read the report before the forecast is stored or shown.
 
-7. Store and export the ranges
+7. Put constituencies in their right regions
+   - Files: `data/inputs/holyrood/constituency_regions.json`; `data/importers/results/holyrood/import_holyrood_seats.py`; `electionmaps/data/maps/map-11.topo.json`, `map-12.topo.json` (region labels only); `data/models/holyrood/backtest.py`, `data/docs/holyrood-backtest.md`; tests; `data/docs/database.md`, `data/docs/models.md`
+   - What: correct six entries. 2026 boundaries (map 12): East Kilbride, Hamilton, Larkhall and Stonehouse, and Midlothian South, Tweeddale and Lauderdale to South Scotland; Midlothian North to Edinburgh and Lothians East. Boundaries to 2021 (map 11): Midlothian South, Tweeddale and Lauderdale to South Scotland; Paisley to West Scotland. The map files carry each constituency's region too, for the region borders: map 12 needs all four, map 11 only Midlothian South (its Paisley is right). The seat importer only creates seats today, so its `--refresh` learns to move a stored seat to the region in the file, listing each move, with a `--dry-run`. Remove the backtest's `REGION_CORRECTIONS` and its "right regions" comparison, and regenerate the report. `database.md` wrongly says this importer reads the map files: correct it.
+   - Functions: `import_map_seats`, `main`, `with_correct_regions` (removed)
+   - Depends on: 6
+   - Acceptance: constituencies a region are, on the 2026 boundaries, Central Scotland and Lothians West 9, Edinburgh and Lothians East 9, Glasgow 8, Highlands and Islands 8, Mid Scotland and Fife 9, North East Scotland 10, South Scotland 10, West Scotland 10; on the older ones, Central Scotland 9, Glasgow 9, Highlands and Islands 8, Lothian 9, Mid Scotland and Fife 9, North East Scotland 10, South Scotland 9, West Scotland 10. The backtest still has 18 of 387 seats wrong and 15 of 16 ranges held. On a copy of the database the dry run lists exactly six moves (seat ids 1646, 1651, 1721, 1776, 1783, 1786).
+   - Tests: region sizes on both boundaries; in each committed result, a region's constituency votes are within 6% of its list votes; the map files' regions agree with the input file; `--refresh` moves a seat and keeps its id, a plain run moves nothing, a dry run writes nothing, a second refresh finds nothing to move; a failure part-way changes nothing.
+   - **Live step L1b** (after this piece, with a backup): correct the six seats' regions in the database. The published result files change at L4.
+
+8. Store and export the ranges
    - Files: `HR`; `data/export/uncertainty.py`; `data/export/export_elections.py`; `data/models/support/trends.py`; tests; `data/docs/export.md`
    - What: save the ranges with each run; write `results/holyrood-prediction-uncertainty.json` with an id matching the prediction, and constituency chances in the prediction file. The trends file gains bands, chances and line breaks. Running an older date no longer overwrites the current prediction, and a run over a range of dates writes the prediction for its last date.
    - Functions: `persist_projection`, `build_result_payload`, `resolve_output_paths`, `sync_uncertainty_file`, `trend_batch`
-   - Depends on: 5
+   - Depends on: 5, 7
    - Acceptance: a run into a scratch folder writes files whose ids match; Westminster's export is byte-identical.
    - Tests: matching ids; list seats carry no chances; an older date leaves the current files alone; a run without ranges removes the ranges file; the trends file keeps the latest run.
 
-8. Console: results, error budget, history and simulations
+9. Console: results, error budget, history and simulations
    - Files: `data/console/holyrood/`; shared parts of `data/console/westminster/uncertainty/`; templates; `data/console/sections.py`; tests; `data/docs/console.md`
    - What: the pages Westminster has, for Holyrood: how each average is made up, each error's size, seat results and ranges, the history, a run over dates, single simulations and how one constituency's result is reached, with the list allocation shown round by round. Holyrood keeps its own raw simulation file.
-   - Depends on: 5, 7
+   - Depends on: 5, 8
    - Acceptance: every figure on the public page can be traced in the console.
    - Tests: each page loads with and without a stored run; list votes are not counted seven times; Westminster's pages are unchanged; navigation tests.
    - Manual review: open the Holyrood pages in the console.
 
-9. The site: ranges, shading and tracker
+10. The site: ranges, shading and tracker
    - Files: `EL/uncertainty.js`, `EL/dom.js`, `EL/features/polltracker*.js`, `EL/features/predict.js`; `electionmaps/data/map-modes-shell.json`, `map-modes.md`; both bundles; `data/models/support/trends.py`; Vitest and pytest
-   - What: leave list seats out of the shading and its legend. The tracker's Votes chart gets a Constituency / List switch where the data has both, so the trends file carries list shares. Manifest settings for the tracker, its default parties and the ranges file. Leave Others out of the list allocation in the prediction code too, so it matches the forecast. The forecast stays hidden until piece 10.
-   - Depends on: 7
+   - What: leave list seats out of the shading and its legend. The tracker's Votes chart gets a Constituency / List switch where the data has both, so the trends file carries list shares. Manifest settings for the tracker, its default parties and the ranges file. Leave Others out of the list allocation in the prediction code too, so it matches the forecast. The forecast stays hidden until piece 11.
+   - Depends on: 8
    - Acceptance: driven headlessly with Holyrood data, the All tab shows ranges, the shading box appears and colours 73 constituencies, and all four tracker charts draw. Westminster and US pages are unchanged.
    - Tests: shading with list seats that have no chances; the legend's order; ranges on All only; the Votes switch, and no switch for Westminster; Others wins no list seat in the prediction code.
    - Manual review: with Holyrood test data, look at the shading, ranges and tracker in a browser.
 
-10. Go live
+11. Go live
    - Files: `electionmaps/data/` (exported files), `map-modes-shell.json`; `data/docs/`
    - What: import this cycle's polls, build a forecast for each day from 26 June 2026, unhide the forecast and export.
-   - Depends on: 1 to 9
+   - Depends on: 1 to 10
    - Acceptance: the exported forecast matches the stored one, and the tracker runs from 26 June to the latest run.
    - Tests: the manifest test that Holyrood's forecast is listed and its prediction page is not; the rest is the live run's own checks.
    - Manual review: open the Holyrood page before it is pushed.
-   - **Live steps,** each with its own go-ahead: **L2** back up, then import this cycle's polls, with the corrected August poll; **L3** run the daily forecasts, replacing the stored one; **L4** export into the repo.
+   - **Live steps,** each with its own go-ahead: **L2** back up, then import this cycle's polls, with the corrected August poll; **L3** run the daily forecasts, replacing the stored one; **L4** export into the repo, including every past Holyrood result, whose regions change with piece 7.
 
 ## Checkpoints
 - [x] 1. The 2026 page is read correctly
@@ -151,10 +160,12 @@ Rejected:
 - [x] 4. Only this cycle's polls count
 - [x] 5. The no-error simulation equals the forecast
 - [ ] 6. Past-election report read by Phil
-- [ ] 7. Prediction, ranges and trends files agree
-- [ ] 8. Console pages traced
-- [ ] 9. Page checked with Holyrood data
-- [ ] 10. Forecast live on the branch (L2, L3, L4)
+- [ ] 7. Every constituency in its right region
+- [ ] L1b. Regions corrected in the database
+- [ ] 8. Prediction, ranges and trends files agree
+- [ ] 9. Console pages traced
+- [ ] 10. Page checked with Holyrood data
+- [ ] 11. Forecast live on the branch (L2, L3, L4)
 
 ## Verification
 
@@ -182,5 +193,7 @@ After each piece: `./check.sh` from the repo root, `git diff --check`, and `npm 
 - Piece 3 committed as `2350a451` and pushed.
 - Piece 4, approved by Phil on 2026-12-29 ("Commit as recommended"): a date the model fills in by itself with no constituency poll since the election is skipped with a SKIPPED line, while a requested date is an error; with constituency polls but no list polls, the list keeps using the constituency swing and the run says so.
 - Piece 4 committed as `f8868766` and pushed.
-- Piece 5, approved by Phil on 2026-12-29 ("Fix all, then commit"). The ballots' sampling errors are linked at 0.8, a setting. For piece 7: a simulation summary's config hash does not cover the two sampling settings in `poll_sampling_config.json`, so stored ranges need them recorded as well. Known limit: with no list polls the list takes the constituency ballot's errors, so its ranges are too narrow.
+- Piece 5, approved by Phil on 2026-12-29 ("Fix all, then commit"). The ballots' sampling errors are linked at 0.8, a setting. For piece 8: a simulation summary's config hash does not cover the two sampling settings in `poll_sampling_config.json`, so stored ranges need them recorded as well. Known limit: with no list polls the list takes the constituency ballot's errors, so its ranges are too narrow.
 - Piece 5 committed as `2f4e01c1` and pushed, after Phil's "Fix both, then commit" on the last two test gaps. A new module outside the plan's file list, `models/holyrood/holyrood_uncertainty.py`, holds the evidence and report, and `poll_sampling_config.json` the two Holyrood-only settings. Only single-date dry runs simulate.
+- Piece 7 (regions) added by Phil on 2026-12-29 ("Add the piece"); the old pieces 7 to 10 became 8 to 11. Commits 1 to 6 say "n/10".
+- For piece 7: between L1b and L4, an export from another branch would publish the new regions in the tables with the old borders on the map. The 1987 maps branch (issue 0010) shares the database, so its planner chat needs telling before L1b.

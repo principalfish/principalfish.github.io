@@ -12,25 +12,27 @@ The site's Holyrood forecast is hidden, has no ranges, and is built on polls tha
 
 ## Plan
 
-_2026-12-29 · 5 of 10 pieces done, stored polls repaired · now: piece 6 approved, last small fixes before its commit_
+_2026-12-29 · 5 of 11 pieces done, stored polls repaired · now: piece 6 approved, last small fixes before its commit_
 
-- [x] **1/10 Read the Wikipedia tables properly** · 5c4de288
+- [x] **1/11 Read the Wikipedia tables properly** · 5c4de288
   Read merged cells and footnoted headings correctly, and warn when a poll looks wrong.
-- [x] **2/10 Refresh stored polls from the page** · fe953def
+- [x] **2/11 Refresh stored polls from the page** · fe953def
   Update stored polls from the page with a preview. The 2021 to 2026 polls were repaired on 29 December 2026.
-- [x] **3/10 Westminster's seat rule, and no list seats for Others** · 2350a451
+- [x] **3/11 Westminster's seat rule, and no list seats for Others** · 2350a451
   Use Westminster's seat rule, and leave Others out of the list seats.
-- [x] **4/10 Shared poll average with Holyrood's settings** · f8868766
+- [x] **4/11 Shared poll average with Holyrood's settings** · f8868766
   Use Westminster's averaging with Holyrood's own settings; only polls since the last election count.
-- [x] **5/10 Two-ballot simulation** · 2f4e01c1
+- [x] **5/11 Two-ballot simulation** · 2f4e01c1
   Simulate both votes together, for ranges and chances.
-- [ ] **6/10 Test on past elections** · in progress
+- [ ] **6/11 Test on past elections** · in progress
   Run the model on 2016, 2021 and 2026 and report how it did.
-- [ ] **7/10 Store and export the ranges** · not started
+- [ ] **7/11 Put constituencies in their right regions** · not started
+  Correct six constituencies stored in the wrong region, in the data and on the map.
+- [ ] **8/11 Store and export the ranges** · not started
   Save the ranges with each run and write the files the site needs.
-- [ ] **8/10 Console: results, error budget, history and simulations** · not started
+- [ ] **9/11 Console: results, error budget, history and simulations** · not started
   Show every step of the forecast in the data console.
-- [ ] **9/10 The site: ranges, shading and tracker** · not started
+- [ ] **10/11 The site: ranges, shading and tracker** · not started
   Seat ranges, map shading and the poll tracker for Holyrood.
-- [ ] **10/10 Go live** · not started
+- [ ] **11/11 Go live** · not started
   Import this cycle's polls, build the daily forecasts since 26 June 2026 and publish.

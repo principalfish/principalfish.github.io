@@ -31,9 +31,10 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **Piece 5's two further test gaps are fixed before the commit.** (Phil, 2026-12-29: "Fix both, then commit") For this piece, any more minor findings only about tests are recorded, not brought back.
 - **Piece 6, the test on past elections.** (Phil, 2026-12-29: "Start as recommended") Each past forecast uses the model's own poll rule as of the day before polling. The 2016 and 2021 campaign polls are read once from Wikipedia into committed files, not the database. The report only scores today's settings; any change to them is Phil's decision after reading it.
 - **Piece 6 is approved, report read, with its three small findings fixed first.** (Phil, 2026-12-29: "I've read it, commit") No change to the settings was asked for.
+- **The wrong regions are corrected in this issue, as a new piece 7.** (Phil, 2026-12-29: "Add the piece") The old pieces 7 to 10 become 8 to 11. Correcting the database is its own live step, L1b, with its own go-ahead.
 
 ## Open
-- **Wrong regions.** Should the constituencies stored in the wrong region be corrected in this issue, as an extra piece before piece 7? Recommended: yes. To be asked once piece 6 is committed.
+None.
 
 ## Assumed
 - The tracker starts at the first poll of this cycle, 26 June 2026.

@@ -23,14 +23,15 @@ Pieces 1 to 5 are committed and pushed, and live step L1 is done (`5c4de288`, `f
 ## The pending decision (exact)
 None on piece 6: Phil approved it on 2026-12-29 ("I've read it, commit"). The builder is fixing the three low findings, then commits, pushes and reports the SHA. Then check it, tick piece 6, and report its cost.
 
-## Then ask: the wrong regions
+## Next: piece 7, the wrong regions
+Phil, 2026-12-29: "Add the piece". It is piece 7 in `plan.md`, with live step L1b; the old 7 to 10 are now 8 to 11. Not started: brief Phil once piece 6 is committed, and tell the issue 0010 planner chat before L1b.
+
 `data/inputs/holyrood/constituency_regions.json`, and so the database and the published maps and results, put six constituencies in the wrong region. Checked by the planner 2026-12-29 against Wikipedia's 2026 list, and by vote totals: in 2026, constituency votes are 1.45 times list votes in Central Scotland and Lothians West and 0.69 in South Scotland, and 0.99 to 1.00 in the five unaffected regions.
 - 2026 boundaries (map 12): East Kilbride; Hamilton, Larkhall and Stonehouse; Midlothian South, Tweeddale and Lauderdale all belong in South Scotland; Midlothian North in Edinburgh and Lothians East. All four are stored in Central Scotland and Lothians West.
 - Boundaries to 2021 (map 11): Midlothian South, Tweeddale and Lauderdale belongs in South Scotland (stored in Lothian); Paisley in West Scotland (stored in South Scotland).
 - Effect: no backtest score moves, no central seat on the stored polls, a few ranges by one. Regional tables and region views are wrong today, on the live site too.
-- Recommended: an extra piece before piece 7 (input file, a test against the known region sizes and vote totals, the topology and result files that carry the region), with its own live step to correct the database. The site changes at the L4 export.
 
-For piece 7: the summary's config hash doesn't cover the two sampling settings.
+For piece 8: the summary's config hash doesn't cover the two sampling settings.
 
 At the end of the branch: regenerate Westminster's `uncertainty_validation_report.json`, with its own go-ahead.
 

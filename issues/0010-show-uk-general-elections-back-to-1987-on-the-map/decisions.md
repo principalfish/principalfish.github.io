@@ -56,6 +56,7 @@
   - "Yes, use all four": 2026 as the year in the ONS maps' OS credit; parlconst.org's own credit as it stands; "Contains Parliamentary information licensed under the Open Parliament Licence v3.0."; a link to Wikipedia's article on each general election from 2010 to 2024.
   - The Open Government Licence link opens the right page (Phil: "Yes, right page"), so all seven notes are settled.
 - The credits page's new wording approved (Phil: "Approve the wording"): commit and push it as its own commit (2026-12-29)
+- Fix the vote share legend covering the credit line (Phil, with a screenshot: "vote share appears over credit on EU ref"), with the review 01 fixes. The legend sits at the bottom of the whole map panel, credit line included; moving it into the map area, as the "Shade by certainty" box already is, fixes it on both map pages (2026-12-29)
 
 ## Found
 - Shapes exist and can be downloaded for all five elections; seat counts match 650, 651 (after a small build step), 659 and 646. Detail: `analysis/boundary-sources.md` (2026-12-28)

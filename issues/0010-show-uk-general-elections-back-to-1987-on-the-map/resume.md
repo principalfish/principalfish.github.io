@@ -8,13 +8,10 @@ notes, so until the PR merges, don't run a full export, a Westminster results ex
 by-election save from a checkout without this branch.
 
 ## The pending decision (exact)
-Phil approves the credits page's changed text, relayed by the planner.
+None. Phil approved the credits page wording ("Approve the wording", 2026-12-29); the builder has been told to commit and push it.
 
 ## Next step
-On approval: commit the credits round and push. Then `/review self` from the planner chat.
-
-## Before the merge
-Commit the credits round. Phil reads the licence pages a script can't open, if still wanted.
+Confirm the commit on origin, then Phil runs `/review self show-uk-general-elections-back-to-1987-on-the-map` in the planner chat, and `/publish` after it.
 
 ## After the merge
 Fix the two older display faults separately: the lumped Others row counted as runner-up in a

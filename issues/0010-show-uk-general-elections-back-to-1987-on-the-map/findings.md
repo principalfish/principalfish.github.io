@@ -43,3 +43,7 @@
 | manual | user | - | defect | - | fixed | `data/importers/results/westminster/convert_historic_results.py` | Name UKIP, Green and Alliance |
 | manual | user | - | defect | - | fixed | `data/importers/results/westminster/convert_historic_results.py` | Correct Parliament's vote figures |
 | manual | user | - | defect | - | fixed | `data/importers/results/westminster/convert_historic_results.py` | Correct the five 1997 Referendum and UKIP figures |
+| manual | user | - | defect | - | fixed | `data/importers/results/westminster/convert_historic_results.py` | Add the 52 settled vote corrections |
+| round | correctness | low | docs | verified | fixed | `data/importers/results/westminster/convert_historic_results.py:20` | Docstring understated how far the seats in doubt only in `others` are out |
+| round | coverage | medium | test | verified | fixed | `data/tests/test_convert_historic_results.py:39` | 30 of the 94 correction entries were not pinned by any committed-file test |
+| re-check | coverage | low | test | verified | open | `data/tests/test_convert_historic_results.py:552` | Four of the five added candidates' names are not pinned by a test |

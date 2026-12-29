@@ -238,3 +238,17 @@ Concern (2001, 2005), Respect (2005).
 - Piece 1 committed e06a0636 (2026-12-29) after Phil looked at the maps ("Looked, approve
   it"). The converter in piece 2 must match Parliament's seat names to the map names: the
   maps use ONS spellings, with "and" for "&" and "Belfast East" style for Northern Ireland.
+- Piece 2: the corrections table has 94 lines in 87 seat-years, not 91 (the first batch was
+  42 lines, not 39). The full list is `analysis/vote-corrections-applied.md`.
+- Piece 2: 23 seats are in doubt only in `others` and are left as Parliament has them, by up
+  to 500 votes and by 1,996 in Mid Ulster (listed in the converter's docstring). Linlithgow
+  1997 is no longer one of the doubts: its Liberal Democrat figure is corrected.
+- Piece 2: also left, in named parties: Walthamstow 1992 lacks a Green (594) and Natural Law
+  (94) according to Kimber; South Antrim 1992 Alliance is 5,244 against Kimber's 5,224.
+- Piece 2: Exeter 1997's UKIP candidate keeps Parliament's name, John Stuart; the BBC and
+  Wikipedia have Haynes.
+- Piece 2: 2001's Conservative total is 28 under the published one, which is exactly what the
+  two doubtful corrections (Portsmouth South, Stoke-on-Trent Central) would account for.
+- Piece 2: "Plaid Cymru-Greens Alliance" (1992, six seats, 6,715 votes) counts as Plaid
+  Cymru, whose published total is only reached with it. NI Conservatives count as
+  Conservative.

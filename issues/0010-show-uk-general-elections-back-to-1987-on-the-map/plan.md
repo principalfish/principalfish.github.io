@@ -158,7 +158,7 @@ Rejected:
 ## Checkpoints
 
 - [x] 1. 1997 and 2005 map files built, right counts and size, seen by Phil
-- [ ] 2. Four election inputs written; seat totals match a published source
+- [x] 2. Four election inputs written; seat totals match a published source
 - [ ] 3. Import and export work on a temporary database
 - [ ] 4. Party totals compare across maps with no false seat gains
 - [ ] 5. 1997, 2001 and 2005 on the site, seen by Phil
@@ -252,3 +252,5 @@ Concern (2001, 2005), Respect (2005).
 - Piece 2: "Plaid Cymru-Greens Alliance" (1992, six seats, 6,715 votes) counts as Plaid
   Cymru, whose published total is only reached with it. NI Conservatives count as
   Conservative.
+- Piece 2 committed 42f2a4ef (Phil: "Approve, fix the gap"): the name test now covers all
+  five added candidates; checks passed (8185 pytest, 1731 Vitest).

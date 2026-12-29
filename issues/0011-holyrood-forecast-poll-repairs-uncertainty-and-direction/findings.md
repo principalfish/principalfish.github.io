@@ -38,3 +38,16 @@
 | round | correctness | low | test | verified | fixed | `data/tests/test_holyrood_import.py:1366` | Comment claimed polls on another map that the test did not store |
 | round | docs | low | docs | dropped | - | `data/docs/console.md:106` | Earlier-election example omits the exact-address match — dropped: the paragraph already says it |
 | round | correctness | low | defect | dropped | - | `data/importers/polls/holyrood/holyrood_wikipedia_import.py:977` | A page with no polls is refused even with nothing stored — dropped: that is the approved rule |
+
+## piece 3 · 2026-12-29 · Westminster's seat rule, and no list seats for Others
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | coverage | medium | test | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:1013` | Nothing checked that a run keeps Others flat in the constituencies |
+| round | docs | medium | docs | verified | fixed | `data/docs/models.md:69` | Still said Holyrood skips an all-zero allocation; it now keeps the baseline shares |
+| round | correctness | low | docs | verified | open | `data/models/westminster/uncertainty_validation_report.json:1198` | The report's source hash for `uncertainty.py` is out of date |
+| round | correctness | low | docs | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:54` | Docstrings named 2021 as the baseline (also raised by docs) |
+| round | docs | low | docs | verified | fixed | `data/models/support/swing.py:1` | Header named Westminster only |
+| round | coverage | low | test | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:701` | No test of a constituency seat with no region |
+| round | docs | low | docs | dropped | - | `data/models/holyrood/run_holyrood_uns_model.py:139` | Command example names 2021 — dropped: it is headed "use a different baseline election" |
+| re-check | correctness | low | docs | noticed | - | `data/models/holyrood/run_holyrood_uns_model.py:73` | Docstring says half-life 28 days and window 365, predating this piece; piece 4 corrects it |

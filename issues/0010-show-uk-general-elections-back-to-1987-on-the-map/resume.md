@@ -7,14 +7,17 @@ until the PR merges, don't run a full export, a Westminster results export or a 
 save from a checkout without this branch.
 
 ## The pending decision (exact)
-None. Phil started piece 7 ("Start piece 7", 2026-12-29): code, tests and credits page only.
+Piece 7's code, docs and credits page are built, checked and reviewed, uncommitted. Waiting for
+Phil's go-ahead for the live steps in `live-steps-piece-7.md`, relayed by the planner.
 
 ## Next step
-When the builder has the reviewed code ready: ingest, check, and brief Phil on the live steps (backup, 1992 map, 1992 election, credit lines, export), each needing a go-ahead.
+Run the approved live steps and the export, then add the tests that need the exported files (1992
+seats and page, 1997 against 1992, credit lines in the committed manifest), review those, and send
+the review request with the manual test steps.
 
 ## Before the merge
 Phil reads the Open Parliament Licence and the Open Government Licence (both pages refuse
-scripts), and settles the four "To check:" notes on `electionmaps/credits.html`.
+scripts), and settles the seven "To check:" notes on `electionmaps/credits.html`.
 
 ## After the merge
 Fix the two older display faults separately: the lumped Others row counted as runner-up in a

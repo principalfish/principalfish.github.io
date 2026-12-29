@@ -106,3 +106,11 @@
 | round | docs | low | docs | verified | fixed | `data/importers/results/westminster/geometry/constituency_sources.py:558` | 1992 constants sat under a comment about the 2010 look |
 | round | coverage | low | test | dropped | dropped | `data/importers/results/westminster/geometry/build_constituency_topojson.py` | `main()` has no test (reason accepted in piece 1) |
 
+## piece 7 (code, docs and credits page) · 2026-12-29 · Put 1992 on the site
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | coverage | low | test | verified | fixed | `data/tests/test_historic_westminster_elections.py:396` | No test checked the exported credit of 2010, 2015, 2017 or 2019 (raised as medium) |
+| round | docs | low | docs | verified | fixed | `data/docs/export.md:66` | Said every entry's credit comes from the database, and repeated the manifest reference |
+| round | docs | low | docs | verified | fixed | `data/docs/database.md:225` | Said the importer holds the credit under every Westminster map |
+

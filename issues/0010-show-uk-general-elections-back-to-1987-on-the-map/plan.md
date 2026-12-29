@@ -304,3 +304,13 @@ Concern (2001, 2005), Respect (2005).
   the six files was fetched once with User-Agent `election-maps-build`. None was refused.
 - Piece 6 committed 082cf173 and pushed (Phil: "Looked, approve it", from pictures the planner drew
   from the built files). Milford Haven stays with the inlet closed.
+- Piece 7: the export takes the "2019 (changed boundaries)" credit from its database row (its
+  results come from a file, and the row was ignored). `--only-year` also takes several years at
+  once. Every election spec now has a source note, so a `--refresh` of 2010 to 2024 overwrites a
+  hand-edited one.
+- Piece 7: the live steps were rehearsed on a scratch copy of the database, with the `.env` load
+  switched off and any other database refused. The export added map 28, the 1992 results, its
+  manifest entry, 1997's totals against 1992 and the seven notes, and changed no result file.
+  Both database undo commands left the copy's maps, regions, seats and elections identical to
+  live. Commands: `live-steps-piece-7.md`.
+

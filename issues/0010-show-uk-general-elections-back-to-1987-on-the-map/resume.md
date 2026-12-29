@@ -6,10 +6,9 @@ A recheck of disputed vote figures found more errors in Parliament's pages. Full
 results: recheck2/per_seat_results.csv in the builder session's scratchpad.
 
 ## The pending decision (exact)
-With Phil, full list in `analysis/vote-corrections.md`:
-1. Add the 52 settled corrections? Recommended yes.
-2. Add the 30 or so probable 1992 ones? Recommended no; list them in Notes.
-3. Keep the two doubtful 2001 corrections already in? Recommended yes.
+None. Phil said "Yes to all of that" (2026-12-29): add the 52 settled corrections, leave the 30
+probable ones, keep the two doubtful ones. The builder applies them, re-checks and sends the piece 2
+review request.
 
 ## Next step
 Piece 2 (first unticked checkpoint): apply the answer, light re-check, review request.

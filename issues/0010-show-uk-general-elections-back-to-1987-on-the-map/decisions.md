@@ -18,6 +18,7 @@
 - Start piece 2, reading about 2,615 of Parliament's pages at no more than one a second, kept in `/home/philiph/election-pages` (Phil: "Start piece 2") (2026-12-29)
 - Correct the errors in Parliament's vote figures with a written-out table: 29 seats with a wrong main-party figure, 2 candidates under the wrong party, 3 small-party figures, using Wikipedia's figures. About 13 seats that differ only in the combined small-party vote stay as Parliament has them. No winner changes (Phil: "Correct them") (2026-12-29)
 - Also correct five 1997 Referendum Party and UKIP figures: Birmingham Yardley, Keighley, Leeds West, Stockton South and St Ives. They were among the 13 or so to be left alone; about 8 now are (Phil: "Correct these too") (2026-12-29)
+- Vote corrections, second round (Phil: "Yes to all of that"): add the 52 settled ones, many with the BBC's figures; leave the 30 probable 1992 ones as Parliament has them and list them in Notes; keep the two doubtful 2001 ones (Portsmouth South, Stoke-on-Trent Central). That makes 91 corrections. Full list in `analysis/vote-corrections.md` (2026-12-29)
 
 ## Found
 - Shapes exist and can be downloaded for all five elections; seat counts match 650, 651 (after a small build step), 659 and 646. Detail: `analysis/boundary-sources.md` (2026-12-28)

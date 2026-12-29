@@ -1,5 +1,7 @@
 # Vote corrections proposed on 2026-12-29
 
+Phil, 2026-12-29: "Yes to all of that". Add the 52, leave the 30, keep the two doubtful ones.
+
 These are on top of the 39 corrections Phil has already agreed. None changes a winner. Figures run
 from what Parliament shows to what is proposed. "Missing" means the page leaves the candidate out.
 

@@ -46,6 +46,7 @@
   - The 2019 election on changed boundaries, the current parliament and the EU referendum get it too ("Yes, all three"), with their figures credited to Wikipedia ("Wikipedia for both").
   - Northern Ireland shapes on the 2010 and 2024 maps: "cant remember tbh - i think i may have drawn them manually. no need to mention i think". So the credits page credits Ordnance Survey for England, Scotland and Wales, and leaves Northern Ireland's source out.
 - Start piece 7 (Phil: "Start piece 7"): the code, tests and credits page only; each live step still needs its own go-ahead. Settled with it: 1992's credit line is "Sources: UK Parliament, ONS, parlconst.org, Scottish Boundary Commission (edited).", with the commission's exact credit on the credits page (2026-12-29)
+- The EU referendum's figures are credited to Chris Hanretty, not Wikipedia (Phil: "Credit Hanretty"), because the site's own referendum box already thanks him for the data. Its line is "Sources: Chris Hanretty, Ordnance Survey (edited).", and the credits page names him and links to his paper (2026-12-29)
 
 ## Found
 - Shapes exist and can be downloaded for all five elections; seat counts match 650, 651 (after a small build step), 659 and 646. Detail: `analysis/boundary-sources.md` (2026-12-28)

@@ -1268,7 +1268,7 @@ class TestHouseComparisonAcrossDistrictSets:
 
         assert all("comparisonElectionId" not in entry for entry in entries)
 
-    def test_holyrood_and_westminster_still_need_the_same_map(self) -> None:
+    def test_holyrood_and_westminster_seats_still_need_the_same_map(self) -> None:
         entries: list[dict[str, Any]] = [
             {
                 "id": "2026-holyrood",
@@ -1309,10 +1309,14 @@ class TestHouseComparisonAcrossDistrictSets:
         assert comparisons == {
             "2026-holyrood": None,
             "2021-holyrood": None,
-            "2024-general": None,
+            "2024-general": "2019-general",
             "2019-general": "2017-general",
             "2017-general": None,
         }
+        # Westminster falls back to another map for its totals alone.
+        assert [e["id"] for e in entries if "comparisonTotalsOnly" in e] == [
+            "2024-general"
+        ]
 
 
 class TestSenateComparisonSixYearsEarlier:

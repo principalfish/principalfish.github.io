@@ -66,8 +66,9 @@ omitted. Core fields are `id`, `name`, `type`, `mapId`, and `parliament`.
 | `type` | Election/model category recorded by the exporter; see current values below. Display behavior uses explicit flags and map/parliament configuration. |
 | `mapId` | Numeric ID matching `files.elections.mapsById` and `mapModes`. |
 | `parliament` | Parliament key. Current UK keys are `westminster` and `holyrood`; current US keys are `us_house`, `us_presidential`, and `us_senate`. These are configured examples, not a fixed schema enum. |
-| `comparisonElectionId` | Optional ID of the comparison results. Enables aggregate deltas and, where supported, per-seat comparisons. The exporter chains each election to the previous one of the same type on the same map; US House chains across maps (seats compared by district key), and US Senate compares with the Senate election six years earlier (the same class: 2026 against 2020, 2024 against 2018) when that election is in the list, otherwise it has none. The front end's totals table then compares the Senate's seat and vote changes over matching states only (states up in both elections; off-cycle specials are left out of the changes), while every other election, the US House included, compares against the whole comparison election. |
-| `sourceNote` | Optional source credit for the results (e.g. NYT/AP), shown under the map. Derived from the election's DB `source_note` and recomputed on every export, so it is dropped when the note is cleared. |
+| `comparisonElectionId` | Optional ID of the comparison results. Enables aggregate deltas and, where supported, per-seat comparisons. The exporter chains each election to the previous one of the same type on the same map; US House chains across maps (seats compared by district key), and US Senate compares with the Senate election six years earlier (the same class: 2026 against 2020, 2024 against 2018) when that election is in the list, otherwise it has none. The front end's totals table then compares the Senate's seat and vote changes over matching states only (states up in both elections; off-cycle specials are left out of the changes), while every other election, the US House included, compares against the whole comparison election. A UK general election with no earlier one on its own map compares with the latest earlier one on another map, whatever the list order, and carries `comparisonTotalsOnly`; `2019-general-changed-boundaries` is never picked that way and has no comparison itself. |
+| `comparisonTotalsOnly` | Optional; `true` only beside a `comparisonElectionId` on another map, and set by the exporter. The vote-totals table shows party changes, but no seat shows a change or gain, even where a seat name is on both maps: the popup and seat list have none, and the Gains filter and vote-share-change shading are hidden. A region filter compares with that region's seats in the earlier election; any other filter hides the change columns. |
+| `sourceNote` | Optional source credit for the results (e.g. NYT/AP), shown under the map. Derived from the election's DB `source_note` and recomputed on every export, so it is dropped when the note is cleared. Followed by a "Full credits" link when the parliament sets `creditsUrl`. |
 | `byElectionSeats` | Optional array of seat names; marks by-election seats, changes the Gains filter's label to “By-elections”, and tags those seats with a BY-ELECTION marker in the seat popup and seat list. |
 | `model` | Optional boolean. Marks a prediction election for presentation, prediction metadata, and countdown eligibility. Raw vote counts are suppressed, while vote shares can still be displayed. |
 | `referendum` | Optional truthy flag or configuration object. Enables referendum presentation, hides per-seat comparison controls, and shows the data-info button. The object configures the referendum choropleth (below). |
@@ -150,6 +151,7 @@ Configuration retained under `predict` does not itself enable that feature.
 | `polltrackerDataPath` | Poll-tracker data path relative to the page's data directory. Currently configured for Westminster. |
 | `polltrackerDefaultParties` | Array of numeric party IDs checked initially in the poll tracker. |
 | `uncertaintyDataPath` | Optional path, relative to the page's data directory, of the current model run's uncertainty summary (`pf-uncertainty-v1`, below). Currently configured for Westminster as `results/prediction-uncertainty.json`. The current model run is the latest-dated one (by the date in its name, e.g. `UNS 2026-10-12`, then by database id; runs whose name has no date are never chosen), so re-running an older date does not replace it. The export writes that file only when the current run has full regional detail, and removes a stale one otherwise, so a missing file means "no uncertainty data": display falls back to the point projection. |
+| `creditsUrl` | Optional URL of the parliament's credits page, relative to the page or from the site root. Adds a "Full credits" link after an election's `sourceNote`; an election without a note shows no link. |
 | `seatTrendsAvailable` | Optional flag enabling a seat-popup trends chart; currently configured for US presidential maps. |
 | `seatTrendsDataPath` | Trends JSON path used by that chart, relative to the page's data directory. |
 | `predict` | Nested prediction-model and input-grid configuration, described below. |
@@ -249,7 +251,8 @@ availability is determined by the feature and `postcode` configuration.
 An additional supported option, absent from current map configurations, is
 `seatComparison: false`. It hides per-seat vote-share-change and Gains controls
 outside Predict mode; aggregate vote-total deltas still depend on comparison
-data. Referendums suppress per-seat comparisons regardless of this option.
+data. Referendums and elections with `comparisonTotalsOnly` suppress per-seat
+comparisons regardless of this option.
 
 ### Shell inputs transformed during export
 

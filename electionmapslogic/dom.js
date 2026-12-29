@@ -111,7 +111,8 @@ const sourceNoteEl = document.getElementById("mapsSourceNote");
  * Provisional until certified.") in the line under the map, and hides the line when the
  * election has none or the page is not on the election view (the poll tracker and predict
  * views show no results credit). The note comes from external data, so it is set as text,
- * never as markup.
+ * never as markup. Where the parliament has a credits page (`parliamentFeatures.creditsUrl`), a
+ * "Full credits" link to it follows the note, as an element of its own.
  * @returns {void}
  */
 export function renderSourceNote() {
@@ -120,6 +121,12 @@ export function renderSourceNote() {
   const text = typeof note === "string" ? note.trim() : "";
   sourceNoteEl.textContent = text;
   sourceNoteEl.hidden = !text;
+  const creditsUrl = manifest.parliamentConfig(state.currentParliament).creditsUrl;
+  if (!text || !creditsUrl) return;
+  const link = document.createElement("a");
+  link.href = creditsUrl;
+  link.textContent = "Full credits";
+  sourceNoteEl.append(" ", link);
 }
 
 /**
@@ -394,8 +401,8 @@ const dataInfoButton = document.getElementById("mapsDataInfoBtn");
  */
 export function setElectionPreDataFetch() {
   // The Gains filter and "vote share change" choropleth both need matching seat keys across
-  // cycles, so they are hidden for referendums and for aggregate-only comparison maps
-  // (mapMode.seatComparison === false). The referendum-only data-info button stays gated on
+  // cycles, so they are hidden for referendums and where only totals are compared
+  // (see seatComparisonHidden). The referendum-only data-info button stays gated on
   // isReferendumType alone.
   const hideSeatComparison = seatComparisonHidden();
   filterGainsButton.textContent = state.currentElection.byElectionSeats ? "By-elections" : "Gains";
@@ -516,8 +523,8 @@ export function renderMapControlOptions() {
   if (filterMajorityGroup) filterMajorityGroup.hidden = isMultiMember;
   // This is the authoritative writer of the gains button's visibility (it runs after
   // setElectionPreDataFetch), so the per-seat comparison gate must be honoured here too:
-  // Gains needs matching seat keys across cycles, absent for referendums and aggregate-only
-  // comparison maps (mapMode.seatComparison === false).
+  // Gains needs matching seat keys across cycles, absent for referendums and where only totals
+  // are compared.
   if (filterGainsButton) filterGainsButton.hidden = isMultiMember || seatComparisonHidden();
   if (choroplethsButton) choroplethsButton.hidden = isMultiMember;
   if (isMultiMember) {
@@ -1721,7 +1728,7 @@ export function renderSeatPopup(seatName) {
 
   // Resolve gain indicator and majority stats via Seat instance methods so the
   // logic stays in one place and this function has no arithmetic of its own.
-  const comparisonSeat = state.comparisonElectionData?.seatsByKey.get(seatKey) || null;
+  const comparisonSeat = state.comparisonSeatFor(seatKey);
   // Deltas and the gain indicator read the seat's own previous result when it has one. The
   // payload carries no year for it, so no "vs year" label is shown.
   const deltaBasis = popupDeltaBasis(seat, comparisonSeat);
@@ -1871,7 +1878,6 @@ function renderSeatList() {
   seatList.innerHTML = "";
   state.seatList.selected = null;
 
-  const comparisonSeatsByKey = state.comparisonElectionData?.seatsByKey ?? null;
   const byElectionSeats = state.currentElection.byElectionSeats;
 
   const ordered = [...seats].sort((a, b) => a.seat.localeCompare(b.seat));
@@ -1884,7 +1890,7 @@ function renderSeatList() {
     const seatKey = seatLookupKey(seatName);
     const winnerKey = seat.winner || "others";
     const fillKind = seat.fillKind();
-    const comparisonWinnerKey = comparisonSeatsByKey?.get(seatKey)?.winner ?? null;
+    const comparisonWinnerKey = state.comparisonSeatFor(seatKey)?.winner ?? null;
     // Only show a gain indicator when the winner changed from the comparison election; an
     // uncalled seat has no settled winner, so it shows none.
     const gainedFrom =

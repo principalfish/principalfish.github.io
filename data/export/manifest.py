@@ -25,6 +25,8 @@ FIXED_GAP_COMPARISON_YEARS: dict[str, int] = {ElectionType.us_senate.value: 6}
 # and mid-decade, but every cycle contests the same district keys (``ST-NN``), so a seat is
 # compared with the same-numbered district of the previous House election — knowingly
 # comparing a redrawn district against its old namesake. See ``assign_comparison_elections``.
+# This set is for seat-by-seat comparison: UK general elections also cross maps, but for
+# party totals only (``_uk_general_comparison``).
 CROSS_MAP_COMPARISON_TYPES: frozenset[str] = frozenset({ElectionType.us_house.value})
 
 # Each US forecast entry compares against the same baseline its model swings from, so
@@ -371,12 +373,19 @@ def assign_comparison_elections(manifest_entries: list[dict[str, Any]]) -> None:
     """Populate ``comparisonElectionId`` for each manifest entry in-place.
 
     Rules applied in order:
+    - Entries marked ``comparisonTotalsOnly`` had both fields derived by an earlier
+      pass, so both are cleared and worked out again.
     - Entries that already have ``comparisonElectionId`` set are skipped.
     - ``model_uns`` entries compare against the most recent UK general
       election in the list.
     - US forecast entries (``us_*_model``) compare against their model's
       baseline election via ``US_MODEL_COMPARISON_IDS`` (when present in the
       list).
+    - UK general elections with a year in their id compare by that year, not by list
+      order: with the latest earlier one on the same map, otherwise with the latest
+      earlier one on any map. The second kind also gets ``comparisonTotalsOnly``, since
+      the seats of two maps are not the same places even where their names match. See
+      :func:`_uk_general_comparison`.
     - All other entries compare against the next entry in the list with the
       same ``parliament``, ``mapId`` **and** ``type`` (i.e. the chronologically
       preceding election of the same kind on the same boundaries).  Matching
@@ -392,7 +401,8 @@ def assign_comparison_elections(manifest_entries: list[dict[str, Any]]) -> None:
       2018), seat by seat through the shared district keys. The match must be from
       an earlier year (read from the id), whatever the list order.
     - The last entry of each (parliament, mapId, type) receives no comparison (for
-      US House, the oldest House election).
+      US House and UK general elections, only the oldest election, and a re-cast result
+      flagged ``noComparison``, have none).
     - Types in ``FIXED_GAP_COMPARISON_YEARS`` (US Senate) compare with the election of
       the same parliament and type exactly that many years earlier (six): the staggered
       classes contest a different third of the states each cycle, so only the same class,
@@ -402,10 +412,12 @@ def assign_comparison_elections(manifest_entries: list[dict[str, Any]]) -> None:
       picked up automatically. Entries without a year in their id (``current-senate``)
       get none.
 
-    Idempotent and safe to call more than once: entries that already have a
-    comparison are skipped, so a second pass only fills entries left unresolved
+    Idempotent and safe to call more than once: entries that already have an unmarked
+    comparison are skipped, so a second pass fills entries left unresolved
     when their same-boundary baseline was not yet present (e.g. a preserved
-    boundary-changed election added after the first pass).
+    boundary-changed election added after the first pass). Marked
+    (``comparisonTotalsOnly``) entries are cleared and worked out again on every
+    pass, so they can change or lose their pair.
 
     Args:
         manifest_entries: List of manifest election dicts, ordered newest
@@ -422,11 +434,15 @@ def assign_comparison_elections(manifest_entries: list[dict[str, Any]]) -> None:
     present_ids = {entry.get("id") for entry in manifest_entries}
 
     for index, entry in enumerate(manifest_entries):
+        if entry.pop("comparisonTotalsOnly", None):
+            entry.pop("comparisonElectionId", None)
+
         # Skip entries that already have a comparison set (e.g. Current Parliament)
         if entry.get("comparisonElectionId"):
             continue
 
         comparison_id: str | None = None
+        totals_only = False
 
         if entry.get("type") in FIXED_GAP_COMPARISON_YEARS:
             # Staggered-class chambers (US Senate): the same class last voted a fixed gap
@@ -458,6 +474,11 @@ def assign_comparison_elections(manifest_entries: list[dict[str, Any]]) -> None:
             # baseline is actually exported, so no dangling reference is written.
             candidate = US_MODEL_COMPARISON_IDS[str(entry.get("type"))]
             comparison_id = candidate if candidate in present_ids else None
+        elif (
+            entry.get("type") == ElectionType.uk_general.value
+            and _entry_year(entry) is not None
+        ):
+            comparison_id, totals_only = _uk_general_comparison(entry, manifest_entries)
         else:
             parliament = entry.get("parliament")
             map_id = entry.get("mapId")
@@ -482,6 +503,48 @@ def assign_comparison_elections(manifest_entries: list[dict[str, Any]]) -> None:
 
         if comparison_id:
             entry["comparisonElectionId"] = comparison_id
+            if totals_only:
+                entry["comparisonTotalsOnly"] = True
+
+
+def _uk_general_comparison(
+    entry: dict[str, Any], manifest_entries: Sequence[dict[str, Any]]
+) -> tuple[str | None, bool]:
+    """Pick the general election a dated UK general election compares with.
+
+    An earlier election on the same map comes first, including a result re-cast onto
+    that map (``2019-general-changed-boundaries``). Failing that it is the latest earlier
+    election on another map, where a re-cast result never counts: the election it was
+    made from is the real one. Entries without a year in their id (Current Parliament)
+    are never picked, and a re-cast result itself compares with nothing.
+
+    Args:
+        entry: The election to find a comparison for; its id must hold a year.
+        manifest_entries: The whole manifest election list, in any order.
+
+    Returns:
+        The comparison's id (``None`` when there is none), and whether it is on
+        another map, so that only totals can be compared.
+    """
+    no_comparison_ids = _no_comparison_ids()
+    if entry.get("id") in no_comparison_ids:
+        return None, False
+    year = _entry_year(entry)
+    earlier = [
+        other
+        for other in manifest_entries
+        if other.get("type") == entry.get("type")
+        and other.get("parliament") == entry.get("parliament")
+        and _is_earlier(_entry_year(other), year)
+    ]
+    same_map = [other for other in earlier if other.get("mapId") == entry.get("mapId")]
+    candidates = same_map or [
+        other for other in earlier if other.get("id") not in no_comparison_ids
+    ]
+    if not candidates:
+        return None, False
+    latest = max(candidates, key=lambda other: _entry_year(other) or 0)
+    return latest["id"], not same_map
 
 
 def _entry_year(entry: dict[str, Any]) -> int | None:
@@ -495,26 +558,32 @@ def _is_earlier(candidate_year: int | None, year: int | None) -> bool:
     return candidate_year is not None and year is not None and candidate_year < year
 
 
+def _no_comparison_ids() -> set[str]:
+    """Return the ids of the supplemental entries flagged ``noComparison``."""
+    return {
+        supplemental["id"]
+        for supplemental in SUPPLEMENTAL_LEGACY_ELECTIONS
+        if supplemental.get("noComparison")
+    }
+
+
 def remove_comparison_for_supplemental_entries(
     manifest_entries: list[dict[str, Any]],
 ) -> None:
-    """Strip ``comparisonElectionId`` from supplemental entries flagged ``noComparison``.
+    """Strip the comparison from supplemental entries flagged ``noComparison``.
 
     After ``assign_comparison_elections`` has run, this pass removes the
-    comparison field from supplemental legacy elections that have
+    comparison fields from supplemental legacy elections that have
     ``"noComparison": True`` in ``SUPPLEMENTAL_LEGACY_ELECTIONS``.
 
     Args:
         manifest_entries: Manifest election list to modify in-place.
     """
-    ids_without_comparison = {
-        supplemental["id"]
-        for supplemental in SUPPLEMENTAL_LEGACY_ELECTIONS
-        if supplemental.get("noComparison")
-    }
+    ids_without_comparison = _no_comparison_ids()
     if not ids_without_comparison:
         return
 
     for entry in manifest_entries:
         if entry.get("id") in ids_without_comparison:
             entry.pop("comparisonElectionId", None)
+            entry.pop("comparisonTotalsOnly", None)

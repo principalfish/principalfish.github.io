@@ -114,6 +114,13 @@ def insert_preserved_entry(
     manifest_entries.insert(insert_at, entry)
 
 
+def _anchor_comparison(entry: dict[str, Any]) -> str | None:
+    """Return the comparison id that may place an entry, or ``None``."""
+    if entry.get("comparisonTotalsOnly"):
+        return None
+    return entry.get("comparisonElectionId")
+
+
 def reorder_manifest_entries(
     entries: list[dict[str, Any]],
     existing_order: Sequence[str],
@@ -127,7 +134,9 @@ def reorder_manifest_entries(
     manifest, e.g. a freshly-added election) is slotted immediately after the
     existing entry that names it as its ``comparisonElectionId`` (its "newer"
     neighbour); failing that, immediately before the existing entry it itself
-    compares against; otherwise appended at the end.
+    compares against; otherwise appended at the end. A ``comparisonTotalsOnly`` pair is
+    no anchor: its two elections are on different maps, and a year on a new map joins the
+    end of the list.
 
     When ``existing_order`` is empty (no prior manifest), the built order is
     returned unchanged.
@@ -148,7 +157,7 @@ def reorder_manifest_entries(
     # id -> id of the first entry that compares against it (its newer neighbour)
     compared_by: dict[str, str] = {}
     for entry in entries:
-        comp = entry.get("comparisonElectionId")
+        comp = _anchor_comparison(entry)
         if comp:
             compared_by.setdefault(comp, entry["id"])
 
@@ -161,7 +170,7 @@ def reorder_manifest_entries(
         if anchor in existing_index:
             # right after the existing entry that compares against this one
             return (existing_index[anchor], 1, built_pos)
-        comp = entry.get("comparisonElectionId")
+        comp = _anchor_comparison(entry)
         if comp in existing_index:
             # right before the existing entry this one compares against
             return (existing_index[comp] - 1, 2, built_pos)

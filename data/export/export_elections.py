@@ -2095,7 +2095,8 @@ def _export_page(
     # 2021-holyrood-2026) are present and the list is in curated newest-first order.
     # This resolves any comparison left unset by the first pass because its
     # same-boundary baseline had not yet been re-inserted.  Idempotent: entries that
-    # already have a comparison are skipped.
+    # already have an unmarked comparison are skipped, and ``comparisonTotalsOnly``
+    # ones are worked out again.
     assign_comparison_elections(manifest_entries)
     remove_comparison_for_supplemental_entries(manifest_entries)
 

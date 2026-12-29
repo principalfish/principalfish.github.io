@@ -602,6 +602,18 @@ def test_reorder_anchor_precedence_first_comparer_and_stable_ties() -> None:
     assert {id(entry) for entry in reordered} == {id(entry) for entry in entries}
 
 
+def test_reorder_ignores_a_totals_only_comparison_when_placing_a_new_entry() -> None:
+    entries: list[dict[str, Any]] = [
+        {"id": "new-map", "comparisonElectionId": "old", "comparisonTotalsOnly": True},
+        {"id": "old"},
+        {"id": "other"},
+    ]
+
+    reordered = reorder_manifest_entries(entries, ["old", "other"])
+
+    assert [entry["id"] for entry in reordered] == ["old", "other", "new-map"]
+
+
 def test_reorder_does_not_search_later_comparers_when_first_is_new() -> None:
     entries = [
         {"id": "first-new", "comparisonElectionId": "new-baseline"},

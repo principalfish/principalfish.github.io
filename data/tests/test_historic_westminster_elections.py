@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 
 from core.db import Database
 from core.schema import Election, ElectionType, Map, Party, Region, Seat, Vote
@@ -82,8 +82,10 @@ def _write_cut_inputs(folder: Path) -> None:
         (folder / filename).write_text(json.dumps(topology), encoding="utf-8")
 
 
-def _export(monkeypatch: pytest.MonkeyPatch, db: Database, root: Path) -> Path:
-    """Run a full export of the UK page into ``root`` and return ``root``."""
+def _export(
+    monkeypatch: pytest.MonkeyPatch, db: Database, root: Path, *arguments: str
+) -> Path:
+    """Run an export of the UK page into ``root`` (full by default); return ``root``."""
     monkeypatch.setattr(export_elections, "Database", lambda: db)
     monkeypatch.setattr(export_elections, "PAGE_OUTPUT_ROOTS", {"electionmaps": root})
     monkeypatch.setattr(
@@ -91,7 +93,7 @@ def _export(monkeypatch: pytest.MonkeyPatch, db: Database, root: Path) -> Path:
         "PAGE_PARLIAMENTS",
         {"electionmaps": {"westminster", "holyrood"}},
     )
-    monkeypatch.setattr(sys, "argv", ["export_elections.py"])
+    monkeypatch.setattr(sys, "argv", ["export_elections.py", *arguments])
     export_elections.main()
     return root
 
@@ -330,15 +332,26 @@ def test_new_years_join_an_existing_manifest_in_year_order(
     _export(monkeypatch, maps_db, root)
 
     after = _read(root / "map-modes.json")
-    old_entries = manifest["elections"]
+    # 2010, the oldest until now, gains a comparison; nothing else about it changes.
+    old_entries = [
+        {**entry, "comparisonElectionId": "2005-general", "comparisonTotalsOnly": True}
+        if entry["id"] == "2010-general"
+        else entry
+        for entry in manifest["elections"]
+    ]
     assert after["elections"][: len(old_entries)] == old_entries
     new_entries = after["elections"][len(old_entries) :]
     assert [
-        (entry["id"], entry.get("comparisonElectionId")) for entry in new_entries
+        (
+            entry["id"],
+            entry.get("comparisonElectionId"),
+            entry.get("comparisonTotalsOnly"),
+        )
+        for entry in new_entries
     ] == [
-        ("2005-general", None),
-        ("2001-general", "1997-general"),
-        ("1997-general", None),
+        ("2005-general", "2001-general", True),
+        ("2001-general", "1997-general", None),
+        ("1997-general", None, None),
     ]
     assert after["defaultElection"] == manifest["defaultElection"]
     assert after["parties"] == manifest["parties"]
@@ -346,6 +359,51 @@ def test_new_years_join_an_existing_manifest_in_year_order(
         old_files = manifest["files"]["elections"][index]
         assert old_files.items() <= after["files"]["elections"][index].items()
     assert {path: path.read_bytes() for path in before} == before
+
+    # A repeat export, and one filtered to Westminster or away from it, change nothing.
+    for arguments in (
+        (),
+        ("--sections", "westminster", "--content", "results"),
+        ("--sections", "holyrood", "--content", "results"),
+    ):
+        _export(monkeypatch, maps_db, root, *arguments)
+        assert _read(root / "map-modes.json")["elections"] == after["elections"]
+
+
+def test_a_comparison_mark_goes_with_the_election_it_was_made_for(
+    maps_db: Database, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _import_years(monkeypatch, maps_db, [2001, 2005, 2010])
+    root = _export(monkeypatch, maps_db, tmp_path / "page")
+
+    def comparisons() -> dict[str, tuple[Any, Any]]:
+        return {
+            entry["id"]: (
+                entry.get("comparisonElectionId"),
+                entry.get("comparisonTotalsOnly"),
+            )
+            for entry in _read(root / "map-modes.json")["elections"]
+            if entry["id"] in ("2010-general", "2005-general", "2001-general")
+        }
+
+    assert comparisons() == {
+        "2010-general": ("2005-general", True),
+        "2005-general": ("2001-general", True),
+        "2001-general": (None, None),
+    }
+
+    # Without 2005, 2010 moves to 2001; a filtered export must not keep the old pair.
+    with maps_db.session() as session:
+        election = session.scalars(select(Election).where(Election.year == 2005)).one()
+        session.execute(delete(Vote).where(Vote.election_id == election.id))
+        session.delete(election)
+    _export(
+        monkeypatch, maps_db, root, "--sections", "westminster", "--content", "results"
+    )
+    assert comparisons() == {
+        "2010-general": ("2001-general", True),
+        "2001-general": (None, None),
+    }
 
 
 def test_election_on_an_unknown_westminster_map_exports_nothing(

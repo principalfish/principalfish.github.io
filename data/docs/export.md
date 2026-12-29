@@ -25,8 +25,9 @@ rules in sequence:
    their first inbound comparer in built order if that comparer appears in the
    previous manifest; later comparers are not searched. Otherwise they go before
    their own remembered comparison baseline, or at the end if neither anchor is
-   remembered. Ties retain built order; without a previous order, the built order
-   is retained.
+   remembered. A `comparisonTotalsOnly` pair (two elections on different maps) places
+   nothing, so a general election on a new map joins the end. Ties retain built order;
+   without a previous order, the built order is retained.
 2. Reapply supplemental anchors. A non-null `insertBeforeId` takes precedence
    over `insertAfterId`; a missing selected anchor appends the entry.
 3. List each US chamber's results newest first (`us_house` and `us_senate` only; the
@@ -55,7 +56,7 @@ Parliament initially follows `current-prediction` (or leads if absent); restored
 Westminster models initially lead, while other restored entries precede the first
 Holyrood entry (or append if absent). Final rules can override those initial
 positions. Comparison assignment still runs both before restoration and after
-final ordering, retaining links already set. Default selection is independent of
+final ordering, retaining links already set (a `comparisonTotalsOnly` link is worked out again). Default selection is independent of
 final order and preserves a valid configured default.
 
 Dry-run:

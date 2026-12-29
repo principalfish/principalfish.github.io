@@ -7,6 +7,7 @@ import json
 import sqlite3
 import sys
 from collections import Counter
+from collections.abc import Callable
 from contextlib import closing
 from dataclasses import replace
 from datetime import timedelta
@@ -26,7 +27,11 @@ from export.export_elections import (
     _export_page,
     refresh_manifest_modes,
 )
-from export.manifest import assign_comparison_elections, build_map_modes_with_regions
+from export.manifest import (
+    assign_comparison_elections,
+    build_map_modes_with_regions,
+    remove_comparison_for_supplemental_entries,
+)
 from export.naming import manifest_name_for_election
 from export.ordering import float_model_entries_first, reorder_manifest_entries
 from export.uncertainty import party_names
@@ -306,6 +311,140 @@ class TestAssignComparisonElections:
         assert by_id["2024-us-house"]["comparisonElectionId"] == "2022-us-house"
         assert "comparisonElectionId" not in by_id["2022-us-house"]
         assert "comparisonElectionId" not in by_id["2024-us-senate"]
+
+    @classmethod
+    def _uk_page(cls) -> list[dict[str, Any]]:
+        """Every Westminster entry, 1992 to now, with Holyrood, newest first."""
+        general = ElectionType.uk_general.value
+        composite = cls._entry("current-parliament", "westminster", 2, general)
+        composite["comparisonElectionId"] = "2024-general"
+        return [
+            composite,
+            cls._entry("2024-general", "westminster", 2, general),
+            cls._entry("2019-general-changed-boundaries", "westminster", 2, general),
+            cls._entry("2026-holyrood", "holyrood", 12),
+            cls._entry("2021-holyrood-2026", "holyrood", 12),
+            cls._entry("2021-holyrood", "holyrood", 11),
+            cls._entry("2016-holyrood", "holyrood", 11),
+            cls._entry("2019-general", "westminster", 1, general),
+            cls._entry("2017-general", "westminster", 1, general),
+            cls._entry("2015-general", "westminster", 1, general),
+            cls._entry("2010-general", "westminster", 1, general),
+            cls._entry("eu-referendum-2016", "westminster", 1, "eu_referendum"),
+            cls._entry("2005-general", "westminster", 31, general),
+            cls._entry("2001-general", "westminster", 30, general),
+            cls._entry("1997-general", "westminster", 30, general),
+            cls._entry("1992-general", "westminster", 32, general),
+        ]
+
+    @staticmethod
+    def _assign(entries: list[dict[str, Any]]) -> dict[str, tuple[Any, Any]]:
+        """Run both comparison steps; return each entry's comparison and mark."""
+        assign_comparison_elections(entries)
+        remove_comparison_for_supplemental_entries(entries)
+        return {
+            entry["id"]: (
+                entry.get("comparisonElectionId"),
+                entry.get("comparisonTotalsOnly"),
+            )
+            for entry in entries
+        }
+
+    WESTMINSTER_PAIRS: ClassVar[dict[str, tuple[Any, Any]]] = {
+        "current-parliament": ("2024-general", None),
+        "2024-general": ("2019-general-changed-boundaries", None),
+        "2019-general-changed-boundaries": (None, None),
+        "2019-general": ("2017-general", None),
+        "2017-general": ("2015-general", None),
+        "2015-general": ("2010-general", None),
+        "2010-general": ("2005-general", True),
+        "2005-general": ("2001-general", True),
+        "2001-general": ("1997-general", None),
+        "1997-general": ("1992-general", True),
+        "1992-general": (None, None),
+        "eu-referendum-2016": (None, None),
+    }
+    HOLYROOD_PAIRS: ClassVar[dict[str, tuple[Any, Any]]] = {
+        "2026-holyrood": ("2021-holyrood-2026", None),
+        "2021-holyrood-2026": (None, None),
+        "2021-holyrood": ("2016-holyrood", None),
+        "2016-holyrood": (None, None),
+    }
+
+    def test_general_elections_compare_totals_across_a_boundary_change(self) -> None:
+        entries = self._uk_page()
+        expected = {**self.WESTMINSTER_PAIRS, **self.HOLYROOD_PAIRS}
+        assert self._assign(entries) == expected
+        # A second pass over the finished list changes nothing.
+        assert self._assign(entries) == expected
+
+    @pytest.mark.parametrize(
+        "reorder",
+        [
+            lambda entries: entries[::-1],
+            lambda entries: sorted(entries, key=lambda entry: str(entry["id"])),
+            lambda entries: entries[7:] + entries[:7],
+        ],
+        ids=["reversed", "by-id", "rotated"],
+    )
+    def test_general_elections_pair_by_year_in_any_list_order(
+        self, reorder: Callable[[list[dict[str, Any]]], list[dict[str, Any]]]
+    ) -> None:
+        # Holyrood follows list order, so only Westminster is shuffled.
+        entries = reorder(
+            [entry for entry in self._uk_page() if entry["parliament"] == "westminster"]
+        )
+        assert self._assign(entries) == self.WESTMINSTER_PAIRS
+
+    def test_a_result_recast_onto_new_boundaries_is_never_picked_across_maps(
+        self,
+    ) -> None:
+        general = ElectionType.uk_general.value
+        entries = [
+            self._entry("2029-general", "westminster", 40, general),
+            self._entry("current-parliament", "westminster", 2, general),
+            self._entry("2019-general-changed-boundaries", "westminster", 2, general),
+            self._entry("current-prediction", "westminster", 2, "model_uns"),
+            self._entry("2026-referendum", "westminster", 1, "eu_referendum"),
+            self._entry("2017-general", "westminster", 1, general),
+        ]
+        pairs = self._assign(entries)
+        assert pairs["2029-general"] == ("2017-general", True)
+        assert pairs["2019-general-changed-boundaries"] == (None, None)
+
+    def test_a_mark_is_worked_out_again_when_the_list_changes(self) -> None:
+        general = ElectionType.uk_general.value
+        entries = [
+            self._entry("2010-general", "westminster", 1, general),
+            self._entry("2001-general", "westminster", 30, general),
+        ]
+        assert self._assign(entries)["2010-general"] == ("2001-general", True)
+        # A nearer election on another map, then one on the same map.
+        entries.append(self._entry("2005-general", "westminster", 31, general))
+        assert self._assign(entries)["2010-general"] == ("2005-general", True)
+        entries.append(self._entry("2009-general", "westminster", 1, general))
+        assert self._assign(entries)["2010-general"] == ("2009-general", None)
+        # An orphaned mark goes, with or without an earlier election to pair with.
+        alone = self._entry("1992-general", "westminster", 32, general)
+        alone["comparisonTotalsOnly"] = True
+        assert self._assign([alone])["1992-general"] == (None, None)
+        assert "comparisonTotalsOnly" not in alone
+
+    @pytest.mark.parametrize("page", ["electionmaps", "uselectionmaps"])
+    def test_the_committed_manifests_keep_their_comparisons(self, page: str) -> None:
+        root = Path(__file__).resolve().parents[2]
+        manifest = json.loads(
+            (root / page / "data" / "map-modes.json").read_text(encoding="utf-8")
+        )
+        committed = manifest["elections"]
+        rebuilt = [dict(entry) for entry in committed]
+        for entry in rebuilt:
+            # Current Parliament and the forecasts keep their committed comparison;
+            # the rest are assigned again.
+            if entry["id"] != "current-parliament" and not entry.get("model"):
+                entry.pop("comparisonElectionId", None)
+        self._assign(rebuilt)
+        assert rebuilt == committed
 
     def test_us_forecasts_compare_against_their_model_baselines(self) -> None:
         # Each forecast reads gains against the baseline its model swings from —
@@ -881,6 +1020,7 @@ SHELL_WITH_FLAG = {
             **SHELL["parliamentFeatures"]["westminster"],
             # Not the committed value, so the test sees it copied, not made up.
             "uncertaintyDataPath": "results/flag-under-test.json",
+            "creditsUrl": "/credits-under-test/",
         }
     },
 }
@@ -926,10 +1066,7 @@ class TestModelRunUncertaintyExport:
             for private in PRIVATE_KEYS:
                 assert private not in text
         manifest = json.loads(files["map-modes.json"])
-        assert (
-            manifest["parliamentFeatures"]["westminster"]["uncertaintyDataPath"]
-            == "results/flag-under-test.json"
-        )
+        assert manifest["parliamentFeatures"] == SHELL_WITH_FLAG["parliamentFeatures"]
         assert result["stdout"].splitlines() == [
             (
                 "Wrote uncertainty: <root>/out/results/prediction-uncertainty.json "

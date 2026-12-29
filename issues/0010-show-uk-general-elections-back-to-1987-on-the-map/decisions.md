@@ -28,7 +28,8 @@
 - The results repository named in issue 95 no longer exists. Detail: `analysis/results-sources.md` (2026-12-28)
 
 ## Open
-- None. Phil closed the list, assumptions included ("That's everything", 2026-12-28).
+- Piece 3, put to Phil 2026-12-29, colours: Referendum #E5007D, Respect #8B1E3F, Health Concern #00A3A3, UK Unionist #1F3A93, Ulster Popular Unionist #B565A7 (the first suggestion, #7A9CC6, is too close to the Ulster Unionist #48A5EE), UKIP #70147A as already stored.
+- Piece 3, put to Phil 2026-12-29, credit line: "Results: UK Parliament, Open Parliament Licence, with some vote figures corrected. Boundaries, simplified, with Orkney and Shetland moved: Office for National Statistics, Open Government Licence v3.0 (contains OS data © Crown copyright and database right); Northern Ireland from parlconst.org, CC BY 4.0 (based on Ordnance Survey of Northern Ireland data)." The correction sources go in the docs in piece 5.
 
 ## Assumed
 - The four elections ship together in one PR.

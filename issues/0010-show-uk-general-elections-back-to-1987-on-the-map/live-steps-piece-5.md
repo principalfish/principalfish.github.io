@@ -17,8 +17,18 @@ After the import and until the merge: no full export, no Westminster `results` e
 
 Planner's read-only checks, 2026-12-29: the five parties are missing from the live database, its highest map id is 25, and the three inputs hold 9,696 votes. Again before asking for the go-ahead: no 1997, 2001 or 2005 general election is stored, maps 1 and 2 have 650 seats each, and no console, import, model run or export was running.
 
-## Done, 2026-12-29 about 15:28 to 15:31
+## Planner's check afterwards
 
 All five steps ran once. Checked read-only by the planner: 5 parties (ids 25 to 29), maps 26 (659 seats) and 27 (646), 24 regions, 3 elections (ids 107285 to 107287), 9,696 votes; winners match the published totals; no other table's row count changed. The safety copy, `~/dbs/elections-before-1997-2005-import/`, unpacks cleanly and matches the live database as it was before the import. The export changed only the new files, the manifest and 2010's comparison.
 
 The export rule above is now in force, until the PR is merged.
+
+## Run record, 2026-12-29 (all five done, each once)
+
+Nothing else held the database open. 1: the script made no new archive (unchanged since
+`elections-2026-12-29-080518.db.gz`); that one is copied into
+`~/dbs/elections-before-1997-2005-import/`, `gzip -t` OK, same SHA-256. 2: five parties
+created, none updated. 3: maps 26 (1997, 659 seats) and 27 (2005, 646 seats), 12 regions
+each. 4: elections 107285 to 107287, 9,696 votes. 5: the export's diff is the two maps,
+three result files and `map-modes.json` (three elections, 2010 totals-only against 2005,
+referendum moved, `creditsUrl`, five parties); no other file changed.

@@ -24,6 +24,7 @@ const DATA_BASE = page.dataBase || "data";
 
 const POLLTRACKER_RANGE_ATTR = "data-polltracker-range";
 const POLLTRACKER_VIEW_ATTR = "data-polltracker-view";
+const POLLTRACKER_BALLOT_ATTR = "data-polltracker-ballot";
 const POLLTRACKER_AXIS_CLASS = "maps-polltracker-axis";
 const POLLTRACKER_AXIS_LABEL_CLASS = "maps-polltracker-axis-label";
 const POLLTRACKER_PARTY_TOGGLE_CLASS = "maps-polltracker-party-toggle";
@@ -37,15 +38,17 @@ const pollTrackerChartWrap = document.getElementById("mapsPollTrackerChartWrap")
 // Container for the per-party checkbox toggles, built once per page load.
 const pollTrackerPartyControls = document.getElementById("mapsPollTrackerPartyControls");
 // Checkbox, shared by Seats and Votes — when checked, the chart shades 90% bands and the tooltip
-// lists the 90% range. The seat lines are the map count either way.
+// lists the 90% range. The seat lines are the seats each party wins either way.
 const pollTrackerShowUncertaintyInput = document.getElementById("mapsPollTrackerShowUncertainty");
 // The one view drawn: "seats", "votes", "chances" (being the largest party) or "majority".
 let chartView = "seats";
+// The ballot the Votes view draws where the data has both: "constituency" or "list".
+let voteBallot = "constituency";
 // The series field each chance view draws; Seats and Votes are not in it.
 const CHANCE_METRICS = { chances: "pLargest", majority: "pMaj" };
 
 /**
- * Wires the Uncertainty box, the view radios, and all [data-polltracker-range] buttons so each
+ * Wires the Uncertainty box, the view and ballot radios, and all [data-polltracker-range] buttons so each
  * change re-renders the chart; clicking a range button also updates the active button. Guards
  * each control against double-wiring via a dataset flag.
  * @returns {void}
@@ -63,6 +66,15 @@ export function wirePollTrackerControls() {
     radio.addEventListener("change", () => {
       if (!radio.checked) return;
       chartView = radio.getAttribute(POLLTRACKER_VIEW_ATTR);
+      if (state.view === "polltracker") renderPollTracker();
+    });
+    radio.dataset.wired = "true";
+  });
+  document.querySelectorAll(`[${POLLTRACKER_BALLOT_ATTR}]`).forEach((radio) => {
+    if (radio.dataset.wired === "true") return;
+    radio.addEventListener("change", () => {
+      if (!radio.checked) return;
+      voteBallot = radio.getAttribute(POLLTRACKER_BALLOT_ATTR);
       if (state.view === "polltracker") renderPollTracker();
     });
     radio.dataset.wired = "true";
@@ -114,23 +126,29 @@ export function renderPollTracker() {
 
 /**
  * Shows the controls the data and the selected view call for, and the note: Chances and Majority
- * are offered when the data has any chances, and the Uncertainty box on Seats or Votes when that
- * metric has bands.
+ * are offered when the data has any chances, the Uncertainty box on Seats or Votes when that
+ * metric has bands, and the ballot switch on Votes when the data has a list vote.
  * @returns {void}
  */
 function renderPollTrackerViewControls() {
-  const { chances } = pollTrackerCapabilities(state.pollTrackerData);
+  const { chances, listVotes } = pollTrackerCapabilities(state.pollTrackerData);
   document.getElementById("mapsPollTrackerChancesOption").hidden = !chances;
   document.getElementById("mapsPollTrackerMajorityOption").hidden = !chances;
   document.getElementById("mapsPollTrackerUncertaintyToggle").hidden = !pollTrackerBandsAvailable();
+  document.getElementById("mapsPollTrackerBallotSwitch").hidden = !(
+    chartView === "votes" && listVotes
+  );
   // Keeps the radios in step when opening a tracker resets the view.
   document.querySelectorAll(`[${POLLTRACKER_VIEW_ATTR}]`).forEach((radio) => {
     radio.checked = radio.getAttribute(POLLTRACKER_VIEW_ATTR) === chartView;
   });
+  document.querySelectorAll(`[${POLLTRACKER_BALLOT_ATTR}]`).forEach((radio) => {
+    radio.checked = radio.getAttribute(POLLTRACKER_BALLOT_ATTR) === voteBallot;
+  });
   const note = document.getElementById("mapsPollTrackerUncertaintyNote");
   const noted = chartView in CHANCE_METRICS || pollTrackerUncertaintyShown();
   note.hidden = !noted;
-  note.textContent = noted ? pollTrackerUncertaintyNote(chartView) : "";
+  note.textContent = noted ? pollTrackerUncertaintyNote(chartView, listVotes) : "";
 }
 
 /**
@@ -138,8 +156,21 @@ function renderPollTrackerViewControls() {
  * @returns {boolean}
  */
 function pollTrackerBandsAvailable() {
-  const { seatBands, voteBands } = pollTrackerCapabilities(state.pollTrackerData);
-  return (chartView === "seats" && seatBands) || (chartView === "votes" && voteBands);
+  const { seatBands, voteBands, listBands } = pollTrackerCapabilities(state.pollTrackerData);
+  const drawnVoteBands = pollTrackerListShown() ? listBands : voteBands;
+  return (chartView === "seats" && seatBands) || (chartView === "votes" && drawnVoteBands);
+}
+
+/**
+ * Whether the Votes view draws the list ballot: it is chosen and the data has one.
+ * @returns {boolean}
+ */
+function pollTrackerListShown() {
+  return (
+    chartView === "votes" &&
+    voteBallot === "list" &&
+    pollTrackerCapabilities(state.pollTrackerData).listVotes
+  );
 }
 
 /**
@@ -373,7 +404,8 @@ function pollTrackerXScale(visibleTimeline, innerWidth) {
 
 /**
  * Reshapes the per-party series down to just the visible window. Skips parties with no data.
- * The seats/votePct arrays are sliced to align positionally with visibleTimeline.
+ * The seats/votePct arrays are sliced to align positionally with visibleTimeline. While the list
+ * ballot is shown, votePct, voteLo and voteHi hold its values.
  * @param {string[]} selectedParties - party keys checked in the toggle list
  * @param {number} windowStart - index in the full timeline where the visible window begins
  * @returns {Array<{
@@ -386,15 +418,18 @@ function pollTrackerXScale(visibleTimeline, innerWidth) {
  * }>}
  */
 function pollTrackerSelectedSeries(selectedParties, windowStart) {
+  const [pctKey, loKey, hiKey] = pollTrackerListShown()
+    ? ["listPct", "listLo", "listHi"]
+    : ["votePct", "voteLo", "voteHi"];
   return selectedParties
     .map((partyKey) => pollTrackerDrawnData().seriesByParty.get(partyKey))
     .filter(Boolean)
     .map((series) => ({
       ...series,
       seats: series.seats.slice(windowStart),
-      votePct: series.votePct.slice(windowStart),
-      voteLo: (series.voteLo || []).slice(windowStart),
-      voteHi: (series.voteHi || []).slice(windowStart),
+      votePct: series[pctKey].slice(windowStart),
+      voteLo: (series[loKey] || []).slice(windowStart),
+      voteHi: (series[hiKey] || []).slice(windowStart),
       seatLo: (series.seatLo || []).slice(windowStart),
       seatHi: (series.seatHi || []).slice(windowStart),
       pMaj: (series.pMaj || []).slice(windowStart),
@@ -712,6 +747,7 @@ export async function activatePollTrackerMode() {
   document.body.classList.add("maps-polltracker-mode");
   // Reset before the fetch, so a view chosen while the data loads is kept.
   chartView = "seats";
+  voteBallot = "constituency";
   if (pollTrackerShowUncertaintyInput) pollTrackerShowUncertaintyInput.checked = false;
 
   const dataPath = manifest.parliamentFeatures[state.currentParliament].polltrackerDataPath;

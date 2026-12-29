@@ -67,7 +67,8 @@ class TrendUncertainty:
             vote and seat bounds, and the mean seats from the stored
             histogram, 1 dp) plus
             ``"pm"`` (P majority) and ``"pl"`` (P largest) when non-zero; a
-            zero probability is left out to keep the file small.
+            zero probability is left out to keep the file small. Holyrood's
+            list vote bounds are ``"lvl"`` and ``"lvh"``, where stored.
         hung: P(hung parliament).
     """
 
@@ -329,7 +330,8 @@ def trend_uncertainty(national: Mapping[str, object]) -> TrendUncertainty:
 
     Returns:
         Per party the 1 dp vote band, integer seat bounds, 1 dp mean seats and
-        non-zero P(majority) and P(largest), plus P(hung).
+        non-zero P(majority) and P(largest), plus P(hung). A Holyrood run's
+        ``list_vote`` gives each party its 1 dp list vote band too.
 
     Raises:
         PublicUncertaintyError: A published field is missing or malformed.
@@ -338,6 +340,8 @@ def trend_uncertainty(national: Mapping[str, object]) -> TrendUncertainty:
     parties: dict[str, dict[str, int | float]] = {}
     odds: dict[str, dict[str, object]] = {}
     block = _parties(national)
+    # Only Holyrood's runs have a second ballot.
+    list_bands = _mapping(national.get("list_vote", {}), "national.list_vote")
     for party_id in _sorted_ids(block, "national.parties"):
         where = f"national.parties.{party_id}"
         party = _mapping(block[party_id], where)
@@ -357,6 +361,10 @@ def trend_uncertainty(national: Mapping[str, object]) -> TrendUncertainty:
                 _histogram_seat_sum(start, counts) / simulations, TREND_MEAN_SEAT_DIGITS
             ),
         }
+        if party_id in list_bands:
+            fields["lvl"], fields["lvh"] = _share_band(
+                list_bands[party_id], f"national.list_vote.{party_id}"
+            )
         odds[party_id] = {}
         for key in ("pm", "pl"):
             probability = _probability(party.get(key), f"{where}.{key}")

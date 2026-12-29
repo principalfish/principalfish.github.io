@@ -131,7 +131,7 @@ This object is keyed by parliament. Current enabled features are:
 | Parliament | `features` |
 |-|-|
 | `westminster` | `predict`, `pollTracker`, `postcode` |
-| `holyrood` | `postcode` |
+| `holyrood` | `pollTracker`, `postcode` |
 | `us_house`, `us_presidential`, `us_senate` | `predict` |
 
 Holyrood retains prediction configuration and hides
@@ -147,9 +147,9 @@ Configuration retained under `predict` does not itself enable that feature.
 | `nextElectionYear` | Target year used by Predict labels and model construction. For Senate it also selects the export's live special elections. |
 | `nextElectionDate` | Optional countdown start-of-election date or timestamp; omitted or `null` disables the countdown. |
 | `nextElectionLabel` | Election name displayed in the countdown. |
-| `polltrackerDataPath` | Poll-tracker data path relative to the page's data directory. Currently configured for Westminster. |
+| `polltrackerDataPath` | Poll-tracker data path relative to the page's data directory. Currently configured for Westminster and Holyrood. Where the file has list vote shares (`lv`, Holyrood's), the tracker's Votes chart has a Constituency / List switch. |
 | `polltrackerDefaultParties` | Array of numeric party IDs checked initially in the poll tracker. |
-| `uncertaintyDataPath` | Optional path, relative to the page's data directory, of the current model run's uncertainty summary (`pf-uncertainty-v1`, below). Currently configured for Westminster as `results/prediction-uncertainty.json`. The current model run is the latest-dated one (by the date in its name, e.g. `UNS 2026-10-12`, then by database id; runs whose name has no date are never chosen), so re-running an older date does not replace it. The export writes that file only when the current run has full regional detail, and removes a stale one otherwise, so a missing file means "no uncertainty data": display falls back to the point projection. |
+| `uncertaintyDataPath` | Optional path, relative to the page's data directory, of the current model run's uncertainty summary (`pf-uncertainty-v1`, below). Currently configured for Westminster (`results/prediction-uncertainty.json`) and Holyrood (`results/holyrood-prediction-uncertainty.json`). The current model run is the latest-dated one (by the date in its name, e.g. `UNS 2026-10-12`, then by database id; runs whose name has no date are never chosen), so re-running an older date does not replace it. Westminster's export (for Holyrood, the model run) writes that file only when the current run has full regional detail, and removes a stale one otherwise, so a missing file means "no uncertainty data": display falls back to the point projection. |
 | `seatTrendsAvailable` | Optional flag enabling a seat-popup trends chart; currently configured for US presidential maps. |
 | `seatTrendsDataPath` | Trends JSON path used by that chart, relative to the page's data directory. |
 | `predict` | Nested prediction-model and input-grid configuration, described below. |
@@ -165,9 +165,9 @@ previous day, so use a bare date when that is unsuitable. The text is
 ### Uncertainty summary: `pf-uncertainty-v1`
 
 The export writes this file for Westminster. The Holyrood model run writes its own,
-`results/holyrood-prediction-uncertainty.json`, which no `uncertaintyDataPath` names yet.
-There seats are constituency and list together, vote shares are the constituency
-ballot's, and only constituencies have `u` rows.
+`results/holyrood-prediction-uncertainty.json`. There seats are constituency and list
+together, so the site shows the ranges on the Overall tab only; vote shares are the
+constituency ballot's, and only constituencies have `u` rows.
 
 The file at `uncertaintyDataPath` describes the run exported as the model
 election (for Westminster, `current-prediction`): the latest-dated model run. Vote shares are percentage
@@ -200,8 +200,9 @@ probability as a fraction. A `p` party with no row never won the seat in any
 simulation and its range stays below 0.5 points, so none was stored; a seat
 without `u` has no stored ranges at all.
 
-When every seat carries its winner's `win`, the map of the model election offers
-a "Shade by certainty" box, unticked on each page load. Ticked, each seat's
+When every seat on the map carries its winner's `win`, the map of the model election
+offers a "Shade by certainty" box, unticked on each page load. List seats are not on the
+map, so they count neither here nor in the legend. Ticked, each seat's
 winner colour is mixed with white in four steps by that chance (0.9 or more is
 the full colour, then 0.75, 0.6 and below), with a legend. Filters, zoom and the
 selected seat are kept. A choropleth hides the box and is not shaded.

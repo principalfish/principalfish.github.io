@@ -547,6 +547,135 @@ def test_summary_adds_rounded_bands_nonzero_odds_and_hung(
         assert private not in text
 
 
+def store_two_ballots(
+    db: Database,
+    path: Path,
+    scope: OutputScope,
+    day: int,
+    list_votes: list[dict[int, float]],
+    national: dict[str, object] | None = None,
+) -> None:
+    """One constituency, then each region's list votes repeated in all its list seats."""
+    seats = {seat.seat_name: seat.id for seat in db.get_seats_for_map(scope.map_id)}
+    rows = [
+        OutputVote(seats["Maine"], party, "", votes, index == 0)
+        for index, (party, votes) in enumerate({1: 60.0, 2: 40.0}.items())
+    ]
+    for region, (votes, copies) in enumerate(zip(list_votes, (3, 1)), start=1):
+        rows += [
+            OutputVote(seats[f"R{region} List {number}"], party, "", total, party == 2)
+            for number in range(1, copies + 1)
+            for party, total in votes.items()
+        ]
+    as_of = date(2026, 6, day)
+    replace_output(
+        path,
+        scope,
+        as_of,
+        f"{scope.name_prefix} {as_of}",
+        rows,
+        uncertainty=None if national is None else UncertaintyPayload(national),
+    )
+
+
+@pytest.fixture()
+def two_ballot_scope(db: Database) -> OutputScope:
+    """Two regions with a different number of list seats, and parties 1, 2 and 3."""
+    scope, _, parties = setup_scope(db, "holyrood")
+    assert [*parties, db.add_party("List only").id] == [1, 2, 3]
+    for number, copies in ((1, 3), (2, 1)):
+        region = db.add_region(scope.map_id, f"R{number}")
+        for seat in range(1, copies + 1):
+            db.add_seat(scope.map_id, f"R{number} List {seat}", region_id=region.id)
+    return scope
+
+
+def test_holyrood_list_shares_count_each_region_once(
+    db: Database, only_the_test_database: Path, two_ballot_scope: OutputScope
+) -> None:
+    store_two_ballots(
+        db,
+        only_the_test_database,
+        two_ballot_scope,
+        1,
+        [{1: 100, 2: 200, 3: 100}, {1: 500, 2: 100}],
+    )
+
+    (entry,) = reconstruct_trends(only_the_test_database, two_ballot_scope)
+
+    # 600, 300 and 100 of 1,000. Every list seat counted would give 800 of 1,800.
+    assert entry["parties"] == {
+        "1": {"s": 1, "v": 60.0, "lv": 60.0},
+        "2": {"s": 4, "v": 40.0, "lv": 30.0},
+        # Standing on the list alone.
+        "3": {"s": 0, "v": 0.0, "lv": 10.0},
+    }
+
+
+def test_a_party_off_the_list_has_a_list_share_of_nil(
+    db: Database, only_the_test_database: Path, two_ballot_scope: OutputScope
+) -> None:
+    store_two_ballots(
+        db, only_the_test_database, two_ballot_scope, 1, [{2: 200, 3: 100}, {2: 100}]
+    )
+
+    (entry,) = reconstruct_trends(only_the_test_database, two_ballot_scope)
+
+    # Standing in the constituency alone: nil on the list, not left out.
+    assert entry["parties"]["1"] == {"s": 1, "v": 60.0, "lv": 0.0}
+
+
+def test_holyrood_list_ranges_are_published_where_stored(
+    db: Database, only_the_test_database: Path, two_ballot_scope: OutputScope
+) -> None:
+    votes = [{1: 60.0, 2: 40.0}, {1: 60.0, 2: 40.0}]
+    without = national_block([1, 2])
+    stored = {**without, "list_vote": {"1": [55.04, 64.96], "2": [35.5, 44.25]}}
+    for day, national in ((1, without), (2, stored)):
+        store_two_ballots(
+            db, only_the_test_database, two_ballot_scope, day, votes, national
+        )
+
+    first, second = reconstruct_trends(only_the_test_database, two_ballot_scope)
+
+    for party in ("1", "2"):
+        assert "lv" in first["parties"][party]
+        assert not {"lvl", "lvh"} & set(first["parties"][party])
+    bands = {
+        party: (figures["lvl"], figures["lvh"])
+        for party, figures in second["parties"].items()
+    }
+    assert bands == {"1": (55.0, 65.0), "2": (35.5, 44.2)}
+
+
+def test_a_change_in_the_list_vote_alone_is_kept(
+    db: Database, only_the_test_database: Path, two_ballot_scope: OutputScope
+) -> None:
+    for day, share in ((1, 60.0), (2, 60.0), (3, 55.0), (4, 55.0), (5, 55.0)):
+        votes = [{1: share, 2: 100 - share}] * 2
+        store_two_ballots(db, only_the_test_database, two_ballot_scope, day, votes)
+
+    entries = reconstruct_trends(only_the_test_database, two_ballot_scope)
+
+    # The last run is always kept.
+    assert [(e["as_of_date"][-1], e["parties"]["1"]["lv"]) for e in entries] == [
+        ("1", 60.0),
+        ("3", 55.0),
+        ("5", 55.0),
+    ]
+
+
+def test_a_malformed_list_range_fails_reconstruction(
+    db: Database, only_the_test_database: Path, two_ballot_scope: OutputScope
+) -> None:
+    national = {**national_block([1, 2]), "list_vote": {"1": [70, 60]}}
+    store_two_ballots(
+        db, only_the_test_database, two_ballot_scope, 1, [{1: 60.0, 2: 40.0}], national
+    )
+    with pytest.raises(ValueError, match="list_vote.1.*share interval"):
+        reconstruct_trends(only_the_test_database, two_ballot_scope)
+
+
 def test_runs_without_a_summary_are_unchanged(
     db: Database, only_the_test_database: Path
 ) -> None:

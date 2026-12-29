@@ -27,9 +27,10 @@ export function firstChanceIndex(data) {
 }
 
 /**
- * Which optional views the data supports: 90% bands on seats, 90% bands on votes, and chances.
+ * Which optional views the data supports: 90% bands on seats, on votes and on list votes, a list
+ * ballot beside the constituency one, and chances.
  * @param {{seriesByParty: Map, hung?: Array<number|null>}} data
- * @returns {{seatBands: boolean, voteBands: boolean, chances: boolean}}
+ * @returns {{seatBands: boolean, voteBands: boolean, listBands: boolean, listVotes: boolean, chances: boolean}}
  */
 export function pollTrackerCapabilities(data) {
   const series = Array.from(data.seriesByParty.values());
@@ -40,17 +41,21 @@ export function pollTrackerCapabilities(data) {
   return {
     seatBands: hasBands("seatLo", "seatHi"),
     voteBands: hasBands("voteLo", "voteHi"),
+    listBands: hasBands("listLo", "listHi"),
+    listVotes: series.some((row) => row.listPct?.some(Number.isFinite)),
     chances: firstChanceIndex(data) >= 0,
   };
 }
 
 /**
  * The note under the tracker controls, shown on Chances and Majority, and on Seats or Votes while
- * their bands are drawn. The seat lines are the map count, with the bands around them.
+ * their bands are drawn. The seat lines are the seats each party wins, not the simulated mean,
+ * with the bands around them.
  * @param {"seats"|"votes"|"chances"|"majority"} view
+ * @param {boolean} [hasListSeats] - The chamber's seat totals include regional list seats.
  * @returns {string}
  */
-export function pollTrackerUncertaintyNote(view) {
+export function pollTrackerUncertaintyNote(view, hasListSeats = false) {
   const basis =
     "if an election were held today, conditional on current polls and the model's error assumptions.";
   if (view === "chances" || view === "majority") {
@@ -58,7 +63,8 @@ export function pollTrackerUncertaintyNote(view) {
     return `Chances of ${outcome} ${basis} Hung means no party wins a majority.`;
   }
   const seats = view === "seats";
-  const lead = seats ? "Seat lines show the seats each party wins on the map. " : "";
+  const counted = hasListSeats ? ", constituency and list together" : " on the map";
+  const lead = seats ? `Seat lines show the seats each party wins${counted}. ` : "";
   return `${lead}Shaded bands show 90% ${seats ? "seat" : "vote-share"} ranges (trailing average over up to ${BAND_SMOOTHING_POINTS} model updates) ${basis}`;
 }
 

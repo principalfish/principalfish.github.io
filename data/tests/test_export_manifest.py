@@ -34,6 +34,8 @@ from export.manifest import (
     build_map_modes_with_regions,
 )
 from export.uncertainty import UNCERTAINTY_FILENAME
+from models.holyrood.run_holyrood_uns_model import RESULT_FILE_NAME
+from models.support.trends import TREND_MODELS
 
 
 class TestSenateClassNextElection:
@@ -332,8 +334,8 @@ class TestSenateSpecialElections:
         assert result["23"]["senateSpecialElections"] == []
 
 
-def test_committed_westminster_shell_points_at_the_uncertainty_file() -> None:
-    """The flag the front end reads names the file the export writes."""
+def test_committed_shell_points_at_the_uncertainty_files() -> None:
+    """The flag the front end reads names the file the export or model run writes."""
     shell_path = (
         Path(__file__).resolve().parents[2]
         / "electionmaps"
@@ -347,11 +349,18 @@ def test_committed_westminster_shell_points_at_the_uncertainty_file() -> None:
         features["westminster"]["uncertaintyDataPath"]
         == f"results/{UNCERTAINTY_FILENAME}"
     )
-    assert all(
-        "uncertaintyDataPath" not in config
-        for key, config in features.items()
-        if key != "westminster"
+    holyrood = features["holyrood"]
+    assert holyrood["uncertaintyDataPath"] == (
+        f"results/{Path(RESULT_FILE_NAME).stem}-uncertainty.json"
     )
+    trends = Path(TREND_MODELS["holyrood"].relative_path)
+    assert holyrood["polltrackerDataPath"] == f"results/{trends.name}"
+    assert "pollTracker" in holyrood["features"]
+    # SNP, Labour, Conservative, Scottish Greens, Reform and Lib Dem; not Others (15).
+    assert holyrood["polltrackerDefaultParties"] == [8, 1, 4, 17, 2, 5]
+    # The forecast itself stays hidden, and has no prediction page.
+    assert holyrood["hiddenElectionIds"] == ["current-holyrood-prediction"]
+    assert "predict" not in holyrood["features"]
 
 
 class TestSenateBaselineOverrides:

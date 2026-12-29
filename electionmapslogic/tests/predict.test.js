@@ -1278,6 +1278,30 @@ describe("AMSPredict.project (two-pass constituency + D'Hondt list)", () => {
     expect(lists.every((s) => s.winner)).toBe(true);
   });
 
+  it("gives Others no list seat, however many votes it has, and keeps those votes", () => {
+    const votes = { snp: 5000, labour: 4000, others: 9000 };
+    const seats = buildSeats().map((seat) =>
+      Seat.isList(seat) ? new Seat({ ...seat, votes }) : seat,
+    );
+    state.comparisonElectionData = { currentSeats: seats };
+    const model = new AMSPredict(2026, config);
+    model.setActiveTab("constituency");
+    model.setShare("scotland", "labour", 70);
+    const lists = model.project().filter((seat) => Seat.isList(seat));
+
+    // Labour holds the three constituencies, so the SNP's quotients come first.
+    expect(lists.map((seat) => seat.winner)).toEqual([
+      "snp",
+      "snp",
+      "snp",
+      "snp",
+      "snp",
+      "labour",
+      "snp",
+    ]);
+    for (const seat of lists) expect(seat.votes.others).toBeCloseTo(9000);
+  });
+
   it("does not apply constituency swings to list votes when the list ballot is untouched", () => {
     const model = new AMSPredict(2026, config);
     // Big labour swing on the constituency ballot only; the list ballot is left at baseline.

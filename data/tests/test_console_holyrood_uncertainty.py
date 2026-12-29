@@ -942,12 +942,18 @@ def test_every_published_figure_is_in_the_console(
             low, _, high = json.loads(row["Simulated seats low / median / high"])
             assert row["Central seats"] == str(figures["s"])
             assert [low, high] == [figures["sl"], figures["sh"]]
-            assert float(row["Central constituency vote"]) == pytest.approx(
-                figures["v"], abs=0.051
-            )
+            # A party standing on the list alone is a dash here and 0 in the file.
+            central = row["Central constituency vote"].replace("-", "0")
+            assert float(central) == pytest.approx(figures["v"], abs=0.051)
             assert json.loads(
                 row["Simulated constituency vote interval"]
             ) == pytest.approx([figures["vl"], figures["vh"]], abs=0.051)
+            assert float(row["Central list vote"]) == pytest.approx(
+                figures["lv"], abs=0.051
+            )
+            assert json.loads(row["Simulated list vote interval"]) == pytest.approx(
+                [figures["lvl"], figures["lvh"]], abs=0.051
+            )
             assert float(row["Simulated mean seats"]) == pytest.approx(
                 figures["sm"], abs=0.051
             )

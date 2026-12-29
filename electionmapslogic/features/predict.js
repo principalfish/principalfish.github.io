@@ -306,6 +306,10 @@ export function projectSeat(baseSeat, swingsByRegionByParty, modelledPartyKeys, 
   return cloneBaselineSeat(baseSeat, { votes: projected, turnout: totalVotes, winner });
 }
 
+// "Others" is several parties' votes added up, so it can win no list seat. The forecast has the
+// same rule (OTHERS_PARTY_NAME in data/models/holyrood/run_holyrood_uns_model.py).
+const NO_LIST_SEAT_PARTY = "others";
+
 /**
  * Runs D'Hondt seat allocation for one AMS region, deducting constituency wins from
  * the divisor so list seats top up under-represented parties.
@@ -1387,8 +1391,9 @@ export class AMSPredict extends PredictModel {
    * Each region's list seats share an identical regional vote total (the source data duplicates
    * it across every list seat), so the divisor pool is read from the first projected seat in the
    * region; constituency wins from pass 1 seed the divisor so the list tops up under-represented
-   * parties. Returns one `Seat` per input list seat, in region order, each carrying its allocated
-   * winner (or null when the region had fewer parties with votes than seats).
+   * parties. "Others" keeps its votes but wins no seat. Returns one `Seat` per input list seat,
+   * in region order, each carrying its allocated winner (or null when the region had fewer
+   * parties that can win than seats).
    * @param {Seat[]} listBase - The baseline list seats (all regions).
    * @param {Map<string, Map<string, number>>} listSwings - Swing map for the list ballot.
    * @param {Map<string, Map<string, number>>} constWinsByRegion - normalised regionKey →
@@ -1414,6 +1419,7 @@ export class AMSPredict extends PredictModel {
       const voteSumByParty = new Map();
       const firstProj = projectedRegionList[0];
       Object.entries(firstProj?.votes || {}).forEach(([partyKey, voteCount]) => {
+        if (partyKey === NO_LIST_SEAT_PARTY) return;
         voteSumByParty.set(partyKey, Number(voteCount || 0));
       });
       const winners = dhondtAllocate(

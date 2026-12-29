@@ -2798,8 +2798,8 @@ class TestRunHolyroodSimulation:
         )
         trend = _read_json(outputs.trend)[0]["parties"]
         assert trend == {
-            str(first.id): {"s": 1, "v": 50.0},
-            str(second.id): {"s": 1, "v": 50.0},
+            str(first.id): {"s": 1, "v": 50.0, "lv": 50.0},
+            str(second.id): {"s": 1, "v": 50.0, "lv": 50.0},
         }
         payload = build_result_payload(
             output.const_projected,
@@ -3130,15 +3130,21 @@ class TestRunHolyroodSimulation:
         )
         # ``v`` is the constituency share. SNP gains 20 points in every seat. Labour's 20
         # are two fifths of its 50, so 33.3% becomes 20% and 66.7% becomes 40%. Scaled
-        # to sum to 100, Labour has 18.75% and 42.86%.
+        # to sum to 100, Labour has 18.75% and 42.86%. ``lv`` is the polls' list share.
         assert _read_json(outputs.trend) == [
             {
                 "election_id": election_id,
                 "election_name": "Holyrood UNS 2026-06-01",
                 "as_of_date": "2026-06-01",
                 "parties": {
-                    str(parties["Scottish National Party"]): {"s": 4, "v": 69.2},
-                    str(parties["Labour"]): {"s": 6, "v": 30.8},
+                    str(parties["Scottish National Party"]): {
+                        "s": 4,
+                        "v": 69.2,
+                        "lv": 20.0,
+                    },
+                    str(parties["Labour"]): {"s": 6, "v": 30.8, "lv": 65.0},
+                    # Standing on the list alone.
+                    str(parties["Conservative"]): {"s": 0, "v": 0.0, "lv": 15.0},
                 },
             }
         ]

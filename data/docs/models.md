@@ -86,11 +86,12 @@ insertion rolls back to the previous result; unrelated types/maps survive,
 including a same-name row whose global uniqueness causes replacement to fail.
 
 SQLite holds every successful date. Trend JSON is a derived, chronologically
-ordered series that retains a point whenever recorded vote share (`v`), seats
-or units won (`s`), or presidential electoral votes (`e`) change. Comparisons
-use the serialized vote-share precision. Westminster's and Holyrood's also keep the latest
-run, and a run where the ranges start, stop or were made with different settings, because
-the poll tracker breaks its lines there. Every publication reconstructs the
+ordered series that retains a point whenever recorded vote share (`v`, and
+Holyrood's list share `lv`), seats or units won (`s`), or presidential electoral
+votes (`e`) change. Comparisons use the serialized vote-share precision.
+Westminster's and Holyrood's also keep the latest run, and a run where the ranges
+start, stop or were made with different settings, because the poll tracker breaks
+its lines there. Every publication reconstructs the
 full scoped history, so changing a formerly compressed date can restore a
 previously omitted successor. Historical batches publish once at finalization.
 
@@ -401,7 +402,7 @@ in another format; if the two settings lead to one file, neither model runs.
 | `holyrood-prediction.json` | Every seat's result, and each constituency's vote ranges and chances (`u`) |
 | `holyrood-prediction-uncertainty.json` | National and regional ranges ([the format](../../electionmaps/data/map-modes.md#uncertainty-summary-pf-uncertainty-v1)). Vote ranges are the constituency ballot's; seats are constituency and list together |
 | `holyrood-prediction-meta.json` | The latest poll used |
-| `holyrood-trends.json` | The stored runs' national results, ranges and chances, leaving out runs that change nothing |
+| `holyrood-trends.json` | The stored runs' national results, ranges and chances, with the list vote beside the constituency vote, leaving out runs that change nothing |
 
 The first two share an `uncertaintyId`, so a page never shows one run's ranges beside
 another's result. A run without ranges removes the ranges file.

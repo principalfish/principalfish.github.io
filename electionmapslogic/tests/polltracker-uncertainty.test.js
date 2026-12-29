@@ -27,7 +27,13 @@ describe("poll tracker uncertainty display", () => {
   it("finds optional capabilities while retaining valid zero probabilities", () => {
     expect(
       pollTrackerCapabilities({ seriesByParty: new Map([["1", series]]), hung: [0, null] }),
-    ).toEqual({ seatBands: false, voteBands: true, chances: true });
+    ).toEqual({
+      seatBands: false,
+      voteBands: true,
+      listBands: false,
+      listVotes: false,
+      chances: true,
+    });
     expect(
       pollTrackerCapabilities({
         seriesByParty: new Map([["1", { seats: [2], votePct: [3] }]]),
@@ -36,6 +42,8 @@ describe("poll tracker uncertainty display", () => {
     ).toEqual({
       seatBands: false,
       voteBands: false,
+      listBands: false,
+      listVotes: false,
       chances: false,
     });
   });
@@ -282,7 +290,11 @@ describe("poll tracker uncertainty display", () => {
     expect(pollTrackerUncertaintyNote("seats")).toMatch(
       /^Seat lines show the seats each party wins on the map\. Shaded bands show 90% seat ranges \(trailing average over up to 5 model updates\)/,
     );
+    expect(pollTrackerUncertaintyNote("seats", true)).toMatch(
+      /^Seat lines show the seats each party wins, constituency and list together\. Shaded bands show 90% seat ranges/,
+    );
     expect(pollTrackerUncertaintyNote("votes")).toMatch(/^Shaded bands show 90% vote-share ranges/);
+    expect(pollTrackerUncertaintyNote("votes", true)).toBe(pollTrackerUncertaintyNote("votes"));
     expect(pollTrackerUncertaintyNote("chances")).toMatch(
       /^Chances of being the largest party if an election were held/,
     );

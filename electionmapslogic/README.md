@@ -33,7 +33,7 @@ for supported fields, selection rules, and shell transformations.
   (`pf-uncertainty-v1`: national and regional ranges, odds and seat histograms) when it
   has full detail; see the [manifest reference](../electionmaps/data/map-modes.md). The
   Holyrood model run writes the same as `results/holyrood-prediction-uncertainty.json`.
-  No page reads it yet, and only constituencies have `u`.
+  Only constituencies have `u`.
 	- optional seat keys, emitted only when they apply (older payloads have none of them):
 		- `ev`: Electoral College votes (presidential seats only)
 		- `c`: `false` for an uncalled seat (absent when called)

@@ -89,44 +89,47 @@
 
       <div id="mapsChoroplethLegend" class="maps-choropleth-legend" hidden></div>
 
-      <article id="mapsRegionCard" class="maps-region-card" hidden aria-label="List seats by region">
-        <table class="maps-region-table" aria-label="List seats by region">
-          <thead>
-            <tr class="maps-region-table-header-row">
-              <th class="maps-region-table-th">Region</th>
-              <th class="maps-region-table-th maps-region-table-th-seats">
-                Seats
-                <button type="button" id="mapsRegionCardToggle" class="maps-region-card-toggle" aria-label="Toggle region list">▼</button>
-              </th>
-            </tr>
-            <tr class="maps-region-table-collapsed-row">
-              <th class="maps-region-table-th maps-region-table-th-collapsed" colspan="2">
-                Show Regional Seats
-                <button type="button" id="mapsRegionCardToggle2" class="maps-region-card-toggle maps-region-card-toggle--show" aria-label="Show region list">▶</button>
-              </th>
-            </tr>
-          </thead>
-          <tbody id="mapsRegionTableBody"></tbody>
-        </table>
-      </article>
+      <!-- The region key is placed against the map, so it never covers the notes below. -->
+      <div class="maps-map-area">
+        <article id="mapsRegionCard" class="maps-region-card" hidden aria-label="List seats by region">
+          <table class="maps-region-table" aria-label="List seats by region">
+            <thead>
+              <tr class="maps-region-table-header-row">
+                <th class="maps-region-table-th">Region</th>
+                <th class="maps-region-table-th maps-region-table-th-seats">
+                  Seats
+                  <button type="button" id="mapsRegionCardToggle" class="maps-region-card-toggle" aria-label="Toggle region list">▼</button>
+                </th>
+              </tr>
+              <tr class="maps-region-table-collapsed-row">
+                <th class="maps-region-table-th maps-region-table-th-collapsed" colspan="2">
+                  Show Regional Seats
+                  <button type="button" id="mapsRegionCardToggle2" class="maps-region-card-toggle maps-region-card-toggle--show" aria-label="Show region list">▶</button>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="mapsRegionTableBody"></tbody>
+          </table>
+        </article>
 
-      <div id="mapsViewport" class="maps-viewport" aria-label="Map viewport">
-        <div class="maps-zoom-overlay" aria-label="Map zoom controls">
-          <button type="button" class="maps-icon-btn" data-map-action="zoom-out" aria-label="Zoom out">−</button>
-          <button type="button" class="maps-icon-btn" data-map-action="zoom-in" aria-label="Zoom in">+</button>
-          <button type="button" class="maps-icon-btn" data-map-action="reset-zoom" aria-label="Reset zoom">⟲</button>
-          <span id="mapsZoomValue" class="maps-zoom-value">100%</span>
+        <div id="mapsViewport" class="maps-viewport" aria-label="Map viewport">
+          <div class="maps-zoom-overlay" aria-label="Map zoom controls">
+            <button type="button" class="maps-icon-btn" data-map-action="zoom-out" aria-label="Zoom out">−</button>
+            <button type="button" class="maps-icon-btn" data-map-action="zoom-in" aria-label="Zoom in">+</button>
+            <button type="button" class="maps-icon-btn" data-map-action="reset-zoom" aria-label="Reset zoom">⟲</button>
+            <span id="mapsZoomValue" class="maps-zoom-value">100%</span>
+          </div>
+          <!-- Shown by dom.js renderCertaintyControls only for a saved run with seat chances. -->
+          <div id="mapsCertaintyCard" class="maps-certainty-card" hidden>
+            <label class="maps-certainty-toggle"><input id="mapsShadeByCertainty" type="checkbox"> Shade by certainty</label>
+            <div id="mapsCertaintyLegend" class="maps-certainty-legend" hidden></div>
+          </div>
+          <svg viewBox="0 0 1200 900" role="img" aria-label="Election map" class="maps-svg">
+            <g id="mapContent" class="maps-map-content">
+              <rect x="0" y="0" width="1200" height="900" rx="26" class="maps-water" />
+            </g>
+          </svg>
         </div>
-        <!-- Shown by dom.js renderCertaintyControls only for a saved run with seat chances. -->
-        <div id="mapsCertaintyCard" class="maps-certainty-card" hidden>
-          <label class="maps-certainty-toggle"><input id="mapsShadeByCertainty" type="checkbox"> Shade by certainty</label>
-          <div id="mapsCertaintyLegend" class="maps-certainty-legend" hidden></div>
-        </div>
-        <svg viewBox="0 0 1200 900" role="img" aria-label="Election map" class="maps-svg">
-          <g id="mapContent" class="maps-map-content">
-            <rect x="0" y="0" width="1200" height="900" rx="26" class="maps-water" />
-          </g>
-        </svg>
       </div>
 
       <!-- Notes below the map: the latest poll used and, for a run with stored simulations,

@@ -39,7 +39,9 @@ block, or one whose budget is not Westminster's, counts as polled here. (Holyroo
 unpolled runs: without a constituency poll its model stops.)
 
 For Holyrood ``s``, ``sl``, ``sh``, ``sm`` and the chances count constituency and list
-seats together, and ``v``, ``vl`` and ``vh`` are the constituency vote.
+seats together, and ``v``, ``vl`` and ``vh`` are the constituency vote. The list vote is
+``lv`` (1 dp), counted once a region, with its band ``lvl``/``lvh`` where the run stored
+one. Every party of a run with list votes has ``lv``. No other model has these keys.
 """
 
 from __future__ import annotations
@@ -137,6 +139,9 @@ TREND_MODELS = {
 # where summaries start, stop or were made differently.
 _SIMULATED_TYPES = frozenset({"model_uns", "holyrood_uns"})
 
+# Holyrood's regional list seats, by name.
+_LIST_SEAT = re.compile(r"\bList\s+\d+$", re.IGNORECASE)
+
 
 def default_trend_path(model: str) -> Path:
     return Path(__file__).resolve().parents[3] / TREND_MODELS[model].relative_path
@@ -198,10 +203,19 @@ def reconstruct_trends(sqlite_path: Path, scope: OutputScope) -> list[TrendEntry
         # when that same election contains its parent, so orphan districts count.
         seats = list(
             conn.execute(
-                "SELECT id,seat_name FROM seats WHERE map_id=?", (scope.map_id,)
+                "SELECT id,seat_name,region_id FROM seats WHERE map_id=? ORDER BY id",
+                (scope.map_id,),
             )
         )
-        id_by_name = {name: seat_id for seat_id, name in seats}
+        id_by_name = {name: seat_id for seat_id, name, _ in seats}
+        # Every list seat of a region stores the region's whole list vote, so one
+        # seat a region is counted.
+        list_seat_by_region: dict[int, int] = {}
+        if scope.election_type == "holyrood_uns":
+            for seat_id, name, region_id in seats:
+                if region_id is not None and _LIST_SEAT.search(name):
+                    list_seat_by_region.setdefault(region_id, seat_id)
+        list_ballot = set(list_seat_by_region.values())
         ev_by_election: dict[int, dict[str, int]] = {}
         if is_presidential:
             election_columns = {
@@ -246,44 +260,52 @@ def reconstruct_trends(sqlite_path: Path, scope: OutputScope) -> list[TrendEntry
             }
         conn.execute(
             "CREATE TEMP TABLE trend_seats "
-            "(id INTEGER PRIMARY KEY, popular INTEGER, parent_id INTEGER)"
+            "(id INTEGER PRIMARY KEY, popular INTEGER, parent_id INTEGER, "
+            "list_ballot INTEGER)"
         )
         conn.executemany(
-            "INSERT INTO trend_seats VALUES (?,?,?)",
+            "INSERT INTO trend_seats VALUES (?,?,?,?)",
             (
                 (
                     seat_id,
                     int(
                         not (
                             scope.election_type == "holyrood_uns"
-                            and re.search(r"\bList\s+\d+$", name, re.IGNORECASE)
+                            and _LIST_SEAT.search(name)
                         )
                     ),
                     id_by_name.get(parent_seat_name(name))
                     if scope.election_type == "us_presidential_model"
                     else None,
+                    int(seat_id in list_ballot),
                 )
-                for seat_id, name in seats
+                for seat_id, name, _ in seats
             ),
         )
         metrics: dict[int, dict[str, dict[str, int | float]]] = {
             eid: {} for eid in elections
         }
-        for eid, pid, votes, elected, has_popular in conn.execute(
+        list_votes: dict[int, dict[str, float]] = {eid: {} for eid in elections}
+        for eid, pid, votes, elected, has_popular, party_list_votes in conn.execute(
             "SELECT e.id,v.party_id,SUM(CASE WHEN t.popular=1 "
             "AND (t.parent_id IS NULL OR NOT EXISTS "
             "(SELECT 1 FROM votes p WHERE p.election_id=e.id "
             "AND p.seat_id=t.parent_id)) THEN v.vote_total ELSE 0 END),"
             "SUM(CASE WHEN v.elected THEN 1 ELSE 0 END),"
-            "MAX(t.popular) "
+            "MAX(t.popular),"
+            "SUM(CASE WHEN t.list_ballot=1 THEN v.vote_total ELSE 0 END) "
             "FROM elections e JOIN votes v ON v.election_id=e.id "
             "JOIN seats s ON s.id=v.seat_id JOIN trend_seats t ON t.id=s.id "
             "WHERE e.type=? AND e.map_id=? GROUP BY e.id,v.party_id",
             (scope.election_type, scope.map_id),
         ):
             if eid in metrics and (
-                scope.election_type != "holyrood_uns" or has_popular or elected
+                scope.election_type != "holyrood_uns"
+                or has_popular
+                or elected
+                or party_list_votes
             ):
+                list_votes[eid][str(pid)] = float(party_list_votes or 0)
                 metrics[eid][str(pid)] = {"s": int(elected), "v": float(votes)}
                 if scope.election_type == "us_presidential_model":
                     metrics[eid][str(pid)]["e"] = 0
@@ -319,6 +341,10 @@ def reconstruct_trends(sqlite_path: Path, scope: OutputScope) -> list[TrendEntry
             total = sum(party["v"] for party in parties.values())
             for party in parties.values():
                 party["v"] = round(party["v"] / total * 100.0, 1) if total > 0 else 0.0
+            list_total = sum(list_votes[eid].values())
+            if list_total > 0:
+                for party_id, votes in list_votes[eid].items():
+                    parties[party_id]["lv"] = round(votes / list_total * 100.0, 1)
             summary: TrendUncertainty | None
             if eid not in unpolled:
                 seen_polled = True

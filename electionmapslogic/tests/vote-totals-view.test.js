@@ -289,6 +289,21 @@ describe.skipIf(!JSDOM)("actual vote totals table", () => {
     expect(describedBy()).toBe("mapsSenateForecastComparison mapsUncertaintyBasis");
   });
 
+  it("shows Holyrood's ranges on the All tab only, for Scotland and for one region", () => {
+    for (const region of ["all", "london"]) {
+      state.mapFilters.region = region;
+      for (const mode of ["all", "constituency", "list", "all"]) {
+        state.voteTotals.mode = mode;
+        renderVoteTotals(summary, comparison);
+        const shown = mode === "all";
+        expect(header()).toEqual(shown ? RANGE_HEADER : PLAIN_HEADER);
+        expect(document.querySelectorAll("#mapsVoteTotalsBody .seat-range-col")).toHaveLength(
+          shown ? 3 : 0,
+        );
+      }
+    }
+  });
+
   describe("without stored simulations the table is unchanged", () => {
     function expectPlain() {
       expect(header()).toEqual(PLAIN_HEADER);

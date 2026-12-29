@@ -25,6 +25,7 @@ import {
   certaintyColour,
   certaintyShown,
   mixWithWhite,
+  seatsOnMap,
   seatUncertaintyText,
   uncertaintyForTotals,
   uncertaintyRange,
@@ -2569,7 +2570,7 @@ const CERTAINTY_LEGEND_PARTIES = 3;
 /**
  * Shows the "Shade by certainty" box when the current map can be shaded, and its legend while
  * the shading is on. Each legend row has the step in the colours of the parties winning most of
- * the seats the filters leave coloured (of all seats when they leave none), beside its
+ * the map's seats the filters leave coloured (of them all when they leave none), beside its
  * percentages in words. A choropleth hides the box but keeps the tick, so the shading returns
  * with the winner colours.
  * @returns {void}
@@ -2583,8 +2584,8 @@ function renderCertaintyControls() {
     certaintyLegend.innerHTML = "";
     return;
   }
-  const visible = state.mapSeatsVisible.seats;
-  const seats = visible.length ? visible : state.electionData.currentSeats;
+  const visible = seatsOnMap(state.mapSeatsVisible.seats);
+  const seats = visible.length ? visible : seatsOnMap(state.electionData.currentSeats);
   const seatsWon = new Map();
   for (const { winner } of seats) {
     seatsWon.set(winner, (seatsWon.get(winner) || 0) + 1);

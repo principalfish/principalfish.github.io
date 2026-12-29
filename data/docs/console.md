@@ -194,7 +194,8 @@ Each page says what is missing; to fill it in, run the model for that date again
 | `holyrood-prediction.json` | Each seat's winner and votes | `/holyrood/outputs/<id>` |
 | | A constituency's vote ranges and chances (`u`) | Results, under Constituencies |
 | `holyrood-prediction-uncertainty.json` | Seat and vote ranges, mean seats (`mean`, and `m` as whole seats), chances, seat histograms | Results |
-| `holyrood-trends.json` | Each date's seats, vote, ranges and chances | Results for that run |
+| `holyrood-trends.json` | Each date's seats, constituency vote, ranges and chances | Results for that run |
+| | Each date's list vote (`lv`) and its range (`lvl`, `lvh`) | Results for that run |
 | `holyrood-prediction-meta.json` | The latest poll used | Error budget |
 
 The console shows more decimal places than the files. On an output's own page the two

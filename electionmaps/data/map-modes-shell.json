@@ -133,6 +133,7 @@
     },
     "holyrood": {
       "features": [
+        "pollTracker",
         "postcode"
       ],
       "hiddenElectionIds": [
@@ -143,6 +144,16 @@
       "nextElectionYear": 2031,
       "nextElectionDate": null,
       "nextElectionLabel": "Holyrood election",
+      "polltrackerDataPath": "results/holyrood-trends.json",
+      "uncertaintyDataPath": "results/holyrood-prediction-uncertainty.json",
+      "polltrackerDefaultParties": [
+        8,
+        1,
+        4,
+        17,
+        2,
+        5
+      ],
       "predict": {
         "model": "ams",
         "title": "User Input (constituency swing + D'Hondt list)",

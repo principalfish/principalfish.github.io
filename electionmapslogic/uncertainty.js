@@ -118,14 +118,21 @@ export function certaintyColour(colour, chance) {
   return mixWithWhite(colour, CERTAINTY_STEPS.find((step) => chance >= step.min).strength);
 }
 
+/** The seats with a place on the map: list seats have none, and no chance of their own. */
+export function seatsOnMap(seats) {
+  return seats.filter((seat) => !seat.isListSeat());
+}
+
 /**
- * Whether the map can be shaded by certainty: a saved run whose called seats all carry their
- * winner's chance, coloured by winner rather than as a choropleth. A run missing any of those
- * chances is not offered, because no step would be true of the seat without one.
+ * Whether the map can be shaded by certainty: a saved run whose called seats on the map all carry
+ * their winner's chance, coloured by winner rather than as a choropleth. A run missing any of
+ * those chances is not offered, because no step would be true of the seat without one.
  */
 export function certaintyAvailable(state) {
   if (!activeUncertainty(state) || state.choroplethConfig?.enabled) return false;
-  const called = state.electionData.currentSeats.filter((seat) => seat.fillKind() === "called");
+  const called = seatsOnMap(state.electionData.currentSeats).filter(
+    (seat) => seat.fillKind() === "called",
+  );
   return called.length > 0 && called.every((seat) => seat.u[seat.winner]);
 }
 

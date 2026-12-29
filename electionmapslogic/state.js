@@ -621,6 +621,11 @@ export class Seat {
     return listSeatRegexFor(state.mapConfig?.listSeatPattern).test(seat?.seat || "");
   }
 
+  /** Whether this is a regional list seat; see {@link Seat.isList}. */
+  isListSeat() {
+    return Seat.isList(this);
+  }
+
   // ── Seat data utilities ────────────────────────────────────────────────────
 
   /**

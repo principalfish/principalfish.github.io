@@ -1,18 +1,11 @@
 # Resume point — read this first
 
 ## Where we are
-Piece 2 of 7: written, reviewed (one round and re-check, nothing standing), not committed.
-A recheck of disputed vote figures found more errors in Parliament's pages. Full per-seat
-results: recheck2/per_seat_results.csv in the builder session's scratchpad.
-
-## The pending decision (exact)
-Piece 2 review, with Phil (nothing committed):
-1. Approve piece 2? List to look over: `analysis/vote-corrections-applied.md` (94 lines, 87 seats).
-2. One low finding: four added candidates' names aren't pinned by a test. Recommended: fix it first.
-Seat and vote totals and the match with the maps were recounted by the planner and agree.
+Piece 2 of 7: approved by Phil ("Approve, fix the gap"). The builder is adding the missing test, then commits and pushes.
 
 ## Next step
-Piece 2 (first unticked checkpoint): apply the answer, light re-check, review request.
+When it reports the commit: ingest, check it on origin, tick piece 2 on issue 95, report the cost,
+then brief piece 3 and ask Phil whether to start it. Piece 3 has no go-ahead yet.
 
 ## Don't
 - Add shape files or fetched pages to the repo, or write to the live database.

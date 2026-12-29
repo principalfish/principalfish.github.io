@@ -12,7 +12,7 @@ The site's Holyrood forecast is hidden, has no ranges, and is built on polls tha
 
 ## Plan
 
-_2026-12-29 · 7 of 11 pieces done, stored polls repaired · now: waiting for the go-ahead to correct the regions in the database_
+_2026-12-29 · 7 of 11 pieces done, stored polls repaired · regions corrected in the database · now: piece 8 waiting to start_
 
 - [x] **1/11 Read the Wikipedia tables properly** · 5c4de288
   Read merged cells and footnoted headings correctly, and warn when a poll looks wrong.
@@ -27,7 +27,7 @@ _2026-12-29 · 7 of 11 pieces done, stored polls repaired · now: waiting for th
 - [x] **6/11 Test on past elections** · cf647af8
   Run the model on 2016, 2021 and 2026 and report how it did.
 - [x] **7/11 Put constituencies in their right regions** · a98e7cf2
-  Correct five constituencies stored in the wrong region, in the data and on the map, and use published figures for the 2021 result on the 2026 boundaries.
+  Correct five constituencies stored in the wrong region, in the data and on the map, and use published figures for the 2021 result on the 2026 boundaries. The database was corrected on 29 December 2026.
 - [ ] **8/11 Store and export the ranges** · not started
   Save the ranges with each run and write the files the site needs.
 - [ ] **9/11 Console: results, error budget, history and simulations** · not started

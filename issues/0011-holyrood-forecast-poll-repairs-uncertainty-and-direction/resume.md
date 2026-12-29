@@ -21,10 +21,10 @@ Pieces 1 to 9 are committed and pushed (last `3be52399`), and live step L1 (with
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
 ## The pending decision (exact)
-None right now. Piece 9 is committed (Phil: "Pages fine, commit"). Next: brief Phil on piece 10 and get their go-ahead. The review console copy is still in the builder's scratchpad because a server was running from it on port 5066; remove it once that is stopped.
+None. Piece 9 is committed (`3be52399`) and checked. Phil started piece 10 ("continue with piece 10", 2026-12-29) with the choices in `decisions.md`, and the builder is on it. Phil's review console was still running on port 5066 at 22:21; the builder removes that copy once it is stopped.
 
-## Next: piece 10, the site
-Choices to brief: the tracker's default parties (builder recommends SNP, Conservative, Labour, Green, Reform and Lib Dem on, Alba and Others off); how Phil reviews it in a browser (a scratch copy of the site with a scratch Holyrood export on a spare port); whether issue 0010 should be merged first, because both branches change `map-modes-shell.json`, `map-modes.json`, `map-modes.md`, `dom.js`, `state.js` and the bundles.
+## Next
+When the builder reports piece 10: ingest, check, and brief Phil on its manual review, a scratch copy of the site in a browser. Before piece 11: PR 99 merged by Phil, then master merged into this branch.
 
 At the end of the branch: regenerate Westminster's `uncertainty_validation_report.json`, with its own go-ahead.
 

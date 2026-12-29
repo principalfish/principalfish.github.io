@@ -12,7 +12,7 @@ The site's Holyrood forecast is hidden, has no ranges, and is built on polls tha
 
 ## Plan
 
-_2026-12-29 · 8 of 11 pieces done, stored polls repaired · regions corrected in the database · now: piece 9 approved, being committed_
+_2026-12-29 · 9 of 11 pieces done, stored polls repaired · regions corrected in the database · now: piece 10_
 
 - [x] **1/11 Read the Wikipedia tables properly** · 5c4de288
   Read merged cells and footnoted headings correctly, and warn when a poll looks wrong.
@@ -30,9 +30,9 @@ _2026-12-29 · 8 of 11 pieces done, stored polls repaired · regions corrected i
   Correct five constituencies stored in the wrong region, in the data and on the map, and use published figures for the 2021 result on the 2026 boundaries. The database was corrected on 29 December 2026.
 - [x] **8/11 Store and export the ranges** · 58ae43c0
   Save the ranges with each run and write the files the site needs.
-- [ ] **9/11 Console: results, error budget, history and simulations** · in progress
+- [x] **9/11 Console: results, error budget, history and simulations** · 3be52399
   Show every step of the forecast in the data console.
-- [ ] **10/11 The site: ranges, shading and tracker** · not started
+- [ ] **10/11 The site: ranges, shading and tracker** · in progress
   Seat ranges, map shading and the poll tracker for Holyrood.
 - [ ] **11/11 Go live** · not started
   Import this cycle's polls, build the daily forecasts since 26 June 2026 and publish.

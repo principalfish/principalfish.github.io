@@ -40,6 +40,8 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **Piece 8 is approved, with its three small findings fixed first.** (Phil, 2026-12-29: "Fix all, then commit") A stored run with a far-future date is handled in the docs, not by rejecting future dates. Runs with hand-entered shares still become the current forecast.
 - **Piece 9 is started as one piece, not split.** (Phil, 2026-12-29: "Keep as one piece") The full error budget, by party and region, is saved with each run; Phil was told that this choice includes it. The numbering stays at eleven pieces.
 - **Piece 9 is approved after the manual review of the console pages, with its three small findings fixed first.** (Phil, 2026-12-29: "Pages fine, commit")
+- **Piece 10 is started.** (Phil, 2026-12-29: "continue with piece 10", then three choices, each the recommended one) The poll tracker opens with SNP, Labour, Conservative, Green, Reform and Lib Dem ticked and Others unticked. Its Votes chart opens on Constituency.
+- **The 1987 maps branch (PR 99) merges first.** (Phil, 2026-12-29: "Start now, 1987 first") Piece 10 doesn't wait for it, but this branch takes master in once PR 99 is merged and before piece 11 goes live. Phil merges.
 
 ## Open
 None.

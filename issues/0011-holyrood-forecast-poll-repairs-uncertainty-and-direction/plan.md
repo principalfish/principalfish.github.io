@@ -140,6 +140,7 @@ Rejected:
 
 10. The site: ranges, shading and tracker
    - Files: `EL/uncertainty.js`, `EL/dom.js`, `EL/features/polltracker*.js`, `EL/features/predict.js`; `electionmaps/data/map-modes-shell.json`, `map-modes.md`; both bundles; `data/models/support/trends.py`; Vitest and pytest
+   - Decided at the start (Phil, 2026-12-29): the tracker opens with SNP, Labour, Conservative, Green, Reform and Lib Dem ticked, Others unticked; the Votes chart opens on Constituency; piece 10 does not wait for PR 99.
    - What: leave list seats out of the shading and its legend. The tracker's Votes chart gets a Constituency / List switch where the data has both, so the trends file carries list shares. Manifest settings for the tracker, its default parties and the ranges file. Leave Others out of the list allocation in the prediction code too, so it matches the forecast. The forecast stays hidden until piece 11.
    - Depends on: 8
    - Acceptance: driven headlessly with Holyrood data, the All tab shows ranges, the shading box appears and colours 73 constituencies, and all four tracker charts draw. Westminster and US pages are unchanged.
@@ -148,6 +149,7 @@ Rejected:
 
 11. Go live
    - Files: `electionmaps/data/` (exported files), `map-modes-shell.json`; `data/docs/`
+   - Before it starts: PR 99 (issue 0010, the 1987 maps) is merged by Phil, then master is merged into this branch, the clashes settled and both bundles rebuilt. (Phil, 2026-12-29: "Start now, 1987 first")
    - What: import this cycle's polls, build a forecast for each day from 26 June 2026, unhide the forecast and export.
    - Depends on: 1 to 10
    - Acceptance: the exported forecast matches the stored one, and the tracker runs from 26 June to the latest run.

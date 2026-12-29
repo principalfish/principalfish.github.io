@@ -34,7 +34,7 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **The wrong regions are corrected in this issue, as a new piece 7.** (Phil, 2026-12-29: "Add the piece") The old pieces 7 to 10 become 8 to 11. Correcting the database is its own live step, L1b, with its own go-ahead.
 
 ## Open
-None.
+- **The 2021 result on the 2026 boundaries.** Its list seats are worked out from wrong winners, and its votes differ from the published recast. In piece 7: use Hanretty's published figures (recommended), only count the winners properly, or leave it? See `plan.md` Notes.
 
 ## Assumed
 - The tracker starts at the first poll of this cycle, 26 June 2026.

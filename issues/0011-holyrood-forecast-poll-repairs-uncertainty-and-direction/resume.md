@@ -1,7 +1,7 @@
 # Resume point — read this first
 
 ## Where we are
-Pieces 1 to 6 are committed and pushed, and live step L1 is done (`5c4de288`, `fe953def`, `2350a451`, `f8868766`, `2f4e01c1`, `cf647af8`); draft PR 98 is open. The builder (session `local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8`) is waiting with a clean worktree, branch `claude/holyrood-forecast-poll-repairs-uncertainty-and-dir-f2b36c`. State `building`.
+Pieces 1 to 6 are committed and pushed (last `cf647af8`), and live step L1 is done; draft PR 98 is open. The builder (session `local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8`) is waiting with a clean worktree. State `building`.
 
 ## How it got here — decisions already answered, in order
 1. 2026-12-28 — What the site shows → forecast with ranges, and a poll tracker
@@ -21,7 +21,7 @@ Pieces 1 to 6 are committed and pushed, and live step L1 is done (`5c4de288`, `f
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
 ## The pending decision (exact)
-None on piece 6: Phil approved it on 2026-12-29 ("I've read it, commit"). It is committed and pushed (`cf647af8`) and checkpoint 6 is ticked. Next for the planner: check it, report its cost, and brief Phil on piece 7.
+Phil was briefed on piece 7 and asked which 2021 figures it should use (`decisions.md`, Open). Either answer also starts piece 7; L1b keeps its own go-ahead.
 
 ## Next: piece 7, the wrong regions
 Phil, 2026-12-29: "Add the piece". It is piece 7 in `plan.md`, with live step L1b; the old 7 to 10 are now 8 to 11. Not started: brief Phil, and tell the issue 0010 planner chat before L1b.

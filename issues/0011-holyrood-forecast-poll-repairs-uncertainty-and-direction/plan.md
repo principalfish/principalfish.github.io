@@ -199,7 +199,7 @@ Rejected:
 - [x] L1b. Regions corrected in the database
 - [x] 8. Prediction, ranges and trends files agree
 - [x] 9. Console pages traced
-- [ ] 10. Page checked with Holyrood data
+- [x] 10. Page checked with Holyrood data
 - [ ] 11. Ranges by ballot equal the run's own simulations
 - [ ] 12. Predict 2031 matches the forecast's rule
 - [ ] 13. Forecast live on the branch (L2, L3, L4)
@@ -247,3 +247,4 @@ After each piece: `./check.sh` from the repo root, `git diff --check`, and `npm 
 - For piece 10: once the trends file carries list shares, add them to the table in `data/docs/console.md` of where each public figure is shown, and to its test.
 - Piece 10, paused for Phil's browser review: beyond the plan's file list it also changed `state.js` (`Seat.isListSeat`), `fragments/polltracker.html` and `data/models/support/public_uncertainty.py` (list ranges, only where a run stored them). Ranges on All only needed no engine change. The Holyrood trends file is written by the model runner (or `scripts/rebuild_model_trends.py --model holyrood --map-id 12`), not by the export, so L3 writes it and the prediction files into the worktree.
 - Plan grown from 11 to 14 pieces by Phil on 2026-12-29 ("Yes, use that plan"), after trying the site copy: 11 (ranges by ballot) and 12 (Predict 2031) are new, go live moved from 11 to 13, and 14 (credits) is last. Commits 7 to 9 say "n/11".
+- Piece 10 committed as `1abb3cd9` and pushed (Phil: "Fix both, then commit"). The region key moved into a `.maps-map-area` wrapper around the map (its only effect on Westminster and US pages is that wrapper); its width cap and the shading box's were worked out from font metrics, not seen in a browser, so piece 11's review should check the key at about 981 to 1175px and at 641px. The key now sits under the seat popup (it was above it).

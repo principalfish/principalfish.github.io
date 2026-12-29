@@ -171,3 +171,7 @@
 | round | coverage | low | test | verified | fixed | `data/models/support/trends.py:344` | No test that a party standing only in constituencies has a list share of 0 |
 | round | docs | low | docs | verified | fixed | `data/docs/models.md:89` | The list of what keeps a trend point did not name the list share |
 | round | coverage | medium | cleanup | dropped | - | `electionmaps/data/map-modes.json:258` | Manifest not re-exported: deliberate, as the export into the repo is step L4 |
+| manual | user | medium | defect | verified | fixed | `electionmapslogic/maps.css:804` | The region key covered the notes under the map ("key over credit bottom right") |
+| manual | user | low | cleanup | verified | fixed | `electionmapslogic/features/polltracker-uncertainty.js:64` | The Seats note said Holyrood's seats were all "on the map" ("Fix both, then commit") |
+| re-check | correctness | low | defect | verified | fixed | `electionmapslogic/maps.css:813` | The moved key could be cut off on the right at window widths of about 981 to 1175px |
+| re-check | correctness | low | docs | verified | fixed | `electionmapslogic/features/polltracker-view.js:41` | Two comments still called the seat lines the map count |

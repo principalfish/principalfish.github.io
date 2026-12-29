@@ -135,3 +135,16 @@
 | manual | user | low | docs | verified | fixed | `electionmaps/credits.html` | Detail of what was edited left out |
 | round | coverage | low | test | verified | fixed | `data/tests/test_credits_page.py` | The ONS section's licence link was not asserted |
 
+## review 01 · 2026-12-29
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | docs | medium | docs | verified | open | `electionmaps/credits.html:112` | Says the 1983 seats were still in use in 1992 except around Milton Keynes; other small changes are left out (also `data/importers/results/westminster/geometry/constituency_sources.py:20`) |
+| round | docs | low | docs | verified | open | `data/README.md:22` | The importers row omits Westminster's `geometry/` builder and fetch-and-convert scripts |
+| round | common-mistakes | low | defect | verified | open | `data/importers/results/westminster/geometry/build_constituency_topojson.py:633` | mapshaper writes over the committed map before `check_built_map` runs |
+| round | coverage | low | test | verified | open | `data/importers/results/westminster/geometry/build_constituency_topojson.py:745` | No test covers the choices in `main()`: fetch or raw, which build, output names |
+| round | common-mistakes | low | defect | verified | open | `data/importers/results/westminster/fetch_historic_results.py:237` | A negative chunk size raises a ValueError that is not caught, so a traceback instead of "Stopped" |
+| round | correctness | low | cleanup | verified | open | `data/importers/results/westminster/convert_historic_results.py:541` | `REGIONS_1992` looks left over now the 1992 map exists |
+| round | correctness | low | cleanup | verified | skipped | `data/export/legacy.py:169` | The "2019 (changed boundaries)" credit comes from a row no importer creates |
+| round | common-mistakes | - | cleanup | dropped | - | `data/importers/results/westminster/convert_historic_results.py:924` | Four inputs written in place one after another — dropped: all are checked before any write, and each file stands alone |
+| round | common-mistakes | - | cleanup | dropped | - | `data/importers/results/westminster/geometry/build_constituency_topojson.py:136` | `.part` file left after a failed fetch — dropped: useful after a hash failure, and overwritten by the next fetch |

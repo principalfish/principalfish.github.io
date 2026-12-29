@@ -21,12 +21,15 @@ Pieces 1 to 8 are committed and pushed (last `58ae43c0`), and live step L1 is do
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
 ## The pending decision (exact)
-None. Phil started piece 9 as one piece ("Keep as one piece", 2026-12-29), with the full error budget saved, and the builder is on it.
+Has Phil looked at the Holyrood console pages, and may piece 9 be committed, with its three low re-check findings fixed first (two tests, one line of wording)? Asked on 2026-12-29. Uncommitted in the builder's worktree. Manual review: relay an approval only when Phil's words say they opened the pages.
 
-Next: when the builder reports, ingest, check, and brief Phil on the manual review: the Holyrood console pages against a database copy with a fresh run, because the one stored live run has no ranges. Relay an approval only when Phil's words say they looked at the pages.
+Start the review copy (sealed, own database, port 5066, Ctrl+C stops it; in /tmp, so a reboot removes it and the builder rebuilds it):
+`bash /tmp/claude-1000/-home-philiph-workspace-principalfish-github-io--claude-worktrees-holyrood-forecast-poll-repairs-uncertainty-and-dir-f2b36c/5490dcb2-318a-4c03-932d-be03d7cc140f/scratchpad/review-console/start.sh`
 
-## Next: piece 9, the console pages
-Not started. Phil to be briefed on two choices: save the per-party and regional error budgets (builder recommends yes), and split the piece in two (recommends yes). Its manual review needs a run with ranges on a database copy.
+The planner checked on 2026-12-29: the guard refuses the live database; all 19 pages opened load; Edinburgh Central's list rounds are right by hand; 754 tests pass; the live database and simulation files did not change.
+
+## Next: piece 10, the site
+Choices to brief: the tracker's default parties (builder recommends SNP, Conservative, Labour, Green, Reform and Lib Dem on, Alba and Others off); how Phil reviews it in a browser (a scratch copy of the site with a scratch Holyrood export on a spare port); whether issue 0010 should be merged first, because both branches change `map-modes-shell.json`, `map-modes.json`, `map-modes.md`, `dom.js`, `state.js` and the bundles.
 
 At the end of the branch: regenerate Westminster's `uncertainty_validation_report.json`, with its own go-ahead.
 

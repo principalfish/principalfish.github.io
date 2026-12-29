@@ -104,7 +104,7 @@
 | round | coverage | low | test | verified | fixed | `data/tests/test_holyrood_backtest.py:338` | An unwritable output path was untested |
 | round | docs | low | docs | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:1438` | Docstring omitted the poll averages input |
 | round | correctness | low | docs | dropped | - | `data/inputs/holyrood/holyrood-2026-polls.json` | No page revision - dropped: taken from stored polls, address and date are recorded |
-| re-check | docs | low | docs | verified | open | `data/docs/models.md:564` | "Nothing is fitted to it" reads as if the score were out of sample |
-| re-check | coverage | low | test | verified | open | `data/models/holyrood/run_backtest.py:226` | The actual-votes side of the flat-swing gap is untested |
-| re-check | coverage | low | test | verified | open | `data/models/holyrood/run_backtest.py:217` | "None was missed." is unasserted |
+| re-check | docs | low | docs | verified | fixed | `data/docs/models.md:564` | "Nothing is fitted to it" reads as if the score were out of sample |
+| re-check | coverage | low | test | verified | fixed | `data/models/holyrood/run_backtest.py:226` | The actual-votes side of the flat-swing gap is untested |
+| re-check | coverage | low | test | verified | fixed | `data/models/holyrood/run_backtest.py:217` | "None was missed." is unasserted |
 | re-check | coverage | low | docs | dropped | - | `data/models/holyrood/run_backtest.py:595` | Fixed text "45% above" - dropped: correct, and the region test would prompt a look |

@@ -159,7 +159,7 @@ Rejected:
 - [x] 3. The 2026 result reproduces, with the shared rule
 - [x] 4. Only this cycle's polls count
 - [x] 5. The no-error simulation equals the forecast
-- [ ] 6. Past-election report read by Phil
+- [x] 6. Past-election report read by Phil
 - [ ] 7. Every constituency in its right region
 - [ ] L1b. Regions corrected in the database
 - [ ] 8. Prediction, ranges and trends files agree
@@ -197,3 +197,4 @@ After each piece: `./check.sh` from the repo root, `git diff --check`, and `npm 
 - Piece 5 committed as `2f4e01c1` and pushed, after Phil's "Fix both, then commit" on the last two test gaps. A new module outside the plan's file list, `models/holyrood/holyrood_uncertainty.py`, holds the evidence and report, and `poll_sampling_config.json` the two Holyrood-only settings. Only single-date dry runs simulate.
 - Piece 7 (regions) added by Phil on 2026-12-29 ("Add the piece"); the old pieces 7 to 10 became 8 to 11. Commits 1 to 6 say "n/10".
 - For piece 7: between L1b and L4, an export from another branch would publish the new regions in the tables with the old borders on the map. The 1987 maps branch (issue 0010) shares the database, so its planner chat needs telling before L1b.
+- Piece 6 committed as `cf647af8` and pushed (Phil: "I've read it, commit"), with the three open low findings fixed first and the re-check clean. The report's region section and `REGION_CORRECTIONS` describe the database as it is until piece 7.

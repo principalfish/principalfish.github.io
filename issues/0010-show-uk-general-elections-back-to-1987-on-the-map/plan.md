@@ -156,6 +156,7 @@ Rejected:
    - Tests: each of the five elections from 2010 to 2024 has a credit line in the manifest, and setting it changes no votes; the piece 5 file check covers 1992; the 1992 page loads under jsdom with the published seat totals; 1997's entry is marked totals-only against 1992
    - Manual review: as piece 5, for 1992 and 1997. Also the credits page: Phil settles its four "To check" notes (the year in the OS credit, the Open Government Licence link, the wording for Ordnance Survey and OS Northern Ireland, and the credit the Open Parliament Licence asks for), the builder puts the answers in, and no "To check" note is left on the page. PR 99 isn't ready until this is done.
    - Live steps, each needing Phil's own go-ahead: the backup, the 1992 import into the live database, the credit lines for 2010 to 2024 in the live database, and the export into the worktree
+   - Holyrood fix (issue 0011, live on 2026-12-29): no live write from here until its planner chat says the fix has finished. Take a fresh backup for this piece: restoring one from before the fix would undo it. Until PR 98 and its export are merged, export the Westminster section only
 
 ## Checkpoints
 

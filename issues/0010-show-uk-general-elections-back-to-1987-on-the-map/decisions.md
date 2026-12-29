@@ -53,6 +53,7 @@
   - A party with no votes in the shown election gets no row in the changes, so 2010 leaves out Health Concern -1 and Respect -1.
 - At piece 7's manual review, before the merge (Phil: "dont forget that"), Phil settles the four "To check" notes on the credits page: the year in the OS credit, the Open Government Licence link, the wording for Ordnance Survey and OS Northern Ireland, and the credit the Open Parliament Licence asks for.
 - Credits for 2010 to 2024, before piece 7 starts: where the Northern Ireland shapes came from (Ordnance Survey's Boundary-Line covers Great Britain only, and neither the repo nor its history says); and whether the 2019 election on changed boundaries, the current parliament and the EU referendum get a credit too, with their sources.
+- Waiting for the Holyrood planner chat to say its live database fix has finished (started 2026-12-29); nothing here writes to the live database before then. Piece 6 doesn't.
 
 ## Assumed
 - The four elections ship together in one PR.

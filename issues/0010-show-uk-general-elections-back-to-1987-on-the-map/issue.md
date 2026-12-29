@@ -12,7 +12,7 @@ The Referendum Party, and any small party that won a seat, get their own name an
 
 ## Plan
 
-_2026-12-29 · 7 of 7 pieces done · next: credits page wording, then a full review_
+_2026-12-29 · 7 of 7 pieces done · next: a review of the whole branch_
 
 - [x] **1/7 Build the 1997 and 2005 maps** · done
   Join the official shapes for Great Britain with Northern Ireland, at the size of the current maps.

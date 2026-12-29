@@ -37,6 +37,7 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **Piece 7 is approved, with Hanretty's credit also shown under the map.** (Phil, 2026-12-29: "Commit, add credit") The incomplete sentence in `database.md` is fixed first. The database correction, L1b, still needs its own go-ahead.
 - **Live step L1b, the region and 2021 result correction in the database, may be run.** (Phil, 2026-12-29: "Run the fix") This step only.
 - **Piece 8 is started with the planner's recommendations.** (Phil, 2026-12-29: "Start as recommended") Every real run simulates, with `--no-uncertainty` to skip. Holyrood's settings fingerprint also covers the two sampling settings; Westminster's fingerprint does not change. With no list polls the list ranges are still published, and the docs say they are too narrow. Piece 7's two open minor points are included.
+- **Piece 8 is approved, with its three small findings fixed first.** (Phil, 2026-12-29: "Fix all, then commit") A stored run with a far-future date is handled in the docs, not by rejecting future dates. Runs with hand-entered shares still become the current forecast.
 
 ## Open
 None.

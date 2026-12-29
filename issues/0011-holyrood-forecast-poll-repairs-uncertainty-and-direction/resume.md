@@ -21,7 +21,7 @@ Pieces 1 to 7 are committed and pushed (last `a98e7cf2`), and live step L1 is do
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
 ## The pending decision (exact)
-May piece 8 (stored ranges) be committed, with its three low re-check findings fixed first? Asked on 2026-12-29. Uncommitted in the builder's worktree. Recommended: fix all three; for a run dated in the future, say in the docs to delete it, not reject future dates; leave hand-entered-shares runs publishing as they do. The planner read the code, ran 377 tests and the preview (ids match, 73 constituencies have chances, no list seat does), and rebuilt Westminster's and Holyrood's tracker histories with the old and new code: identical. Live step L1b is done and nothing is exported; that is L4. Archive from just before L1b: `~/dbs/elections/elections-2026-12-29-160308.db.gz`.
+None right now. Piece 8 was approved on 2026-12-29 ("Fix all, then commit") and the builder is fixing the three findings, then committing and pushing. Next: check the commit, then brief piece 9. As approved: fix all three; for a run dated in the future, say in the docs to delete it, not reject future dates; leave hand-entered-shares runs publishing as they do. The planner read the code, ran 377 tests and the preview (ids match, 73 constituencies have chances, no list seat does), and rebuilt Westminster's and Holyrood's tracker histories with the old and new code: identical. Live step L1b is done and nothing is exported; that is L4. Archive from just before L1b: `~/dbs/elections/elections-2026-12-29-160308.db.gz`.
 
 ## Next: piece 9, the console pages
 Not started. Its manual review needs a run with ranges on a database copy.

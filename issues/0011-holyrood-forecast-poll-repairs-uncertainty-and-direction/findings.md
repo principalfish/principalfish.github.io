@@ -142,3 +142,22 @@
 | re-check | correctness | low | defect | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:2169` | A far-future manual run blocks the files and the advised run fails |
 | re-check | docs | low | docs | verified | fixed | `data/docs/database.md:186` | Region-change steps leave out moving the stored seats |
 | re-check | docs | low | docs | verified | open | `data/docs/models.md:419` | The console list shows 30 runs, so an older mistaken run needs Show All |
+
+## piece 9 · 2026-12-29 · Console: results, error budget, history and simulations
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | correctness | low | defect | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:1804` | A failed raw-file write also holds back the prediction files, and the error did not say so |
+| round | correctness | low | defect | verified | fixed | `data/console/shared/model_outputs.py:236` | With no trends file, the outputs chart mixed the ballots and counted list votes once per list seat |
+| round | correctness | low | defect | verified | fixed | `data/console/shared/range_run.py:381` | When every date of a range failed, the note still named a last date that worked |
+| round | correctness | low | defect | verified | fixed | `data/console/templates/uncertainty_results.html:112` | A run with regional detail but no stored list count said nothing |
+| round | coverage | low | test | verified | fixed | `data/tests/test_console_holyrood_uncertainty.py` | One simulation's national table not asserted |
+| round | coverage | low | test | verified | fixed | `data/tests/test_two_ballot_replay.py` | A tampered list vote not tested |
+| round | coverage | low | test | verified | fixed | `data/tests/test_console_holyrood_uncertainty.py` | A wrong stored list count not tested through the page |
+| round | coverage | low | test | verified | fixed | `data/tests/test_console_uncertainty_runs.py` | No test that Westminster omits runs without ranges and list columns |
+| round | coverage | low | test | verified | fixed | `data/tests/test_console_holyrood_uncertainty.py` | Changed and unchanged constituencies not asserted |
+| round | docs | low | docs | verified | fixed | `data/docs/models.md:391` | A range was said to write the raw file under the same rule as the prediction files |
+| round | docs | low | docs | verified | fixed | `data/console/shared/outputs_routes.py:5` | Docstring left out what now differs by section |
+| re-check | coverage | low | test | verified | open | `data/console/templates/uncertainty_results.html:112` | No test that the "not stored" note is absent on a normal run |
+| re-check | coverage | low | cleanup | verified | open | `data/console/shared/range_run.py:378` | When every date fails the page reads "0 worked and were saved" |
+| re-check | verify | low | test | noticed | open | `data/tests/test_console_holyrood_uncertainty.py:596` | The list-count assertion is also a substring of the "not stored" note |

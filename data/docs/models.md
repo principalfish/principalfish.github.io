@@ -64,10 +64,10 @@ President. Their electoral allocation remains specific to each contest.
   explicit and uncapped. Holyrood manual `--poll-shares` is also an uncapped,
   single snapshot: omitted parties retain zero swing and no database-poll
   metadata is attached.
-- **Allocation and recorded counts:** Westminster/US use their existing FPTP
-  rules and baseline-share fallback when all projected shares clamp to zero;
-  Holyrood skips an all-zero constituency or list allocation. Exact FPTP and
-  D'Hondt ties keep the engine's first maximum in its existing iteration order.
+- **Allocation and recorded counts:** when every projected share clamps to zero,
+  every model keeps the baseline shares. Holyrood does so for both its
+  constituencies and its regional lists. Exact FPTP and D'Hondt ties keep the
+  engine's first maximum in its existing iteration order.
   Holyrood retains two ballots and seeds list D'Hondt divisors with constituency
   wins. Allocation happens before whole-vote rounding (`round`, ties to even);
   stored winner flags survive a rounded vote-count tie. Popular-vote summaries
@@ -302,6 +302,29 @@ From campaign polls, before the regional correction below, the rule does worse i
 (15). The 2024 poll average had the Conservatives on 20.0% when they won 24.4%, and Labour
 on 39.6% against 34.7%. The rule turns the overstated fall into more lost seats: it
 projects 49 for the Conservatives, against 110 flat and 121 won.
+
+## How a Holyrood swing reaches the seats
+
+Constituencies follow the [Westminster rule](#how-a-westminster-regional-swing-reaches-the-seats),
+with the same limits: flat up to a fall of 10%, fully proportional from 40%. Holyrood polls
+have no regional figures, so every region takes the Scotland-wide swing. The fall fraction
+is still each region's own: that swing divided by the party's share of the region's
+constituency votes. A fall of four points is flat where the party had 40% and fully
+proportional where it had 10%.
+
+"Others" and a party with no votes in the region move flat. Unlike in Westminster, a party
+that stood only in some regions still takes the swing in the rest: the Scotland-wide polls
+count its support everywhere, and it may stand there next time.
+
+A region's list share moves by the Scotland-wide list swing, or the constituency swing when
+there are no list polls. "Others" keeps its list votes but cannot win a list seat, because
+it is several parties added together.
+
+The settings are in `models/holyrood/uncertainty_config.json`: Westminster's values, with a
+majority of 65 seats. The file must exist and hold every setting. If not, the run stops with
+an error, because the built-in defaults are Westminster's. A `proportional_fall_start` of 1
+(with `proportional_fall_full` above it) makes every swing flat. The site's Holyrood
+prediction page still moves every seat flat.
 
 ## How a poll of wide areas is read
 

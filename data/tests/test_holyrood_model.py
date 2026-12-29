@@ -7,14 +7,16 @@ import inspect
 import json
 import sqlite3
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
+from collections.abc import Collection
 from contextlib import closing
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import numpy as np
 import pytest
 
 from core.db import Database, ensure_elections_sqlite_schema
@@ -22,6 +24,7 @@ from core.schema import Election, ElectionType, Party, Region
 from models.holyrood import run_holyrood_uns_model as hmod
 from models.holyrood.run_holyrood_uns_model import (
     _DEFAULT_HALF_LIFE_DAYS,
+    LIST_SEATS_PER_REGION,
     HolyroodSimulationConfig,
     SeatRef,
     _election_name,
@@ -38,8 +41,12 @@ from models.holyrood.run_holyrood_uns_model import (
     dhondt_allocate_ordered,
     existing_trend_dates,
     group_list_seats_by_region,
+    load_holyrood_uncertainty_config,
+    load_seat_refs,
     persist_projection,
     project_constituency_seats,
+    project_list_seats,
+    regional_constituency_shares,
     reset_existing_model_outputs,
     resolve_poll_shares,
     run_holyrood_projection,
@@ -50,7 +57,19 @@ from models.holyrood.run_holyrood_uns_model import (
 )
 from models.support.io import OutputPublicationError
 from models.support.polling import PollAggregation
+from models.support.swing import (
+    fall_fraction,
+    proportional_fraction,
+    proportional_swing,
+    share_after_swing,
+)
+from models.support.uncertainty import UncertaintyConfig, UncertaintyConfigError
+from tests.data_guard import REPO_ROOT
 from tests.uk_fixtures import HolyroodWorld, add_poll_with_rows, seed_holyrood_world
+
+# The committed settings, read as a run reads them: a missing file fails every test here.
+SETTINGS = load_holyrood_uncertainty_config()
+RULE_OFF = replace(SETTINGS, proportional_fall_start=1.0, proportional_fall_full=2.0)
 
 # ── dhondt_allocate_ordered ───────────────────────────────────────────────────
 
@@ -138,8 +157,33 @@ class TestDhondtAllocateOrdered:
         )
         assert winners == []
 
+    def test_an_ineligible_party_wins_nothing_however_many_votes_it_has(self) -> None:
+        votes = {1: 900.0, 2: 600.0, 9: 5000.0}
+
+        winners = dhondt_allocate_ordered(votes, {}, 3, ineligible_party_ids={9})
+
+        assert winners == [1, 2, 1]
+        assert votes[9] == 5000.0
+
 
 # ── project_constituency_seats ────────────────────────────────────────────────
+
+
+def _project_constituencies(
+    seat_votes: dict[int, dict[int, float]],
+    swing_by_region_party: dict[int, dict[int, float]],
+    region_by_seat_id: dict[int, int | None],
+    *,
+    others_party_ids: Collection[int] = (),
+    config: UncertaintyConfig = SETTINGS,
+) -> list[dict[str, Any]]:
+    return project_constituency_seats(
+        seat_votes,
+        swing_by_region_party,
+        region_by_seat_id,
+        others_party_ids=others_party_ids,
+        config=config,
+    )
 
 
 class TestProjectConstituencySeats:
@@ -151,7 +195,7 @@ class TestProjectConstituencySeats:
             101: {1: 20000, 2: 15000, 3: 5000},  # party 1 wins
             102: {1: 10000, 2: 25000, 3: 8000},  # party 2 wins
         }
-        projected = project_constituency_seats(seat_votes, {}, {101: 10, 102: 20})
+        projected = _project_constituencies(seat_votes, {}, {101: 10, 102: 20})
         elected = {
             row["seat_id"]: row["party_id"] for row in projected if row["elected"]
         }
@@ -166,7 +210,7 @@ class TestProjectConstituencySeats:
         # Give party 2 a +10 pp swing — should flip to party 2
         swing = {999: {2: 10.0}}  # region 999
         region_by_seat_id: dict[int, int | None] = {101: 999}
-        projected = project_constituency_seats(seat_votes, swing, region_by_seat_id)
+        projected = _project_constituencies(seat_votes, swing, region_by_seat_id)
         elected = {
             row["seat_id"]: row["party_id"] for row in projected if row["elected"]
         }
@@ -176,7 +220,7 @@ class TestProjectConstituencySeats:
         """A party with a huge negative swing cannot go below zero share."""
         seat_votes: dict[int, dict[int, float]] = {101: {1: 100, 2: 50}}
         swing = {10: {1: -200.0}}  # far below zero
-        projected = project_constituency_seats(seat_votes, swing, {101: 10})
+        projected = _project_constituencies(seat_votes, swing, {101: 10})
         votes_for_1 = next(
             r["vote_total"]
             for r in projected
@@ -185,11 +229,313 @@ class TestProjectConstituencySeats:
         assert votes_for_1 == pytest.approx(0.0)
 
     def test_empty_seat_votes_produces_no_output(self) -> None:
-        assert project_constituency_seats({}, {}, {}) == []
+        assert _project_constituencies({}, {}, {}) == []
 
     def test_seat_with_zero_total_skipped(self) -> None:
         seat_votes: dict[int, dict[int, float]] = {101: {1: 0, 2: 0}}
-        assert project_constituency_seats(seat_votes, {}, {101: 1}) == []
+        assert _project_constituencies(seat_votes, {}, {101: 1}) == []
+
+
+# Two equal seats where party 1 has 40% and 10%, so 25% of the region, and party 9 has
+# 10% in one of them.
+RULE_SEATS: dict[int, dict[int, float]] = {
+    101: {1: 40.0, 2: 50.0, 9: 10.0},
+    102: {1: 10.0, 2: 90.0},
+}
+RULE_REGIONS: dict[int, int | None] = {101: 7, 102: 7}
+
+
+def _rule_votes(
+    swing: dict[int, float], config: UncertaintyConfig = SETTINGS
+) -> dict[tuple[int, int], float]:
+    """Votes by seat and party in RULE_SEATS after *swing*; party 9 is "Others"."""
+    rows = _project_constituencies(
+        RULE_SEATS, {7: swing}, RULE_REGIONS, others_party_ids={9}, config=config
+    )
+    return {(row["seat_id"], row["party_id"]): row["vote_total"] for row in rows}
+
+
+def _scaled(share: float, rest: float) -> float:
+    """*share* once it and the other parties' *rest* are scaled to sum to 100."""
+    return 100.0 * share / (share + rest)
+
+
+class TestConstituencySwingRule:
+    """Large falls are shared out by strength; everything else is flat."""
+
+    @pytest.mark.parametrize(
+        ("swing", "strong", "weak"),
+        [
+            pytest.param(-2.0, 38.0, 8.0, id="small-fall-flat"),
+            # 25% of the regional share is lost: half-way between the two rules.
+            pytest.param(-6.25, 40.0 - 8.125, 10.0 - 4.375, id="middling-fall-blended"),
+            # Half is lost, so each seat loses half.
+            pytest.param(-12.5, 20.0, 5.0, id="large-fall-proportional"),
+            pytest.param(12.5, 52.5, 22.5, id="rise-flat"),
+        ],
+    )
+    def test_a_seat_moves_as_the_shared_rule_says(
+        self, swing: float, strong: float, weak: float
+    ) -> None:
+        votes = _rule_votes({1: swing})
+
+        assert votes[101, 1] == pytest.approx(_scaled(strong, 60.0))
+        assert votes[102, 1] == pytest.approx(_scaled(weak, 90.0))
+        region = np.array([25.0])
+        fraction = proportional_fraction(
+            fall_fraction(np.array([True]), region, np.array([swing])),
+            SETTINGS.proportional_fall_start,
+            SETTINGS.proportional_fall_full,
+        ).item()
+        for seat, share in ((101, 40.0), (102, 10.0)):
+            shared_rule = share_after_swing(
+                share, swing, proportional_swing(share, 25.0, swing), fraction
+            )
+            assert votes[seat, 1] == pytest.approx(_scaled(shared_rule, 100.0 - share))
+
+    def test_each_region_has_its_own_baseline(self) -> None:
+        """The same swing is a small fall in one region and a large one in another."""
+        votes: dict[int, dict[int, float]] = {
+            101: {1: 60.0, 2: 40.0},
+            102: {1: 20.0, 2: 80.0},
+            201: {1: 10.0, 2: 90.0},
+            202: {1: 6.0, 2: 94.0},
+        }
+        regions: dict[int, int | None] = {101: 1, 102: 1, 201: 2, 202: 2}
+        swing = {1: -4.0}
+
+        rows = _project_constituencies(votes, {1: swing, 2: swing}, regions)
+
+        # Region 1 loses 4 of 40 points: flat. Region 2 loses half of 8: halved.
+        assert [row["vote_total"] for row in rows if row["party_id"] == 1] == (
+            pytest.approx(
+                [
+                    _scaled(56.0, 40.0),
+                    _scaled(16.0, 80.0),
+                    _scaled(5.0, 90.0),
+                    _scaled(3.0, 94.0),
+                ]
+            )
+        )
+
+    def test_the_regional_baseline_is_weighted_by_votes(self) -> None:
+        # 400 of 1,000 and 10 of 100 votes: 37.27% of the region, not 25%.
+        votes: dict[int, dict[int, float]] = {
+            101: {1: 400.0, 2: 600.0},
+            102: {1: 10.0, 2: 90.0},
+        }
+
+        rows = _project_constituencies(votes, {7: {1: -20.0}}, RULE_REGIONS)
+
+        share = 41000.0 / 1100.0
+        assert rows[0]["vote_total"] == pytest.approx(
+            10 * _scaled(40.0 * (1 - 20.0 / share), 60.0)
+        )
+
+    def test_a_seat_without_a_region_takes_no_part_in_the_swing(self) -> None:
+        # Counted in region 7, seat 103 would lift party 1 from 25% to 55% of it.
+        votes = {**RULE_SEATS, 103: {1: 170.0, 2: 30.0}}
+        regions = {**RULE_REGIONS, 103: None}
+
+        rows = _project_constituencies(
+            votes, {7: {1: -6.25}}, regions, others_party_ids={9}
+        )
+
+        projected = {(r["seat_id"], r["party_id"]): r["vote_total"] for r in rows}
+        assert projected.pop((103, 1)) == pytest.approx(170.0)
+        assert projected.pop((103, 2)) == pytest.approx(30.0)
+        assert projected == pytest.approx(_rule_votes({1: -6.25}))
+        assert regional_constituency_shares(votes, regions) == {
+            7: pytest.approx({1: 25.0, 2: 70.0, 9: 5.0})
+        }
+
+    def test_others_always_moves_flat(self) -> None:
+        # 5% of the region: losing 4 points would leave a named party 2% here.
+        votes = _rule_votes({9: -4.0})
+
+        assert votes[101, 9] == pytest.approx(_scaled(6.0, 90.0))
+
+    def test_a_party_new_to_the_region_gains_the_full_swing(self) -> None:
+        votes = _rule_votes({5: 8.0})
+
+        assert votes[101, 5] == pytest.approx(_scaled(8.0, 100.0))
+        assert votes[102, 5] == pytest.approx(_scaled(8.0, 100.0))
+
+    @pytest.mark.parametrize("swing", [-2.0, -6.25, -9.0, 12.5])
+    def test_the_rule_switched_off_is_flat(self, swing: float) -> None:
+        votes = _rule_votes({1: swing}, RULE_OFF)
+
+        assert votes[101, 1] == pytest.approx(_scaled(40.0 + swing, 60.0))
+        assert votes[102, 1] == pytest.approx(_scaled(10.0 + swing, 90.0))
+
+    def test_a_seat_left_with_no_votes_keeps_its_baseline(self) -> None:
+        rows = _project_constituencies(
+            {101: {1: 60.0, 2: 40.0}}, {7: {1: -90.0, 2: -90.0}}, {101: 7}
+        )
+
+        assert [(r["party_id"], r["vote_total"], r["elected"]) for r in rows] == [
+            (1, 60.0, True),
+            (2, 40.0, False),
+        ]
+
+
+# ── project_list_seats ────────────────────────────────────────────────────────
+
+
+class TestProjectListSeats:
+    """Regional list projection: a flat swing, then D'Hondt."""
+
+    def _project(
+        self, votes: dict[int, float], swing: dict[int, float]
+    ) -> tuple[list[int], dict[int, float]]:
+        """The winners in seat order, and the votes every list seat records."""
+        rows = project_list_seats(
+            {7: votes},
+            {},
+            {7: [SeatRef(seat, 7, f"Region List {seat}") for seat in (1, 2, 3)]},
+            {7: swing},
+            others_party_ids={9},
+        )
+        seats: dict[int, dict[int, float]] = defaultdict(dict)
+        for row in rows:
+            seats[row["seat_id"]][row["party_id"]] = row["vote_total"]
+        assert seats[1] == seats[2] == seats[3]
+        return [row["party_id"] for row in rows if row["elected"]], seats[1]
+
+    def test_others_wins_no_seat_but_keeps_its_votes(self) -> None:
+        winners, votes = self._project({1: 30.0, 2: 20.0, 9: 50.0}, {})
+
+        assert winners == [1, 2, 1]
+        assert votes == pytest.approx({1: 30.0, 2: 20.0, 9: 50.0})
+
+    def test_the_whole_region_moves_by_the_swing(self) -> None:
+        """Even a fall that would be proportional in a seat."""
+        _, votes = self._project({1: 60.0, 2: 40.0}, {1: -30.0, 2: 30.0})
+
+        assert votes == pytest.approx({1: 30.0, 2: 70.0})
+
+    def test_a_new_party_can_win_a_seat(self) -> None:
+        winners, votes = self._project({1: 60.0, 2: 40.0}, {1: -25.0, 5: 25.0})
+
+        assert votes == pytest.approx({1: 35.0, 2: 40.0, 5: 25.0})
+        assert winners == [2, 1, 5]
+
+
+# ── The 2026 result ───────────────────────────────────────────────────────────
+
+INPUTS_DIR = REPO_ROOT / "data" / "inputs" / "holyrood"
+
+
+def test_no_swing_reproduces_the_2026_result() -> None:
+    """The published 2026 votes elect the published 2026 members in every region."""
+    constituencies = _read_json(INPUTS_DIR / "holyrood-2026.json")
+    regions = _read_json(INPUTS_DIR / "holyrood-2026-list.json")
+    region_of = _read_json(INPUTS_DIR / "constituency_regions.json")["12"]["seats"]
+    region_ids = {name: number for number, name in enumerate(regions, start=1)}
+    seat_ids = {name: number for number, name in enumerate(constituencies, start=1)}
+    keys = sorted({key for region in regions.values() for key in region["regionVotes"]})
+    party_ids = {key: number for number, key in enumerate(keys, start=1)}
+    region_by_seat_id: dict[int, int | None] = {
+        seat_ids[name]: region_ids[region_of[name]] for name in constituencies
+    }
+    others = {party_ids["others"]}
+
+    const_rows = _project_constituencies(
+        {
+            seat_ids[name]: {
+                party_ids[key]: float(party["total"])
+                for key, party in seat["partyInfo"].items()
+            }
+            for name, seat in constituencies.items()
+        },
+        {},
+        region_by_seat_id,
+        others_party_ids=others,
+    )
+    list_rows = project_list_seats(
+        {
+            region_ids[name]: {
+                party_ids[key]: float(votes)
+                for key, votes in region["regionVotes"].items()
+            }
+            for name, region in regions.items()
+        },
+        collect_constituency_wins(const_rows, region_by_seat_id),
+        {
+            region_id: [
+                SeatRef(1000 * region_id + number, region_id, f"{name} List {number}")
+                for number in range(1, LIST_SEATS_PER_REGION + 1)
+            ]
+            for name, region_id in region_ids.items()
+        },
+        {},
+        others_party_ids=others,
+    )
+
+    winners = {
+        row["seat_id"]: keys[row["party_id"] - 1]
+        for row in const_rows
+        if row["elected"]
+    }
+    assert winners == {
+        seat_ids[name]: seat["seatInfo"]["current"]
+        for name, seat in constituencies.items()
+    }
+    list_winners: dict[int, Counter[str]] = defaultdict(Counter)
+    for row in list_rows:
+        if row["elected"]:
+            list_winners[row["seat_id"] // 1000][keys[row["party_id"] - 1]] += 1
+    assert len(regions) == 8
+    for name, region_id in region_ids.items():
+        assert dict(list_winners[region_id]) == regions[name]["seats"], name
+
+
+# ── Settings file ─────────────────────────────────────────────────────────────
+
+
+class TestHolyroodSettings:
+    """Holyrood's own settings file, without which nothing runs."""
+
+    def test_the_committed_file_is_westminsters_with_a_holyrood_majority(self) -> None:
+        models = REPO_ROOT / "data" / "models"
+        westminster = _read_json(models / "westminster" / "uncertainty_config.json")
+
+        assert _read_json(models / "holyrood" / "uncertainty_config.json") == {
+            **westminster,
+            "majority_threshold": 65,
+        }
+        assert SETTINGS.majority_threshold == 65
+
+    @pytest.mark.parametrize("problem", ["missing", "incomplete"])
+    def test_a_run_without_the_settings_is_an_error(
+        self,
+        db: Database,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        problem: str,
+    ) -> None:
+        world = seed_holyrood_world(db)
+        path = tmp_path / "uncertainty_config.json"
+        message = "settings file not found"
+        if problem == "incomplete":
+            path.write_text('{"proportional_fall_start": 0.1}', encoding="utf-8")
+            message = "lacks settings: .*majority_threshold"
+        monkeypatch.setattr(hmod, "HOLYROOD_UNCERTAINTY_CONFIG_PATH", path)
+
+        with pytest.raises(UncertaintyConfigError, match=message):
+            run_holyrood_simulation(db, _simulation_config(world))
+        # Not one failure a day, as an error inside the range would be.
+        with pytest.raises(UncertaintyConfigError, match=message):
+            run_retrospective(
+                db,
+                _retro_args(
+                    election_name=world.constituency_election_name,
+                    dry_run=True,
+                    continue_on_error=True,
+                ),
+            )
+        with pytest.raises(UncertaintyConfigError, match=message):
+            _run_main(monkeypatch, db, "--dry-run", *_baseline_argv(world))
 
 
 # ── collect_constituency_wins ─────────────────────────────────────────────────
@@ -1052,6 +1398,82 @@ class TestRunHolyroodProjection:
 
         assert con_data["constituency"] == 0
         assert con_data["list"] == 2
+
+    def test_the_run_takes_the_rule_from_its_settings(self, db: Database) -> None:
+        _, const_e, p1, _p2, _p3, reg_a, _reg_b = self._build_scenario(db)
+
+        def votes(uncertainty: UncertaintyConfig | None) -> list[float]:
+            # Party 1 loses 20 of its 50 points in region A.
+            cfg = HolyroodSimulationConfig(
+                constituency_election_name=const_e.name,
+                swing_by_region_party={reg_a.id: {p1.id: -20.0}},
+                uncertainty=uncertainty,
+            )
+            rows, _, _ = run_holyrood_projection(db, cfg)
+            return [row["vote_total"] for row in rows if row["party_id"] == p1.id][:2]
+
+        assert sorted(votes(None)) == pytest.approx(
+            # Two fifths of 33.3% and of 66.7% lost, at 30,000 votes a seat.
+            [300 * _scaled(20.0, 200.0 / 3), 300 * _scaled(40.0, 100.0 / 3)]
+        )
+        assert sorted(votes(SETTINGS)) == sorted(votes(None))
+        assert sorted(votes(RULE_OFF)) == pytest.approx(
+            [
+                300 * _scaled(100.0 / 3 - 20.0, 200.0 / 3),
+                300 * _scaled(200.0 / 3 - 20.0, 100.0 / 3),
+            ]
+        )
+
+    def test_others_moves_flat_in_the_constituencies_of_a_run(
+        self, db: Database
+    ) -> None:
+        """Even a fall that a named party would lose in proportion."""
+        world = seed_holyrood_world(db)
+        others = world.party_ids["Others"]
+        seat_name, seat_id = next(iter(world.constituency_seat_ids.items()))
+        region_id = next(
+            seat.region_id
+            for seat in load_seat_refs(db, world.map_id)
+            if seat.seat_name == seat_name
+        )
+        assert region_id is not None
+        # 25% of the seat's 40,000 votes and 14.3% of the region's 70,000.
+        db.add_vote(
+            world.constituency_election_id,
+            seat_id,
+            party_id=others,
+            vote_total=10000.0,
+        )
+        cfg = HolyroodSimulationConfig(
+            constituency_election_name=world.constituency_election_name,
+            swing_by_region_party={region_id: {others: -10.0}},
+        )
+
+        rows, _, _ = run_holyrood_projection(db, cfg)
+
+        votes = {(r["seat_id"], r["party_id"]): r["vote_total"] for r in rows}
+        # Flat leaves 15% of the seat; in proportion, 7.5% would be left.
+        assert votes[seat_id, others] == pytest.approx(400 * _scaled(15.0, 75.0))
+
+    def test_others_holds_no_list_seat_in_a_run(self, db: Database) -> None:
+        """The run finds "Others" by its name."""
+        world = seed_holyrood_world(db)
+        others = world.party_ids["Others"]
+        cfg = HolyroodSimulationConfig(
+            constituency_election_name=world.constituency_election_name,
+            list_swing_by_region_party={
+                region_id: {others: 100.0} for region_id in world.region_ids.values()
+            },
+        )
+
+        _, list_rows, summary = run_holyrood_projection(db, cfg)
+
+        # Half of the 2,400 regional votes, more than any party.
+        assert {r["vote_total"] for r in list_rows if r["party_id"] == others} == {
+            1200.0
+        }
+        assert "Others" not in summary
+        assert sum(row["elected"] for row in list_rows) == len(world.list_seat_ids)
 
     def test_missing_election_raises(self, db: Database) -> None:
         """ValueError raised if the named election does not exist."""
@@ -2452,15 +2874,8 @@ class TestRunHolyroodSimulation:
         ]
         assert labour_votes
         if explicit_zero:
-            if ballot == "list":
-                assert labour_votes == pytest.approx([0.0] * len(labour_votes))
-            else:
-                # A national -50 swing clips the 33.3% constituencies to zero;
-                # the 66.7% constituencies retain 16.7 points, normalized over
-                # SNP 33.3 + Labour 16.7 + Green 5 = 55 points at 30,000 turnout.
-                assert sorted(labour_votes) == pytest.approx(
-                    [0, 0, round(100000.0 / 11.0), round(100000.0 / 11.0)]
-                )
+            # Labour loses all of its share, so every seat does, strong or weak.
+            assert labour_votes == pytest.approx([0.0] * len(labour_votes))
         else:
             # SNP stays at its baseline; new Green support normalizes the retained
             # Labour votes by 100 / 105 rather than removing Labour entirely.
@@ -2717,15 +3132,17 @@ class TestRunHolyroodSimulation:
         election_id = _holyrood_uns_election_id(
             only_the_test_database, "Holyrood UNS 2026-06-01"
         )
-        # ``v`` is the constituency share: SNP 70, Labour 30 after the swing.
+        # ``v`` is the constituency share. SNP gains 20 points in every seat. Labour's 20
+        # are two fifths of its 50, so 33.3% becomes 20% and 66.7% becomes 40%. Scaled
+        # to sum to 100, Labour has 18.75% and 42.86%.
         assert _read_json(outputs.trend) == [
             {
                 "election_id": election_id,
                 "election_name": "Holyrood UNS 2026-06-01",
                 "as_of_date": "2026-06-01",
                 "parties": {
-                    str(parties["Scottish National Party"]): {"s": 4, "v": 70.0},
-                    str(parties["Labour"]): {"s": 6, "v": 30.0},
+                    str(parties["Scottish National Party"]): {"s": 4, "v": 69.2},
+                    str(parties["Labour"]): {"s": 6, "v": 30.8},
                 },
             }
         ]

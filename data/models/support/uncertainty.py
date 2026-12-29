@@ -183,7 +183,9 @@ def _require(
         raise UncertaintyConfigError(f"{name} must {requirement}, got {value!r}")
 
 
-def load_uncertainty_config(path: Path | None = None) -> UncertaintyConfig:
+def load_uncertainty_config(
+    path: Path | None = None, *, required: bool = False
+) -> UncertaintyConfig:
     """Load the uncertainty settings, or the defaults when there is no file.
 
     The file is a JSON object of :class:`UncertaintyConfig` field names to
@@ -193,6 +195,9 @@ def load_uncertainty_config(path: Path | None = None) -> UncertaintyConfig:
     Args:
         path: The JSON file; :data:`UNCERTAINTY_CONFIG_PATH` (read at call
             time) when None.
+        required: Never fall back to a default: the file must exist and hold
+            every setting. For a model the defaults, which are Westminster's
+            (a majority is 326 seats), do not suit.
 
     Returns:
         The settings.
@@ -200,10 +205,12 @@ def load_uncertainty_config(path: Path | None = None) -> UncertaintyConfig:
     Raises:
         UncertaintyConfigError: The file cannot be read as UTF-8, is not a
             JSON object, names an unknown setting, or holds a value of the
-            wrong type or range.
+            wrong type or range; or it is *required* and missing or incomplete.
     """
     config_path = UNCERTAINTY_CONFIG_PATH if path is None else path
     if not config_path.exists():
+        if required:
+            raise UncertaintyConfigError(f"settings file not found: {config_path}")
         return UncertaintyConfig()
     try:
         text = config_path.read_text(encoding="utf-8")
@@ -222,6 +229,11 @@ def load_uncertainty_config(path: Path | None = None) -> UncertaintyConfig:
     if unknown:
         raise UncertaintyConfigError(
             f"{config_path} has unknown settings: {', '.join(unknown)}"
+        )
+    missing = sorted(known - set(data))
+    if required and missing:
+        raise UncertaintyConfigError(
+            f"{config_path} lacks settings: {', '.join(missing)}"
         )
     defaults = UncertaintyConfig()
     return UncertaintyConfig(

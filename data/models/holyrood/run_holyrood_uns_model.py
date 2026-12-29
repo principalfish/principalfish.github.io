@@ -51,10 +51,9 @@ Each Holyrood general election is stored as two linked Election rows:
     without special-casing.  The model de-duplicates by reading votes only
     from the lowest-id seat per region ("List 1") and discarding the rest.
 
-The baseline for the projection is "2021 Scottish Parliament Election
-(2026 Boundaries)" — the 2021 result re-projected onto the new 2026
-constituency boundaries.  This is stored as the holyrood_general election
-of that name, with its linked holyrood_list child.
+The default baseline for the projection is "2026 Scottish Parliament Election",
+the 2026 result.  This is stored as the holyrood_general election of that name,
+with its linked holyrood_list child.
 
 
 Poll averaging
@@ -64,11 +63,11 @@ the database.  Constituency and list polls are handled separately:
 
   Constituency polls  (pollster identifier suffix: "_holyrood")
     Used to compute the swing applied in Pass 1 (FPTP).
-    Swing = constituency poll average − 2021 constituency national share.
+    Swing = constituency poll average − baseline constituency national share.
 
   List polls  (pollster identifier suffix: "_holyrood_list")
     Used to compute the swing applied in Pass 2 (D'Hondt).
-    Swing = list poll average − 2021 list national share.
+    Swing = list poll average − baseline list national share.
     Falls back to constituency swing if no list polls are found.
 
 Each poll is weighted by exp(−λ × days_since_fieldwork_end) with a half-life
@@ -86,8 +85,10 @@ Swings are in percentage points on a 0–100 scale (+2.5 = party share up 2.5 pp
 
 Pass 1 — Constituency seats (FPTP):
   For each of the 73 constituency seats:
-  1. Compute each party's baseline vote-share from the 2021 constituency result.
-  2. Add the constituency swing for that party.
+  1. Compute each party's baseline vote-share from the baseline constituency result.
+  2. Add the constituency swing for that party. A party that loses a large part of
+     its share of the region loses more where it was strong (models.support.swing,
+     with the settings in uncertainty_config.json beside this script).
   3. Clamp any negative share to zero.
   4. Renormalise all shares to sum to 100%.
   5. The party with the highest adjusted share wins the seat.
@@ -98,7 +99,8 @@ Pass 2 — List seats (D'Hondt):
   2. Apply the list swing per party, clamp, and renormalise.
   3. Scale the adjusted shares back to vote totals.
   4. Run D'Hondt for 7 seats, seeding each party's divisor with its
-     constituency wins from Pass 1 in that region.
+     constituency wins from Pass 1 in that region.  "Others" is several parties
+     added together, so it keeps its votes but cannot win a list seat.
   5. Assign D'Hondt winners in order to list seat slots 1–7.
 
 An empty swing dict reproduces the baseline election result exactly.
@@ -145,12 +147,13 @@ import argparse
 import math
 import re
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 from sqlalchemy import select as sa_select
 
 from core.config import DatabaseConfig
@@ -184,12 +187,19 @@ from models.support.polling import (
     select_poll_endpoint,
 )
 from models.support.summaries import recorded_vote_rows
+from models.support.swing import (
+    fall_fraction,
+    proportional_fraction,
+    proportional_swing_where,
+    share_after_swing,
+)
 from models.support.trends import (
     default_trend_path,
     publish_trends,
     trend_batch,
     validate_trend_scope,
 )
+from models.support.uncertainty import UncertaintyConfig, load_uncertainty_config
 
 BASELINE_ELECTION_NAME = "2026 Scottish Parliament Election"
 LIST_SEATS_PER_REGION = 7
@@ -197,6 +207,17 @@ LIST_SEATS_PER_REGION = 7
 # Repository root, used to derive front-end output paths (prediction + trends).
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 HOLYROOD_TREND_CACHE_JSON = default_trend_path("holyrood")
+HOLYROOD_UNCERTAINTY_CONFIG_PATH = Path(__file__).with_name("uncertainty_config.json")
+
+
+def load_holyrood_uncertainty_config() -> UncertaintyConfig:
+    """Load Holyrood's settings: the seat rule, the errors and the majority.
+
+    Raises:
+        UncertaintyConfigError: The file is missing, incomplete or malformed. The
+            loader's defaults are Westminster's, so none is ever used here.
+    """
+    return load_uncertainty_config(HOLYROOD_UNCERTAINTY_CONFIG_PATH, required=True)
 
 
 def default_sqlite_path() -> Path:
@@ -228,6 +249,10 @@ def _election_name(as_of_date: date) -> str:
 # Parties not standing in the 2026 election.
 # Their swing is zeroed out in both the constituency and list passes.
 EXCLUDED_PARTIES: set[str] = {"Alba Party"}
+
+# The catch-all for every small party and independent. It moves by the same points
+# everywhere and, being no single party, has no list to win seats from.
+OTHERS_PARTY_NAME = "Others"
 
 _LIST_SEAT_RE = re.compile(r"\bList\s+\d+$", re.IGNORECASE)
 _LIST_SEAT_NUMBER_RE = re.compile(r"List\s+(\d+)$", re.IGNORECASE)
@@ -266,6 +291,8 @@ class HolyroodSimulationConfig:
         since_date: Lower bound for poll fieldwork end dates when averaging polls
             from the DB.  None until a run computes it from the lookback window.
         half_life_days: Exponential decay half-life in days for poll averaging.
+        uncertainty: The settings, whose ``proportional_fall_*`` fields drive the
+            constituency swing.  None reads Holyrood's settings file.
     """
 
     constituency_election_name: str = BASELINE_ELECTION_NAME
@@ -277,6 +304,7 @@ class HolyroodSimulationConfig:
     as_of_date: date = field(default_factory=date.today)
     since_date: date | None = None
     half_life_days: float = _DEFAULT_HALF_LIFE_DAYS
+    uncertainty: UncertaintyConfig | None = None
 
     def __post_init__(self) -> None:
         validate_half_life(self.half_life_days)
@@ -512,6 +540,8 @@ def dhondt_allocate_ordered(
     regional_votes: dict[int, float],
     constituency_seats_won: dict[int, int],
     total_list_seats: int,
+    *,
+    ineligible_party_ids: Collection[int] = (),
 ) -> list[int]:
     """Allocate list seats using the D'Hondt method, returning winners in order.
 
@@ -524,15 +554,21 @@ def dhondt_allocate_ordered(
         constituency_seats_won: Mapping of party_id → number of constituency
             seats already won in this region (reduces each party's quotient).
         total_list_seats: Number of list seats to allocate.
+        ineligible_party_ids: Parties that can never win a list seat, however many
+            votes they have.
 
     Returns:
         Ordered list of winning party IDs, one per list seat allocated.
     """
     seats_won: dict[int, int] = dict(constituency_seats_won)
     winners: list[int] = []
+    candidates = {
+        p: v
+        for p, v in regional_votes.items()
+        if v > 0 and p not in ineligible_party_ids
+    }
 
     for _ in range(total_list_seats):
-        candidates = {p: v for p, v in regional_votes.items() if v > 0}
         if not candidates:
             break
         best = max(candidates, key=lambda p: candidates[p] / (seats_won.get(p, 0) + 1))
@@ -542,10 +578,90 @@ def dhondt_allocate_ordered(
     return winners
 
 
+def _percentages(votes: Mapping[int, float]) -> dict[int, float]:
+    """Each party's share of *votes* (0–100), which must not sum to zero."""
+    total = sum(votes.values())
+    return {party_id: (value / total) * 100.0 for party_id, value in votes.items()}
+
+
+def regional_constituency_shares(
+    seat_votes: Mapping[int, Mapping[int, float]],
+    region_by_seat_id: Mapping[int, int | None],
+) -> dict[int, dict[int, float]]:
+    """Return each party's share (0–100) of the constituency votes in each region.
+
+    Seats without a region, and regions without votes, are left out.
+    """
+    totals: dict[int, dict[int, float]] = defaultdict(lambda: defaultdict(float))
+    for seat_id, party_votes in seat_votes.items():
+        region_id = region_by_seat_id.get(seat_id)
+        if region_id is None:
+            continue
+        for party_id, votes in party_votes.items():
+            totals[region_id][party_id] += votes
+    return {
+        region_id: _percentages(party_votes)
+        for region_id, party_votes in totals.items()
+        if sum(party_votes.values()) > 0
+    }
+
+
+def _swing_seat_shares(
+    seat_shares: Mapping[int, float],
+    swings: Mapping[int, float],
+    regional_shares: Mapping[int, float],
+    *,
+    others_party_ids: Collection[int],
+    config: UncertaintyConfig,
+) -> dict[int, float]:
+    """Return the shares of the parties in *swings* in one seat, before clamping."""
+    parties = list(swings)
+    seat = np.array([seat_shares.get(party, 0.0) for party in parties])
+    region = np.array([regional_shares.get(party, 0.0) for party in parties])
+    swing = np.array([swings[party] for party in parties])
+    named = np.array([p not in others_party_ids for p in parties], dtype=np.bool_)
+    applies = named & (region > 0)
+    fraction = proportional_fraction(
+        fall_fraction(applies, region, swing),
+        config.proportional_fall_start,
+        config.proportional_fall_full,
+    )
+    proportional = proportional_swing_where(applies, seat, region, swing)
+    shares: list[float] = share_after_swing(
+        seat, swing, proportional, fraction
+    ).tolist()
+    return dict(zip(parties, shares, strict=True))
+
+
+def _clamp_and_scale(
+    baseline_shares: Mapping[int, float],
+    swung_shares: Mapping[int, float],
+    total: float,
+) -> dict[int, float]:
+    """Clamp shares to zero and scale them to *total* votes.
+
+    A party missing from *swung_shares* keeps its baseline share. If nothing is left
+    above zero, every party keeps its baseline share.
+    """
+    shares = {
+        party_id: max(0.0, share)
+        for party_id, share in {**baseline_shares, **swung_shares}.items()
+    }
+    if sum(shares.values()) <= 0:
+        shares = {party_id: baseline_shares.get(party_id, 0.0) for party_id in shares}
+    share_total = sum(shares.values())
+    return {
+        party_id: (share / share_total) * total for party_id, share in shares.items()
+    }
+
+
 def project_constituency_seats(
     seat_votes: dict[int, dict[int, float]],
     swing_by_region_party: dict[int, dict[int, float]],
     region_by_seat_id: dict[int, int | None],
+    *,
+    others_party_ids: Collection[int],
+    config: UncertaintyConfig,
 ) -> list[dict[str, Any]]:
     """Apply UNS swing to constituency seats and find the winner per seat.
 
@@ -553,55 +669,53 @@ def project_constituency_seats(
     regional swing (percentage points, 0–100 scale), clamps to zero, renormalises
     to 100%, and elects the party with the highest adjusted share.
 
+    The swing adds the same points in every seat, except that a party losing a
+    large part of its share of the region loses more where it was strong
+    (``models.support.swing``). "Others" and a party with no votes in the region
+    always move flat, so a party new to a region gains the full swing there.
+
     Args:
         seat_votes: Mapping of seat_id → party_id → raw vote total from the
             baseline election.
         swing_by_region_party: Mapping of region_id → party_id → swing in
             percentage points.  Missing entries default to zero.
         region_by_seat_id: Mapping of seat_id → region_id (None if unassigned).
+        others_party_ids: The "Others" aggregate.
+        config: The settings that say how large a fall must be to be shared out in
+            proportion (the two ``proportional_fall_*`` fields).
 
     Returns:
         List of dicts with keys ``seat_id``, ``party_id``, ``vote_total``, and
         ``elected`` (bool) — one dict per seat/party combination.
     """
     projected: list[dict[str, Any]] = []
+    regional_shares = regional_constituency_shares(seat_votes, region_by_seat_id)
 
     for seat_id, party_votes in seat_votes.items():
         total = sum(party_votes.values())
         if total == 0:
             continue
 
+        baseline_shares = _percentages(party_votes)
+        swung_shares: dict[int, float] = {}
         region_id = region_by_seat_id.get(seat_id)
-        region_swings = (
-            swing_by_region_party.get(region_id, {}) if region_id is not None else {}
-        )
+        if region_id is not None:
+            swung_shares = _swing_seat_shares(
+                baseline_shares,
+                swing_by_region_party.get(region_id, {}),
+                regional_shares.get(region_id, {}),
+                others_party_ids=others_party_ids,
+                config=config,
+            )
+        votes = _clamp_and_scale(baseline_shares, swung_shares, total)
+        winner_id = max(votes, key=lambda p: votes[p])
 
-        # Baseline shares (0–100) + swing → adjusted shares
-        adjusted: dict[int, float] = {}
-        for party_id, votes in party_votes.items():
-            baseline_pct = (votes / total) * 100.0
-            swing = region_swings.get(party_id, 0.0)
-            adjusted[party_id] = max(0.0, baseline_pct + swing)
-
-        # Seed new entrants (parties with a swing but no baseline votes) at 0 + swing.
-        # This ensures parties like Reform that didn't stand in 2021 appear in
-        # constituency seats with a proportional share after renormalisation.
-        for party_id, swing in region_swings.items():
-            if party_id not in adjusted:
-                adjusted[party_id] = max(0.0, swing)
-
-        adj_total = sum(adjusted.values())
-        if adj_total == 0:
-            continue
-
-        winner_id = max(adjusted, key=lambda p: adjusted[p])
-
-        for party_id, adj_pct in adjusted.items():
+        for party_id, party_total in votes.items():
             projected.append(
                 {
                     "seat_id": seat_id,
                     "party_id": party_id,
-                    "vote_total": (adj_pct / adj_total) * total,
+                    "vote_total": party_total,
                     "elected": party_id == winner_id,
                 }
             )
@@ -637,6 +751,8 @@ def project_list_seats(
     constituency_wins_by_region: dict[int, dict[int, int]],
     list_seats_by_region: dict[int, list[SeatRef]],
     swing_by_region_party: dict[int, dict[int, float]],
+    *,
+    others_party_ids: Collection[int],
 ) -> list[dict[str, Any]]:
     """Allocate list seats per region using D'Hondt after applying swing.
 
@@ -646,6 +762,9 @@ def project_list_seats(
     Each list seat gets one vote row per party (regional totals), with
     ``elected=True`` for the D'Hondt winner.
 
+    The swing is always flat: the region is counted as a whole, so there are no
+    stronger and weaker seats to share a fall between.
+
     Args:
         regional_votes: Mapping of region_id → party_id → regional vote total
             from the baseline list election.
@@ -654,6 +773,8 @@ def project_list_seats(
             ordered by list seat number (List 1 first).
         swing_by_region_party: Mapping of region_id → party_id → swing in
             percentage points.  Missing entries default to zero.
+        others_party_ids: The "Others" aggregate, which keeps its votes but cannot
+            win a list seat.
 
     Returns:
         List of dicts with keys ``seat_id``, ``party_id``, ``vote_total``, and
@@ -670,31 +791,22 @@ def project_list_seats(
         if total == 0:
             continue
 
-        region_swings = swing_by_region_party.get(region_id, {})
+        baseline_shares = _percentages(party_votes)
+        swung_shares = {
+            party_id: baseline_shares.get(party_id, 0.0) + swing
+            for party_id, swing in swing_by_region_party.get(region_id, {}).items()
+        }
+        projected_votes = _clamp_and_scale(baseline_shares, swung_shares, total)
 
-        adjusted: dict[int, float] = {}
-        for party_id, votes in party_votes.items():
-            baseline_pct = (votes / total) * 100.0
-            swing = region_swings.get(party_id, 0.0)
-            adjusted[party_id] = max(0.0, baseline_pct + swing)
-
-        # Seed new entrants at 0 + swing (same logic as constituency pass)
-        for party_id, swing in region_swings.items():
-            if party_id not in adjusted:
-                adjusted[party_id] = max(0.0, swing)
-
-        adj_total = sum(adjusted.values())
-        if adj_total == 0:
-            continue
-
-        # Scale adjusted shares back to vote totals for D'Hondt
-        normalized_votes = {p: (v / adj_total) * total for p, v in adjusted.items()}
-
-        const_wins = constituency_wins_by_region.get(region_id, {})
-        winners = dhondt_allocate_ordered(normalized_votes, const_wins, len(list_seats))
+        winners = dhondt_allocate_ordered(
+            projected_votes,
+            constituency_wins_by_region.get(region_id, {}),
+            len(list_seats),
+            ineligible_party_ids=others_party_ids,
+        )
 
         for seat_ref, winning_party_id in zip(list_seats, winners):
-            for party_id, votes in normalized_votes.items():
+            for party_id, votes in projected_votes.items():
                 projected.append(
                     {
                         "seat_id": seat_ref.id,
@@ -860,7 +972,10 @@ def run_holyrood_projection(
     Raises:
         ValueError: If the constituency election or its linked list election is
             not found, or if there is no vote data for either.
+        UncertaintyConfigError: ``cfg.uncertainty`` is None and Holyrood's settings
+            file is missing or unusable.
     """
+    config = cfg.uncertainty or load_holyrood_uncertainty_config()
     const_election = db.get_election_by_name(cfg.constituency_election_name)
     if const_election is None:
         raise ValueError(
@@ -875,6 +990,11 @@ def run_holyrood_projection(
 
     region_by_seat_id: dict[int, int | None] = {s.id: s.region_id for s in all_seats}
     party_name_by_id: dict[int, str] = {p.id: p.name for p in db.get_all_parties()}
+    others_party_ids = {
+        party_id
+        for party_id, name in party_name_by_id.items()
+        if name == OTHERS_PARTY_NAME
+    }
 
     const_seat_votes = load_constituency_vote_state(db, const_election.id)
     if not const_seat_votes:
@@ -893,6 +1013,8 @@ def run_holyrood_projection(
         const_seat_votes,
         cfg.swing_by_region_party,
         region_by_seat_id,
+        others_party_ids=others_party_ids,
+        config=config,
     )
 
     # Pass 2: list D'Hondt (use dedicated list swing if provided, else fall back to constituency swing)
@@ -903,6 +1025,7 @@ def run_holyrood_projection(
         const_wins_by_region,
         list_seats_by_region,
         list_swing,
+        others_party_ids=others_party_ids,
     )
 
     # Build seat summary
@@ -948,7 +1071,7 @@ def run_holyrood_simulation(
     - the database (``manual_poll_shares is None``): time-decayed poll averages are
       fetched separately for constituency (``"_holyrood"``) and list
       (``"_holyrood_list"``) ballots and turned into swings vs their respective
-      2021 baselines.
+      national shares in the baseline election (2026 by default).
 
     Excluded-party swings are zeroed in both passes. In non-dry-run mode the
     projection is persisted to SQLite (idempotently, replacing any prior run for
@@ -1233,6 +1356,8 @@ def run_retrospective(db: Database, args: argparse.Namespace) -> None:
     Raises:
         ValueError: If ``end_date`` is before ``start_date``, ``lookback_days``
             is negative, or ``half_life_days`` is not positive.
+        UncertaintyConfigError: Holyrood's settings file is missing or unusable;
+            no date is run.
         Exception: Re-raises any exception thrown by ``run_holyrood_simulation``
             for a given date when ``args.continue_on_error`` is ``False``.
     """
@@ -1242,6 +1367,7 @@ def run_retrospective(db: Database, args: argparse.Namespace) -> None:
     validate_date_range(start_date, end_date)
     validate_day_count(args.lookback_days, "--lookback-days")
     validate_half_life(args.half_life_days)
+    uncertainty = load_holyrood_uncertainty_config()
 
     baseline = db.get_election_by_name(args.election_name)
     if baseline is None:
@@ -1287,6 +1413,7 @@ def run_retrospective(db: Database, args: argparse.Namespace) -> None:
                     since_date=current - timedelta(days=args.lookback_days),
                     half_life_days=args.half_life_days,
                     dry_run=args.dry_run,
+                    uncertainty=uncertainty,
                 )
                 output = run_holyrood_simulation(db, cfg)
                 success_count += 1
@@ -1736,6 +1863,7 @@ def main(db_factory: Callable[[], Database] | None = None) -> None:
         run_retrospective(db, args)
         return
 
+    uncertainty = load_holyrood_uncertainty_config()
     if output_paths is not None:
         for destination in output_paths:
             validate_output_target(destination, database=database_file(db))
@@ -1851,6 +1979,7 @@ def main(db_factory: Callable[[], Database] | None = None) -> None:
                 since_date=run_date - timedelta(days=lookback_days),
                 half_life_days=cfg.half_life_days,
                 dry_run=cfg.dry_run,
+                uncertainty=uncertainty,
             )
             output = run_holyrood_simulation(
                 db,

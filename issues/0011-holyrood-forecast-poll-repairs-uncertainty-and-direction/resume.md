@@ -21,16 +21,12 @@ Pieces 1 to 7 are committed and pushed (last `a98e7cf2`), and live step L1 is do
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
 ## The pending decision (exact)
-May piece 8 start with the planner's recommendations? Asked on 2026-12-29:
-- Holyrood's saved settings fingerprint also covers the two sampling settings; Westminster's fingerprint stays exactly as it is, because its saved runs are checked against it.
-- With no list polls, still publish the list ranges and state in the docs that they are too narrow.
-- Every real run simulates, as Westminster's does, with `--no-uncertainty` to skip.
-- Piece 7's two open minor points go in: a test of the note on a recast stored with no votes, and the command to re-import 2026 in `database.md`.
+None. Phil started piece 8 ("Start as recommended", 2026-12-29) with the four recommendations in `decisions.md`, and the builder is on it.
 
 L1b was run on 2026-12-29 18:03 to 18:06 GMT and checked by the planner against the backup: only six seats' regions, 100003's source note and the votes of 100003 and 4517 changed. Backups in `~/dbs/elections/`: before `elections-2026-12-29-160308.db.gz`, after `elections-2026-12-29-180626.db.gz`. `backup_db.py restore` takes the newest, so undoing L1b means restoring the 16:03 file by hand. The issue 0010 planner chat was told it is finished.
 
-## Next: piece 8, not started
-It needs Phil's go-ahead.
+## Next
+When the builder reports piece 8: ingest, check, brief Phil. No live steps in it.
 
 For piece 8: the summary's config hash doesn't cover the two sampling settings.
 

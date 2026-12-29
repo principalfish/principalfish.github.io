@@ -123,6 +123,7 @@ Rejected:
 8. Store and export the ranges
    - Files: `HR`; `data/export/uncertainty.py`; `data/export/export_elections.py`; `data/models/support/trends.py`; tests; `data/docs/export.md`
    - What: save the ranges with each run; write `results/holyrood-prediction-uncertainty.json` with an id matching the prediction, and constituency chances in the prediction file. The trends file gains bands, chances and line breaks. Running an older date no longer overwrites the current prediction, and a run over a range of dates writes the prediction for its last date.
+   - Decided at the start (Phil, 2026-12-29: "Start as recommended"): every real run simulates, single dates and date ranges alike, and `--no-uncertainty` skips it. The stored settings fingerprint covers `poll_sampling_config.json`'s two Holyrood settings as well, for Holyrood only: Westminster's `config_hash` must not change, because its saved draws and validation runs are checked against it. With no list polls the list ranges are still published; the docs state that they are too narrow. Also from piece 7: a test of the source note on a recast stored with no votes, and the command to re-import 2026 in `database.md`.
    - Functions: `persist_projection`, `build_result_payload`, `resolve_output_paths`, `sync_uncertainty_file`, `trend_batch`
    - Depends on: 5, 7
    - Acceptance: a run into a scratch folder writes files whose ids match; Westminster's export is byte-identical.

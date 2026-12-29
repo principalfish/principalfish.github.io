@@ -36,6 +36,7 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **The 2021 result on the 2026 boundaries stays on the site, corrected with Chris Hanretty's published figures and a credit.** (Phil, 2026-12-29: "Published figures"; then, after considering removing it, "ok never mind ignore me!! fix it and keep it") The 2026 result takes its gains, losses and swing from it. Phil was told that his repository states no licence and that the 2026 test is scored again.
 - **Piece 7 is approved, with Hanretty's credit also shown under the map.** (Phil, 2026-12-29: "Commit, add credit") The incomplete sentence in `database.md` is fixed first. The database correction, L1b, still needs its own go-ahead.
 - **Live step L1b, the region and 2021 result correction in the database, may be run.** (Phil, 2026-12-29: "Run the fix") This step only.
+- **Piece 8 is started with the planner's recommendations.** (Phil, 2026-12-29: "Start as recommended") Every real run simulates, with `--no-uncertainty` to skip. Holyrood's settings fingerprint also covers the two sampling settings; Westminster's fingerprint does not change. With no list polls the list ranges are still published, and the docs say they are too narrow. Piece 7's two open minor points are included.
 
 ## Open
 None.

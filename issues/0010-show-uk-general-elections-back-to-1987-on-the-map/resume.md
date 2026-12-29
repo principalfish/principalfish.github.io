@@ -7,12 +7,10 @@ until the PR merges, don't run a full export, a Westminster results export or a 
 save from a checkout without this branch.
 
 ## The pending decision (exact)
-Piece 7 is built, live steps run, exported, checked and reviewed, uncommitted. Waiting for Phil's
-manual review and approval, relayed by the planner.
+Phil's answers to the seven "To check" notes on the credits page (suggested answers under Open in `decisions.md`). Piece 7 itself is approved ("Looked, approve it", 2026-12-29); the builder has been told to commit and push it.
 
 ## Next step
-On approval: commit piece 7 and push, then the coverage command, set the issue to review, save and
-report the figure and every uncovered line.
+When the builder reports the commit: ingest, confirm on origin, tick issue 95, save the cost, give the recap. Relay the answers on the notes as their own round, then suggest `/review self`.
 
 ## Before the merge
 Phil reads the Open Parliament Licence and the Open Government Licence (both pages refuse

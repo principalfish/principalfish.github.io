@@ -48,6 +48,7 @@
 - Start piece 7 (Phil: "Start piece 7"): the code, tests and credits page only; each live step still needs its own go-ahead. Settled with it: 1992's credit line is "Sources: UK Parliament, ONS, parlconst.org, Scottish Boundary Commission (edited).", with the commission's exact credit on the credits page (2026-12-29)
 - The EU referendum's figures are credited to Chris Hanretty, not Wikipedia (Phil: "Credit Hanretty"), because the site's own referendum box already thanks him for the data. Its line is "Sources: Chris Hanretty, Ordnance Survey (edited).", and the credits page names him and links to his paper (2026-12-29)
 - Piece 7's live steps approved (Phil: "Yes, run all five"): backup, 1992 map, 1992 results, credit lines and export, in the order in `live-steps-piece-7.md`, once, stopping at the first surprise (2026-12-29)
+- Piece 7 approved after Phil's manual review (Phil: "Looked, approve it"): commit as is. The seven "To check" notes stay on the credits page for now and are settled as their own round before PR 99 is ready (2026-12-29)
 
 ## Found
 - Shapes exist and can be downloaded for all five elections; seat counts match 650, 651 (after a small build step), 659 and 646. Detail: `analysis/boundary-sources.md` (2026-12-28)
@@ -62,7 +63,7 @@
   - A party with no votes in the shown election gets no row in the changes, so 2010 leaves out Health Concern -1 and Respect -1.
 - Three more "To check" notes on the credits page, for the same review: which Wikipedia pages the figures came from; which Ordnance Survey product the 2010 and 2024 maps used, its licence and credit; what was changed in those figures and shapes. The page also says the by-election figures come from Wikipedia, which Phil hasn't confirmed.
 - At piece 7's manual review, before the merge (Phil: "dont forget that"), Phil settles the four older "To check" notes on the credits page: the year in the OS credit, the Open Government Licence link, the wording for Ordnance Survey and OS Northern Ireland, and the credit the Open Parliament Licence asks for.
-- Piece 7 manual review and approval, with Phil since 2026-12-29. Answers suggested to Phil for the seven "To check" notes, none settled yet:
+- Before PR 99 is ready, asked beside the piece 7 approval and not answered yet: did the by-election results come from Wikipedia, as the credits page says? And the answers suggested to Phil for the seven "To check" notes, none settled yet:
   - Year in the OS credit: 2026, the year the data was downloaded; OS and Digimap pages give no rule for open data.
   - Open Government Licence link: Phil opens it.
   - parlconst.org: delete the note, since the page already gives parlconst's own credit and names its bases; no exact OSNI wording was found on an official page.

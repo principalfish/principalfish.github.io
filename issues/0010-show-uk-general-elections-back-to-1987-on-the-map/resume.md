@@ -6,9 +6,10 @@ A recheck of disputed vote figures found more errors in Parliament's pages. Full
 results: recheck2/per_seat_results.csv in the builder session's scratchpad.
 
 ## The pending decision (exact)
-None. Phil said "Yes to all of that" (2026-12-29): add the 52 settled corrections, leave the 30
-probable ones, keep the two doubtful ones. The builder applies them, re-checks and sends the piece 2
-review request.
+Piece 2 review, with Phil (nothing committed):
+1. Approve piece 2? List to look over: `analysis/vote-corrections-applied.md` (94 lines, 87 seats).
+2. One low finding: four added candidates' names aren't pinned by a test. Recommended: fix it first.
+Seat and vote totals and the match with the maps were recounted by the planner and agree.
 
 ## Next step
 Piece 2 (first unticked checkpoint): apply the answer, light re-check, review request.

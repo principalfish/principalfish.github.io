@@ -8,11 +8,14 @@ from __future__ import annotations
 
 import importlib
 import json
+import sqlite3
 import sys
+from contextlib import closing
 from pathlib import Path
 from typing import Protocol, cast
 
 import pytest
+from sqlalchemy import text
 
 from core.db import Database
 from core.schema import ElectionType, Map, Party
@@ -350,43 +353,75 @@ def test_main_refresh_keeps_election_id_and_replaces_votes(
     assert all(vote.party_id != party.id for vote in votes)
 
 
-def test_main_dry_run_with_seeded_parties_preserves_existing_data(
+def _dump(db: Database) -> list[str]:
+    """The whole database, schema and rows, as SQL."""
+    with closing(sqlite3.connect(db.config.database_path)) as connection:
+        return list(connection.iterdump())
+
+
+@pytest.mark.parametrize(
+    ("seeded", "reported"),
+    [
+        (("Labour", "Conservative"), "none"),
+        (("Labour",), "Conservative"),
+        ((), "Labour, Conservative"),
+    ],
+)
+def test_main_dry_run_writes_nothing(
     db: Database,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
+    seeded: tuple[str, ...],
+    reported: str,
 ) -> None:
-    _, exact_seat_id, normalized_seat_id = _setup_main(db, tmp_path, monkeypatch)
-    db.add_party("Labour")
-    db.add_party("Conservative")
-    existing_parties = {party.id for party in db.get_all_parties()}
+    _setup_main(db, tmp_path, monkeypatch)
+    for name in seeded:
+        db.add_party(name)
+    # A table the import doesn't read: a dry run must not create it either.
+    with db.engine.begin() as connection:
+        connection.execute(text("DROP TABLE poll_rows"))
+    before = _dump(db)
 
     _run_main(monkeypatch, "--only-year", "2024", "--dry-run")
 
+    assert _dump(db) == before
     output = capsys.readouterr().out
     assert "Matched seats: 2" in output
+    assert "Unmatched seats: 1" in output
+    assert f"Parties an import would create: {reported}\n" in output
     assert "Dry-run mode: no database writes" in output
-    assert db.get_election_by_name("2024 General Election") is None
-    assert {party.id for party in db.get_all_parties()} == existing_parties
-    exact_seat = db.get_seat(exact_seat_id)
-    normalized_seat = db.get_seat(normalized_seat_id)
-    assert exact_seat is not None and exact_seat.electorate is None
-    assert normalized_seat is not None and normalized_seat.electorate is None
 
 
-def test_main_dry_run_creates_missing_parties(
+@pytest.mark.parametrize(
+    ("flags", "outcome"),
+    [
+        ((), "refuse to run"),
+        (("--refresh",), "replace them"),
+        (("--skip-existing",), "skip the election"),
+    ],
+)
+def test_main_dry_run_leaves_an_imported_election_alone(
     db: Database,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    flags: tuple[str, ...],
+    outcome: str,
 ) -> None:
-    _, exact_seat_id, _ = _setup_main(db, tmp_path, monkeypatch)
+    _, seat_id, _ = _setup_main(db, tmp_path, monkeypatch)
+    _run_main(monkeypatch, "--only-year", "2024")
+    db.set_seat_electorate(seat_id, 1)  # the file says 1000
+    before = _dump(db)
+    capsys.readouterr()
 
-    _run_main(monkeypatch, "--only-year", "2024", "--dry-run")
+    _run_main(monkeypatch, "--only-year", "2024", "--dry-run", *flags)
 
-    assert db.get_election_by_name("2024 General Election") is None
-    assert {party.name for party in db.get_all_parties()} == {"Labour", "Conservative"}
-    exact_seat = db.get_seat(exact_seat_id)
-    assert exact_seat is not None and exact_seat.electorate is None
+    assert _dump(db) == before
+    output = capsys.readouterr().out
+    assert f"votes): an import would {outcome}." in output
+    matched = 0 if "--skip-existing" in flags else 2
+    assert f"Total matched seats: {matched}\n" in output
 
 
 def test_main_missing_selected_file_raises_before_database_access(

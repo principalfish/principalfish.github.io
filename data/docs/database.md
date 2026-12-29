@@ -154,8 +154,65 @@ you can also run any one directly with `--refresh`:
 
 Seat boundary geometry is **not** stored in the database — the site renders from
 the committed `electionmaps/data/maps/map-*.topo.json`. `import_topojson.py`
-(Westminster) and `import_holyrood_seats.py` create seats from those committed
-TopoJSON files; no PostGIS is required.
+(Westminster) and `import_holyrood_seats.py` create seats from the committed files
+under `inputs/`; no PostGIS is required.
+
+### The 1997, 2001 and 2005 general elections
+
+These use inputs built from published data, all committed under `inputs/westminster/`:
+
+| Input | Built by | From |
+|-|-|-|
+| `constituencies-1997.json` (1997 and 2001), `constituencies-2005.json` | `geometry/build_constituency_topojson.py` | ONS boundaries, and parlconst.org for Northern Ireland |
+| `1997election.json`, `2001election.json`, `2005election.json` | `fetch_historic_results.py`, then `convert_historic_results.py` | Parliament's results pages |
+
+The scripts are in `importers/results/westminster/`. The converter also writes
+`1992election.json`, which has no map yet and is not imported.
+
+To add the three elections to an existing database, [back it up](#backups), then import
+the parties, the maps and the results, in that order. `--skip-existing` leaves the parties
+and maps already there alone:
+
+```bash
+./election_data/bin/python importers/seed/import_parties.py --skip-existing
+./election_data/bin/python importers/results/westminster/import_topojson.py --skip-existing
+./election_data/bin/python importers/results/westminster/import_general_elections.py \
+  --only-year 1997 --only-year 2001 --only-year 2005
+```
+
+The site shows them only after an [export](export.md).
+
+With `--dry-run`, the last command writes nothing, and reports the seats it matched, any
+party it would have to create and any election that already has votes. It needs the maps in
+the database first, as the real run does. To load rebuilt results over an earlier import, add
+`--refresh` to the results command. For the maps, `--refresh` in place of `--skip-existing`
+only adds missing regions and seats: a seat whose region changed, or that was renamed or
+removed, has to be handled separately.
+
+Rebuild the inputs only when a source, a correction or the build changes. The maps need
+`ogr2ogr` (GDAL) and `mapshaper` on the PATH; the build's docstring gives the versions the
+committed files were built with. `--fetch DIR` downloads about 105 MB into `DIR`, which should be
+outside the repo, and `--raw DIR` builds again from the same files:
+
+```bash
+./election_data/bin/python \
+  importers/results/westminster/geometry/build_constituency_topojson.py --fetch DIR
+```
+
+The results come from about 2,600 pages, fetched one a second into `~/election-pages`
+(`--out-dir DIR` changes that; then give the converter `--pages DIR`). A stopped run carries
+on where it left off:
+
+```bash
+./election_data/bin/python importers/results/westminster/fetch_historic_results.py
+./election_data/bin/python importers/results/westminster/convert_historic_results.py
+```
+
+The converter puts right the errors listed in its `VOTE_CORRECTIONS`, `PARTY_CORRECTIONS` and
+`MISSING_CANDIDATES`, and writes nothing if the seats each party won don't match the published
+totals. Sources, licences and the number of corrections are on the
+[credits page](../../electionmaps/credits.html): after changing a correction, update it too (a
+test compares them).
 
 ### Presidential electoral-vote allocations
 

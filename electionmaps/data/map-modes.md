@@ -85,8 +85,9 @@ Current category values are:
 The US House and Senate model types (`us_house_model`, `us_senate_model`) are valid but
 currently not exported (`EXPORT_US_CHAMBER_FORECASTS` in `data/export/export_elections.py`);
 the presidential forecast is. Election order is not set by the shell: the export keeps the
-previous manifest's order, except that the `us_house` and `us_senate` result elections are
-listed newest first (Senate: `current-senate` directly after the newest) and forecasts lead.
+previous manifest's order, except that Westminster's dated elections (the EU referendum
+among them) and the `us_house` and `us_senate` result elections are listed newest first
+(Senate: `current-senate` directly after the newest) and forecasts lead.
 
 A type label alone does not enable a prediction engine or referendum UI. For
 example, the UK forecast carries `"type": "model_uns"` and `"model": true`;

@@ -302,13 +302,21 @@ def test_a_named_pre_or_post_map_leaves_2005_on_its_own(
     assert election.map_id == own.id
 
 
-def test_new_years_join_an_existing_manifest_in_year_order(
-    maps_db: Database, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(
+    "first_export",
+    [(), ("--sections", "westminster", "--content", "results,metadata")],
+    ids=["full", "westminster-only"],
+)
+def test_new_years_and_the_referendum_are_listed_in_year_order(
+    maps_db: Database,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    first_export: tuple[str, ...],
 ) -> None:
     _import_years(monkeypatch, maps_db, [2010, 2015, 2017, 2019, 2024])
     root = _export(monkeypatch, maps_db, tmp_path / "page")
-    # The referendum is kept from one manifest to the next, and sits last on the map
-    # the 2010 to 2019 elections use.
+    # The referendum is kept from one manifest to the next. It starts out last, as in a
+    # manifest that no export has put in year order.
     manifest = _read(root / "map-modes.json")
     referendum = {
         "id": "eu-referendum-2016",
@@ -329,18 +337,34 @@ def test_new_years_join_an_existing_manifest_in_year_order(
     }
 
     _import_years(monkeypatch, maps_db, list(HISTORIC))
-    _export(monkeypatch, maps_db, root)
+    _export(monkeypatch, maps_db, root, *first_export)
 
     after = _read(root / "map-modes.json")
-    # 2010, the oldest until now, gains a comparison; nothing else about it changes.
-    old_entries = [
-        {**entry, "comparisonElectionId": "2005-general", "comparisonTotalsOnly": True}
-        if entry["id"] == "2010-general"
-        else entry
-        for entry in manifest["elections"]
+    assert [entry["id"] for entry in after["elections"]] == [
+        "2024-general",
+        "2019-general-changed-boundaries",
+        "2019-general",
+        "2017-general",
+        "eu-referendum-2016",
+        "2015-general",
+        "2010-general",
+        "2005-general",
+        "2001-general",
+        "1997-general",
     ]
-    assert after["elections"][: len(old_entries)] == old_entries
-    new_entries = after["elections"][len(old_entries) :]
+    # 2010, the oldest until now, gains a comparison; nothing else about it changes, and
+    # 2017 still compares with 2015.
+    entries = {entry["id"]: entry for entry in after["elections"]}
+    old_entries = {entry["id"]: entry for entry in manifest["elections"]}
+    assert old_entries["2017-general"]["comparisonElectionId"] == "2015-general"
+    old_entries["2010-general"] |= {
+        "comparisonElectionId": "2005-general",
+        "comparisonTotalsOnly": True,
+    }
+    assert {entry_id: entries[entry_id] for entry_id in old_entries} == old_entries
+    new_entries = [
+        entry for entry in after["elections"] if entry["id"] not in old_entries
+    ]
     assert [
         (
             entry["id"],
@@ -364,6 +388,7 @@ def test_new_years_join_an_existing_manifest_in_year_order(
     for arguments in (
         (),
         ("--sections", "westminster", "--content", "results"),
+        ("--sections", "westminster", "--content", "results,metadata"),
         ("--sections", "holyrood", "--content", "results"),
     ):
         _export(monkeypatch, maps_db, root, *arguments)

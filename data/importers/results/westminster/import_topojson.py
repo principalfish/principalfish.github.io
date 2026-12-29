@@ -183,7 +183,8 @@ def import_file(
         skip_existing: When ``True``, skip this file if a map with
             ``map_name`` already exists in the database.
         refresh: When ``True`` and the map already exists, reuse it and
-            update regions in place rather than inserting duplicate rows.
+            add only the regions and seats it lacks: existing rows are left as
+            they are.
     """
     print(f"\nImporting {filepath} as '{map_name}'...")
 
@@ -199,8 +200,8 @@ def import_file(
     print(f"  Decoded {len(features)} geometries")
 
     if refresh and existing_map is not None:
-        # Reuse the existing map and refresh regions/geometry in place so
-        # that seat ids (and any foreign keys onto them) are preserved.
+        # Reuse the existing map and add what it lacks, so that seat ids (and
+        # any foreign keys onto them) are preserved.
         m = existing_map
         print(f"  Reusing existing map: {m}")
 
@@ -219,7 +220,7 @@ def import_file(
             region_id = region_cache[region_key]
             db.get_or_create_seat(m.id, name, region_id=region_id)
 
-        print(f"  Refreshed {len(features)} seats")
+        print(f"  Ensured {len(features)} seats")
         return
 
     # Create map
@@ -256,9 +257,9 @@ def main() -> None:
     CLI flags:
         --skip-existing: Skip any map whose name already exists in the
             database rather than creating a duplicate.
-        --refresh: Reuse an existing map and update its regions and seat
-            geometry in place instead of inserting duplicate rows,
-            preserving map, region, and seat ids.
+        --refresh: Reuse an existing map instead of inserting duplicate rows,
+            adding only the regions and seats it lacks. Existing rows are left
+            as they are.
     """
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -270,8 +271,8 @@ def main() -> None:
         "--refresh",
         action="store_true",
         help=(
-            "Reuse an existing map and refresh regions and seat geometry in "
-            "place instead of creating duplicate rows (preserves ids)"
+            "Reuse an existing map, adding only the regions and seats it lacks, "
+            "instead of creating a duplicate (existing rows are left as they are)"
         ),
     )
     args = parser.parse_args()

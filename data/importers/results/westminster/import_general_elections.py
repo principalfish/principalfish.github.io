@@ -149,6 +149,8 @@ PARTY_KEY_TO_NAME = {
 class ImportStats:
     """Accumulated counters for a single election import pass.
 
+    A dry run counts the seats only.
+
     Attributes:
         seats_seen: Total number of seat entries processed from the JSON file.
         seats_matched: Seats successfully matched to a database Seat record.
@@ -286,6 +288,22 @@ def ensure_party(db: Database, cache: dict[str, Party], party_key: str) -> Party
     return existing
 
 
+def note_missing_party(db: Database, missing: dict[str, bool], party_key: str) -> None:
+    """Record in ``missing`` whether an import would have to create a party.
+
+    The read-only counterpart of :func:`ensure_party`, for dry runs.
+
+    Args:
+        db: Active database connection used to look up the party.
+        missing: Mutable mapping of party name to whether the database lacks it, in the
+            order the names were met; shared across calls for the same run.
+        party_key: Raw party key string as it appears in the JSON data file.
+    """
+    party_name = humanize_party_name(party_key)
+    if party_name not in missing:
+        missing[party_name] = db.get_party_by_name(party_name) is None
+
+
 def store_election_details(
     db: Database, election_id: int, spec: ElectionImportSpec
 ) -> None:
@@ -352,6 +370,9 @@ def main() -> None:
         --only-year (int, optional, repeatable): Restrict import to one or more
             years; valid values are :data:`ELECTION_YEARS`.
         --dry-run (flag): Parse and match data without writing anything to the database.
+            Reports the seats matched, the parties an import would create, and any
+            election that already has votes, with what an import would do to it. The
+            maps must already be there, as for a real run.
         --skip-existing (flag): Skip any election that already has vote rows in the
             database instead of raising an error.
 
@@ -411,7 +432,8 @@ def main() -> None:
             raise FileNotFoundError(f"Data file not found: {data_file}")
 
     db = Database()
-    db.create_tables()
+    if not args.dry_run:
+        db.create_tables()
 
     map_name_by_group = {"pre": args.map_name_pre, "post": args.map_name_post}
     selected_map_by_group = {
@@ -423,6 +445,7 @@ def main() -> None:
 
     seats_cache: dict[int, tuple[dict[str, Seat], dict[str, Seat]]] = {}
     party_cache: dict[str, Party] = {}
+    missing_parties: dict[str, bool] = {}
     overall = ImportStats()
 
     for spec in specs:
@@ -445,10 +468,23 @@ def main() -> None:
         print(f"Reading data: {data_file}")
 
         existing_election = db.get_election_by_name(spec.name)
-        if existing_election is not None and not args.dry_run:
+        if existing_election is not None:
             existing_votes = db.get_votes_for_election(existing_election.id)
             if existing_votes:
-                if args.refresh:
+                if args.dry_run:
+                    if args.refresh:
+                        outcome = "replace them"
+                    elif args.skip_existing:
+                        outcome = "skip the election"
+                    else:
+                        outcome = "refuse to run"
+                    print(
+                        f"'{spec.name}' already has data "
+                        f"({len(existing_votes)} votes): an import would {outcome}."
+                    )
+                    if args.skip_existing and not args.refresh:
+                        continue  # keep it out of the totals, as an import would
+                elif args.refresh:
                     cleared = db.clear_votes_for_election(existing_election.id)
                     print(
                         f"Refreshing '{spec.name}': cleared {cleared} existing "
@@ -520,24 +556,22 @@ def main() -> None:
                 if not isinstance(candidate_data, dict):
                     continue
 
+                if args.dry_run:
+                    note_missing_party(db, missing_parties, party_key)
+                    continue
+
+                assert election is not None
                 party = ensure_party(db, party_cache, party_key)
                 vote_total = candidate_data.get("total")
-                candidate_name = candidate_data.get("name")
-                elected = party_key == winner_key
-
-                if not args.dry_run:
-                    assert election is not None
-                    db.add_vote(
-                        election.id,
-                        seat.id,
-                        party_id=party.id,
-                        candidate_name=candidate_name,
-                        vote_total=float(vote_total)
-                        if vote_total is not None
-                        else None,
-                        elected=elected,
-                    )
-                    stats.votes_inserted += 1
+                db.add_vote(
+                    election.id,
+                    seat.id,
+                    party_id=party.id,
+                    candidate_name=candidate_data.get("name"),
+                    vote_total=float(vote_total) if vote_total is not None else None,
+                    elected=party_key == winner_key,
+                )
+                stats.votes_inserted += 1
 
         print("--- Import Summary ---")
         print(f"Seats in JSON: {stats.seats_seen}")
@@ -567,6 +601,8 @@ def main() -> None:
     print(f"Total matched seats: {overall.seats_matched}")
     print(f"Total unmatched seats: {overall.seats_unmatched}")
     if args.dry_run:
+        to_create = [name for name, missing in missing_parties.items() if missing]
+        print(f"Parties an import would create: {', '.join(to_create) or 'none'}")
         print("Dry-run mode: no database writes")
     else:
         print(f"Total seat electorates updated: {overall.seat_electorates_updated}")

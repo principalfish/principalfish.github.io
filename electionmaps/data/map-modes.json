@@ -98,28 +98,6 @@
       "comparisonElectionId": "2011-holyrood"
     },
     {
-      "id": "2015-general",
-      "name": "2015 Election",
-      "type": "uk_general",
-      "mapId": 1,
-      "parliament": "westminster",
-      "comparisonElectionId": "2010-general"
-    },
-    {
-      "id": "2011-holyrood",
-      "name": "2011 Election",
-      "type": "holyrood_general",
-      "mapId": 11,
-      "parliament": "holyrood"
-    },
-    {
-      "id": "2010-general",
-      "name": "2010 Election",
-      "type": "uk_general",
-      "mapId": 1,
-      "parliament": "westminster"
-    },
-    {
       "id": "eu-referendum-2016",
       "name": "2016 EU Referendum",
       "type": "eu_referendum",
@@ -131,6 +109,57 @@
       },
       "mapId": 1,
       "parliament": "westminster"
+    },
+    {
+      "id": "2011-holyrood",
+      "name": "2011 Election",
+      "type": "holyrood_general",
+      "mapId": 11,
+      "parliament": "holyrood"
+    },
+    {
+      "id": "2015-general",
+      "name": "2015 Election",
+      "type": "uk_general",
+      "mapId": 1,
+      "parliament": "westminster",
+      "comparisonElectionId": "2010-general"
+    },
+    {
+      "id": "2010-general",
+      "name": "2010 Election",
+      "type": "uk_general",
+      "mapId": 1,
+      "parliament": "westminster",
+      "comparisonElectionId": "2005-general",
+      "comparisonTotalsOnly": true
+    },
+    {
+      "id": "2005-general",
+      "name": "2005 Election",
+      "type": "uk_general",
+      "mapId": 27,
+      "parliament": "westminster",
+      "sourceNote": "Sources: UK Parliament, ONS, parlconst.org (edited).",
+      "comparisonElectionId": "2001-general",
+      "comparisonTotalsOnly": true
+    },
+    {
+      "id": "2001-general",
+      "name": "2001 Election",
+      "type": "uk_general",
+      "mapId": 26,
+      "parliament": "westminster",
+      "sourceNote": "Sources: UK Parliament, ONS, parlconst.org (edited).",
+      "comparisonElectionId": "1997-general"
+    },
+    {
+      "id": "1997-general",
+      "name": "1997 Election",
+      "type": "uk_general",
+      "mapId": 26,
+      "parliament": "westminster",
+      "sourceNote": "Sources: UK Parliament, ONS, parlconst.org (edited)."
     }
   ],
   "misc": {
@@ -160,6 +189,7 @@
       "nextElectionLabel": "UK general election",
       "polltrackerDataPath": "results/model_output_trends.json",
       "uncertaintyDataPath": "results/prediction-uncertainty.json",
+      "creditsUrl": "credits.html",
       "polltrackerDefaultParties": [
         1,
         2,
@@ -557,6 +587,112 @@
           "name": "West Scotland"
         }
       ]
+    },
+    "26": {
+      "name": "westminster-1997",
+      "regions": [
+        {
+          "id": 259,
+          "name": "East Midlands"
+        },
+        {
+          "id": 262,
+          "name": "East of England"
+        },
+        {
+          "id": 260,
+          "name": "London"
+        },
+        {
+          "id": 265,
+          "name": "North East England"
+        },
+        {
+          "id": 258,
+          "name": "North West England"
+        },
+        {
+          "id": 264,
+          "name": "Northern Ireland"
+        },
+        {
+          "id": 255,
+          "name": "Scotland"
+        },
+        {
+          "id": 256,
+          "name": "South East England"
+        },
+        {
+          "id": 263,
+          "name": "South West England"
+        },
+        {
+          "id": 254,
+          "name": "Wales"
+        },
+        {
+          "id": 257,
+          "name": "West Midlands"
+        },
+        {
+          "id": 261,
+          "name": "Yorkshire and The Humber"
+        }
+      ]
+    },
+    "27": {
+      "name": "westminster-2005",
+      "regions": [
+        {
+          "id": 271,
+          "name": "East Midlands"
+        },
+        {
+          "id": 274,
+          "name": "East of England"
+        },
+        {
+          "id": 272,
+          "name": "London"
+        },
+        {
+          "id": 277,
+          "name": "North East England"
+        },
+        {
+          "id": 270,
+          "name": "North West England"
+        },
+        {
+          "id": 276,
+          "name": "Northern Ireland"
+        },
+        {
+          "id": 267,
+          "name": "Scotland"
+        },
+        {
+          "id": 268,
+          "name": "South East England"
+        },
+        {
+          "id": 275,
+          "name": "South West England"
+        },
+        {
+          "id": 266,
+          "name": "Wales"
+        },
+        {
+          "id": 269,
+          "name": "West Midlands"
+        },
+        {
+          "id": 273,
+          "name": "Yorkshire and The Humber"
+        }
+      ]
     }
   },
   "partyKeyAliases": {
@@ -574,7 +710,9 @@
         "2": "maps/map-2.topo.json",
         "12": "maps/map-12.topo.json",
         "11": "maps/map-11.topo.json",
-        "1": "maps/map-1.topo.json"
+        "1": "maps/map-1.topo.json",
+        "27": "maps/map-27.topo.json",
+        "26": "maps/map-26.topo.json"
       },
       "electionsById": {
         "current-prediction": "results/prediction-simulation.json",
@@ -591,7 +729,10 @@
         "current-parliament": "results/current-parliament.json",
         "current-holyrood-prediction": "results/holyrood-prediction.json",
         "2021-holyrood-2026": "results/holyrood-general-2021-changed-boundaries.json",
-        "eu-referendum-2016": "results/eu-referendum-2016.json"
+        "eu-referendum-2016": "results/eu-referendum-2016.json",
+        "2005-general": "results/uk-general-2005.json",
+        "2001-general": "results/uk-general-2001.json",
+        "1997-general": "results/uk-general-1997.json"
       }
     },
     "meta": {
@@ -635,6 +776,12 @@
       "key": "green",
       "name": "Green",
       "colour": "#6AB023"
+    },
+    {
+      "id": 25,
+      "key": "healthconcern",
+      "name": "Health Concern",
+      "colour": "#00A3A3"
     },
     {
       "id": 22,
@@ -685,6 +832,12 @@
       "colour": "#005B54"
     },
     {
+      "id": 26,
+      "key": "referendum",
+      "name": "Referendum Party",
+      "colour": "#E5007D"
+    },
+    {
       "id": 2,
       "key": "reform",
       "name": "Reform UK",
@@ -701,6 +854,12 @@
       "key": "republican",
       "name": "Republican",
       "colour": "#E81B23"
+    },
+    {
+      "id": 27,
+      "key": "respect",
+      "name": "Respect",
+      "colour": "#8B1E3F"
     },
     {
       "id": 17,
@@ -731,6 +890,18 @@
       "key": "ukip",
       "name": "UK Independence Party",
       "colour": "#70147A"
+    },
+    {
+      "id": 28,
+      "key": "ukunionist",
+      "name": "UK Unionist Party",
+      "colour": "#1F3A93"
+    },
+    {
+      "id": 29,
+      "key": "ulsterpopularunionist",
+      "name": "Ulster Popular Unionist Party",
+      "colour": "#B565A7"
     },
     {
       "id": 11,

@@ -1,0 +1,307 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { JSDOM } from "jsdom";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
+
+// Loads the real UK page (its header, the shell and fragments, the page entry, d3 and topojson)
+// with the committed data files, once per election, and reads what the page then shows.
+
+// The poll tracker's d3 import is written relative to the built bundle, not this source tree.
+vi.mock("../site/vendor/d3.v7.esm.js", () => import("../../site/vendor/d3.v7.esm.js"));
+// The vendored topojson build points at a missing source map, which Vite reports as an error if
+// it loads the file itself. This is the same code, loaded by Node instead.
+vi.mock("../../site/vendor/topojson-client.v3.esm.js", () => {
+  const code = readFileSync(resolve(process.cwd(), "site/vendor/topojson-client.v3.esm.js"));
+  return import(/* @vite-ignore */ `data:text/javascript;base64,${code.toString("base64")}`);
+});
+
+const PAGE_DIR = resolve(process.cwd(), "electionmaps");
+const MANIFEST = JSON.parse(readFileSync(resolve(PAGE_DIR, "data/map-modes.json"), "utf8"));
+const SOURCE_NOTE = "Sources: UK Parliament, ONS, parlconst.org (edited).";
+
+// The published seat totals, by the names the page shows, written out here so that a change to
+// the data shows. They are those of UK Political Info (http://www.ukpolitical.info/1997.htm and
+// likewise for the other years) and, for Northern Ireland, ARK
+// (https://www.ark.ac.uk/elections/fw97.htm, fw01, fw05), as recorded in SEATS_WON in
+// data/importers/results/westminster/convert_historic_results.py. "Others" is Tatton and the
+// Speaker in 1997, the Speaker in 2001, and Blaenau Gwent and the Speaker in 2005.
+const PUBLISHED_SEATS = {
+  1997: {
+    Labour: 418,
+    Conservative: 165,
+    "Liberal Democrats": 46,
+    "Ulster Unionist Party": 10,
+    "Scottish National Party": 6,
+    "Plaid Cymru": 4,
+    SDLP: 3,
+    "Democratic Unionist Party": 2,
+    "Sinn Féin": 2,
+    Others: 2,
+    "UK Unionist Party": 1,
+  },
+  2001: {
+    Labour: 412,
+    Conservative: 166,
+    "Liberal Democrats": 52,
+    "Ulster Unionist Party": 6,
+    "Democratic Unionist Party": 5,
+    "Scottish National Party": 5,
+    "Plaid Cymru": 4,
+    "Sinn Féin": 4,
+    SDLP: 3,
+    "Health Concern": 1,
+    Others: 1,
+  },
+  2005: {
+    Labour: 355,
+    Conservative: 198,
+    "Liberal Democrats": 62,
+    "Democratic Unionist Party": 9,
+    "Scottish National Party": 6,
+    "Sinn Féin": 5,
+    "Plaid Cymru": 3,
+    SDLP: 3,
+    Others: 2,
+    "Health Concern": 1,
+    Respect: 1,
+    "Ulster Unionist Party": 1,
+  },
+};
+
+const $ = (id) => document.getElementById(id);
+const all = (selector) => [...document.querySelectorAll(selector)];
+
+let dom;
+let requested;
+let consoleError;
+
+/** Serves the page's requests from the repo: the shell by its URL, data relative to the page. */
+async function fetchFromDisk(url) {
+  requested.push(String(url));
+  const path = url instanceof URL ? fileURLToPath(url) : resolve(PAGE_DIR, url);
+  const text = readFileSync(path, "utf8");
+  return { ok: true, status: 200, text: async () => text, json: async () => JSON.parse(text) };
+}
+
+/** Loads the page at `?election=<year>-general`, as electionmaps/index.html does. */
+async function openElection(year) {
+  requested = [];
+  vi.resetModules();
+  const search = `?election=${year}-general`;
+  dom?.window.close();
+  // The page's own scripts don't run in this window: the lines below stand in for them.
+  dom = new JSDOM(readFileSync(resolve(PAGE_DIR, "index.html"), "utf8"), {
+    url: `http://localhost/electionmaps/${search}`,
+  });
+  const { window: page } = dom;
+  vi.stubGlobal("window", page);
+  for (const name of ["document", "navigator", "SVGElement", "Node"]) {
+    vi.stubGlobal(name, page[name]);
+  }
+  // d3-zoom sizes its extent from the svg's viewBox, which jsdom doesn't parse.
+  Object.defineProperty(page.SVGSVGElement.prototype, "viewBox", {
+    get() {
+      const [x, y, width, height] = this.getAttribute("viewBox").split(/\s+/).map(Number);
+      return { baseVal: { x, y, width, height } };
+    },
+  });
+
+  const { loadShell } = await import("../shell-loader.js");
+  await loadShell(["postcode", "referendum-info", "polltracker"]);
+  await import("../../electionmaps/electionmaps.js");
+  // The entry doesn't expose its promise. A load ends by rewriting the URL, or with an error.
+  await vi.waitFor(
+    () => {
+      if (window.location.search === search && !consoleError.mock.calls.length) {
+        throw new Error(`${year} is still loading`);
+      }
+    },
+    { timeout: 30_000 },
+  );
+  expect(consoleError.mock.calls).toEqual([]);
+  if (!$("mapsVoteTotalsToggle").hidden) $("mapsVoteTotalsToggle").click();
+}
+
+/** The totals table's rows. The change columns are null where blank. */
+function totals() {
+  const change = (cell) => (cell.textContent === "" ? null : Number(cell.textContent));
+  return all("#mapsVoteTotalsBody tr").map(({ cells }) => ({
+    party: cells[0].textContent,
+    seats: Number(cells[1].textContent),
+    seatsChange: change(cells[2]),
+    shareChange: change(cells[5]),
+  }));
+}
+
+const seatsByParty = () =>
+  Object.fromEntries(totals().flatMap(({ party, seats }) => (seats ? [[party, seats]] : [])));
+
+/** Each row's seat change against a published result, from the seats the row shows. */
+const changesFrom = (published) =>
+  totals().map(({ party, seats }) => [party, seats - (published[party] ?? 0)]);
+const shownChanges = () => totals().map(({ party, seatsChange }) => [party, seatsChange]);
+
+const changesHidden = () => $("mapsVoteTotalsTable").classList.contains("hide-comparison-cols");
+const shapes = () => all("#mapContent .maps-region-path");
+const seatRows = () => all("#mapsSeatList .maps-seat-row");
+const mapRequests = () => requested.filter((url) => url.startsWith("data/maps/"));
+
+// The page adds the "other" party (a winning independent or Speaker) to "Others".
+const foldOther = (party) => (party === "Other" ? "Others" : party);
+
+/** The seats in the list marked as gains, each with its winner and the party it was won from. */
+const gains = () =>
+  seatRows().flatMap((row) => {
+    const from = row.querySelector(".maps-seat-gain .maps-seat-icon");
+    if (!from) return [];
+    const winner = row.querySelector(".maps-seat-owner-icon");
+    return [{ to: foldOther(winner.title), from: foldOther(from.title) }];
+  });
+
+beforeAll(() => {
+  const Observer = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  vi.stubGlobal("ResizeObserver", Observer);
+  vi.stubGlobal("IntersectionObserver", Observer);
+  vi.stubGlobal("fetch", fetchFromDisk);
+  // startApp reports a failed load to the console.
+  consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+afterAll(() => {
+  consoleError.mockRestore();
+  dom?.window.close();
+  vi.unstubAllGlobals();
+});
+
+describe.each([
+  { year: 1997, seatCount: 659, mapName: "westminster-1997" },
+  { year: 2001, seatCount: 659, mapName: "westminster-1997" },
+  { year: 2005, seatCount: 646, mapName: "westminster-2005" },
+])("the $year general election page", ({ year, seatCount, mapName }) => {
+  beforeAll(() => openElection(year), 60_000);
+
+  it("gives the published seat totals", () => {
+    expect($("mapsSubtitle").textContent).toContain(`${year} Election`);
+    expect(seatsByParty()).toEqual(PUBLISHED_SEATS[year]);
+  });
+
+  it("draws its own map, with a shape for every seat", () => {
+    const [mapId] = Object.entries(MANIFEST.mapModes).find(([, mode]) => mode.name === mapName);
+    expect(mapRequests()).toEqual([`data/${MANIFEST.files.elections.mapsById[mapId]}`]);
+
+    const onMap = shapes().map((path) => path.__data__.properties.name.toLowerCase());
+    expect(onMap).toHaveLength(seatCount);
+    expect(onMap.sort()).toEqual(
+      seatRows()
+        .map((row) => row.dataset.seatKey)
+        .sort(),
+    );
+    expect(shapes().filter((path) => !/^M.*Z$/.test(path.getAttribute("d")))).toEqual([]);
+  });
+
+  it("colours the map with the published number of seats for each party", () => {
+    const partyByColour = new Map(
+      MANIFEST.parties
+        .filter(({ name }) => name in PUBLISHED_SEATS[year])
+        .map(({ name, colour }) => [colour, name]),
+    );
+    const coloured = {};
+    for (const path of shapes()) {
+      const fill = path.getAttribute("fill");
+      const party = partyByColour.get(fill) ?? fill;
+      coloured[party] = (coloured[party] ?? 0) + 1;
+    }
+    expect(coloured).toEqual(PUBLISHED_SEATS[year]);
+  });
+
+  it("shows the credit line with a link to the credits page", () => {
+    const line = $("mapsSourceNote");
+    expect(line.hidden).toBe(false);
+    expect(line.textContent).toBe(`${SOURCE_NOTE} Full credits`);
+    const link = line.querySelector("a");
+    expect(link.textContent).toBe("Full credits");
+    expect(link.getAttribute("href")).toBe("credits.html");
+  });
+});
+
+describe.each([
+  // unlisted: parties that won seats last time and have no row now, so their loss isn't shown.
+  { year: 2010, previous: 2005, unlisted: ["Health Concern", "Respect"] },
+  { year: 2005, previous: 2001, unlisted: [] },
+])("$year compared with $previous, on another map", ({ year, previous, unlisted }) => {
+  beforeAll(() => openElection(year), 60_000);
+
+  it("has a row for each of last time's winners, apart from the known gaps", () => {
+    const listed = new Set(totals().map(({ party }) => party));
+    const missing = Object.keys(PUBLISHED_SEATS[previous]).filter((party) => !listed.has(party));
+    expect(missing.sort()).toEqual(unlisted);
+  });
+
+  it("shows the change in each listed party's total", () => {
+    expect(requested).toContain(`data/results/uk-general-${previous}.json`);
+    expect(changesHidden()).toBe(false);
+    expect(shownChanges()).toEqual(changesFrom(PUBLISHED_SEATS[previous]));
+    expect(shownChanges().some(([, change]) => change !== 0)).toBe(true);
+    const shareChanges = totals().map(({ shareChange }) => shareChange);
+    expect(shareChanges.every(Number.isFinite)).toBe(true);
+    expect(shareChanges.some((change) => change !== 0)).toBe(true);
+  });
+
+  it("shows no seat as a gain and offers no seat-by-seat comparison", () => {
+    expect(seatRows()).toHaveLength(shapes().length);
+    expect(gains()).toEqual([]);
+    expect($("mapsFilterGainsOnly").hidden).toBe(true);
+    expect($("mapsChoroplethVoteShareChangeOption").hidden).toBe(true);
+  });
+});
+
+describe("2001 compared with 1997, on the same map", () => {
+  beforeAll(() => openElection(2001), 60_000);
+
+  it("shows the change in each party's total", () => {
+    expect(requested).toContain("data/results/uk-general-1997.json");
+    expect(changesHidden()).toBe(false);
+    expect(shownChanges()).toEqual(changesFrom(PUBLISHED_SEATS[1997]));
+  });
+
+  it("marks seat gains that add up to those changes", () => {
+    const net = {};
+    for (const { to, from } of gains()) {
+      net[to] = (net[to] ?? 0) + 1;
+      net[from] = (net[from] ?? 0) - 1;
+    }
+    const parties = new Set([
+      ...Object.keys(PUBLISHED_SEATS[1997]),
+      ...Object.keys(PUBLISHED_SEATS[2001]),
+    ]);
+    for (const party of parties) {
+      const change = (PUBLISHED_SEATS[2001][party] ?? 0) - (PUBLISHED_SEATS[1997][party] ?? 0);
+      expect([party, net[party] ?? 0]).toEqual([party, change]);
+    }
+  });
+
+  it("offers the gains filter and the vote share change shading", () => {
+    expect($("mapsChoroplethVoteShareChangeOption").hidden).toBe(false);
+    const button = $("mapsFilterGainsOnly");
+    expect(button.hidden).toBe(false);
+    const gained = gains().length;
+    expect(gained).toBeGreaterThan(0);
+    button.click();
+    expect(seatRows()).toHaveLength(gained);
+    expect(gains()).toHaveLength(gained);
+  });
+});
+
+describe("1997, the earliest election", () => {
+  beforeAll(() => openElection(1997), 60_000);
+
+  it("shows no comparison", () => {
+    expect(changesHidden()).toBe(true);
+    expect(gains()).toEqual([]);
+  });
+});

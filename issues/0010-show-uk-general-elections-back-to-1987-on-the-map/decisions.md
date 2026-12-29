@@ -54,10 +54,11 @@
 - Trial 1983 and 1997 maps fit that size with every seat kept (2026-12-28)
 - Crawley and Horsham changed on 1 April 1987, so the 1983 shapes are right for the June 1987 election (2026-12-28)
 - The results repository named in issue 95 no longer exists. Detail: `analysis/results-sources.md` (2026-12-28)
+- Piece 7's live steps ran once, about 19:56 on 2026-12-29, and the planner checked them read-only: map 28 (12 regions, 651 seats), election 107288 (2,749 votes) and six credit lines added, everything else identical to the backup. The backup is the 18:06 archive, which matches the database from just before the import. Exported 1992 votes and winners match the inputs: Con 336, Lab 271, LD 20.
 
 ## Open
 - After the merge, as separate work (recommended to Phil beside the piece 5 approval):
-  - The page works out a seat's majority from its rows, so a combined "Others" row can count as the runner-up. Counted by the planner: wrong in 9 new seats (1 in 1997, 3 in 2001, 5 in 2005) and in 22 already on the site (17 in 2024, 3 in 2019, 2 in 2010). The true majority is in the inputs but not in the exported files.
+  - The page works out a seat's majority from its rows, so a combined "Others" row can count as the runner-up. Counted by the planner: wrong in 12 new seats (3 in 1992, 1 in 1997, 3 in 2001, 5 in 2005) and in 22 already on the site (17 in 2024, 3 in 2019, 2 in 2010). The true majority is in the inputs but not in the exported files.
   - A party with no votes in the shown election gets no row in the changes, so 2010 leaves out Health Concern -1 and Respect -1.
 - Three more "To check" notes on the credits page, for the same review: which Wikipedia pages the figures came from; which Ordnance Survey product the 2010 and 2024 maps used, its licence and credit; what was changed in those figures and shapes. The page also says the by-election figures come from Wikipedia, which Phil hasn't confirmed.
 - At piece 7's manual review, before the merge (Phil: "dont forget that"), Phil settles the four older "To check" notes on the credits page: the year in the OS credit, the Open Government Licence link, the wording for Ordnance Survey and OS Northern Ireland, and the credit the Open Parliament Licence asks for.

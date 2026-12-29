@@ -39,6 +39,7 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **Piece 8 is started with the planner's recommendations.** (Phil, 2026-12-29: "Start as recommended") Every real run simulates, with `--no-uncertainty` to skip. Holyrood's settings fingerprint also covers the two sampling settings; Westminster's fingerprint does not change. With no list polls the list ranges are still published, and the docs say they are too narrow. Piece 7's two open minor points are included.
 - **Piece 8 is approved, with its three small findings fixed first.** (Phil, 2026-12-29: "Fix all, then commit") A stored run with a far-future date is handled in the docs, not by rejecting future dates. Runs with hand-entered shares still become the current forecast.
 - **Piece 9 is started as one piece, not split.** (Phil, 2026-12-29: "Keep as one piece") The full error budget, by party and region, is saved with each run; Phil was told that this choice includes it. The numbering stays at eleven pieces.
+- **Piece 9 is approved after the manual review of the console pages, with its three small findings fixed first.** (Phil, 2026-12-29: "Pages fine, commit")
 
 ## Open
 None.

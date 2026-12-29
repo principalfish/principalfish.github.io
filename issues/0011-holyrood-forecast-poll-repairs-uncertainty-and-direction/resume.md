@@ -21,12 +21,7 @@ Pieces 1 to 8 are committed and pushed (last `58ae43c0`), and live step L1 is do
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
 ## The pending decision (exact)
-Has Phil looked at the Holyrood console pages, and may piece 9 be committed, with its three low re-check findings fixed first (two tests, one line of wording)? Asked on 2026-12-29. Uncommitted in the builder's worktree. Manual review: relay an approval only when Phil's words say they opened the pages.
-
-Start the review copy (sealed, own database, port 5066, Ctrl+C stops it; in /tmp, so a reboot removes it and the builder rebuilds it):
-`bash /tmp/claude-1000/-home-philiph-workspace-principalfish-github-io--claude-worktrees-holyrood-forecast-poll-repairs-uncertainty-and-dir-f2b36c/5490dcb2-318a-4c03-932d-be03d7cc140f/scratchpad/review-console/start.sh`
-
-The planner checked on 2026-12-29: the guard refuses the live database; all 19 pages opened load; Edinburgh Central's list rounds are right by hand; 754 tests pass; the live database and simulation files did not change.
+None right now. Phil looked at the console pages and approved piece 9 on 2026-12-29 ("Pages fine, commit"). The builder is fixing the three small findings, then committing and pushing. Next: check the commit, then brief piece 10.
 
 ## Next: piece 10, the site
 Choices to brief: the tracker's default parties (builder recommends SNP, Conservative, Labour, Green, Reform and Lib Dem on, Alba and Others off); how Phil reviews it in a browser (a scratch copy of the site with a scratch Holyrood export on a spare port); whether issue 0010 should be merged first, because both branches change `map-modes-shell.json`, `map-modes.json`, `map-modes.md`, `dom.js`, `state.js` and the bundles.

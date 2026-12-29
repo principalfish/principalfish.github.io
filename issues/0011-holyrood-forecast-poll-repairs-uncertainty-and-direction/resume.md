@@ -20,11 +20,10 @@ Pieces 1 to 3 are committed and pushed, and live step L1 is done (`5c4de288`, `f
 - 2026-12-28 — Piece 2's diff → "Fix both, then commit" (stricter removal guard and the missing test; no second approval unless the re-check finds something new)
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
-## The pending decision (exact)
-Approve piece 4's diff? Briefed to Phil 2026-12-29; uncommitted in the builder's worktree. The planner read the diff and ran 904 tests, all passed. No findings stand. Two choices go with it, both recommended:
-- A date the model fills in by itself with no constituency poll since the election is skipped with a SKIPPED line; a requested date is still an error.
-- With constituency polls but no list polls, the list keeps using the constituency swing, as today.
-On yes: relay quoting Phil, tick piece 4, report its cost, brief piece 5. Builder's look-ahead for piece 5: a poll with no sample size counts as 1,000 (a setting, flagged in the run; Westminster has no default); no constituency-level error on the list ballot; Westminster's error sizes and 10,000 simulations.
+## In progress: committing piece 4
+Phil: "Commit as recommended" (2026-12-29), both recommendations accepted. Relayed. When the builder reports the SHA: check it, tick piece 4, report its cost, brief piece 5.
+
+Builder's look-ahead for piece 5: a poll with no sample size counts as 1,000 (a setting, flagged in the run; Westminster has no default); no constituency-level error on the list ballot; Westminster's error sizes and 10,000 simulations.
 
 At the end of the branch: regenerate Westminster's `uncertainty_validation_report.json`, with its own go-ahead.
 

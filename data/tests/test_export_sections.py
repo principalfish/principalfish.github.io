@@ -17,7 +17,7 @@ import shutil
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 import pytest
 from sqlalchemy import select
@@ -781,6 +781,97 @@ class TestHolyroodForecast:
         assert "senate forecast export is switched off" in out
         manifest = world.manifest("electionmaps")
         assert list(_entries(manifest)) == ["current-prediction"]
+
+
+class TestRecastHolyroodSourceNote:
+    """The carried-over recast entry's credit follows the database."""
+
+    _ID = "2021-holyrood-2026"
+    _ENTRY: ClassVar[dict[str, Any]] = {
+        "id": _ID,
+        "name": "2021 Election (2026 boundaries)",
+        "type": "holyrood_general",
+        "mapId": 3,
+        "parliament": "holyrood",
+    }
+
+    @staticmethod
+    def _set_note(world: World, note: str | None) -> None:
+        with world.db.session() as session:
+            election = session.execute(
+                select(Election).where(Election.name.endswith("(2026 Boundaries)"))
+            ).scalar_one()
+            election.source_note = note
+
+    def _install(self, world: World) -> None:
+        """Store the recast election, and export it with its curated entry."""
+        _add_seat_election(
+            world.db,
+            world.maps["holyrood"],
+            "Edinburgh",
+            ElectionType.holyrood_general,
+            2021,
+            "2021 Scottish Parliament Election (2026 Boundaries)",
+            world.db.get_all_parties()[0].id,
+        )
+        world.run()
+        manifest = world.manifest("electionmaps")
+        manifest["elections"].append(dict(self._ENTRY))
+        manifest["files"]["elections"]["electionsById"][self._ID] = (
+            "results/holyrood-general-2021-changed-boundaries.json"
+        )
+        path = world.base / "electionmaps" / "data" / "map-modes.json"
+        path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    @pytest.mark.parametrize("argv", [(), ("--sections", "holyrood")])
+    def test_note_is_added_changed_and_dropped(
+        self, world: World, argv: tuple[str, ...]
+    ) -> None:
+        self._install(world)
+        for note in ("credit", "new credit"):
+            self._set_note(world, note)
+            world.run(*argv)
+            entries = _entries(world.manifest("electionmaps"))
+            assert entries[self._ID] == {**self._ENTRY, "sourceNote": note}
+            assert "sourceNote" not in entries["2021-holyrood"]
+        self._set_note(world, None)
+        world.run(*argv)
+        assert _entries(world.manifest("electionmaps"))[self._ID] == self._ENTRY
+
+    @pytest.mark.parametrize(
+        "argv",
+        [
+            ("--sections", "westminster"),
+            ("--sections", "holyrood", "--content", "metadata"),
+        ],
+    )
+    def test_export_that_does_not_rebuild_the_result_leaves_the_entry(
+        self, world: World, argv: tuple[str, ...]
+    ) -> None:
+        self._install(world)
+        self._set_note(world, "credit")
+        world.run()
+        before = _entries(world.manifest("electionmaps"))[self._ID]
+        assert before["sourceNote"] == "credit"
+        for note in ("changed", None):
+            self._set_note(world, note)
+            world.run(*argv)
+            assert _entries(world.manifest("electionmaps"))[self._ID] == before
+
+    def test_entry_with_no_election_in_the_database_is_kept_as_it_is(
+        self, world: World
+    ) -> None:
+        self._install(world)
+        self._set_note(world, "credit")
+        world.run()
+        before = _entries(world.manifest("electionmaps"))[self._ID]
+        with world.db.session() as session:
+            election = session.execute(
+                select(Election).where(Election.name.endswith("(2026 Boundaries)"))
+            ).scalar_one()
+            session.delete(election)
+        world.run()
+        assert _entries(world.manifest("electionmaps"))[self._ID] == before
 
 
 class TestFilteredMatchesFull:

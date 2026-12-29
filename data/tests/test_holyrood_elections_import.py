@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import json
+import sqlite3
 import sys
 from datetime import date
 from pathlib import Path
@@ -12,7 +13,7 @@ from typing import Protocol, cast
 import pytest
 
 from core.db import Database
-from core.schema import ElectionType, Map, Party, Seat
+from core.schema import Election, ElectionType, Map, Party, Seat
 
 
 class Spec(Protocol):
@@ -22,6 +23,7 @@ class Spec(Protocol):
     list_file: str
     election_date: str
     map_name: str
+    source_note: str | None
 
 
 class Stats(Protocol):
@@ -391,7 +393,7 @@ def test_lists_persist_allocations_all_party_totals_and_parent(
     assert "Missing region' not found" in capsys.readouterr().out
 
 
-def test_constituency_dry_run_currently_creates_only_missing_parties(
+def test_constituency_dry_run_writes_no_rows(
     db: Database,
     files: Path,
 ) -> None:
@@ -405,12 +407,7 @@ def test_constituency_dry_run_currently_creates_only_missing_parties(
         stats.electorates_updated,
     ) == (3, 0, 0)
     assert db.get_elections_for_map(map_row.id) == []
-    assert {p.name for p in db.get_all_parties()} == {
-        "Labour",
-        "Scottish National Party",
-    }
-    labour = db.get_party_by_name("Labour")
-    assert labour is not None and labour.id == existing.id
+    assert [p.id for p in db.get_all_parties()] == [existing.id]
     for seat in seats:
         current = db.get_seat(seat.id)
         assert current is not None and current.electorate == 700
@@ -591,3 +588,253 @@ def test_main_missing_new_boundary_map_has_no_legacy_fallback(
         match="Scottish Parliament Constituencies 2026.*not found",
     ):
         importer.main()
+
+
+# ── The recast result by itself, and the preview ──────────────────────────────
+
+
+def _dump(db: Database) -> list[str]:
+    """Every table and row in the database file."""
+    with sqlite3.connect(db.config.database_path) as connection:
+        return list(connection.iterdump())
+
+
+@pytest.fixture()
+def both_2021_results(
+    db: Database, files: Path, monkeypatch: pytest.MonkeyPatch
+) -> tuple[Spec, dict[str, int]]:
+    """The 2021 result on both maps, imported: the recast's spec, and election ids."""
+    recast = importer.REMAPPED_ELECTION_SPECS[0]
+    maps = [_world(db, spec.map_name)[0] for spec in (SPEC, recast)]
+    _write(files)
+    _write(files, recast)
+    monkeypatch.setenv("DATABASE_PATH", db.config.database_path)
+    _run(monkeypatch, "--only-year", "2021", "--include-remapped")
+    return recast, {
+        election.name: election.id
+        for map_row in maps
+        for election in db.get_elections_for_map(map_row.id)
+    }
+
+
+def _run(monkeypatch: pytest.MonkeyPatch, *options: str) -> None:
+    monkeypatch.setattr(sys, "argv", ["holyrood", *options])
+    importer.main()
+
+
+def _votes(db: Database, election_id: int) -> list[tuple[object, ...]]:
+    return [
+        (v.id, v.seat_id, v.party_id, v.vote_total, v.elected)
+        for v in db.get_votes_for_election(election_id)
+    ]
+
+
+def test_only_remapped_replaces_that_result_alone(
+    db: Database,
+    files: Path,
+    both_2021_results: tuple[Spec, dict[str, int]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    recast, ids = both_2021_results
+    old = [ids[SPEC.name], ids[f"{SPEC.name} (List)"]]
+    new = [ids[recast.name], ids[f"{recast.name} (List)"]]
+    before = {election_id: _votes(db, election_id) for election_id in ids.values()}
+    for spec in (SPEC, recast):
+        _write(files, spec, labour=75)
+
+    _run(monkeypatch, "--only-remapped", "--refresh")
+
+    for election_id in old:
+        assert _votes(db, election_id) == before[election_id]
+    for election_id in new:
+        votes = _votes(db, election_id)
+        assert len(votes) == len(before[election_id])
+        assert 75.0 in {vote[3] for vote in votes}
+    for name, election_id in ids.items():
+        election = db.get_election_by_name(name)
+        assert election is not None and election.id == election_id
+
+
+def test_a_preview_shows_the_changes_and_writes_nothing(
+    db: Database,
+    files: Path,
+    both_2021_results: tuple[Spec, dict[str, int]],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    recast, ids = both_2021_results
+    _write(files, recast, labour=75)
+    data = json.loads((files / recast.constituency_file).read_text())
+    data["Alpha"]["seatInfo"] = {"current": "labour", "electorate": 1300}
+    data["Alpha"]["partyInfo"]["new-local"] = {"total": 1}
+    (files / recast.constituency_file).write_text(json.dumps(data))
+    before = _dump(db)
+    capsys.readouterr()
+
+    _run(monkeypatch, "--only-remapped", "--refresh", "--dry-run")
+
+    assert _dump(db) == before
+    output = capsys.readouterr().out
+    assert f"=== {SPEC.name} (2021) ===" not in output
+    assert "Would create party: New Local" in output
+    assert "Would change the electorate of 1 seats" in output
+    assert "In the files: 4 votes; seats Labour 2" in output
+    # Both of Alpha's rows differ, by the winner; the new party adds a third.
+    assert (
+        f"Stored as election {ids[recast.name]}: 3 votes; "
+        "seats Scottish National Party 1, Labour 1"
+    ) in output
+    assert (
+        "Votes stored but not in the files: 2; in the files but not stored: 3. "
+        "Seats with a new winner: 1"
+    ) in output
+    assert f"Stored as election {ids[f'{recast.name} (List)']}: 20 votes" in output
+    # Labour's votes on each of the three Central Scotland list seats.
+    assert (
+        "Votes stored but not in the files: 3; in the files but not stored: 3. "
+        "Seats with a new winner: 0"
+    ) in output
+    assert output.count("Would replace the stored votes") == 2
+
+
+@pytest.mark.parametrize(
+    ("options", "message"),
+    [((), "it needs --refresh"), (("--skip-existing",), "Would skip it")],
+)
+def test_a_preview_says_what_happens_to_a_result_with_votes(
+    both_2021_results: tuple[Spec, dict[str, int]],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    options: tuple[str, ...],
+    message: str,
+) -> None:
+    capsys.readouterr()
+
+    _run(monkeypatch, "--only-remapped", "--dry-run", *options)
+
+    assert capsys.readouterr().out.count(message) == 2
+
+
+def test_a_preview_of_a_result_with_no_votes_or_no_election(
+    db: Database,
+    both_2021_results: tuple[Spec, dict[str, int]],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    recast, ids = both_2021_results
+    db.clear_votes_for_election(ids[recast.name])
+    with db.session() as session:
+        election = session.get(Election, ids[f"{recast.name} (List)"])
+        assert election is not None
+        session.delete(election)
+        for seat in db.get_seats_for_map(election.map_id):
+            if " List " in seat.seat_name:
+                session.delete(session.get_one(Seat, seat.id))
+    capsys.readouterr()
+
+    _run(monkeypatch, "--only-remapped", "--dry-run")
+
+    output = capsys.readouterr().out
+    assert "Would add the votes, keeping the election's id" in output
+    assert f"Would create election: {recast.name} (List)" in output
+    assert "Would create 10 seats" in output
+
+
+# ── The recast result's credit ────────────────────────────────────────────────
+
+
+def _notes(db: Database, ids: dict[str, int]) -> dict[str, str | None]:
+    with db.session() as session:
+        return {
+            name: session.get_one(Election, election_id).source_note
+            for name, election_id in ids.items()
+        }
+
+
+def _set_note(db: Database, election_id: int, note: str | None) -> None:
+    with db.session() as session:
+        session.get_one(Election, election_id).source_note = note
+
+
+def test_only_the_recast_spec_has_a_source_note() -> None:
+    assert [spec.source_note for spec in importer.REMAPPED_ELECTION_SPECS] == [
+        "2021 votes on the 2026 boundaries: estimate by Chris Hanretty."
+    ]
+    assert {spec.source_note for spec in importer.ELECTION_SPECS} == {None}
+
+
+def test_a_new_recast_election_gets_the_note_and_the_others_do_not(
+    db: Database, both_2021_results: tuple[Spec, dict[str, int]]
+) -> None:
+    recast, ids = both_2021_results
+    assert len(ids) == 4
+    assert _notes(db, ids) == {
+        **dict.fromkeys(ids),
+        recast.name: recast.source_note,
+    }
+
+
+def test_refresh_stores_the_note_and_leaves_other_notes_alone(
+    db: Database,
+    both_2021_results: tuple[Spec, dict[str, int]],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    recast, ids = both_2021_results
+    _set_note(db, ids[recast.name], None)
+    _set_note(db, ids[SPEC.name], "kept")
+    options = ("--only-year", "2021", "--include-remapped", "--refresh")
+    before = _dump(db)
+    capsys.readouterr()
+
+    _run(monkeypatch, *options, "--dry-run")
+    assert _dump(db) == before
+    preview = capsys.readouterr().out
+    assert preview.count(f"Would set the source note: {recast.source_note}") == 1
+    assert "Source note: no change" not in preview
+
+    _run(monkeypatch, *options)
+    expected = {
+        **dict.fromkeys(ids),
+        SPEC.name: "kept",
+        recast.name: recast.source_note,
+    }
+    assert _notes(db, ids) == expected
+    assert "Set the source note" in capsys.readouterr().out
+
+    _run(monkeypatch, *options, "--dry-run")
+    preview = capsys.readouterr().out
+    assert preview.count("Source note: no change") == 1
+    assert "Would set the source note" not in preview
+
+    _run(monkeypatch, *options)
+    assert _notes(db, ids) == expected
+    assert "Set the source note" not in capsys.readouterr().out
+
+
+def test_without_refresh_a_stored_result_keeps_its_note(
+    db: Database,
+    both_2021_results: tuple[Spec, dict[str, int]],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    recast, ids = both_2021_results
+    _set_note(db, ids[recast.name], "old")
+
+    _run(monkeypatch, "--only-remapped", "--skip-existing", "--dry-run")
+    assert "only --refresh would change it" in capsys.readouterr().out
+
+    _run(monkeypatch, "--only-remapped", "--skip-existing")
+    assert _notes(db, ids)[recast.name] == "old"
+
+
+def test_a_preview_does_not_create_a_missing_database(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    missing = tmp_path / "missing.db"
+    monkeypatch.setenv("DATABASE_PATH", str(missing))
+
+    with pytest.raises(SystemExit, match="No database at"):
+        _run(monkeypatch, "--only-remapped", "--dry-run")
+
+    assert not missing.exists()

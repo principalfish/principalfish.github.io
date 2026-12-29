@@ -87,9 +87,11 @@ def render(backtest: Backtest) -> str:
             (
                 "The Holyrood model, with today's settings, forecasts three elections that "
                 "have already happened: 2016 from the 2011 result, 2021 from 2016, and "
-                "2026 from the 2021 result moved to the 2026 boundaries. Each is forecast "
-                "twice: from the campaign polls as they stood the day before, and from the "
-                "actual votes."
+                "2026 from the 2021 result recast on the 2026 boundaries, which is "
+                "[Chris Hanretty's estimate]"
+                "(database.md#the-2021-holyrood-result-on-the-2026-boundaries). Each is "
+                "forecast twice: from the campaign polls as they stood the day before, and "
+                "from the actual votes."
             ),
             "",
             *_summary(backtest),
@@ -546,7 +548,7 @@ def _faults(backtest: Backtest) -> list[str]:
         "## Faults in the inputs",
         "",
         (
-            "Three things in the inputs are known to be wrong or missing. The scores above "
+            "Two things in the inputs are known to be wrong or missing. The scores above "
             "leave them as they are, for the reasons given with each below. This is what "
             "putting each right does:"
         ),
@@ -588,16 +590,6 @@ def _faults(backtest: Backtest) -> list[str]:
             f"{GREENS_2011_LIST_SHARE}% they had across Scotland. The fault is "
             "left because that is only an estimate. The database that live runs read has "
             "the same gap, but live forecasts start from the 2026 result, not 2011's."
-        ),
-        (
-            "- **`constituency_regions.json` puts some constituencies in the wrong "
-            "region:** two on the boundaries used to 2021 and four on the 2026 ones "
-            "(`REGION_CORRECTIONS` in `models/holyrood/backtest.py` lists them). As it "
-            "stands, constituency votes in Central Scotland and Lothians West are 45% "
-            "above list votes; with the four moved, they match. A constituency win in the "
-            "wrong region costs the winner list seats in the wrong place. The last change "
-            "moves all six. The fault is left because the live forecast has it too, on the "
-            "2026 boundaries, and the scores are for the model as it runs."
         ),
     ]
 

@@ -565,7 +565,9 @@ can and cannot show. The command fits nothing, but this is not a blind test: som
 model's settings were chosen after trying them on these same three elections.
 
 It never opens the elections database. Everything comes from `inputs/holyrood/`: the
-results, `constituency_regions.json` and `holyrood-<year>-polls.json`. Each poll file
+results, `constituency_regions.json` and `holyrood-<year>-polls.json`. The 2026 forecast
+starts from [the 2021 result recast on the 2026 boundaries](database.md#the-2021-holyrood-result-on-the-2026-boundaries),
+which is Chris Hanretty's estimate. Each poll file
 holds the polls that ended in the year to the day before polling, with the address of the
 page and the date it was read. In them:
 

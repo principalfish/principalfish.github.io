@@ -18,7 +18,6 @@ from models.holyrood.backtest import (
     INPUTS_DIR,
     MODEL,
     OLD_AVERAGE,
-    REGION_CORRECTIONS,
     Backtest,
     BacktestError,
     CampaignPoll,
@@ -37,7 +36,6 @@ from models.holyrood.backtest import (
     score_forecast,
     seats_wrong,
     with_2011_green_votes,
-    with_correct_regions,
     with_others_as_greens,
     without_polled_others,
 )
@@ -402,35 +400,6 @@ def test_filling_in_the_2011_greens_keeps_every_regions_votes(
         assert sum(votes.values()) == sum(before[region].values())
         assert min(votes.values()) >= 0
     assert national_shares(after)[GREENS] == pytest.approx(4.4, abs=0.001)
-
-
-@pytest.mark.parametrize("year", list(CAMPAIGNS))
-def test_corrected_regions_match_their_list_votes(
-    evidence: dict[int, Evidence], year: int
-) -> None:
-    item = evidence[year]
-    corrected = with_correct_regions(item)
-
-    def largest_gap(region_by_seat: dict[str, str]) -> float:
-        gaps = []
-        for election in (item.baseline, item.result):
-            for region, votes in election.regions.items():
-                constituency_votes = sum(
-                    sum(election.constituencies[seat].values())
-                    for seat, home in region_by_seat.items()
-                    if home == region
-                )
-                gaps.append(abs(constituency_votes / sum(votes.values()) - 1))
-        return max(gaps)
-
-    assert largest_gap(dict(item.region_by_seat)) > 0.09
-    assert largest_gap(dict(corrected.region_by_seat)) < 0.06
-    moved = {
-        seat
-        for seat, region in corrected.region_by_seat.items()
-        if item.region_by_seat[seat] != region
-    }
-    assert moved == REGION_CORRECTIONS[item.campaign.map_key].keys()
 
 
 # ── The report ────────────────────────────────────────────────────────────────

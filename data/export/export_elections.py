@@ -1485,6 +1485,9 @@ def _export_page(
     data_files_by_election_id: dict[str, str] = {}
     written_map_ids: set[int] = set()
     manifest_id_by_db_id: dict[int, str] = {}
+    # Source notes of the exported elections that get no entry of their own, by data
+    # file: the only link to the carried-over entry that shows them.
+    source_note_by_data_file: dict[str, str | None] = {}
     pending_by_election_rows: list[dict[str, Any]] = []
     senate_results_cache: dict[int, SenateResults] = {}
     seat_overrides = load_seat_overrides()
@@ -1744,14 +1747,16 @@ def _export_page(
         manifest_id_by_db_id[election.id] = election_manifest_id
 
         # Holyrood elections with non-standard names (e.g. remapped boundary elections)
-        # are exported to disk for model use but excluded from the UI manifest.  Their
-        # data-file ref is registered below by manifest_id, so skip them here to avoid
-        # polluting electionsById with a malformed slug (they are re-registered under
-        # their curated manifest id by the preservation pass).
+        # are exported to disk but get no manifest entry here, which would have a
+        # malformed slug as its id.  The preservation pass carries over their curated
+        # entry and its data-file ref, and gives it the source note recorded here.
         is_standard_holyrood = election.type != ElectionType.holyrood_general or bool(
             re.fullmatch(r"\d{4}\s+Scottish Parliament Election", election.name)
         )
         if not is_standard_holyrood:
+            source_note_by_data_file[f"results/{result_filename}"] = (
+                election.source_note
+            )
             continue
 
         data_files_by_election_id[election_manifest_id] = f"results/{result_filename}"
@@ -2040,6 +2045,7 @@ def _export_page(
     # simulation data).  Non-standard holyrood_general elections (e.g. remapped-boundary
     # elections like 2021-holyrood-2026) are also preserved here — they are exported to
     # disk by the main loop but excluded from manifest_entries by the standard-name filter.
+    # Their sourceNote is recomputed from the DB, like that of the entries built above.
     existing_by_id = {e.get("id"): e for e in existing.get("elections", [])}
     existing_data_files = (
         existing.get("files", {}).get("elections", {}).get("electionsById", {})
@@ -2052,6 +2058,10 @@ def _export_page(
             continue  # already present
         data_file = existing_data_files.get(entry_id)
         if data_file and (output_root / data_file).exists():
+            if data_file in source_note_by_data_file:
+                entry = {k: v for k, v in entry.items() if k != "sourceNote"}
+                if source_note := source_note_by_data_file[data_file]:
+                    entry["sourceNote"] = source_note
             insert_preserved_entry(manifest_entries, entry)
             data_files_by_election_id[entry_id] = data_file
             files["elections"]["electionsById"] = data_files_by_election_id

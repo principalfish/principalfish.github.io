@@ -154,8 +154,47 @@ you can also run any one directly with `--refresh`:
 
 Seat boundary geometry is **not** stored in the database — the site renders from
 the committed `electionmaps/data/maps/map-*.topo.json`. `import_topojson.py`
-(Westminster) and `import_holyrood_seats.py` create seats from those committed
-TopoJSON files; no PostGIS is required.
+(Westminster) creates seats from those committed TopoJSON files; no PostGIS is
+required.
+
+`import_holyrood_seats.py` reads each Holyrood constituency's name and region from
+`inputs/holyrood/constituency_regions.json` instead. With `--refresh` it also moves any
+stored seat that is in another region, keeping its id. The Holyrood map files repeat the
+region for the map's region borders, with 2026 names shortened as `regionNameOverride` in
+`map-modes-shell.json` sets, so change both together; a test compares them.
+
+Both Holyrood importers have a `--dry-run` that writes nothing: the seat importer's lists
+the seats `--refresh` would move, and the election importer's compares the files with the
+stored votes.
+
+### The 2021 Holyrood result on the 2026 boundaries
+
+`holyrood-2021-2026boundaries.json` and `holyrood-2021-2026boundaries-list.json` in
+`inputs/holyrood/` hold the 2021 votes recast on the 2026 boundaries, which the 2026 result
+is compared with. They are an estimate by Chris Hanretty, credited here as the source:
+[sp2026_notionals](https://github.com/chrishanretty/sp2026_notionals), commit `0ff3f940`,
+`outputs/consty_notionals.csv` and `outputs/list_notionals.csv`. The repository states no
+licence. The credit is also shown under the map: the importer stores it in the
+constituency election's `elections.source_note`, and it reaches the page at the next export.
+
+- **Constituency votes** are his, unchanged. A party he gives no votes is left out.
+- **List votes** are his list-vote figure for each constituency (`list_notionals.csv`),
+  added up by the regions in `constituency_regions.json`.
+- **`constituencySeatsWon`** counts the winners in the constituency file. The importer
+  works out the list seats from it.
+
+If a 2026 region changes in `constituency_regions.json`, redo `regionVotes` and
+`constituencySeatsWon` in `holyrood-2021-2026boundaries-list.json`, and
+`constituencySeatsWon` and `seats` (d'Hondt on `regionVotes`, leaving out `others`) in
+`holyrood-2026-list.json`.
+
+The rebuild does not import this result. To import it by itself, keeping its election and
+seat ids:
+
+```bash
+./election_data/bin/python importers/results/holyrood/import_holyrood_elections.py --only-remapped --refresh --dry-run
+./election_data/bin/python importers/results/holyrood/import_holyrood_elections.py --only-remapped --refresh
+```
 
 ### Presidential electoral-vote allocations
 

@@ -19,9 +19,6 @@
       },
       "libdems": {
         "total": 1417
-      },
-      "others": {
-        "total": 34
       }
     }
   },
@@ -44,7 +41,7 @@
         "total": 2162
       },
       "others": {
-        "total": 39
+        "total": 240
       }
     }
   },
@@ -67,7 +64,7 @@
         "total": 2889
       },
       "others": {
-        "total": 42
+        "total": 286
       }
     }
   },
@@ -78,19 +75,16 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 17390
+        "total": 17480
       },
       "conservative": {
-        "total": 15596
+        "total": 15549
       },
       "libdems": {
-        "total": 3226
+        "total": 3291
       },
       "labour": {
-        "total": 2755
-      },
-      "others": {
-        "total": 43
+        "total": 2746
       }
     }
   },
@@ -101,19 +95,19 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 15837
+        "total": 15747
       },
       "conservative": {
-        "total": 14970
+        "total": 15017
       },
       "labour": {
-        "total": 2314
+        "total": 2323
       },
       "libdems": {
-        "total": 1241
+        "total": 1176
       },
       "others": {
-        "total": 37
+        "total": 678
       }
     }
   },
@@ -134,9 +128,6 @@
       },
       "labour": {
         "total": 2382
-      },
-      "others": {
-        "total": 31
       }
     }
   },
@@ -159,7 +150,7 @@
         "total": 562
       },
       "others": {
-        "total": 33
+        "total": 132
       }
     }
   },
@@ -170,19 +161,16 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 22313
+        "total": 22273
       },
       "labour": {
-        "total": 10377
+        "total": 10342
       },
       "conservative": {
-        "total": 6841
+        "total": 6796
       },
       "libdems": {
-        "total": 1575
-      },
-      "others": {
-        "total": 25
+        "total": 1582
       }
     }
   },
@@ -193,19 +181,16 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 20084
+        "total": 19892
       },
       "labour": {
-        "total": 11108
+        "total": 10831
       },
       "conservative": {
-        "total": 8343
+        "total": 8063
       },
       "libdems": {
-        "total": 1873
-      },
-      "others": {
-        "total": 34
+        "total": 1695
       }
     }
   },
@@ -226,9 +211,6 @@
       },
       "libdems": {
         "total": 1804
-      },
-      "others": {
-        "total": 35
       }
     }
   },
@@ -249,9 +231,6 @@
       },
       "libdems": {
         "total": 1964
-      },
-      "others": {
-        "total": 44
       }
     }
   },
@@ -272,9 +251,6 @@
       },
       "labour": {
         "total": 2436
-      },
-      "others": {
-        "total": 423
       }
     }
   },
@@ -295,6 +271,9 @@
       },
       "libdems": {
         "total": 808
+      },
+      "others": {
+        "total": 267
       }
     }
   },
@@ -317,7 +296,7 @@
         "total": 2016
       },
       "others": {
-        "total": 461
+        "total": 511
       }
     }
   },
@@ -348,19 +327,16 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 17933
+        "total": 18055
       },
       "conservative": {
-        "total": 9887
+        "total": 10068
       },
       "labour": {
-        "total": 8763
+        "total": 8670
       },
       "libdems": {
-        "total": 1299
-      },
-      "others": {
-        "total": 26
+        "total": 1291
       }
     }
   },
@@ -371,16 +347,16 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 17784
+        "total": 17787
       },
       "labour": {
-        "total": 12511
+        "total": 12513
       },
       "conservative": {
-        "total": 4152
+        "total": 4153
       },
       "libdems": {
-        "total": 2986
+        "total": 2987
       },
       "others": {
         "total": 220
@@ -394,19 +370,19 @@
     },
     "partyInfo": {
       "labour": {
-        "total": 17827
+        "total": 17825
       },
       "snp": {
-        "total": 16345
+        "total": 16342
       },
       "conservative": {
-        "total": 3206
+        "total": 3205
       },
       "libdems": {
-        "total": 677
+        "total": 676
       },
       "others": {
-        "total": 183
+        "total": 411
       }
     }
   },
@@ -449,7 +425,7 @@
         "total": 622
       },
       "others": {
-        "total": 43
+        "total": 411
       }
     }
   },
@@ -473,9 +449,6 @@
       },
       "libdems": {
         "total": 1088
-      },
-      "others": {
-        "total": 25
       }
     }
   },
@@ -496,9 +469,6 @@
       },
       "libdems": {
         "total": 678
-      },
-      "others": {
-        "total": 86
       }
     }
   },
@@ -519,9 +489,6 @@
       },
       "libdems": {
         "total": 967
-      },
-      "others": {
-        "total": 29
       }
     }
   },
@@ -532,19 +499,19 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 17704
+        "total": 17536
       },
       "labour": {
-        "total": 8391
+        "total": 8816
       },
       "conservative": {
-        "total": 7588
+        "total": 7769
       },
       "libdems": {
-        "total": 822
+        "total": 866
       },
       "others": {
-        "total": 318
+        "total": 340
       }
     }
   },
@@ -587,7 +554,7 @@
         "total": 1431
       },
       "others": {
-        "total": 29
+        "total": 287
       }
     }
   },
@@ -610,7 +577,7 @@
         "total": 1269
       },
       "others": {
-        "total": 20
+        "total": 842
       }
     }
   },
@@ -631,9 +598,6 @@
       },
       "libdems": {
         "total": 3196
-      },
-      "others": {
-        "total": 38
       }
     }
   },
@@ -654,9 +618,6 @@
       },
       "libdems": {
         "total": 1217
-      },
-      "others": {
-        "total": 40
       }
     }
   },
@@ -667,16 +628,16 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 15370
+        "total": 15442
       },
       "labour": {
-        "total": 14361
+        "total": 13981
       },
       "conservative": {
-        "total": 8101
+        "total": 8321
       },
       "libdems": {
-        "total": 1340
+        "total": 1462
       }
     }
   },
@@ -687,19 +648,19 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 17205
+        "total": 16235
       },
       "labour": {
-        "total": 11083
+        "total": 11568
       },
       "conservative": {
-        "total": 5523
+        "total": 5389
       },
       "libdems": {
-        "total": 1459
+        "total": 1116
       },
       "others": {
-        "total": 28
+        "total": 2
       }
     }
   },
@@ -719,7 +680,7 @@
         "total": 6759
       },
       "others": {
-        "total": 1352
+        "total": 1427
       },
       "libdems": {
         "total": 911
@@ -733,22 +694,22 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 17363
+        "total": 16640
       },
       "labour": {
-        "total": 12003
+        "total": 12105
       },
       "conservative": {
-        "total": 10029
+        "total": 8514
       },
       "green": {
-        "total": 2791
+        "total": 2828
       },
       "libdems": {
-        "total": 2572
+        "total": 1806
       },
       "others": {
-        "total": 273
+        "total": 508
       }
     }
   },
@@ -759,22 +720,22 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 16290
+        "total": 16285
       },
       "libdems": {
-        "total": 7296
+        "total": 6691
       },
       "labour": {
-        "total": 6511
+        "total": 6418
       },
       "conservative": {
-        "total": 4996
+        "total": 6290
       },
       "green": {
-        "total": 3347
+        "total": 3247
       },
       "others": {
-        "total": 100
+        "total": 374
       }
     }
   },
@@ -785,22 +746,22 @@
     },
     "partyInfo": {
       "libdems": {
-        "total": 19949
+        "total": 21208
       },
       "snp": {
-        "total": 14123
+        "total": 14299
       },
       "conservative": {
-        "total": 3647
+        "total": 4255
       },
       "labour": {
-        "total": 2809
+        "total": 3172
       },
       "green": {
-        "total": 374
+        "total": 356
       },
       "others": {
-        "total": 58
+        "total": 203
       }
     }
   },
@@ -811,22 +772,22 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 16875
+        "total": 18266
       },
       "labour": {
-        "total": 14467
+        "total": 14563
       },
       "conservative": {
-        "total": 5797
+        "total": 6635
       },
       "libdems": {
-        "total": 1926
+        "total": 2536
       },
       "others": {
-        "total": 46
+        "total": 177
       },
       "green": {
-        "total": 10
+        "total": 5
       }
     }
   },
@@ -837,22 +798,22 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 20529
+        "total": 20643
       },
       "labour": {
-        "total": 10473
+        "total": 10593
       },
       "conservative": {
-        "total": 4914
+        "total": 4315
       },
       "green": {
-        "total": 3515
+        "total": 3601
       },
       "libdems": {
-        "total": 1855
+        "total": 1656
       },
       "others": {
-        "total": 50
+        "total": 137
       }
     }
   },
@@ -863,19 +824,19 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 16886
+        "total": 16556
       },
       "conservative": {
-        "total": 11462
+        "total": 10743
       },
       "labour": {
-        "total": 9766
+        "total": 8825
       },
       "libdems": {
-        "total": 2286
+        "total": 2080
       },
       "others": {
-        "total": 75
+        "total": 472
       }
     }
   },
@@ -912,16 +873,16 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 20127
+        "total": 19981
       },
       "labour": {
-        "total": 11533
+        "total": 11494
       },
       "conservative": {
-        "total": 8230
+        "total": 8713
       },
       "libdems": {
-        "total": 1212
+        "total": 1446
       },
       "others": {
         "total": 836
@@ -935,19 +896,19 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 22753
+        "total": 23131
       },
       "labour": {
-        "total": 10600
+        "total": 10951
       },
       "conservative": {
-        "total": 7971
+        "total": 7813
       },
       "libdems": {
-        "total": 1188
+        "total": 1126
       },
       "others": {
-        "total": 208
+        "total": 135
       }
     }
   },
@@ -981,22 +942,19 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 18597
+        "total": 18783
       },
       "labour": {
-        "total": 11556
+        "total": 11251
       },
       "conservative": {
-        "total": 3900
+        "total": 3840
       },
       "libdems": {
-        "total": 1138
+        "total": 1137
       },
       "green": {
-        "total": 802
-      },
-      "others": {
-        "total": 29
+        "total": 625
       }
     }
   },
@@ -1007,22 +965,19 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 16072
+        "total": 16202
       },
       "labour": {
-        "total": 8854
+        "total": 9942
       },
       "green": {
-        "total": 4324
+        "total": 5381
       },
       "conservative": {
-        "total": 2619
+        "total": 3300
       },
       "libdems": {
-        "total": 852
-      },
-      "others": {
-        "total": 32
+        "total": 967
       }
     }
   },
@@ -1033,22 +988,22 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 21157
+        "total": 21621
       },
       "labour": {
-        "total": 11674
+        "total": 12830
       },
       "conservative": {
-        "total": 3318
+        "total": 3313
       },
       "libdems": {
-        "total": 880
+        "total": 913
       },
       "green": {
-        "total": 666
+        "total": 706
       },
       "others": {
-        "total": 116
+        "total": 265
       }
     }
   },
@@ -1059,22 +1014,22 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 23517
+        "total": 24059
       },
       "labour": {
-        "total": 12324
+        "total": 11063
       },
       "conservative": {
-        "total": 2895
+        "total": 3082
       },
       "libdems": {
-        "total": 783
-      },
-      "green": {
-        "total": 73
+        "total": 827
       },
       "others": {
-        "total": 66
+        "total": 394
+      },
+      "green": {
+        "total": 75
       }
     }
   },
@@ -1085,22 +1040,22 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 21593
+        "total": 18660
       },
       "labour": {
-        "total": 12131
+        "total": 12054
       },
       "green": {
-        "total": 4175
+        "total": 3269
       },
       "conservative": {
-        "total": 3787
+        "total": 2338
       },
       "libdems": {
-        "total": 952
+        "total": 755
       },
       "others": {
-        "total": 66
+        "total": 223
       }
     }
   },
@@ -1111,22 +1066,19 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 17946
+        "total": 18181
       },
       "labour": {
-        "total": 9590
+        "total": 8767
       },
       "conservative": {
-        "total": 2792
+        "total": 2473
       },
       "green": {
-        "total": 1629
+        "total": 1738
       },
       "libdems": {
-        "total": 596
-      },
-      "others": {
-        "total": 19
+        "total": 537
       }
     }
   },
@@ -1137,22 +1089,22 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 19543
+        "total": 19794
       },
       "labour": {
-        "total": 11618
+        "total": 11230
       },
       "conservative": {
-        "total": 7077
+        "total": 7108
       },
       "libdems": {
-        "total": 917
+        "total": 878
       },
       "green": {
-        "total": 595
+        "total": 630
       },
       "others": {
-        "total": 79
+        "total": 456
       }
     }
   },
@@ -1163,22 +1115,19 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 16036
+        "total": 17187
       },
       "labour": {
-        "total": 8696
+        "total": 9217
       },
       "conservative": {
-        "total": 3589
-      },
-      "green": {
-        "total": 830
+        "total": 4422
       },
       "libdems": {
-        "total": 611
+        "total": 677
       },
-      "others": {
-        "total": 14
+      "green": {
+        "total": 669
       }
     }
   },
@@ -1189,19 +1138,19 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 20965
+        "total": 20949
       },
       "labour": {
-        "total": 12274
+        "total": 12366
       },
       "conservative": {
-        "total": 3931
+        "total": 4137
       },
       "libdems": {
-        "total": 1103
+        "total": 1125
       },
       "others": {
-        "total": 777
+        "total": 805
       }
     }
   },
@@ -1222,9 +1171,6 @@
       },
       "libdems": {
         "total": 1012
-      },
-      "others": {
-        "total": 51
       }
     }
   },
@@ -1235,22 +1181,22 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 20128
+        "total": 20510
       },
       "conservative": {
-        "total": 11710
+        "total": 11512
       },
       "labour": {
-        "total": 4960
+        "total": 5024
       },
       "libdems": {
-        "total": 2671
+        "total": 2629
       },
       "green": {
-        "total": 2435
+        "total": 2445
       },
       "others": {
-        "total": 610
+        "total": 325
       }
     }
   },
@@ -1261,22 +1207,22 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 25857
+        "total": 25475
       },
       "conservative": {
-        "total": 9300
+        "total": 9498
       },
       "libdems": {
-        "total": 6999
+        "total": 7041
       },
       "labour": {
-        "total": 4265
-      },
-      "others": {
-        "total": 1250
+        "total": 4201
       },
       "green": {
-        "total": 201
+        "total": 191
+      },
+      "others": {
+        "total": 36
       }
     }
   },
@@ -1287,16 +1233,19 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 18922
+        "total": 19090
       },
       "labour": {
-        "total": 8602
+        "total": 8177
       },
       "conservative": {
-        "total": 7328
+        "total": 7147
       },
       "libdems": {
-        "total": 812
+        "total": 768
+      },
+      "others": {
+        "total": 231
       }
     }
   },
@@ -1319,7 +1268,7 @@
         "total": 1015
       },
       "others": {
-        "total": 27
+        "total": 269
       }
     }
   },
@@ -1342,7 +1291,7 @@
         "total": 1789
       },
       "others": {
-        "total": 24
+        "total": 385
       }
     }
   },
@@ -1353,22 +1302,22 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 15822
+        "total": 16151
       },
       "labour": {
-        "total": 9455
+        "total": 9853
       },
       "conservative": {
-        "total": 5329
+        "total": 5235
       },
       "libdems": {
-        "total": 1290
+        "total": 1444
       },
       "green": {
-        "total": 141
+        "total": 117
       },
       "others": {
-        "total": 23
+        "total": 5
       }
     }
   },
@@ -1379,19 +1328,22 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 18514
+        "total": 18459
       },
       "conservative": {
-        "total": 12134
+        "total": 12234
       },
       "labour": {
-        "total": 5057
+        "total": 4906
       },
       "libdems": {
-        "total": 2444
+        "total": 2407
       },
       "green": {
-        "total": 2013
+        "total": 2037
+      },
+      "others": {
+        "total": 62
       }
     }
   },
@@ -1402,10 +1354,10 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 19984
+        "total": 19987
       },
       "conservative": {
-        "total": 16821
+        "total": 16823
       },
       "labour": {
         "total": 2972
@@ -1414,7 +1366,7 @@
         "total": 1165
       },
       "others": {
-        "total": 204
+        "total": 188
       }
     }
   },
@@ -1433,11 +1385,11 @@
       "conservative": {
         "total": 4472
       },
+      "others": {
+        "total": 621
+      },
       "libdems": {
         "total": 557
-      },
-      "others": {
-        "total": 173
       }
     }
   },
@@ -1481,9 +1433,6 @@
       },
       "labour": {
         "total": 1056
-      },
-      "others": {
-        "total": 32
       }
     }
   },
@@ -1504,9 +1453,6 @@
       },
       "labour": {
         "total": 290
-      },
-      "others": {
-        "total": 87
       }
     }
   },
@@ -1517,22 +1463,22 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 18682
+        "total": 18540
       },
       "labour": {
-        "total": 12095
+        "total": 11779
       },
       "conservative": {
-        "total": 4027
+        "total": 3694
       },
       "green": {
-        "total": 1554
+        "total": 1548
       },
       "libdems": {
-        "total": 1188
+        "total": 1198
       },
       "others": {
-        "total": 10
+        "total": 34
       }
     }
   },
@@ -1543,22 +1489,22 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 19804
+        "total": 19937
       },
       "labour": {
-        "total": 11782
+        "total": 12098
       },
       "conservative": {
-        "total": 6170
+        "total": 6397
       },
       "libdems": {
-        "total": 956
-      },
-      "green": {
-        "total": 30
+        "total": 964
       },
       "others": {
-        "total": 26
+        "total": 824
+      },
+      "green": {
+        "total": 36
       }
     }
   },
@@ -1569,19 +1515,19 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 20959
+        "total": 20982
       },
       "conservative": {
-        "total": 16800
+        "total": 16531
       },
       "labour": {
-        "total": 2485
+        "total": 2424
       },
       "libdems": {
-        "total": 1956
+        "total": 1934
       },
       "others": {
-        "total": 26
+        "total": 334
       }
     }
   },
@@ -1592,19 +1538,16 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 19027
+        "total": 19004
       },
       "conservative": {
-        "total": 17185
+        "total": 17454
       },
       "labour": {
-        "total": 2782
+        "total": 2843
       },
       "libdems": {
-        "total": 2669
-      },
-      "others": {
-        "total": 17
+        "total": 2691
       }
     }
   },
@@ -1615,19 +1558,16 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 20250
+        "total": 20249
       },
       "labour": {
-        "total": 15084
+        "total": 15083
       },
       "conservative": {
         "total": 3663
       },
       "libdems": {
         "total": 1112
-      },
-      "others": {
-        "total": 35
       }
     }
   },
@@ -1650,7 +1590,7 @@
         "total": 424
       },
       "others": {
-        "total": 116
+        "total": 206
       }
     }
   },
@@ -1661,19 +1601,16 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 18453
+        "total": 18331
       },
       "conservative": {
-        "total": 12053
+        "total": 11872
       },
       "labour": {
-        "total": 6085
+        "total": 6178
       },
       "libdems": {
-        "total": 1361
-      },
-      "others": {
-        "total": 15
+        "total": 1369
       }
     }
   },
@@ -1696,7 +1633,7 @@
         "total": 6675
       },
       "others": {
-        "total": 18
+        "total": 415
       }
     }
   },
@@ -1707,19 +1644,16 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 17952
+        "total": 17953
       },
       "labour": {
-        "total": 12646
+        "total": 12647
       },
       "conservative": {
         "total": 4569
       },
       "libdems": {
         "total": 821
-      },
-      "others": {
-        "total": 34
       }
     }
   }

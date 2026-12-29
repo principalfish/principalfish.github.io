@@ -2,18 +2,18 @@
 
 Written by `models/holyrood/run_backtest.py`; don't edit it by hand. [Models](models.md#backtest-the-holyrood-model) says how to rerun it.
 
-The Holyrood model, with today's settings, forecasts three elections that have already happened: 2016 from the 2011 result, 2021 from 2016, and 2026 from the 2021 result moved to the 2026 boundaries. Each is forecast twice: from the campaign polls as they stood the day before, and from the actual votes.
+The Holyrood model, with today's settings, forecasts three elections that have already happened: 2016 from the 2011 result, 2021 from 2016, and 2026 from the 2021 result recast on the 2026 boundaries, which is [Chris Hanretty's estimate](database.md#the-2021-holyrood-result-on-the-2026-boundaries). Each is forecast twice: from the campaign polls as they stood the day before, and from the actual votes.
 
 ## Scores
 
 | Forecast | 2016: seats wrong | 2021: seats wrong | 2026: seats wrong | Seats wrong, of 387 | Constituencies wrong, of 219 | 90% ranges that held |
 |-|-|-|-|-|-|-|
-| From polls: The model | 9 | 4 | 5 | 18 | 17 | 15 of 16 |
-| From polls: Flat swing | 9 | 4 | 4 | 17 | 18 |  |
-| From polls: Old poll average | 12 | 4 | 4 | 20 | 18 |  |
-| From polls: Old poll average, flat swing | 12 | 4 | 3 | 19 | 19 |  |
-| From the votes: The model | 5 | 2 | 3 | 10 | 21 | 16 of 16 |
-| From the votes: Flat swing | 4 | 2 | 2 | 8 | 23 |  |
+| From polls: The model | 9 | 4 | 4 | 17 | 18 | 15 of 16 |
+| From polls: Flat swing | 9 | 4 | 3 | 16 | 19 |  |
+| From polls: Old poll average | 12 | 4 | 5 | 21 | 18 |  |
+| From polls: Old poll average, flat swing | 12 | 4 | 3 | 19 | 20 |  |
+| From the votes: The model | 5 | 2 | 4 | 11 | 22 | 16 of 16 |
+| From the votes: Flat swing | 4 | 2 | 3 | 9 | 24 |  |
 
 - **Seats wrong** is half the sum of the differences between the parties' forecast and actual totals, constituency and list seats together. Each election has 129.
 - **Constituencies wrong** counts those of the 73 given to the wrong party.
@@ -23,10 +23,10 @@ The Holyrood model, with today's settings, forecasts three elections that have a
 
 ## What it shows
 
-- **From the polls the model gets 18 seats wrong,** against 17 for flat swing. From the actual votes it is 10 against 8. They are never more than 1 seat apart in one election, too little to tell the seat rule from flat swing.
+- **From the polls the model gets 17 seats wrong,** against 16 for flat swing. From the actual votes it is 11 against 9. They are never more than 1 seat apart in one election, too little to tell the seat rule from flat swing.
 - **15 of 16 ranges held** from the polls. Missed: Conservative in 2016 (31 seats, range 18 to 29).
 - **Most seats wrong both ways: 2016,** with 9 from the polls and 5 from the actual votes. Furthest out from the polls: Conservative in 2016 (7 too few), Scottish National Party in 2016 (7 too many).
-- **The newer poll average gets 18 seats wrong against 20 for the old one:** better in 2016 (9 against 12); worse in 2026 (5 against 4); the same in 2021 (4 each).
+- **The newer poll average gets 17 seats wrong against 21 for the old one:** better in 2016 (9 against 12) and 2026 (4 against 5); the same in 2021 (4 each).
 
 ## How little three elections can show
 
@@ -40,9 +40,9 @@ The model was also not chosen blind: see [what a forecast could not have known](
 
 | Party | Seats won | From polls | 90% range | Held | From votes | 90% range | Held |
 |-|-|-|-|-|-|-|-|
-| Scottish National Party | 63 | 70 | 63 to 74 | yes | 68 | 63 to 69 | yes |
+| Scottish National Party | 63 | 70 | 62 to 74 | yes | 68 | 63 to 68 | yes |
 | Conservative | 31 | 24 | 18 to 29 | **no** | 30 | 28 to 32 | yes |
-| Labour | 24 | 22 | 18 to 30 | yes | 24 | 22 to 26 | yes |
+| Labour | 24 | 22 | 18 to 31 | yes | 24 | 22 to 26 | yes |
 | Scottish Greens | 6 | 8 | 2 to 11 | yes | 3 | 3 to 7 | yes |
 | Liberal Democrats | 5 | 5 | 2 to 8 | yes | 4 | 3 to 6 | yes |
 | Others | 0 | 0 | 0 to 1 | not scored | 0 | 0 to 0 | not scored |
@@ -134,14 +134,14 @@ The other 36, back to 2020-05-05, have 1.4% between them. Weights are for the SN
 
 | Party | Seats won | From polls | 90% range | Held | From votes | 90% range | Held |
 |-|-|-|-|-|-|-|-|
-| Scottish National Party | 58 | 61 | 49 to 65 | yes | 61 | 56 to 63 | yes |
-| Labour | 17 | 15 | 10 to 21 | yes | 17 | 15 to 18 | yes |
-| Reform UK | 17 | 18 | 15 to 25 | yes | 16 | 16 to 19 | yes |
-| Scottish Greens | 15 | 16 | 10 to 18 | yes | 14 | 12 to 16 | yes |
-| Conservative | 12 | 10 | 7 to 16 | yes | 12 | 10 to 14 | yes |
-| Liberal Democrats | 10 | 9 | 6 to 14 | yes | 9 | 8 to 11 | yes |
+| Scottish National Party | 58 | 62 | 49 to 65 | yes | 62 | 55 to 63 | yes |
+| Labour | 17 | 17 | 10 to 22 | yes | 17 | 15 to 19 | yes |
+| Reform UK | 17 | 17 | 15 to 25 | yes | 17 | 16 to 19 | yes |
+| Scottish Greens | 15 | 14 | 10 to 19 | yes | 13 | 12 to 16 | yes |
+| Conservative | 12 | 10 | 7 to 16 | yes | 12 | 11 to 14 | yes |
+| Liberal Democrats | 10 | 9 | 6 to 14 | yes | 8 | 8 to 11 | yes |
 
-From the polls: 5 seats and 8 constituencies wrong. From the votes: 3 and 8.
+From the polls: 4 seats and 9 constituencies wrong. From the votes: 4 and 9.
 
 ### Polls against votes
 
@@ -149,14 +149,14 @@ Percent of the vote, on the constituency ballot (C) and the list (L):
 
 | Party | C before | C polls | C votes | C miss | L before | L polls | L votes | L miss |
 |-|-|-|-|-|-|-|-|-|
-| Scottish National Party | 47.8 | 37.2 | 38.2 | -1.0 | 40.3 | 26.9 | 27.2 | -0.3 |
+| Scottish National Party | 47.7 | 37.2 | 38.2 | -1.0 | 40.3 | 26.9 | 27.2 | -0.3 |
 | Labour | 21.6 | 18.2 | 19.2 | -1.0 | 17.9 | 15.6 | 16.0 | -0.4 |
 | Reform UK | 0.0 | 17.6 | 15.8 | +1.8 | 0.2 | 18.7 | 16.6 | +2.1 |
 | Conservative | 21.9 | 11.4 | 11.8 | -0.4 | 23.5 | 11.3 | 11.8 | -0.5 |
-| Liberal Democrats | 7.0 | 11.2 | 11.4 | -0.1 | 5.1 | 10.1 | 9.4 | +0.7 |
+| Liberal Democrats | 6.9 | 11.2 | 11.4 | -0.1 | 5.1 | 10.1 | 9.4 | +0.7 |
 | Scottish Greens | 1.3 | 2.1 | 2.3 | -0.2 | 8.1 | 14.4 | 14.0 | +0.4 |
 | Alba Party | 0.0 | 0.7 (ignored) | 0.0 |  | 1.7 | 1.2 (ignored) | 0.0 |  |
-| Others | 0.4 | 2.4 | 1.4 | +1.1 | 3.2 | 3.4 | 5.0 | -1.6 |
+| Others | 0.6 | 2.4 | 1.4 | +1.1 | 3.2 | 3.4 | 5.0 | -1.6 |
 
 ### Polls used
 
@@ -180,28 +180,25 @@ The other 30, back to 2025-05-30, have 2.0% between them. Weights are for the SN
 
 ## Faults in the inputs
 
-Three things in the inputs are known to be wrong or missing. The scores above leave them as they are, for the reasons given with each below. This is what putting each right does:
+Two things in the inputs are known to be wrong or missing. The scores above leave them as they are, for the reasons given with each below. This is what putting each right does:
 
 | From polls | 2016: seats wrong | 2021: seats wrong | 2026: seats wrong | Seats wrong | Constituencies wrong | 90% ranges that held |
 |-|-|-|-|-|-|-|
-| As scored above | 9 | 4 | 5 | 18 | 17 | 15 of 16 |
-| 2016: constituency polls' Others ignored | 9 | 4 | 5 | 18 | 17 | 15 of 16 |
-| 2016: constituency polls' Others all Green | 9 | 4 | 5 | 18 | 17 | 15 of 16 |
-| 2016: 2011 Green list votes filled in | 9 | 4 | 5 | 18 | 17 | 15 of 16 |
-| All: constituencies in their right regions | 9 | 4 | 5 | 18 | 17 | 15 of 16 |
+| As scored above | 9 | 4 | 4 | 17 | 18 | 15 of 16 |
+| 2016: constituency polls' Others ignored | 9 | 4 | 4 | 17 | 18 | 15 of 16 |
+| 2016: constituency polls' Others all Green | 9 | 4 | 4 | 17 | 18 | 15 of 16 |
+| 2016: 2011 Green list votes filled in | 9 | 4 | 4 | 17 | 18 | 15 of 16 |
 
 The rows count only totals, so a change can move seats and leave its row as it was. What each one moves in the forecast from the polls:
 
 - **2016: constituency polls' Others ignored.** No forecast seat and no national range moves.
 - **2016: constituency polls' Others all Green.** No forecast seat and no national range moves.
-- **2016: 2011 Green list votes filled in.** Seats: Lothian list seats, Labour +1, Scottish Greens -1; Mid Scotland and Fife list seats, Labour -1, Scottish Greens +1. National totals stay the same. No national range moves.
-- **All: constituencies in their right regions.** 2016: No forecast seat moves. Ranges: Scottish National Party 63 to 74 becomes 62 to 74; Labour 18 to 30 becomes 18 to 31. 2021: No forecast seat and no national range moves. 2026: No forecast seat moves. Ranges: Labour 10 to 21 becomes 10 to 22.
+- **2016: 2011 Green list votes filled in.** Seats: Lothian list seats, Labour +1, Scottish Greens -1; Mid Scotland and Fife list seats, Labour -1, Scottish Greens +1. National totals stay the same. Ranges: Scottish National Party 62 to 74 becomes 62 to 73.
 
 The faults, and why each is left:
 
 - **The 2016 constituency polls have no figure for the Greens,** who are inside "Others" on the source page. The model counts "Others" as published and gives the Greens no constituency swing. They had no constituency votes in 2011, so they stay on none, and their forecast seats all come from the list, where the polls do name them. The first change ignores the polls' "Others"; the second counts all of it as Greens, the most it could be. The fault is left because the page gives no Green figure for them. Live forecasts don't have it: they count only polls begun after the 2026 election.
 - **The 2011 list results name the Greens only in Glasgow and Lothian.** Their votes in the other six regions are inside "Others", so the Greens start the 2016 forecast too low there and too high a swing is added everywhere. The third change gives them one share in all six, to reach the 4.4% they had across Scotland. The fault is left because that is only an estimate. The database that live runs read has the same gap, but live forecasts start from the 2026 result, not 2011's.
-- **`constituency_regions.json` puts some constituencies in the wrong region:** two on the boundaries used to 2021 and four on the 2026 ones (`REGION_CORRECTIONS` in `models/holyrood/backtest.py` lists them). As it stands, constituency votes in Central Scotland and Lothians West are 45% above list votes; with the four moved, they match. A constituency win in the wrong region costs the winner list seats in the wrong place. The last change moves all six. The fault is left because the live forecast has it too, on the 2026 boundaries, and the scores are for the model as it runs.
 
 ## How the forecasts are made
 

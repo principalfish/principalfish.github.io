@@ -677,29 +677,6 @@ def with_2011_green_votes(evidence: Evidence) -> Evidence:
     return replace(evidence, baseline=replace(evidence.baseline, regions=filled))
 
 
-# Constituencies that constituency_regions.json puts in the wrong region, with the right
-# one. The votes show it: with these moves every region's constituency votes come within
-# 6% of its list votes in all five results, against up to 45% out as the file stands.
-REGION_CORRECTIONS = {
-    "11": {
-        "Midlothian South, Tweeddale and Lauderdale": "South Scotland",
-        "Paisley": "West Scotland",
-    },
-    "12": {
-        "East Kilbride": "South Scotland",
-        "Hamilton, Larkhall and Stonehouse": "South Scotland",
-        "Midlothian North": "Edinburgh and Lothians East",
-        "Midlothian South, Tweeddale and Lauderdale": "South Scotland",
-    },
-}
-
-
-def with_correct_regions(evidence: Evidence) -> Evidence:
-    """Put every constituency in its own region (:data:`REGION_CORRECTIONS`)."""
-    corrections = REGION_CORRECTIONS[evidence.campaign.map_key]
-    return replace(evidence, region_by_seat={**evidence.region_by_seat, **corrections})
-
-
 # ── The whole backtest ────────────────────────────────────────────────────────
 
 type Change = Callable[[Evidence], Evidence]
@@ -709,10 +686,6 @@ CHANGES: dict[str, tuple[Change, tuple[int, ...]]] = {
     "2016: constituency polls' Others ignored": (without_polled_others, (2016,)),
     "2016: constituency polls' Others all Green": (with_others_as_greens, (2016,)),
     "2016: 2011 Green list votes filled in": (with_2011_green_votes, (2016,)),
-    "All: constituencies in their right regions": (
-        with_correct_regions,
-        tuple(CAMPAIGNS),
-    ),
 }
 
 type Scores = dict[int, Score]

@@ -11,23 +11,31 @@ neither), so it is committed as genuine source data at
 names). This importer reads only that file — it never reads the render-tree
 TopoJSON, so the rebuild is not circular.
 
-ID-preserving: uses ``get_or_create_region`` / ``get_or_create_seat``, so running
-it against a populated DB is a no-op (no duplicate maps/regions/seats), and a
-from-scratch run creates the 73 constituency seats per map. The 56 list seats are
-created by ``import_holyrood_elections.py`` at import time.
+Existing rows are kept: seats come from ``get_or_create_region`` /
+``get_or_create_seat``, so running this against a populated database duplicates
+nothing, and a from-scratch run creates the 73 constituency seats per map. The 56
+list seats are created by ``import_holyrood_elections.py`` at import time.
+
+A seat stored in a different region from the file's stays there unless ``--refresh``
+is given, which moves it and keeps its id. All the moves are one transaction.
+``--dry-run`` lists what would be created and moved, and writes nothing.
 
 Usage:
-    python importers/results/holyrood/import_holyrood_seats.py [--refresh]
+    python importers/results/holyrood/import_holyrood_seats.py [--refresh] [--dry-run]
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from pathlib import Path
 
+from sqlalchemy import select
+
 from core.db import Database
-from core.schema import Map
+from core.schema import Map, Region, Seat
 
 SOURCE_FILE = (
     Path(__file__).resolve().parents[3]
@@ -88,29 +96,154 @@ def import_map_seats(
     return len(seats)
 
 
+@dataclass(frozen=True, slots=True)
+class SeatMove:
+    """A stored seat whose region differs from the source file's.
+
+    Attributes:
+        map_id: The seat's map.
+        seat_id: The stored seat.
+        seat_name: The constituency.
+        old_region: The region it is stored in, or None if it has none.
+        new_region: The region the file gives it.
+    """
+
+    map_id: int
+    seat_id: int
+    seat_name: str
+    old_region: str | None
+    new_region: str
+
+    def __str__(self) -> str:
+        """One line for the run's output."""
+        return (
+            f"seat {self.seat_id} (map {self.map_id}) {self.seat_name}: "
+            f"{self.old_region or 'no region'} -> {self.new_region}"
+        )
+
+
+def find_moves(db: Database, map_id: int, seats: Mapping[str, str]) -> list[SeatMove]:
+    """Find a map's stored seats that are not in the file's region. Writes nothing.
+
+    Args:
+        db: Database to read.
+        map_id: Primary key of the map.
+        seats: Mapping of constituency name -> canonical region name.
+
+    Returns:
+        The seats to move, by name. Seats the file does not name are left out.
+    """
+    region_names = {region.id: region.name for region in db.get_regions_for_map(map_id)}
+    moves = []
+    for seat in db.get_seats_for_map(map_id):
+        new_region = seats.get(seat.seat_name)
+        old_region = (
+            region_names.get(seat.region_id) if seat.region_id is not None else None
+        )
+        if new_region is not None and new_region != old_region:
+            moves.append(
+                SeatMove(map_id, seat.id, seat.seat_name, old_region, new_region)
+            )
+    return moves
+
+
+def move_seats(db: Database, moves: Iterable[SeatMove]) -> None:
+    """Put each seat in its new region, keeping its id.
+
+    One transaction: if any move fails, none is made.
+
+    Args:
+        db: Target database.
+        moves: The moves from :func:`find_moves`. Their new regions must exist.
+    """
+    with db.session() as session:
+        for move in moves:
+            region_id = session.execute(
+                select(Region.id).where(
+                    Region.map_id == move.map_id, Region.name == move.new_region
+                )
+            ).scalar_one()
+            session.get_one(Seat, move.seat_id).region_id = region_id
+
+
+def preview_map_seats(
+    db: Database, map_id: int, name: str, seats: Mapping[str, str]
+) -> str:
+    """Describe what :func:`import_map_seats` would create. Writes nothing.
+
+    Args:
+        db: Database to read.
+        map_id: Fixed primary key for the map.
+        name: Map display name.
+        seats: Mapping of constituency name -> canonical region name.
+
+    Returns:
+        One line for the run's output.
+    """
+    regions = {region.name for region in db.get_regions_for_map(map_id)}
+    stored = {seat.seat_name for seat in db.get_seats_for_map(map_id)}
+    new_map = "the map, " if db.get_map(map_id) is None else ""
+    return (
+        f"map {map_id} ({name}): would create {new_map}"
+        f"{len(set(seats.values()) - regions)} regions and "
+        f"{len(seats.keys() - stored)} constituency seats"
+    )
+
+
 def main() -> None:
     """Seed Holyrood constituency seats for every map in the source file."""
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument(
         "--refresh",
         action="store_true",
         help=(
-            "Accepted for pipeline uniformity; seat creation is already "
-            "ID-preserving (get-or-create), so this is a no-op"
+            "Move stored seats to the region the source file gives them, keeping "
+            "their ids; without it they stay where they are"
         ),
     )
-    parser.parse_args()
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help=(
+            "List what would be created, and every seat --refresh would move, "
+            "without writing to the database"
+        ),
+    )
+    args = parser.parse_args()
 
     data = json.loads(SOURCE_FILE.read_text(encoding="utf-8"))
 
     db = Database()
-    db.create_tables()
+    if args.dry_run:
+        # Connecting would create a missing file.
+        if not Path(db.config.database_path).is_file():
+            raise SystemExit(f"No database at {db.config.database_path}")
+    else:
+        db.create_tables()
 
+    moves: list[SeatMove] = []
     for map_id_text, entry in data.items():
-        count = import_map_seats(db, int(map_id_text), entry["name"], entry["seats"])
-        print(
-            f"map {map_id_text} ({entry['name']}): {count} constituency seats ensured"
-        )
+        map_id, name, seats = int(map_id_text), entry["name"], entry["seats"]
+        if args.dry_run:
+            print(preview_map_seats(db, map_id, name, seats))
+        else:
+            count = import_map_seats(db, map_id, name, seats)
+            print(f"map {map_id} ({name}): {count} constituency seats ensured")
+        moves += find_moves(db, map_id, seats)
+
+    if args.refresh and not args.dry_run:
+        move_seats(db, moves)
+        print(f"{len(moves)} seats moved to another region")
+    elif args.refresh:
+        print(f"{len(moves)} seats would move to another region")
+    else:
+        print(f"{len(moves)} seats are in another region; --refresh moves them")
+    for move in moves:
+        print(f"  {move}")
+    if args.dry_run:
+        print("Dry run: nothing was written")
 
 
 if __name__ == "__main__":

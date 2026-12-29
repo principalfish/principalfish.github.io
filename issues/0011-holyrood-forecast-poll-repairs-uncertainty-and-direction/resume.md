@@ -20,12 +20,8 @@ Pieces 1 to 4 are committed and pushed, and live step L1 is done (`5c4de288`, `f
 - 2026-12-28 — Piece 2's diff → "Fix both, then commit" (stricter removal guard and the missing test; no second approval unless the re-check finds something new)
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 
-## The pending decision (exact)
-Start piece 5 (two-ballot simulation) as recommended? Briefed to Phil 2026-12-29. A yes accepts:
-- a poll with no sample size counts as 1,000 people, a setting, and the run says so (one stored survey lacks one: More in Common, May 2026);
-- no extra constituency-by-constituency error on the list ballot, as it is counted by whole region;
-- Westminster's error sizes and 10,000 simulations to start with; piece 6 tests them.
-To pass on with the go-ahead: both ballots come from the same people, so their sampling errors are related; the builder should say how it treats that.
+## In progress: piece 5
+Phil: "Start as recommended" (2026-12-29); the three points are in `decisions.md`. Relayed to the builder, which stops for diff approval. It was asked to say how it treats the related sampling errors of the two ballots (same people), and to bring options if the choice moves the ranges noticeably.
 
 At the end of the branch: regenerate Westminster's `uncertainty_validation_report.json`, with its own go-ahead.
 

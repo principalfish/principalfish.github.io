@@ -7,7 +7,7 @@
 - Map files about the size of the stored ones: 172 KB and 210 KB today, so aim for 170 to 210 KB each (Phil: "we want to be in the same ballpark in terms of file sizes for each") (2026-12-28)
 - Results: read from Parliament's results pages (Phil: "Read Parliament's pages"), checked against Electoral Calculus. Replaces the Harvard download, down until 4 January 2027 (2026-12-28)
 - Changes since last time: party totals compare with the election before; no seat shows a change or gain unless the whole map is the same, so only 2001 against 1997 (Phil chose "Party totals only") (2026-12-28)
-- Small parties: any party that won a seat gets its own name and colour, plus the Referendum Party; the rest stay "Others" (2026-12-28)
+- Small parties: any party that won a seat gets its own name and colour, plus the Referendum Party; the rest stay "Others" (2026-12-28). Widened 2026-12-29: UKIP, Green and Alliance are named too, as the 2010 file names them and 2010 is compared with 2005 (Phil: "Name all three")
 - Keep 1992 and build it last; 1997, 2001 and 2005 don't wait for it (2026-12-28)
 - 2010 also shows party-total changes, against 2005; no single-seat changes (2026-12-28)
 - Start the builder on piece 1 (Phil: "Start piece 1") (2026-12-28)

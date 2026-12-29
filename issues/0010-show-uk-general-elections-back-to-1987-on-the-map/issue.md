@@ -6,7 +6,7 @@ These elections used older constituencies, so the site needs three new maps: one
 
 Party totals show the change since the election before, and 2010 gains this too, against 2005. Single seats show changes and gains only for 2001, which uses the same map as 1997.
 
-The Referendum Party, and any small party that won a seat, get their own name and colour. Other small parties stay under "Others", and independents and the Speaker under "Other".
+The Referendum Party, and any small party that won a seat, get their own name and colour, as do UKIP, the Greens and Alliance, which the site already names from 2010. Other small parties stay under "Others", and independents and the Speaker under "Other".
 
 1997, 2001 and 2005 are built first, then 1992. Not included: 1987, which needs the SDP–Liberal Alliance adding as a party, and any change to the forecast.
 

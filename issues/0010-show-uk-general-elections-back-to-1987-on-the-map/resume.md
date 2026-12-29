@@ -7,12 +7,12 @@ complete and reviewed, uncommitted: its live steps have run and the export is in
 The planner checked the exported results against the inputs (no differences) and ran 299 related tests: all pass.
 
 ## The pending decision (exact)
-Manual review with Phil: 1997, 2001, 2005, 2010 and the credits page, from the builder's worktree with `./server.sh`. Then: commit and push piece 5, and fix the two older display faults (under Open in `decisions.md`) separately after the merge?
+None. Phil approved piece 5 ("Looked, approve it", 2026-12-29); the builder has been told to commit and push it.
 
 ## Next step
-Relay approval only if Phil's words say they looked. After the commit: confirm on origin, tick issue 95, report the cost, brief piece 6.
+When the builder reports the commit: ingest, confirm on origin, tick issue 95, report the cost, brief piece 6 and ask Phil whether to start it.
 
-## Before piece 5 publishes
+## Before the merge
 Phil reads the Open Parliament Licence and the Open Government Licence (both pages refuse scripts).
 
 ## Don't

@@ -33,6 +33,7 @@
   - The credits page is a plain page with a short summary of the vote corrections by year and a link to the full table in the repo.
   - One PR stays, with 1992 in it. Between the live import and the merge, no full export, Westminster-results export or console by-election save from a checkout without this branch.
 - Piece 5's live steps approved (Phil: "Yes, run all five", to "Fix the three small points, then run all five live steps?"): fix the points and check them first, then the backup, parties, maps, results and the export in `live-steps-piece-5.md`, once, stopping at the first surprise (2026-12-29)
+- Piece 5 approved after Phil's manual review (Phil: "Looked, approve it"): commit as is, with the two older display faults fixed separately after the merge, as recommended beside it (2026-12-29)
 
 ## Found
 - Shapes exist and can be downloaded for all five elections; seat counts match 650, 651 (after a small build step), 659 and 646. Detail: `analysis/boundary-sources.md` (2026-12-28)
@@ -41,7 +42,7 @@
 - The results repository named in issue 95 no longer exists. Detail: `analysis/results-sources.md` (2026-12-28)
 
 ## Open
-- Piece 5 manual review and approval, with Phil since 2026-12-29. Beside it, the recommendation to commit as is and fix two older display faults separately after the merge:
+- After the merge, as separate work (recommended to Phil beside the piece 5 approval):
   - The page works out a seat's majority from its rows, so a combined "Others" row can count as the runner-up. Counted by the planner: wrong in 9 new seats (1 in 1997, 3 in 2001, 5 in 2005) and in 22 already on the site (17 in 2024, 3 in 2019, 2 in 2010). The true majority is in the inputs but not in the exported files.
   - A party with no votes in the shown election gets no row in the changes, so 2010 leaves out Health Concern -1 and Respect -1.
 - Before the merge, Phil settles the four "To check" notes on the credits page: the year in the OS credit, the Open Government Licence link, the wording for Ordnance Survey and OS Northern Ireland, and the credit the Open Parliament Licence asks for.

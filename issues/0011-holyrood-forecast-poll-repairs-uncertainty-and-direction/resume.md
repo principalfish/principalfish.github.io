@@ -22,9 +22,10 @@ Pieces 1 to 11 are committed and pushed (last `eb7c3965`), and master with the 1
 - 2026-12-30 — Start piece 11, ranges by ballot → "ok go ahead" (this piece only; no live steps)
 - 2026-12-30 — Piece 11 after the manual review → "Pages fine, commit" (one long comment line re-wrapped first)
 - 2026-12-30 — PR 99 is merged (`95fc4eef`) → "elections are now merged, so merge in master next"
+- 2026-12-30 — Choropleth legend beside the region key, and starting piece 12 → "loks good approve continue" (this piece only; no live steps)
 
 ## The pending decision (exact)
-Whether the builder may start piece 12 (Predict 2031). Going with it, unless Phil says otherwise: the page's heading becomes "User Input (forecast swing rule)", as on Westminster's. Not yet seen in a browser: the narrower choropleth legend beside the region key, added in the merge; put it in piece 12's manual review.
+None. The builder is on piece 12 and stops for Phil's manual review before committing.
 
 ## Next
 Piece 12 (Predict 2031), then 13 (go live), then 14 (credits, on PR 99's credits page). PR 99 is merged and in this branch.

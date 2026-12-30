@@ -47,6 +47,7 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **Piece 10 is approved once the region key and the tracker's note are fixed.** (Phil, 2026-12-29: "Fix both, then commit")
 - **On Predict 2031, changing the constituency shares leaves the list votes alone.** (Phil, 2026-12-29: "Leave them as they are")
 - 2026-12-30, Phil: PR 99 is merged, so master is merged into this branch now, before piece 12, not just before piece 13 ("elections are now merged, so merge in master next").
+- **Predict 2031's heading is "User Input (forecast swing rule)", as on Westminster's.** (Offered as the default with piece 12's briefing; Phil, 2026-12-30: "loks good approve continue")
 
 ## Open
 None.

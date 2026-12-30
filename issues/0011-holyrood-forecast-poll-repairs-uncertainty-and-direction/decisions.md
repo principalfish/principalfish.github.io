@@ -46,6 +46,7 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **The plan is now 14 pieces:** 10 finishes the page, 11 ranges by ballot, 12 Predict 2031, 13 go live, 14 credits. (Phil, 2026-12-29: "Yes, use that plan")
 - **Piece 10 is approved once the region key and the tracker's note are fixed.** (Phil, 2026-12-29: "Fix both, then commit")
 - **On Predict 2031, changing the constituency shares leaves the list votes alone.** (Phil, 2026-12-29: "Leave them as they are")
+- 2026-12-30, Phil: PR 99 is merged, so master is merged into this branch now, before piece 12, not just before piece 13 ("elections are now merged, so merge in master next").
 
 ## Open
 None.
@@ -58,4 +59,3 @@ None.
 - One PR for everything.
 - Importing again updates a stored poll that Wikipedia has since corrected; both ballots of the August Survation poll need it.
 - The prediction code also leaves Others out (HR1), to match the forecast. HR2 and HR3 wait in `todo.md`, as the page stays off.
-- 2026-12-30, Phil: PR 99 is merged, so master is merged into this branch now, before piece 12, not just before piece 13 ("elections are now merged, so merge in master next").

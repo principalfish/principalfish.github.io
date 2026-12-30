@@ -12,7 +12,7 @@ The site's Holyrood forecast is hidden, has no ranges, and is built on polls tha
 
 ## Plan
 
-_2026-12-30 · 11 of 14 pieces done, stored polls repaired · regions corrected in the database · up to date with master · piece 12 in progress_
+_2026-12-30 · 11 of 14 pieces done, stored polls repaired · regions corrected in the database · up to date with master · piece 12 waiting for review_
 
 - [x] **1/14 Read the Wikipedia tables properly** · 5c4de288
   Read merged cells and footnoted headings correctly, and warn when a poll looks wrong.
@@ -36,7 +36,7 @@ _2026-12-30 · 11 of 14 pieces done, stored polls repaired · regions corrected 
   Seat ranges, map shading and the poll tracker for Holyrood.
 - [x] **11/14 Seat ranges for each ballot** · eb7c3965
   Ranges for constituency seats and list seats in their own tabs, and in the popup for a region's list seats.
-- [ ] **12/14 The Predict 2031 page** · in progress
+- [ ] **12/14 The Predict 2031 page** · waiting on you
   Try your own vote shares on both ballots, with the forecast's seat rule.
 - [ ] **13/14 Go live** · not started
   Import this cycle's polls, build the daily forecasts since 26 June 2026 and publish.

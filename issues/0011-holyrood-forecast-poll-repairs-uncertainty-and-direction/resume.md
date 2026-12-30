@@ -25,7 +25,7 @@ Pieces 1 to 11 are committed and pushed (last `eb7c3965`), and master with the 1
 - 2026-12-30 — Choropleth legend beside the region key, and starting piece 12 → "loks good approve continue" (this piece only; no live steps)
 
 ## The pending decision (exact)
-None. The builder is on piece 12 and stops for Phil's manual review before committing.
+Piece 12 is built, checked and reviewed, uncommitted in the builder's worktree, waiting for Phil's manual review. Open: how close "Use current forecast" must be to the forecast (`findings.md`, piece 12).
 
 ## Next
 Piece 12 (Predict 2031), then 13 (go live), then 14 (credits, on PR 99's credits page). PR 99 is merged and in this branch.

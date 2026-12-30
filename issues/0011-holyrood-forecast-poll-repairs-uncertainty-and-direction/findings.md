@@ -186,3 +186,18 @@
 | round | coverage | low | test | verified | fixed | `data/tests/test_two_ballot.py:302` | The national list vote range was not compared with the simulations |
 | round | docs | low | docs | verified | fixed | `electionmapslogic/features/predict-controller.js:235` | Comment named only the seat popup as re-rendered |
 | re-check | correctness | low | cleanup | noticed | fixed | `electionmapslogic/uncertainty-view.js:29` | A comment line runs to about 130 characters |
+
+## piece 12 · 2026-12-30 · The Predict 2031 page
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | correctness | medium | defect | verified | open | `electionmapslogic/features/predict.js:1178` | "Use current forecast" can show other seats than the forecast, and not through rounding: it works back from the forecast's final regional shares. Today's and the rehearsed forecast match exactly |
+| round | coverage, correctness | medium | test | verified | fixed | `electionmapslogic/tests/predict.test.js:524` | The forecast's seats were not asserted after loading; a large-falls case waits on the decision above |
+| round | coverage | low | test | verified | fixed | `electionmapslogic/tests/predict.test.js:481` | Editing one ballot was tested for the constituency tab only |
+| round | docs, correctness | low | docs | verified | fixed | `electionmapslogic/features/predict.js:1400` | A comment was left above unrelated code |
+| round | docs | low | docs | verified | fixed | `electionmapslogic/dom.js:288` | A comment called the hidden forecast retired |
+| round | coverage | low | docs | verified | fixed | `electionmapslogic/tests/predict.test.js:1481` | A comment quoted code that is gone |
+| round | correctness | medium | defect | dropped | - | `electionmaps/data/results/holyrood-prediction.json` | The committed forecast is older than the seat rule: outside this change, replaced at L3 and L4 |
+| round | coverage | low | defect | dropped | - | `electionmaps/data/results/holyrood-prediction.json` | Duplicate of the line above, with wrong figures |
+| round | coverage | low | test | dropped | - | `data/tests/test_swing.py:416` | The loose check of `map-modes.json` is deliberate until the export |
+| re-check | verify | low | test | noticed | open | plan, piece 13 | Go-live acceptance does not compare "Use current forecast" with the new forecast |

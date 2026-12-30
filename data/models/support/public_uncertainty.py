@@ -42,6 +42,14 @@ PUBLIC_NATIONAL_PARTY_FIELDS: tuple[str, ...] = ("v", "s", "mean", "pm", "pl", "
 PUBLIC_REGION_FIELDS: tuple[str, ...] = ("parties", "hung")
 PUBLIC_REGION_PARTY_FIELDS: tuple[str, ...] = ("v", "s", "mean", "pm", "pl")
 PUBLIC_SEAT_PARTY_FIELDS: tuple[str, ...] = ("v", "w")
+# Each ballot's ranges, by party id beside a block's ``parties``. Only Holyrood's runs
+# have them, and only those stored since they were added, so they are copied only when
+# stored. A national block's stored ``list_vote`` is published in the trend file.
+PUBLIC_NATIONAL_BALLOT_FIELDS: tuple[str, ...] = ("constituency_seats", "list_seats")
+PUBLIC_REGION_BALLOT_FIELDS: tuple[str, ...] = (
+    *PUBLIC_NATIONAL_BALLOT_FIELDS,
+    "list_vote",
+)
 # Regional odds (and a region's hung) were added after the first stored
 # summaries, so a region copies them only when stored.
 _OPTIONAL_REGION_PARTY_FIELDS = frozenset({"pm", "pl"})
@@ -447,6 +455,32 @@ def _public_fields(
     return copied
 
 
+def _ballot_fields(
+    block: Mapping[str, object], where: str, fields: tuple[str, ...]
+) -> dict[str, object]:
+    """Copy and validate the ranges by ballot that a block stores.
+
+    Args:
+        block: The stored national block or region.
+        where: Its path, for error messages.
+        fields: The fields to publish (a ``PUBLIC_*_BALLOT_FIELDS`` tuple).
+
+    Raises:
+        PublicUncertaintyError: One is malformed.
+    """
+    copied: dict[str, object] = {}
+    for field in fields:
+        if field not in block:
+            continue
+        ranges = _mapping(block[field], f"{where}.{field}")
+        read = _share_band if field == "list_vote" else _seat_range
+        copied[field] = {
+            party_id: read(ranges[party_id], f"{where}.{field}.{party_id}")
+            for party_id in _sorted_ids(ranges, f"{where}.{field}")
+        }
+    return copied
+
+
 def _check_histogram(party: Mapping[str, object], where: str, simulations: int) -> int:
     """Check the histogram against the range and mean; return its seat sum.
 
@@ -520,14 +554,16 @@ def public_document(
 
     Returns:
         ``{schema, as_of_date, election_name, simulations, interval, basis,
-        national: {parties: {pid: {v, s, mean, m, pm, pl, hist}}, hung},
-        regions: {rid: {parties: {pid: {v, s, mean, m[, pm, pl]}}[, hung]}}}``.
+        national: {parties: {pid: {v, s, mean, m, pm, pl, hist}}, hung[,
+        constituency_seats, list_seats]}, regions: {rid: {parties: {pid: {v, s, mean,
+        m[, pm, pl]}}[, hung, constituency_seats, list_seats, list_vote]}}}``.
         ``m`` is :func:`largest_remainder_seats` of the block's means, so a
         block's ``m`` add up to its seat total (nationally the histograms'
         exact total; a region's, its rounded sum of means; the regions'
         totals must add up to the national one). Regional ``pm``/``pl``/
         ``hung`` (a majority of that region's seats) appear only where the
-        run stored them. Parties and regions are in id order.
+        run stored them, as do the ranges by ballot, which are keyed by party
+        id. Parties and regions are in id order.
 
     Raises:
         PublicUncertaintyError: A published field is missing or malformed,
@@ -580,6 +616,7 @@ def public_document(
         entry: dict[str, object] = {"parties": parties}
         if "hung" in region:
             entry["hung"] = _probability(region["hung"], f"{where}.hung")
+        entry |= _ballot_fields(region, where, PUBLIC_REGION_BALLOT_FIELDS)
         # Below-floor parties are left out of a region, but they never win a
         # seat there, so their odds are 0 and the sums still hold.
         _check_odds(parties, entry.get("hung"), where)
@@ -596,7 +633,11 @@ def public_document(
         "simulations": simulations,
         "interval": interval,
         "basis": basis_label(interval, simulations),
-        "national": {"parties": national_parties, "hung": hung},
+        "national": {
+            "parties": national_parties,
+            "hung": hung,
+            **_ballot_fields(national, "national", PUBLIC_NATIONAL_BALLOT_FIELDS),
+        },
         "regions": public_regions,
     }
     return document

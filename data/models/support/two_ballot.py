@@ -28,7 +28,7 @@ ballots, then D'Hondt.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Final
 
@@ -58,6 +58,7 @@ from models.support.monte_carlo import (
     project_seats_vectorised,
     regional_sampling_multinomial,
     sampling_errors,
+    simulated_seat_range,
     summarise,
 )
 from models.support.simulation_replay import ReplaySnapshot
@@ -506,6 +507,48 @@ class TwoBallotDraws:
 # ── Running ───────────────────────────────────────────────────────────────────
 
 
+@dataclass(frozen=True, slots=True)
+class BallotRanges:
+    """What each party wins on each ballot, for the country or one region.
+
+    Every party is here, however small: unlike the regions of a
+    :class:`~models.support.monte_carlo.SimulationSummary`, none is left out. The two
+    ballots' seat ranges do not add up to the range of the total, because a party short
+    of constituencies in a simulation tends to win more list seats there.
+
+    Attributes:
+        constituency_seats: Party id -> constituencies, (lo, median, hi).
+        list_seats: Party id -> list seats, (lo, median, hi).
+        list_vote: Party id -> interval of its list share, (lo, hi).
+    """
+
+    constituency_seats: dict[int, tuple[int, int, int]]
+    list_seats: dict[int, tuple[int, int, int]]
+    list_vote: dict[int, tuple[float, float]]
+
+
+def _ballot_ranges(
+    party_ids: Sequence[int],
+    config: UncertaintyConfig,
+    *,
+    constituency_seats: NDArray[np.int32],
+    list_seats: NDArray[np.int32],
+    list_shares: FloatArray,
+) -> BallotRanges:
+    """Work out one area's ranges from its simulated results, each of shape (S, K)."""
+
+    def seat_ranges(seats: NDArray[np.int32]) -> dict[int, tuple[int, int, int]]:
+        lows, medians, highs = simulated_seat_range(seats, config).tolist()
+        return dict(zip(party_ids, zip(lows, medians, highs, strict=True), strict=True))
+
+    lows, highs = np.quantile(list_shares, interval_quantiles(config), axis=0).tolist()
+    return BallotRanges(
+        constituency_seats=seat_ranges(constituency_seats),
+        list_seats=seat_ranges(list_seats),
+        list_vote=dict(zip(party_ids, zip(lows, highs, strict=True), strict=True)),
+    )
+
+
 @dataclass(frozen=True, slots=True, eq=False)
 class TwoBallotRun:
     """The result of :func:`run_two_ballot_simulations`.
@@ -515,7 +558,8 @@ class TwoBallotRun:
             party over constituency and list seats together, nationally and by region;
             and each party's chance in each constituency. Parties level on the most
             seats share a simulation's "largest" equally.
-        list_vote: Party id -> interval of its national list share, (lo, hi).
+        ballots: The national ranges of each ballot.
+        region_ballots: Region id -> the same for the region.
         scales: The error sizes of the constituency and the list ballot.
         seats: Seats of both kinds per simulation, region and party, shape (S, R, K).
         list_seats: The list seats among them, same shape.
@@ -526,7 +570,8 @@ class TwoBallotRun:
     """
 
     summary: SimulationSummary
-    list_vote: dict[int, tuple[float, float]]
+    ballots: BallotRanges
+    region_ballots: dict[int, BallotRanges]
     scales: tuple[BallotScales, BallotScales]
     seats: NDArray[np.int32]
     list_seats: NDArray[np.int32]
@@ -570,6 +615,7 @@ def run_two_ballot_simulations(
     tallies = SimulationTallies.empty(first, config.simulations)
     list_seats = np.zeros_like(tallies.region_seats)
     list_shares = np.zeros_like(tallies.national_vote)
+    region_list_shares = np.zeros_like(tallies.region_vote)
     draws = TwoBallotDraws.empty(inputs, config, seed) if keep_raw else None
     for start in range(0, config.simulations, config.chunk_size):
         count = min(config.chunk_size, config.simulations - start)
@@ -586,6 +632,7 @@ def run_two_ballot_simulations(
             inputs.can_win_list_seats,
         )
         list_seats[chunk] = count_list_seats(winners, first.party_count)
+        region_list_shares[chunk] = shares
         list_shares[chunk] = np.average(shares, axis=1, weights=second.seat_turnout)
         if draws is not None:
             draws.constituency.record(
@@ -603,17 +650,33 @@ def run_two_ballot_simulations(
                 vote=list_shares[chunk],
             )
             draws.list_winners[chunk] = winners
+    # Before the list seats are added to the tallies, which until here hold only
+    # constituencies.
+    ballots = _ballot_ranges(
+        first.party_ids,
+        config,
+        constituency_seats=tallies.national_seats,
+        list_seats=list_seats.sum(axis=1, dtype=np.int32),
+        list_shares=list_shares,
+    )
+    region_ballots = {
+        region: _ballot_ranges(
+            first.party_ids,
+            config,
+            constituency_seats=tallies.region_seats[:, r],
+            list_seats=list_seats[:, r],
+            list_shares=region_list_shares[:, r],
+        )
+        for r, region in enumerate(first.region_ids)
+    }
     tallies.region_seats += list_seats
     tallies.national_seats += list_seats.sum(axis=1, dtype=np.int32)
     if (tallies.region_seats.sum(axis=2) != sizes).any():
         raise UncertaintyError("a simulation left a list seat unfilled")
-    band = np.quantile(list_shares, interval_quantiles(config), axis=0)
     return TwoBallotRun(
         summary=summarise(first, tallies, config, seed=seed, region_sizes=sizes),
-        list_vote={
-            party: (float(band[0, k]), float(band[1, k]))
-            for k, party in enumerate(first.party_ids)
-        },
+        ballots=ballots,
+        region_ballots=region_ballots,
         scales=scales,
         seats=tallies.region_seats,
         list_seats=list_seats,

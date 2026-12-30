@@ -195,6 +195,7 @@ from models.holyrood.holyrood_uncertainty import (
     ListCount,
     PollSamplingConfig,
     load_poll_sampling_config,
+    range_blocks,
     ranges_report,
     sampling_correlations,
     sampling_variances,
@@ -2361,11 +2362,10 @@ def publish_prediction(
     bands: dict[int, dict[int, SeatBand]] | None = None
     document: dict[str, object] | None = None
     if output.ranges is not None:
-        summary = output.ranges.run.summary
-        bands = seat_bands(summary.seats_json())
+        run = output.ranges.run
+        bands = seat_bands(run.summary.seats_json())
         document = public_document(
-            summary.national_json(),
-            summary.regions_json(),
+            *range_blocks(run),
             election_name=output.election_name,
             as_of_date=output.as_of_date.isoformat(),
             party_names=output.ranges.party_names,

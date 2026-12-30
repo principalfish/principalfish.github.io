@@ -372,12 +372,12 @@ range of dates prints this for its last date only. To see it without storing any
 simulations. `--poll-shares` runs have no ranges, because shares given by hand have no
 sample size. The seed is the run date, so the same date and data give the same ranges.
 
-**What is stored.** The national ranges are stored with each run, in the
-`model_uncertainty` table. Only the latest-dated run keeps its regional ranges and
-constituency chances. A list seat has no chances: its number is only the order in which the
-region's seats were shared out. The stored settings hash also covers
-`poll_sampling_config.json`, so changing either of its settings breaks the poll tracker's
-line, as changing an error size or the poll average's rules does.
+**What is stored.** The national ranges are stored with each run, in the `model_uncertainty`
+table: of all seats, and of constituency and list seats apart. Only the latest-dated run
+keeps its regional ranges and constituency chances. A list seat has no chances: its number
+is only the order in which the region's seats were shared out. The stored settings hash also
+covers `poll_sampling_config.json`, so changing either of its settings breaks the poll
+tracker's line, as changing an error size or the poll average's rules does.
 
 The national ranges carry the run's error budget, for each ballot and party: every poll
 with its share, weight and effective sample size, the average, the swing, and the size of
@@ -400,7 +400,7 @@ in another format; if the two settings lead to one file, neither model runs.
 | File | Holds |
 |-|-|
 | `holyrood-prediction.json` | Every seat's result, and each constituency's vote ranges and chances (`u`) |
-| `holyrood-prediction-uncertainty.json` | National and regional ranges ([the format](../../electionmaps/data/map-modes.md#uncertainty-summary-pf-uncertainty-v1)). Vote ranges are the constituency ballot's; seats are constituency and list together |
+| `holyrood-prediction-uncertainty.json` | National and regional ranges ([the format](../../electionmaps/data/map-modes.md#uncertainty-summary-pf-uncertainty-v1)). Vote ranges are the constituency ballot's and seats are constituency and list together, with the ranges of each kind of seat and of each region's list vote beside them |
 | `holyrood-prediction-meta.json` | The latest poll used |
 | `holyrood-trends.json` | The stored runs' national results, ranges and chances, with the list vote beside the constituency vote, leaving out runs that change nothing |
 

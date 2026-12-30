@@ -447,7 +447,7 @@ def test_regional_seats_add_up_to_national(
     _, run = simulated
     summary = run.summary
 
-    for k, party in enumerate(run.list_vote):
+    for k, party in enumerate(run.ballots.list_vote):
         national = summary.national[party]
         assert national.mean == pytest.approx(run.seats[:, :, k].sum(axis=1).mean())
         assert national.mean == pytest.approx(
@@ -669,7 +669,7 @@ def test_the_report_prints_the_runs_own_numbers(ranges: HolyroodRanges) -> None:
                 f"{100 * outcome.p_majority:.1f}",
                 f"{100 * outcome.p_largest:.1f}",
                 *(f"{share:.1f}" for share in outcome.vote),
-                *(f"{share:.1f}" for share in run.list_vote[PARTIES[name]]),
+                *(f"{share:.1f}" for share in run.ballots.list_vote[PARTIES[name]]),
             )
         )
     assert rows == expected
@@ -717,6 +717,27 @@ def _payload(ranges: HolyroodRanges) -> tuple[dict[str, Any], dict[str, Any]]:
     payload = evidence.uncertainty_payload(ranges, averaging)
     national, regions = json.loads(json.dumps([payload.national, payload.regions]))
     return national, regions
+
+
+def test_every_partys_ranges_by_ballot_are_stored(ranges: HolyroodRanges) -> None:
+    national, regions = _payload(ranges)
+
+    run = ranges.run
+    parties = {str(party) for party in PARTIES.values()}
+    assert regions.keys() == {str(region) for region in run.region_ballots}
+    for block, ballots in (
+        (national, run.ballots),
+        *((regions[str(region)], area) for region, area in run.region_ballots.items()),
+    ):
+        for field in ("constituency_seats", "list_seats", "list_vote"):
+            expected = getattr(ballots, field)
+            assert block[field].keys() == parties
+            for party, values in expected.items():
+                assert block[field][str(party)] == [round(value, 2) for value in values]
+        # Others stands on the list but can win no seat there.
+        others = str(PARTIES["others"])
+        assert block["list_seats"][others] == [0, 0, 0]
+        assert block["list_vote"][others][1] > 0
 
 
 def test_each_stored_average_can_be_worked_out_from_its_polls(
@@ -1536,7 +1557,7 @@ def test_the_stored_summary_says_how_the_run_was_made(
     assert isinstance(national["parties"], dict)
     assert national["list_vote"] == {
         str(party): [round(lo, 2), round(hi, 2)]
-        for party, (lo, hi) in output.ranges.run.list_vote.items()
+        for party, (lo, hi) in output.ranges.run.ballots.list_vote.items()
     }
     assert national["list_vote"].keys() == national["parties"].keys()
 

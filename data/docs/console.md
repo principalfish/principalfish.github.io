@@ -160,10 +160,9 @@ the saved dates are in the database either way.
 Westminster's pages except the calibration and validation:
 
 - **Results** (`/holyrood/uncertainty/results`): each party's seats, split into
-  constituency and list, with its ranges, its vote on both ballots and its chances, for
-  Scotland and each region, and how the region's list seats were shared out; then every
-  constituency's ranges and chances. A region's list vote has no range, because none is
-  stored.
+  constituency and list, with its ranges on each ballot and in total, its vote on both
+  ballots and its chances, for Scotland and each region, and how the region's list seats
+  were shared out; then every constituency's ranges and chances.
 - **Error budget** (`/holyrood/uncertainty/budget`): for each ballot, the polls behind
   each party's average with their weights, the swing, and the size of each error.
 - **Odds history** (`/holyrood/uncertainty/history`): the chances and ranges of every
@@ -179,13 +178,14 @@ other constituencies, the region's list share, and each D'Hondt round's quotient
 winner. `/holyrood/uncertainty/sims/<number>/seat/<id>` shows the same for one simulation,
 with its errors. The polls behind the swing are in the error budget.
 
-Results and the budget open on the latest run; add `/<election_id>` for another. Only the
-latest-dated run keeps its regions and constituencies, and only it has a file of
+Results and the budget open on the latest run; add `/<election_id>` for another. Only
+the latest-dated run keeps its regions and constituencies, and only it has a file of
 simulations (`HOLYROOD_SIMULATIONS_PATH`). The simulation pages say so if that file is
-missing, or is not the stored run's. A run made with `--no-uncertainty` shows its central
-projection alone, and one stored before the error budget was shows its ranges without it.
-Each page says what is missing; to fill it in, run the model for that date again.
-[Ranges for Holyrood](models.md#ranges-for-holyrood) explains the errors.
+missing, or is not the stored run's. A run made with `--no-uncertainty` shows its
+central projection alone, and one stored before the error budget, or before the seat
+ranges by ballot, shows its other ranges without them. Each page says what is missing;
+to fill it in, run the model for that date again. [Ranges for
+Holyrood](models.md#ranges-for-holyrood) explains the errors.
 
 ### Where the site's Holyrood figures are
 
@@ -194,6 +194,7 @@ Each page says what is missing; to fill it in, run the model for that date again
 | `holyrood-prediction.json` | Each seat's winner and votes | `/holyrood/outputs/<id>` |
 | | A constituency's vote ranges and chances (`u`) | Results, under Constituencies |
 | `holyrood-prediction-uncertainty.json` | Seat and vote ranges, mean seats (`mean`, and `m` as whole seats), chances, seat histograms | Results |
+| | Constituency and list seat ranges (`constituency_seats`, `list_seats`), and each region's list vote range (`list_vote`) | Results |
 | `holyrood-trends.json` | Each date's seats, constituency vote, ranges and chances | Results for that run |
 | | Each date's list vote (`lv`) and its range (`lvl`, `lvh`) | Results for that run |
 | `holyrood-prediction-meta.json` | The latest poll used | Error budget |

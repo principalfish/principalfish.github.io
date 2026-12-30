@@ -21,6 +21,7 @@ from models.support.two_ballot import (
     list_rounds,
     run_two_ballot_simulations,
 )
+from models.support.two_ballot_replay import replay_election
 from models.support.uncertainty import UncertaintyConfig, UncertaintyError
 
 CONFIG = UncertaintyConfig(simulations=300, chunk_size=100, majority_threshold=65)
@@ -261,10 +262,80 @@ def test_a_seed_fixes_the_result_whatever_the_chunk_size() -> None:
     other = run_two_ballot_simulations(inputs, _small(CONFIG), 6)
 
     assert first.summary == again.summary
-    assert first.list_vote == again.list_vote
+    assert first.ballots == again.ballots
+    assert first.region_ballots == again.region_ballots
     np.testing.assert_array_equal(first.seats, again.seats)
     np.testing.assert_array_equal(first.list_shares, again.list_shares)
     assert (first.list_shares != other.list_shares).any()
+
+
+def test_each_ballots_ranges_are_those_of_the_simulations() -> None:
+    inputs = _world()
+    # Regions of different sizes, so that a plain average of them is not the national share.
+    lists = inputs.list_ballot
+    simulation = replace(lists.simulation, seat_turnout=np.array([300.0, 100.0]))
+    inputs = replace(inputs, list_ballot=replace(lists, simulation=simulation))
+    config = replace(_small(CONFIG), simulations=100, chunk_size=30)
+    run = run_two_ballot_simulations(inputs, config, 5, keep_raw=True)
+    assert run.draws is not None
+
+    # Counted again from the winners of each simulation, and its replayed list shares.
+    elections = [replay_election(run.draws, index) for index in range(100)]
+    held = np.zeros((100, 2, 3), dtype=int)
+    won = np.zeros((100, 2, 3), dtype=int)
+    region_of = inputs.constituency.simulation.seat_region
+    for sim in range(100):
+        for seat, winner in enumerate(run.draws.constituency.winner[sim]):
+            held[sim, region_of[seat], winner] += 1
+        for r, number in np.argwhere(run.draws.list_winners[sim] >= 0):
+            won[sim, r, run.draws.list_winners[sim, r, number]] += 1
+    shares = np.array([e.list_ballot.projection.share[0] for e in elections])
+
+    def expected(seats: Any) -> dict[int, tuple[int, int, int]]:
+        # The 5th, 50th and 95th of the 100 results in order.
+        ordered = np.sort(seats, axis=0)
+        return {k + 1: tuple(ordered[[4, 49, 94], k].tolist()) for k in range(3)}
+
+    for ballots, regions in (
+        (run.ballots, slice(None)),
+        (run.region_ballots[1], slice(0, 1)),
+        (run.region_ballots[2], slice(1, 2)),
+    ):
+        assert ballots.constituency_seats == expected(held[:, regions].sum(axis=1))
+        assert ballots.list_seats == expected(won[:, regions].sum(axis=1))
+    for area, region in enumerate(run.region_ballots.values()):
+        for k, band in enumerate(region.list_vote.values()):
+            expected_band = np.quantile(shares[:, area, k], [0.05, 0.95])
+            assert band == pytest.approx(expected_band)
+    turnout = inputs.list_ballot.simulation.seat_turnout
+    national = (shares * turnout[:, np.newaxis]).sum(axis=1) / turnout.sum()
+    for k, band in enumerate(run.ballots.list_vote.values()):
+        assert band == pytest.approx(np.quantile(national[:, k], [0.05, 0.95]))
+    # The seats do vary, on both ballots.
+    assert all(
+        any(lo < hi for lo, _median, hi in seats.values())
+        for seats in (run.ballots.constituency_seats, run.ballots.list_seats)
+    )
+
+
+def test_a_party_that_wins_no_list_seats_has_a_range_of_none() -> None:
+    run = run_two_ballot_simulations(_landslide(65), NO_ERRORS, 1)
+
+    for ballots in (run.ballots, run.region_ballots[1]):
+        assert ballots.constituency_seats[1] == (65, 65, 65)
+        assert ballots.list_seats == {1: (0, 0, 0), 2: (56, 56, 56), 3: (0, 0, 0)}
+
+
+def test_a_party_left_out_of_a_regions_summary_keeps_its_list_ranges() -> None:
+    inputs = replace(
+        _world(variance=0.0), can_win_list_seats=np.array([True, True, False])
+    )
+    run = run_two_ballot_simulations(inputs, _small(NO_ERRORS), 5)
+
+    # It has no constituency votes in region 1, and wins nothing there.
+    assert 3 not in run.summary.regions[1]
+    assert run.region_ballots[1].list_vote[3] == pytest.approx((20.0, 20.0))
+    assert run.region_ballots[1].list_seats[3] == (0, 0, 0)
 
 
 def test_only_constituencies_have_a_local_error() -> None:

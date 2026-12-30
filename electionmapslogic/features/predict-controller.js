@@ -232,8 +232,8 @@ function runPredictProjection(projectedSeats = state.predictModel?.project()) {
   // region-table overlay (renderMap doesn't touch it). preserveZoom keeps the user's pan/zoom.
   initRegionTable();
   syncRightPanelHeight();
-  // If a seat popup is open, re-render it against the just-projected data so its votes/majority
-  // and swing column update in place (map stays put — no re-zoom).
+  // If a seat or region list popup is open, re-render it against the just-projected data so its
+  // votes, majority or seats, and swing column update in place (map stays put, no re-zoom).
   refreshOpenSeatPopup();
 
   const params = buildRouteSearchParams("predict");

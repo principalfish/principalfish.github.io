@@ -41,6 +41,7 @@ from models.support.polling import PollAggregation
 from models.support.two_ballot import (
     TWO_BALLOT_KERNEL_VERSION,
     BallotInputs,
+    BallotRanges,
     BallotScales,
     TwoBallotInputs,
     TwoBallotRun,
@@ -406,8 +407,9 @@ def uncertainty_payload(
     """Return the summary to store with the run.
 
     Votes are the constituency ballot's, and seats are of both kinds. The national block
-    also holds ``list_vote``, each party's range on the list ballot. Only constituencies
-    have a seat block: which list seat a party takes is an order, not a contest.
+    and each region's also hold every party's ranges on each ballot (:func:`range_blocks`).
+    Only constituencies have a seat block: which list seat a party takes is an order, not
+    a contest.
 
     The settings, the simulation's version and *averaging* decide where the poll
     tracker's line breaks.
@@ -419,14 +421,10 @@ def uncertainty_payload(
     which are Scotland-wide, in its own ``budget``, by ballot then party; and in
     ``list_count`` what the central forecast shared out its list seats from.
     """
-    summary = ranges.run.summary
-    national = summary.national_json() | {
+    national, blocks = range_blocks(ranges.run)
+    national |= {
         "config_hash": settings_hash(ranges.config, ranges.settings),
         "kernel_version": TWO_BALLOT_KERNEL_VERSION,
-        "list_vote": {
-            str(party): [round(lo, 2), round(hi, 2)]
-            for party, (lo, hi) in ranges.run.list_vote.items()
-        },
         "input_hash": two_ballot_fingerprint(ranges.inputs),
         "budget": {
             "poll_average": averaging.to_json(),
@@ -449,14 +447,12 @@ def uncertainty_payload(
             },
         },
     }
-    blocks = summary.regions_json()
     budgets = {name: _region_rows(ballot) for name, ballot in _named_ballots(ranges)}
     regions: dict[str, object] = {}
     for region in ranges.inputs.constituency.simulation.region_ids:
-        block, count = blocks[str(region)], ranges.list_counts[region]
-        assert isinstance(block, dict)
+        count = ranges.list_counts[region]
         regions[str(region)] = {
-            **block,
+            **blocks[str(region)],
             "budget": {name: rows[region] for name, rows in budgets.items()},
             "list_count": {
                 "votes": {str(p): votes for p, votes in count.votes.items()},
@@ -467,7 +463,39 @@ def uncertainty_payload(
                 "cannot_win": sorted(ranges.others_party_ids),
             },
         }
-    return UncertaintyPayload(national, regions, summary.seats_json())
+    return UncertaintyPayload(national, regions, ranges.run.summary.seats_json())
+
+
+def range_blocks(
+    run: TwoBallotRun,
+) -> tuple[dict[str, object], dict[str, dict[str, object]]]:
+    """A run's national and regional ranges, each block with its ranges by ballot."""
+    regions: dict[str, dict[str, object]] = {}
+    for region, block in run.summary.regions_json().items():
+        assert isinstance(block, dict)
+        regions[region] = block | _ballot_json(run.region_ballots[int(region)])
+    return run.summary.national_json() | _ballot_json(run.ballots), regions
+
+
+def _ballot_json(ballots: BallotRanges) -> dict[str, object]:
+    """Each ballot's ranges by party id: seats as [lo, median, hi], votes as [lo, hi].
+
+    They stand beside a block's ``parties``, not in it, because that leaves out a party
+    with few constituency votes and no seat in a region, which may have list votes there.
+    """
+    return {
+        "constituency_seats": {
+            str(party): list(seats)
+            for party, seats in ballots.constituency_seats.items()
+        },
+        "list_seats": {
+            str(party): list(seats) for party, seats in ballots.list_seats.items()
+        },
+        "list_vote": {
+            str(party): [round(lo, 2), round(hi, 2)]
+            for party, (lo, hi) in ballots.list_vote.items()
+        },
+    }
 
 
 def _named_ballots(ranges: HolyroodRanges) -> tuple[tuple[str, _Ballot], ...]:
@@ -765,7 +793,7 @@ def _outcome_lines(
         ),
     )
     for party, outcome in ordered:
-        list_vote = ranges.run.list_vote[party]
+        list_vote = ranges.run.ballots.list_vote[party]
         if outcome.seats[2] == 0 and max(outcome.vote[1], list_vote[1]) == 0:
             continue
         lo, _median, hi = outcome.seats

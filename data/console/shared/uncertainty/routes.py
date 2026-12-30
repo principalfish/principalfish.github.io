@@ -34,6 +34,7 @@ from models.support.persistence import (
     uncertainty_status,
 )
 from models.support.public_uncertainty import (
+    PUBLIC_REGION_BALLOT_FIELDS,
     PublicUncertaintyError,
     largest_remainder_seats,
 )
@@ -136,17 +137,27 @@ def _with_whole_seats(
 
 
 def _with_every_party(block: dict[str, Any], central: dict[str, Any]) -> dict[str, Any]:
-    """Add the parties a block has no range for but the central projection has votes for."""
+    """Add the parties missing from a block that have central votes or a range by ballot.
+
+    A region leaves out a party with few constituency votes and no seat, which can still
+    have list votes, or a range of them though none in the central projection.
+    """
     shares = central["vote"] | {
         party: max(share, central["vote"].get(party, 0))
         for party, share in central["list_vote"].items()
     }
+    ranged = {
+        party
+        for field in PUBLIC_REGION_BALLOT_FIELDS
+        for party, values in mapping(block.get(field)).items()
+        if values[-1] > 0
+    }
     parties = mapping(block.get("parties"))
-    unranged = sorted(
-        (party for party, share in shares.items() if share and party not in parties),
-        key=lambda party: -shares[party],
+    added = sorted(
+        ({party for party, share in shares.items() if share} | ranged) - parties.keys(),
+        key=lambda party: (-shares.get(party, 0), int(party)),
     )
-    return block | {"parties": parties | {party: {} for party in unranged}}
+    return block | {"parties": parties | {party: {} for party in added}}
 
 
 def outcome_blocks(

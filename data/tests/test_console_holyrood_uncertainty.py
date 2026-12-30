@@ -30,7 +30,7 @@ from console.holyrood.uncertainty import (
 from console.paths import EXPORT_ELECTION_SCRIPT, HOLYROOD_MODEL_SCRIPT
 from console.shared.model_job import MODEL_TIMEOUT_SECONDS
 from console.shared.uncertainty.display import fmt
-from console.shared.uncertainty.routes import section_runs
+from console.shared.uncertainty.routes import _with_every_party, section_runs
 from console.shared.uncertainty.run_data import RunRecord, names
 from core.db import Database
 from models.holyrood import (
@@ -58,6 +58,16 @@ HUB = "/holyrood/uncertainty"
 RANGE = "/holyrood/model/range"
 AS_OF = holy._POLL_END
 SETTINGS = replace(holy.SETTINGS, simulations=50, chunk_size=50)
+# The columns of each stored range by ballot.
+BALLOT_COLUMNS = {
+    "constituency_seats": "Simulated constituency seats low / median / high",
+    "list_seats": "Simulated list seats low / median / high",
+    "list_vote": "Simulated list vote interval",
+}
+NO_BALLOT_RANGES = (
+    "Ranges for constituency and list seats apart, and for each region's list vote, "
+    "were not stored with this run."
+)
 SNP, LABOUR, CONSERVATIVE = "Scottish National Party", "Labour", "Conservative"
 
 
@@ -180,6 +190,7 @@ def test_pages_load_with_a_stored_run(
     results = _get(app, f"{HUB}/results")
     assert "How the central forecast's list seats were shared out" in results
     assert "was not stored with this run" not in results
+    assert NO_BALLOT_RANGES not in _words(results)
     for page in ("/results/999", "/budget/999"):
         assert "No stored Holyrood run." in _get(app, HUB + page)
 
@@ -272,6 +283,40 @@ def test_a_run_stored_before_the_budget_was_says_so(
         "How each region's list seats were shared out was not stored with this run. "
         f"To get it, run the model for {AS_OF} again."
     ) in _words(results)
+
+
+def test_a_run_stored_before_the_ranges_by_ballot_were_says_so(
+    app: Flask,
+    polled: HolyroodWorld,
+    model: _Model,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    real = evidence.uncertainty_payload
+
+    def older(ranges: Any, averaging: Any) -> Any:
+        payload = real(ranges, averaging)
+        regions: Any = payload.regions
+        for block in (payload.national, *regions.values()):
+            for field in BALLOT_COLUMNS:
+                # The national list vote was stored from the start.
+                if block is not payload.national or field != "list_vote":
+                    del block[field]
+        return payload
+
+    monkeypatch.setattr(hmod, "uncertainty_payload", older)
+    model.run(AS_OF)
+
+    body = _get(app, f"{HUB}/results")
+    assert f"{NO_BALLOT_RANGES} To get them, run the model for {AS_OF} again." in (
+        _words(body)
+    )
+    row = _cells(body, "National outcomes", SNP)
+    seats, list_seats, list_vote = (row[column] for column in BALLOT_COLUMNS.values())
+    assert (seats, list_seats) == ("-", "-")
+    assert list_vote != "-"
+    row = _cells(body, "Glasgow", SNP)
+    assert [row[column] for column in BALLOT_COLUMNS.values()] == ["-"] * 3
+    assert row["Simulated seats low / median / high"] != "-"
 
 
 def test_a_stored_list_count_that_does_not_add_up_is_reported(
@@ -380,7 +425,8 @@ def test_results_show_both_ballots_and_every_stored_range(
         assert row["Simulated seats low / median / high"] == str(stored["s"])
         assert row["Simulated mean seats"] == fmt(stored["mean"])
         assert row["Simulated constituency vote interval"] == str(stored["v"])
-        assert row["Simulated list vote interval"] == str(national["list_vote"][party])
+        for field, column in BALLOT_COLUMNS.items():
+            assert row[column] == str(national[field][party])
         assert row["P(majority)"] == f"{100 * stored['pm']:.1f}%"
         assert row["P(largest)"] == f"{100 * stored['pl']:.1f}%"
         assert fmt(100 * national["hung"], ".1f") + "%" in body
@@ -393,12 +439,27 @@ def test_results_show_both_ballots_and_every_stored_range(
         assert row["Simulated seats low / median / high"] == str(
             block["parties"][str(polled.party_ids[LABOUR])]["s"]
         )
-        assert "Simulated list vote interval" not in row
+        for field, column in BALLOT_COLUMNS.items():
+            assert row[column] == str(block[field][str(polled.party_ids[LABOUR])])
     constituencies = body.split("<h3>Constituencies</h3>")[1]
     for seat in polled.constituency_seat_ids:
         assert f">{seat}</a></td>" in constituencies
     # A list seat's number is only an order, so it has no chances.
     assert "Glasgow List 1" not in constituencies
+
+
+def test_a_party_with_only_a_range_by_ballot_is_added_after_those_with_votes() -> None:
+    block = {
+        "parties": {"1": {"s": [1, 2, 3]}},
+        "list_seats": {"1": [1, 1, 2], "2": [0, 0, 1], "3": [0, 0, 0]},
+        "list_vote": {"3": [0.0, 0.0]},
+    }
+    central = {"vote": {"1": 60.0, "4": 10.0}, "list_vote": {"1": 50.0, "5": 30.0}}
+
+    result = _with_every_party(block, central)
+
+    assert list(result["parties"]) == ["1", "5", "4", "2"]
+    assert result["parties"]["2"] == {}
 
 
 def test_the_central_votes_are_the_projections_own(
@@ -932,6 +993,19 @@ def test_every_published_figure_is_in_the_console(
                 assert f"<title>{seats_won} seats: {count} simulations</title>" in (
                     section
                 )
+
+        fields = set(BALLOT_COLUMNS)
+        if heading == "National outcomes":
+            fields.remove("list_vote")  # The trend file's, below.
+        assert fields <= block.keys()
+        for field in fields:
+            for party, values in block[field].items():
+                # A party that wins no votes or seats there has no row.
+                if values[-1] > 0:
+                    row = _cells(results, heading, party_names[int(party)])
+                    assert json.loads(row[BALLOT_COLUMNS[field]]) == pytest.approx(
+                        values, abs=0.051
+                    )
 
     # The poll tracker: a point for each stored run that changed anything.
     assert trends

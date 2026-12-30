@@ -165,9 +165,12 @@ previous day, so use a bare date when that is unsuitable. The text is
 ### Uncertainty summary: `pf-uncertainty-v1`
 
 The export writes this file for Westminster. The Holyrood model run writes its own,
-`results/holyrood-prediction-uncertainty.json`. There seats are constituency and list
-together, so the site shows the ranges on the Overall tab only; vote shares are the
-constituency ballot's, and only constituencies have `u` rows.
+`results/holyrood-prediction-uncertainty.json`. There a party's seats are constituency and
+list together (the Overall tab) and its vote shares are the constituency ballot's; only
+constituencies have `u` rows. Each ballot's own ranges stand beside `parties`:
+`constituency_seats` and `list_seats` (the Constituency and List tabs) and, in a region,
+`list_vote` (with `list_seats`, the region's list popup). The site shows no range in those
+places if the run did not store them.
 
 The file at `uncertaintyDataPath` describes the run exported as the model
 election (for Westminster, `current-prediction`): the latest-dated model run. Vote shares are percentage
@@ -190,8 +193,10 @@ and `mapModes[mapId].regions`.
 | `basis` | One-line reading guide to show with the figures, e.g. "Nowcast: if an election were held today. 90% ranges and probabilities from 10,000 simulations, conditional on current polls and the model's error assumptions." |
 | `national.parties[id]` | `v: [lo, hi]` vote-share range; `s: [lo, median, hi]` seats; `mean` mean seats over the simulations; `m` whole seats (above); `pm` P(majority); `pl` P(largest party, ties split); `hist: {start, counts}` seat histogram, `counts[i]` simulations with `start + i` seats (counts sum to `simulations`). |
 | `national.hung` | P(no party reaches a majority). |
+| `national.constituency_seats[id]`, `national.list_seats[id]` | Holyrood only, when stored: `[lo, median, hi]` seats of that kind, for every party. The two ranges do not add up to `s`. |
 | `regions[id].parties[id]` | `v`, `s`, `mean` and `m` as nationally, plus `pm` (more than half the region's seats) and `pl` when the run stored them. Parties whose range stays below 0.5 points and that never win a seat there are omitted (their mean there is 0, so `m` still adds up). |
 | `regions[id].hung` | P(no party holds more than half the region's seats), when stored. |
+| `regions[id].constituency_seats[id]`, `.list_seats[id]`, `.list_vote[id]` | Holyrood only, when stored: the first two as nationally, and the `[lo, hi]` list vote-share range. Every party is here, including those omitted from the region's `parties`. |
 
 The model election's result file (`pf-results-v4`) carries the matching
 per-seat ranges: a seat may have `u: [[partyId, lo, hi, win], ...]`, one row

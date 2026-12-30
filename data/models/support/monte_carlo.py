@@ -1530,7 +1530,9 @@ def interval_quantiles(config: UncertaintyConfig) -> tuple[float, float]:
     return tail, round(1 - tail, 12)
 
 
-def _seat_range(seats: NDArray[np.integer], config: UncertaintyConfig) -> IndexArray:
+def simulated_seat_range(
+    seats: NDArray[np.integer], config: UncertaintyConfig
+) -> IndexArray:
     """(lo, median, hi) seats along axis 0, as simulated values."""
     lo, hi = interval_quantiles(config)
     ranges: IndexArray = np.quantile(
@@ -1590,7 +1592,7 @@ def summarise(
     party_ids = inputs.party_ids
 
     vote_band = np.quantile(tallies.national_vote, [lo, hi], axis=0)
-    seat_range = _seat_range(tallies.national_seats, config)
+    seat_range = simulated_seat_range(tallies.national_seats, config)
     seat_mean = tallies.national_seats.mean(axis=0)
     p_majority, p_largest = seat_outcome_probabilities(
         tallies.national_seats, config.majority_threshold
@@ -1614,7 +1616,7 @@ def summarise(
     if region_sizes is None:
         region_sizes = np.bincount(inputs.seat_region, minlength=inputs.region_count)
     region_band = np.quantile(tallies.region_vote, [lo, hi], axis=0)
-    region_range = _seat_range(tallies.region_seats, config)
+    region_range = simulated_seat_range(tallies.region_seats, config)
     region_mean = tallies.region_seats.mean(axis=0)
     region_seat_max = tallies.region_seats.max(axis=0)
     regions: dict[int, dict[int, RegionPartyOutcome]] = {}

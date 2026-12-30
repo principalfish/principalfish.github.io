@@ -59,6 +59,11 @@ def test_stored_pages_render(app: Flask, saved: dict[str, Any], suffix: str) -> 
     if suffix == "results":
         assert "Seat distribution" in body
         assert "Most competitive" in body
+        # One ballot, so no ranges by ballot and no word of any missing.
+        assert "list seats" not in body
+        assert "constituency seats" not in body
+        stored = saved["record"].stored.national
+        assert not stored.keys() & {"constituency_seats", "list_seats", "list_vote"}
         assert "Simulated mean seats" in body
         national: Any = saved["record"].stored.national
         labour = national["parties"][str(saved["world"].party_ids["Labour"])]

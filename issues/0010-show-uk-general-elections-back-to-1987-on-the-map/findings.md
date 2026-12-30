@@ -154,3 +154,15 @@
 
 Re-check of the first seven fixes (correctness, coverage, docs, common-mistakes): all clean.
 Re-check of the info button removal (correctness, coverage, then docs on its fix): clean.
+
+## credits page cut down · 2026-12-30
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| manual | user | medium | docs | - | fixed | `electionmaps/credits.html` | Too much on the page: cut to each map's sources with links, and the required licence wordings |
+| round | docs | low | docs | verified | fixed | `electionmaps/credits.html:81` | The republisher of the Commons Library figures was no longer named |
+| round | coverage | low | test | verified | fixed | `data/tests/test_credits_page.py` | Source link destinations of the 1992 and 1997 to 2005 entries were not asserted |
+| round | docs | low | docs | verified | open | `electionmaps/credits.html:63` | Richard Kimber has no link (Boundary-Line, the finding's other part, is now linked) |
+
+Re-check of the fixes (docs, coverage): clean.
+

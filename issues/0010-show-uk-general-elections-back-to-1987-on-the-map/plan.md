@@ -328,3 +328,8 @@ Concern (2001, 2005), Respect (2005).
 - The referendum's info button and box are removed (Phil: "get rid of this i and any associated
   code - as we now have credits"), uncommitted with the review fixes.
 - Review round committed 7569385c and pushed (Phil: "Looked, approve it"). Nothing left to build.
+- Credits page cut down to sources by map and licence wordings (Phil: "just sources for each map
+  with links is enough. we dont need metholody on there"), uncommitted. Richard Kimber stays
+  unlinked: their original site is only on web.archive.org, which could not be fetched, and the
+  present politicsresources.net says it is not connected with them.
+

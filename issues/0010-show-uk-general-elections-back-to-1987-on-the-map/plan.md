@@ -332,4 +332,5 @@ Concern (2001, 2005), Respect (2005).
   with links is enough. we dont need metholody on there"), uncommitted. Richard Kimber stays
   unlinked: their original site is only on web.archive.org, which could not be fetched, and the
   present politicsresources.net says it is not connected with them.
-
+- Cut-down credits page committed bf231084 and pushed, with "(Great Britain)" after both Boundary-Line
+  mentions (Phil: "Yes, add it").

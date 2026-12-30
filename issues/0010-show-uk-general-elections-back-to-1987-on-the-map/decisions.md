@@ -72,9 +72,7 @@
 - Piece 7's live steps ran once, about 19:56 on 2026-12-29, and the planner checked them read-only: map 28 (12 regions, 651 seats), election 107288 (2,749 votes) and six credit lines added, everything else identical to the backup. The backup is the 18:06 archive, which matches the database from just before the import. Exported 1992 votes and winners match the inputs: Con 336, Lab 271, LD 20.
 
 ## Open
-- After the merge, as separate work (recommended to Phil beside the piece 5 approval):
-  - The page works out a seat's majority from its rows, so a combined "Others" row can count as the runner-up. Counted by the planner: wrong in 12 new seats (3 in 1992, 1 in 1997, 3 in 2001, 5 in 2005) and in 22 already on the site (17 in 2024, 3 in 2019, 2 in 2010). The true majority is in the inputs but not in the exported files.
-  - A party with no votes in the shown election gets no row in the changes, so 2010 leaves out Health Concern -1 and Respect -1.
+Nothing. The two older display faults (wrong majority where Others is second, and no changes row for a party that did not stand again) are GitHub issue 100 (Phil: "write up the majority problem as a new issue") (2026-12-30)
 
 ## Assumed
 - The four elections ship together in one PR.

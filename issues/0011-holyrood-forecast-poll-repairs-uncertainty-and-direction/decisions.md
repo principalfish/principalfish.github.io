@@ -58,3 +58,4 @@ None.
 - One PR for everything.
 - Importing again updates a stored poll that Wikipedia has since corrected; both ballots of the August Survation poll need it.
 - The prediction code also leaves Others out (HR1), to match the forecast. HR2 and HR3 wait in `todo.md`, as the page stays off.
+- 2026-12-30, Phil: PR 99 is merged, so master is merged into this branch now, before piece 12, not just before piece 13 ("elections are now merged, so merge in master next").

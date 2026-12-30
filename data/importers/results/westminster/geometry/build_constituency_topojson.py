@@ -628,10 +628,19 @@ def _write_map(
     region_shapes: Sequence[tuple[str, BaseGeometry]],
     out_path: Path,
 ) -> dict[str, float]:
-    """Set the seats' regions, write the map, check it and return the unclear regions."""
+    """Set the seats' regions, write the map, check it and return the unclear regions.
+
+    The map gets its final name only once it passes, so a failed build leaves the map
+    already at ``out_path`` as it was.
+    """
     unclear = assign_regions(seats, region_shapes)
-    build_topojson(seats, out_path)
-    check_built_map(out_path, seats)
+    part = out_path.with_name(f"{out_path.stem}.part{out_path.suffix}")
+    try:
+        build_topojson(seats, part)
+        check_built_map(part, seats)
+        part.replace(out_path)
+    finally:
+        part.unlink(missing_ok=True)
     return unclear
 
 

@@ -234,7 +234,8 @@ def download(url: str) -> bytes:
                 raise DownloadError(f"{url}: cut short or over {MAX_PAGE_BYTES} bytes")
     except HTTPError as err:
         raise DownloadError(f"{url}: HTTP {err.code} {err.reason}") from err
-    except (OSError, HTTPException) as err:
+    # http.client lets a negative chunk size through to a read that raises ValueError.
+    except (OSError, HTTPException, ValueError) as err:
         raise DownloadError(f"{url}: {err or type(err).__name__}") from err
     if len(content) > MAX_PAGE_BYTES:
         raise DownloadError(f"{url}: over {MAX_PAGE_BYTES} bytes")

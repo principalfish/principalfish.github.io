@@ -833,7 +833,7 @@ class TestBuild1992:
         self, raw_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> dict[str, Any]:
         """The seats as handed to mapshaper, which isn't run."""
-        monkeypatch.setattr(builder, "build_topojson", lambda *_: None)
+        monkeypatch.setattr(builder, "build_topojson", lambda _, path: path.touch())
         monkeypatch.setattr(builder, "check_built_map", lambda *_: None)
         seats, _ = builder.build_1992_map(raw_dir, tmp_path / "map.json")
         return drawn_shapes(seats)
@@ -907,9 +907,9 @@ def test_build_refuses_a_changed_northern_ireland_file(
         builder.build_map(sources.RECIPES[1997], tmp_path, tmp_path / "out.json")
 
 
-def test_build_checks_the_map_it_wrote(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+@pytest.fixture
+def small_recipe(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> sources.MapRecipe:
+    """A recipe for a map of three seats and Northern Ireland, from files it writes."""
     gb_file, ni_file = tmp_path / "gb.zip", tmp_path / "ni.json"
     gb_file.write_bytes(b"good")
     write_ni(ni_file)
@@ -925,15 +925,114 @@ def test_build_checks_the_map_it_wrote(
         ]
     }
     monkeypatch.setattr(builder, "shapefile_to_geojson", lambda *_: gb_raw)
+    return sources.MapRecipe(1997, "gb.shp", NAME_FIELD, 3)
 
+
+def test_a_rejected_map_leaves_the_old_one_as_it_was(
+    small_recipe: sources.MapRecipe, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     def write_empty_map(_: object, out_path: Path) -> None:
         empty = {"arcs": [], "objects": {"map": {"geometries": []}}}
         out_path.write_text(json.dumps(empty), encoding="utf-8")
 
     monkeypatch.setattr(builder, "build_topojson", write_empty_map)
-    recipe = sources.MapRecipe(1997, "gb.shp", NAME_FIELD, 3)
+    out = tmp_path / "built" / "out.json"
+    out.parent.mkdir()
+    out.write_text("old map", encoding="utf-8")
     with pytest.raises(ValueError, match="seats lost in simplification.*Bath"):
-        builder.build_map(recipe, tmp_path, tmp_path / "out.json")
+        builder.build_map(small_recipe, tmp_path, out)
+    assert out.read_text(encoding="utf-8") == "old map"
+    assert list(out.parent.iterdir()) == [out]
+
+
+def test_a_mapshaper_failure_leaves_the_old_map_as_it_was(
+    small_recipe: sources.MapRecipe, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fail_half_way(command: list[str], *, check: bool) -> None:
+        assert check
+        Path(command[-1]).write_text("half a map", encoding="utf-8")
+        raise subprocess.CalledProcessError(1, command)
+
+    monkeypatch.setattr(subprocess, "run", fail_half_way)
+    out = tmp_path / "built" / "out.json"
+    out.parent.mkdir()
+    out.write_text("old map", encoding="utf-8")
+    with pytest.raises(subprocess.CalledProcessError):
+        builder.build_map(small_recipe, tmp_path, out)
+    assert out.read_text(encoding="utf-8") == "old map"
+    assert list(out.parent.iterdir()) == [out]
+
+
+class TestMain:
+    """The command line, with the downloads and builds recorded and not run."""
+
+    @pytest.fixture
+    def calls(self, monkeypatch: pytest.MonkeyPatch) -> list[tuple[object, ...]]:
+        made: list[tuple[object, ...]] = []
+        built = (
+            [{"properties": {"name": "Bath", "region": "southwestengland"}}],
+            {"Bath": 0.6},
+        )
+
+        def fetch(download: sources.Download, dest_dir: Path) -> None:
+            made.append(("fetch", download, dest_dir))
+
+        def build_map(recipe: sources.MapRecipe, raw_dir: Path, out: Path) -> object:
+            made.append(("build", recipe, raw_dir, out))
+            return built
+
+        def build_1992_map(raw_dir: Path, out: Path) -> object:
+            made.append(("build 1992", raw_dir, out))
+            return built
+
+        monkeypatch.setattr(builder, "fetch", fetch)
+        monkeypatch.setattr(builder, "build_map", build_map)
+        monkeypatch.setattr(builder, "build_1992_map", build_1992_map)
+        return made
+
+    def test_raw_builds_every_map_without_fetching(
+        self,
+        calls: list[tuple[object, ...]],
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        raw_dir, out = tmp_path / "raw", tmp_path / "out"
+        arguments = ["build", "--raw", str(raw_dir), "--out-dir", str(out)]
+        monkeypatch.setattr("sys.argv", arguments)
+        builder.main()
+        assert calls == [
+            ("build 1992", raw_dir, out / "constituencies-1992.json"),
+            (
+                "build",
+                sources.RECIPES[1997],
+                raw_dir,
+                out / "constituencies-1997.json",
+            ),
+            (
+                "build",
+                sources.RECIPES[2005],
+                raw_dir,
+                out / "constituencies-2005.json",
+            ),
+        ]
+        printed = capsys.readouterr().out
+        assert f"Wrote 1 seats to {out / 'constituencies-1992.json'}" in printed
+        assert "Bath: only 60% in its region, check it" in printed
+
+    def test_fetch_downloads_everything_then_builds_the_year_asked_for(
+        self,
+        calls: list[tuple[object, ...]],
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        arguments = ["build", "--fetch", str(tmp_path), "--year", "1992"]
+        monkeypatch.setattr("sys.argv", arguments)
+        builder.main()
+        assert calls == [
+            *(("fetch", download, tmp_path) for download in sources.DOWNLOADS),
+            ("build 1992", tmp_path, builder.INPUTS_DIR / "constituencies-1992.json"),
+        ]
 
 
 @pytest.mark.skipif(

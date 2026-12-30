@@ -9,12 +9,14 @@ from __future__ import annotations
 
 import io
 import re
+import socket
 import time
 import urllib.request
 from collections.abc import Callable
 from email.message import Message
-from http.client import IncompleteRead
+from http.client import HTTPResponse, IncompleteRead
 from pathlib import Path
+from typing import cast
 from urllib.response import addinfourl
 
 import pytest
@@ -298,6 +300,31 @@ class TestStopping:
         assert site.requested == [LIST_URL]
         assert saved(tmp_path) == set()
         assert "1 seats listed, not 2" in capsys.readouterr().err
+
+    def test_negative_chunk_size_stops_the_run(
+        self,
+        site: Site,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        raw = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n-5\r\n<html>"
+
+        class Connection:
+            """As much of a socket as ``HTTPResponse`` uses."""
+
+            def makefile(self, _: str) -> io.BufferedReader:
+                return io.BufferedReader(io.BytesIO(raw))
+
+        def respond(*_: object) -> HTTPResponse:
+            response = HTTPResponse(cast(socket.socket, Connection()))
+            response.begin()
+            return response
+
+        monkeypatch.setattr(urllib.request.HTTPSHandler, "https_open", respond)
+        assert run(tmp_path) == 1
+        assert saved(tmp_path) == set()
+        assert f"Stopped: {LIST_URL}: " in capsys.readouterr().err
 
     def test_page_cut_short_is_refused(self, site: Site) -> None:
         site.bytes_owed = 900

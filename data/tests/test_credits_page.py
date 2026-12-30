@@ -155,12 +155,16 @@ def test_the_later_maps_credit_their_sources(
     assert "Contains OS data © Crown copyright and database right 2026" in text
     assert "The figures and the shapes are edited." in text
     assert "The EU referendum figures are Chris Hanretty’s" in text
-    # The links are the ones in the information box on the referendum map.
-    fragment = PAGE_DIR.parent / "electionmapslogic/fragments/referendum-info.html"
-    box = BeautifulSoup(fragment.read_text(encoding="utf-8"), "html.parser")
-    paper_links = {str(link["href"]) for link in box.select("a[href]")}
-    assert len(paper_links) == 2
-    assert paper_links <= {str(link["href"]) for link in section.select("a[href]")}
+    # Hanretty's estimates and the paper on how he made them.
+    hanretty_links = {
+        (
+            "https://medium.com/@chrishanretty/final-estimates-of-the-leave-vote-or-"
+            "areal-interpolation-and-the-uks-referendum-on-eu-membership-5490b6cab878"
+            "#.4u4zxiklb"
+        ),
+        "https://dx.doi.org/10.1080/17457289.2017.1287081",
+    }
+    assert hanretty_links <= {str(link["href"]) for link in section.select("a[href]")}
     # Where Northern Ireland's shapes on these maps came from is not stated.
     assert "Northern Ireland" not in text
 

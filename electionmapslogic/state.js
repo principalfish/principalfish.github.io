@@ -1437,7 +1437,7 @@ class AppState {
     this.currentRegionLabelsByKey = new Map();
 
     /** True if the current election is a referendum, as flagged in the manifest.
-     * Controls visibility of gains/choropleth controls and data info button. */
+     * Controls visibility of gains/choropleth controls and raw vote counts. */
     this.isReferendumType = false;
 
     /** Referendum choropleth config `{highParty, lowParty, threshold, metricLabel}` when the

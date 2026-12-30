@@ -5,7 +5,8 @@ import { JSDOM } from "jsdom";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 
 // Loads the real UK page (its header, the shell and fragments, the page entry, d3 and topojson)
-// with the committed data files, once per election, and reads what the page then shows.
+// with the committed data files, once per election, and reads what the page then shows. The US
+// page is loaded too, for the shading legend both pages share.
 
 // The poll tracker's d3 import is written relative to the built bundle, not this source tree.
 vi.mock("../site/vendor/d3.v7.esm.js", () => import("../../site/vendor/d3.v7.esm.js"));
@@ -18,6 +19,16 @@ vi.mock("../../site/vendor/topojson-client.v3.esm.js", () => {
 
 const PAGE_DIR = resolve(process.cwd(), "electionmaps");
 const MANIFEST = JSON.parse(readFileSync(resolve(PAGE_DIR, "data/map-modes.json"), "utf8"));
+const PAGES = {
+  electionmaps: {
+    fragments: ["postcode", "polltracker"],
+    start: () => import("../../electionmaps/electionmaps.js"),
+  },
+  uselectionmaps: {
+    fragments: [],
+    start: () => import("../../uselectionmaps/uselectionmaps.js"),
+  },
+};
 const SOURCE_NOTE = "Sources: UK Parliament, ONS, parlconst.org (edited).";
 const SOURCE_NOTE_1992 =
   "Sources: UK Parliament, ONS, parlconst.org, Scottish Boundary Commission (edited).";
@@ -86,33 +97,36 @@ const $ = (id) => document.getElementById(id);
 const all = (selector) => [...document.querySelectorAll(selector)];
 
 let dom;
+let pageDir;
 let requested;
 let consoleError;
 
 /** Serves the page's requests from the repo: the shell by its URL, data relative to the page. */
 async function fetchFromDisk(url) {
   requested.push(String(url));
-  const path = url instanceof URL ? fileURLToPath(url) : resolve(PAGE_DIR, url);
+  const path = url instanceof URL ? fileURLToPath(url) : resolve(pageDir, url);
   const text = readFileSync(path, "utf8");
   return { ok: true, status: 200, text: async () => text, json: async () => JSON.parse(text) };
 }
 
 const openElection = (year) => openPage(`${year}-general`);
 
-/** Loads the page at `?election=<id>`, as electionmaps/index.html does. */
-async function openPage(id) {
+/** Loads a map page at `?election=<id>`, as its index.html does. */
+async function openPage(id, name = "electionmaps") {
+  const { fragments, start } = PAGES[name];
+  pageDir = resolve(process.cwd(), name);
   requested = [];
   vi.resetModules();
   const search = `?election=${id}`;
   dom?.window.close();
   // The page's own scripts don't run in this window: the lines below stand in for them.
-  dom = new JSDOM(readFileSync(resolve(PAGE_DIR, "index.html"), "utf8"), {
-    url: `http://localhost/electionmaps/${search}`,
+  dom = new JSDOM(readFileSync(resolve(pageDir, "index.html"), "utf8"), {
+    url: `http://localhost/${name}/${search}`,
   });
   const { window: page } = dom;
   vi.stubGlobal("window", page);
-  for (const name of ["document", "navigator", "SVGElement", "Node"]) {
-    vi.stubGlobal(name, page[name]);
+  for (const key of ["document", "navigator", "SVGElement", "Node"]) {
+    vi.stubGlobal(key, page[key]);
   }
   // d3-zoom sizes its extent from the svg's viewBox, which jsdom doesn't parse.
   Object.defineProperty(page.SVGSVGElement.prototype, "viewBox", {
@@ -123,8 +137,8 @@ async function openPage(id) {
   });
 
   const { loadShell } = await import("../shell-loader.js");
-  await loadShell(["postcode", "referendum-info", "polltracker"]);
-  await import("../../electionmaps/electionmaps.js");
+  await loadShell(fragments);
+  await start();
   // The entry doesn't expose its promise. A load ends by rewriting the URL, or with an error.
   await vi.waitFor(
     () => {
@@ -343,4 +357,99 @@ describe("the credit line of the other past entries", () => {
     },
     60_000,
   );
+});
+
+describe("the referendum page", () => {
+  beforeAll(() => openPage("eu-referendum-2016"), 60_000);
+
+  it("has no info button, only the credit line with its link", () => {
+    // The fragments the page itself asks for, since this file loads its own list.
+    const [, list] = readFileSync(resolve(PAGE_DIR, "index.html"), "utf8").match(
+      /loadShell\(\[(.*?)\]\)/,
+    );
+    expect(list.match(/[\w-]+/g)).toEqual(PAGES.electionmaps.fragments);
+
+    const [firstGroup] = all(".maps-toolbar-group");
+    expect([...firstGroup.children].map((button) => button.textContent)).toEqual([
+      "Reset",
+      "Filters",
+      "Choropleths",
+    ]);
+    expect(all("button").filter((button) => /ⓘ|\binfo\b/i.test(button.outerHTML))).toEqual([]);
+    expectCreditLine("Sources: Chris Hanretty, Ordnance Survey (edited).");
+  });
+});
+
+/** The legend is within the map, clear of the credit line and notes below it. */
+function expectLegend(title) {
+  const legend = $("mapsChoroplethLegend");
+  expect(legend.hidden).toBe(false);
+  expect(legend.querySelector(".maps-choropleth-legend-title").textContent).toBe(title);
+  const map = $("mapsViewport");
+  expect(map.contains(legend)).toBe(true);
+  for (const id of ["mapsSourceNote", "mapsMapFooter"]) {
+    expect($("mapsViewport").parentElement.contains($(id))).toBe(true);
+    expect(map.contains($(id))).toBe(false);
+  }
+  expect($("mapsSourceNote").hidden).toBe(false);
+  expect($("mapsCertaintyCard").hidden).toBe(true);
+}
+
+function choose(id, value) {
+  $(id).value = value;
+  $(id).dispatchEvent(new window.Event("change", { bubbles: true }));
+}
+
+describe("the shading legend", () => {
+  it("shows on the referendum map", async () => {
+    await openPage("eu-referendum-2016");
+    expectLegend("Leave vote share");
+  }, 60_000);
+
+  describe.each([
+    ["electionmaps", "2001-general", "labour", "Labour"],
+    ["uselectionmaps", "2024-us-senate", "democrat", "Democratic"],
+  ])("on %s", (page, id, party, partyName) => {
+    beforeAll(() => openPage(id, page), 60_000);
+
+    it("shows, updates and hides with the shading", () => {
+      expect($("mapsChoroplethLegend").hidden).toBe(true);
+      choose("mapsChoroplethType", "voteShare");
+      choose("mapsChoroplethParty", party);
+      expectLegend(`${partyName} vote share`);
+      expect($("mapsChoroplethVoteShareChangeOption").hidden).toBe(false);
+      choose("mapsChoroplethType", "voteShareChange");
+      expectLegend(`${partyName} vote share change`);
+      choose("mapsChoroplethType", "none");
+      expect($("mapsChoroplethLegend").hidden).toBe(true);
+      expect($("mapsChoroplethLegend").textContent).toBe("");
+      // Each change of shading redraws every seat, which is slow under a full run.
+    }, 30_000);
+
+    it("lets the map be dragged and zoomed around it, but not from it", () => {
+      choose("mapsChoroplethType", "voteShare");
+      const svg = $("mapsViewport").querySelector(".maps-svg");
+      const position = () => String(svg.__zoom);
+      const mouse = (target, type, clientX) =>
+        target.dispatchEvent(
+          new window.MouseEvent(type, { bubbles: true, cancelable: true, view: window, clientX }),
+        );
+      const drag = (target) => {
+        mouse(target, "mousedown", 0);
+        mouse(window, "mousemove", 40);
+        mouse(window, "mouseup", 40);
+      };
+      const wheel = (target) =>
+        target.dispatchEvent(
+          new window.WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: -100 }),
+        );
+      for (const move of [wheel, drag]) {
+        const before = position();
+        move($("mapsChoroplethLegend"));
+        expect(position()).toBe(before);
+        move(svg);
+        expect(position()).not.toBe(before);
+      }
+    }, 30_000);
+  });
 });

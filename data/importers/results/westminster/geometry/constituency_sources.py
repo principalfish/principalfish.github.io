@@ -15,9 +15,10 @@ from parlconst.org's 1997 map. That one is a reconstruction, not an official fil
 
 The 1992 map is older than any ONS file. England, Wales and Northern Ireland come from
 parlconst.org's 1983 maps. Scotland comes from the Boundary Commission for Scotland's
-file of its third review. The 1983 seats were still in use in 1992, but for Milton Keynes
-and Buckingham, which had become three seats: two of those are taken from the ONS 2001
-file, as they kept their boundaries in 1997. Great Britain's coast is the ONS 2001 one.
+file of its third review. The 1992 map uses the seats of 1983. Small boundary changes made
+before 1992 are not shown, except around Milton Keynes: Milton Keynes and Buckingham had
+become three seats, and two of those are taken from the ONS 2001 file, as they kept their
+boundaries in 1997. Great Britain's coast is the ONS 2001 one.
 
 Licences and the credits they ask for:
 

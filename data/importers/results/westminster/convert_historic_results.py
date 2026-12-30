@@ -29,7 +29,9 @@ Reads the pages ``fetch_historic_results.py`` saved, never the network, and writ
 - **Seats** take the names on the 1997 and 2005 maps, through ``SEAT_NAMES``. 1992 has
   the same spelling, and is checked against the page's own list of 651 seats.
 - **Regions** come from the map. 1992's do too where the 1997 map has a seat of the same
-  name; ``REGIONS_1992`` gives the rest.
+  name; ``REGIONS_1992`` gives the rest. They don't come from the 1992 map, whose builder
+  reads its seat names from ``1992election.json``. Written out by hand, the table is also
+  an independent check on that map: the tests compare its regions with the results'.
 - **Electorate** is null: the pages don't give it. The importer stores that as unknown,
   and nothing on the site shows an electorate.
 - **Majority** is the winner's lead over the next candidate, not over ``others``.

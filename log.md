@@ -144,3 +144,4 @@
 - 2026-12-30 11:08 · show-uk-general-elections-back-to-1987-on-the-map (0010) · ready → done
 - 2026-12-30 11:08 · show-uk-general-elections-back-to-1987-on-the-map (0010) · PR 99 merged by Phil (95fc4eef)
 - 2026-12-30 11:13 · show-uk-general-elections-back-to-1987-on-the-map (0010) · session local_23c4e180-a9cf-4619-ab2d-c556354fbdf7 removed
+- 2026-12-30 11:13 · show-uk-general-elections-back-to-1987-on-the-map (0010) · cleanup: removed worktree /home/philiph/workspace/principalfish.github.io/.claude/worktrees/show-uk-general-elections-back-to-1987-on-the-map-e43f27, branch claude/show-uk-general-elections-back-to-1987-on-the-map-e43f27

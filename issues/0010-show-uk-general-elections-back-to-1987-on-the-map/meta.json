@@ -22,12 +22,14 @@
     {
       "kind": "worktree",
       "name": "/home/philiph/workspace/principalfish.github.io/.claude/worktrees/show-uk-general-elections-back-to-1987-on-the-map-e43f27",
-      "added": "2026-12-28 21:37"
+      "added": "2026-12-28 21:37",
+      "removed": "2026-12-30 11:13"
     },
     {
       "kind": "branch",
       "name": "claude/show-uk-general-elections-back-to-1987-on-the-map-e43f27",
-      "added": "2026-12-28 21:37"
+      "added": "2026-12-28 21:37",
+      "removed": "2026-12-30 11:13"
     }
   ],
   "pr": 99

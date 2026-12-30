@@ -1,7 +1,7 @@
 # Resume point — read this first
 
 ## Where we are
-Pieces 1 to 10 are committed and pushed (last `1abb3cd9`), and live step L1 (with L1b) is done; draft PR 98 is open. The builder (session `local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8`) has a clean worktree and keeps the review copy of the site for piece 11. State `building`.
+Pieces 1 to 10 are committed and pushed (last `1abb3cd9`), and live step L1 (with L1b) is done; draft PR 98 is open. Piece 11 sits uncommitted in the builder's worktree. The builder (session `local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8`) keeps the review copy of the site for piece 11. State `building`.
 
 ## How it got here — decisions already answered, in order
 1. 2026-12-28 — What the site shows → forecast with ranges, and a poll tracker
@@ -22,7 +22,7 @@ Pieces 1 to 10 are committed and pushed (last `1abb3cd9`), and live step L1 (wit
 - 2026-12-30 — Start piece 11, ranges by ballot → "ok go ahead" (this piece only; no live steps)
 
 ## The pending decision (exact)
-None. The builder is on piece 11 and stops for Phil's manual review before committing. Piece 10's last fix, to the region key's width, has not been seen in a browser: it is part of that review.
+Piece 11 is built, checked and reviewed, uncommitted, and sent for Phil's manual review; commit and push only on his approval. Piece 10's last fix, to the region key's width, has not been seen in a browser: it is part of that review.
 
 ## Next
 Pieces 11 and 12, which do not need PR 99. Before piece 13 (go live): PR 99 merged by Phil, then master merged into this branch. Piece 14 (credits) is last and needs PR 99's credits page.

@@ -175,3 +175,14 @@
 | manual | user | low | cleanup | verified | fixed | `electionmapslogic/features/polltracker-uncertainty.js:64` | The Seats note said Holyrood's seats were all "on the map" ("Fix both, then commit") |
 | re-check | correctness | low | defect | verified | fixed | `electionmapslogic/maps.css:813` | The moved key could be cut off on the right at window widths of about 981 to 1175px |
 | re-check | correctness | low | docs | verified | fixed | `electionmapslogic/features/polltracker-view.js:41` | Two comments still called the seat lines the map count |
+
+## piece 11 · 2026-12-30 · Seat ranges for each ballot
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | correctness, docs | low | defect | verified | fixed | `electionmapslogic/dom.js:188` | The note on close constituency contests also showed on the List tab |
+| round | coverage | medium | test | verified | fixed | `data/console/shared/uncertainty/routes.py:150` | No test added a console row for a party with only a range by ballot |
+| round | coverage | low | test | verified | fixed | `electionmapslogic/dom.js:1695` | No test that a seat popup replaces the region popup for later refreshes |
+| round | coverage | low | test | verified | fixed | `data/tests/test_two_ballot.py:302` | The national list vote range was not compared with the simulations |
+| round | docs | low | docs | verified | fixed | `electionmapslogic/features/predict-controller.js:235` | Comment named only the seat popup as re-rendered |
+| re-check | correctness | low | cleanup | noticed | open | `electionmapslogic/uncertainty-view.js:29` | A comment line runs to about 130 characters |

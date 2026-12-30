@@ -149,11 +149,8 @@
 | round | common-mistakes | - | cleanup | dropped | - | `data/importers/results/westminster/convert_historic_results.py:924` | Four inputs written in place one after another — dropped: all are checked before any write, and each file stands alone |
 | round | common-mistakes | - | cleanup | dropped | - | `data/importers/results/westminster/geometry/build_constituency_topojson.py:136` | `.part` file left after a failed fetch — dropped: useful after a hash failure, and overwritten by the next fetch |
 | manual | user | medium | defect | - | fixed | `electionmapslogic/shell.html:90` | The vote share legend covers the credit line, seen on the EU referendum |
-| manual | user | low | cleanup | - | open | `electionmapslogic/fragments/referendum-info.html` | The referendum's ⓘ button and box repeat the credits page; remove them and their code |
+| manual | user | low | cleanup | - | fixed | `electionmapslogic/fragments/referendum-info.html` | Remove the referendum map's info button and box, as the credits page now carries them |
+| re-check | docs | low | docs | verified | fixed | `uselectionmaps/index.html:38` | A comment still listed the deleted referendum credits fragment |
 
 Re-check of the first seven fixes (correctness, coverage, docs, common-mistakes): all clean.
-| manual | user | low | cleanup | - | fixed | `electionmapslogic/fragments/referendum-info.html` | Remove the referendum map's info button and box, as the credits page now carries them |
-| round | docs | low | docs | verified | fixed | `uselectionmaps/index.html:38` | A comment still listed the deleted referendum credits fragment |
-
 Re-check of the info button removal (correctness, coverage, then docs on its fix): clean.
-

@@ -20,9 +20,10 @@ Pieces 1 to 10 are committed and pushed (last `1abb3cd9`), and live step L1 (wit
 - 2026-12-28 — Piece 2's diff → "Fix both, then commit" (stricter removal guard and the missing test; no second approval unless the re-check finds something new)
 - 2026-12-29 — Live step L1 → "Run the repair" (this step only; not L2, a model run, an export or piece 3)
 - 2026-12-30 — Start piece 11, ranges by ballot → "ok go ahead" (this piece only; no live steps)
+- 2026-12-30 — Piece 11 after the manual review → "Pages fine, commit" (one long comment line re-wrapped first)
 
 ## The pending decision (exact)
-Piece 11 is built, checked and reviewed, uncommitted, and sent for Phil's manual review; commit and push only on his approval. Piece 10's last fix, to the region key's width, has not been seen in a browser: it is part of that review.
+None. The builder is committing and pushing piece 11. Next: brief Phil on piece 12 and ask whether to start it.
 
 ## Next
 Pieces 11 and 12, which do not need PR 99. Before piece 13 (go live): PR 99 merged by Phil, then master merged into this branch. Piece 14 (credits) is last and needs PR 99's credits page.

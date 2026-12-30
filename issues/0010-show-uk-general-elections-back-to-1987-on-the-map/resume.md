@@ -8,10 +8,10 @@ merges, don't run a full export, a Westminster results export or a by-election s
 without this branch.
 
 ## The pending decision (exact)
-Phil approves the review round as one commit: findings 1 to 6 (7 skipped), the legend moved inside the map, and the referendum's ⓘ button removed. Uncommitted in the builder's worktree, 25 files, re-checked clean, full checks pass. No browser has shown the legend since the fix, so Phil was asked to look.
+None. Phil approved the review round ("Looked, approve it"); the builder is committing and pushing it.
 
 ## Next step
-Relay the approval, quoted, to the builder ("commit and push"). Then update the review file, its index line, the cost and issue 95, and suggest `/publish`.
+When the SHA arrives: update the review file, its index line, `findings.md` (drop the duplicate ⓘ row), the cost and issue 95, then suggest `/publish`.
 
 ## Before the merge
 Phil reads the licence pages a script can't open, if still wanted.

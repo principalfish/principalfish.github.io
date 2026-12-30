@@ -8,6 +8,9 @@ Usage:
 Loads:
     - inputs/westminster/650map.json           → map "UK Constituencies pre 2019"
     - inputs/westminster/650map_new.json       → map "UK Constituencies post 2022"
+    - inputs/westminster/constituencies-1997.json → map "UK Constituencies 1997"
+    - inputs/westminster/constituencies-2005.json → map "UK Constituencies 2005"
+    - inputs/westminster/constituencies-1992.json → map "UK Constituencies 1992"
 """
 
 import argparse
@@ -16,6 +19,17 @@ from pathlib import Path
 from typing import Any
 
 from core.db import Database
+
+# (file under inputs/westminster, map name), in import order. The first two stay first:
+# a fresh database numbers maps in this order, and the export's "2019 Election (changed
+# boundaries)" entry is fixed to map 2.
+WESTMINSTER_MAPS = (
+    ("650map.json", "UK Constituencies pre 2019"),
+    ("650map_new.json", "UK Constituencies post 2022"),
+    ("constituencies-1997.json", "UK Constituencies 1997"),
+    ("constituencies-2005.json", "UK Constituencies 2005"),
+    ("constituencies-1992.json", "UK Constituencies 1992"),
+)
 
 REGION_DISPLAY_NAMES = {
     "eastmidlands": "East Midlands",
@@ -171,7 +185,8 @@ def import_file(
         skip_existing: When ``True``, skip this file if a map with
             ``map_name`` already exists in the database.
         refresh: When ``True`` and the map already exists, reuse it and
-            update regions in place rather than inserting duplicate rows.
+            add only the regions and seats it lacks: existing rows are left as
+            they are.
     """
     print(f"\nImporting {filepath} as '{map_name}'...")
 
@@ -187,8 +202,8 @@ def import_file(
     print(f"  Decoded {len(features)} geometries")
 
     if refresh and existing_map is not None:
-        # Reuse the existing map and refresh regions/geometry in place so
-        # that seat ids (and any foreign keys onto them) are preserved.
+        # Reuse the existing map and add what it lacks, so that seat ids (and
+        # any foreign keys onto them) are preserved.
         m = existing_map
         print(f"  Reusing existing map: {m}")
 
@@ -207,7 +222,7 @@ def import_file(
             region_id = region_cache[region_key]
             db.get_or_create_seat(m.id, name, region_id=region_id)
 
-        print(f"  Refreshed {len(features)} seats")
+        print(f"  Ensured {len(features)} seats")
         return
 
     # Create map
@@ -237,17 +252,16 @@ def import_file(
 def main() -> None:
     """Parse CLI arguments and run the TopoJSON import pipeline.
 
-    Initialises the database, then calls :func:`import_file` for each of
-    the two canonical map files (pre-2019 and post-2022 constituency
-    boundaries).  Prints a summary of maps, regions, and seats after the
-    import completes.
+    Initialises the database, then calls :func:`import_file` for
+    each map in :data:`WESTMINSTER_MAPS`.  Prints a summary of maps, regions,
+    and seats after the import completes.
 
     CLI flags:
         --skip-existing: Skip any map whose name already exists in the
             database rather than creating a duplicate.
-        --refresh: Reuse an existing map and update its regions and seat
-            geometry in place instead of inserting duplicate rows,
-            preserving map, region, and seat ids.
+        --refresh: Reuse an existing map instead of inserting duplicate rows,
+            adding only the regions and seats it lacks. Existing rows are left
+            as they are.
     """
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -259,8 +273,8 @@ def main() -> None:
         "--refresh",
         action="store_true",
         help=(
-            "Reuse an existing map and refresh regions and seat geometry in "
-            "place instead of creating duplicate rows (preserves ids)"
+            "Reuse an existing map, adding only the regions and seats it lacks, "
+            "instead of creating a duplicate (existing rows are left as they are)"
         ),
     )
     args = parser.parse_args()
@@ -269,20 +283,14 @@ def main() -> None:
     db = Database()
     db.create_tables()
 
-    import_file(
-        db,
-        str(base / "650map.json"),
-        "UK Constituencies pre 2019",
-        args.skip_existing,
-        args.refresh,
-    )
-    import_file(
-        db,
-        str(base / "650map_new.json"),
-        "UK Constituencies post 2022",
-        args.skip_existing,
-        args.refresh,
-    )
+    for filename, map_name in WESTMINSTER_MAPS:
+        import_file(
+            db,
+            str(base / filename),
+            map_name,
+            args.skip_existing,
+            args.refresh,
+        )
 
     # Summary
     print("\n--- Summary ---")

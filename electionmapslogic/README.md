@@ -22,6 +22,10 @@ Edit each page's `map-modes-shell.json` for hand-authored configuration and
 regenerate its manifest. See the [full manifest reference](../electionmaps/data/map-modes.md)
 for supported fields, selection rules, and shell transformations.
 
+An entry's `comparisonTotalsOnly` means its comparison election is on another map: only
+party totals are compared. Look up a comparison seat through `state.comparisonSeatFor()`,
+never `comparisonElectionData.seatsByKey`, so that such an election shows no seat change.
+
 ## Results schema
 
 - Exported result payloads use compact schema `pf-results-v4`:

@@ -45,7 +45,7 @@
     <script type="module">
       import { loadShell } from '../electionmapslogic/shell-loader.min.js';
       try {
-        await loadShell(['postcode', 'referendum-info', 'polltracker']);
+        await loadShell(['postcode', 'polltracker']);
       } catch (error) {
         document.getElementById('mapsSubtitle').textContent = 'Unable to load this page.';
         throw error;

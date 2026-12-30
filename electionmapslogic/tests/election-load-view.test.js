@@ -227,6 +227,112 @@ describe.skipIf(!JSDOM)("actual election load", () => {
     expect(errors).toEqual([]);
   });
 
+  // 2010 compares with 2005, which is on another map with region ids of its own. Testtown is on
+  // both and changed hands; London has a second seat in 2005 only.
+  describe("with a comparison election on another map", () => {
+    const seat = (n, r, w, labour, reform) => ({
+      n,
+      r,
+      w,
+      p: [
+        [1, labour],
+        [2, reform],
+      ],
+    });
+
+    async function load(marked) {
+      const manifest = mapModes();
+      manifest.elections.push(
+        {
+          id: "2010-general",
+          name: "2010 Election",
+          mapId: 1,
+          parliament: "westminster",
+          comparisonElectionId: "2005-general",
+          ...(marked ? { comparisonTotalsOnly: true } : {}),
+        },
+        { id: "2005-general", name: "2005 Election", mapId: 4, parliament: "westminster" },
+      );
+      const regions = (london, wales) => ({
+        regions: [
+          { id: london, name: "London" },
+          { id: wales, name: "Wales" },
+        ],
+      });
+      Object.assign(manifest.mapModes, { 1: regions(31, 32), 4: regions(41, 42) });
+      manifest.files.elections.mapsById[1] = "maps/map-2.topo.json";
+      Object.assign(manifest.files.elections.electionsById, {
+        "2010-general": "results/2010.json",
+        "2005-general": "results/2005.json",
+      });
+      serve({
+        "data/map-modes.json": manifest,
+        "data/results/2010.json": {
+          seats: [seat("Testtown", 31, 1, 600, 400), seat("Valley", 32, 1, 700, 300)],
+        },
+        "data/results/2005.json": {
+          seats: [
+            seat("Testtown", 41, 2, 300, 700),
+            seat("Oldtown", 41, 2, 100, 900),
+            seat("Valley", 42, 1, 600, 400),
+          ],
+        },
+      });
+      await boot("?election=2010-general");
+      await startApp();
+    }
+    const $ = (id) => document.getElementById(id);
+    const filter = (id, value) => {
+      $(id).value = value;
+      $(id).dispatchEvent(new window.Event("change"));
+    };
+    const changesHidden = () => $("mapsVoteTotalsTable").classList.contains("hide-comparison-cols");
+    const gainsInList = () => document.querySelectorAll("#mapsSeatList .maps-seat-gain").length;
+
+    it("shows total changes and no seat change when marked", async () => {
+      await load(true);
+      expect(changesHidden()).toBe(false);
+      expect(column(2)).toEqual(["+1", "-2"]);
+      expect(column(5)).toEqual(["+31.67", "-31.67"]);
+      expect(document.querySelectorAll("#mapsSeatList .maps-seat-row")).toHaveLength(2);
+      expect(gainsInList()).toBe(0);
+      expect($("mapsFilterGainsOnly").hidden).toBe(true);
+      expect($("mapsChoroplethVoteShareChangeOption").hidden).toBe(true);
+
+      openSeatPopup();
+      expect($("mapsSeatPopupTitle").textContent).toBe("Testtown");
+      expect($("mapsSeatPopupMeta").textContent).not.toContain("FROM");
+      expect(popupRows()).toHaveLength(2);
+      expect($("mapsSeatPopupList").querySelector("[class*=maps-delta]")).toBeNull();
+    });
+
+    it("filters totals by region, and hides the change columns for a party", async () => {
+      await load(true);
+      filter("mapsFilterRegion", "london");
+      expect(changesHidden()).toBe(false);
+      expect(column(1)).toEqual(["1", "0"]);
+      expect(column(2)).toEqual(["+1", "-2"]);
+      expect(column(5)).toEqual(["+40.00", "-40.00"]);
+      filter("mapsFilterParty", "labour");
+      expect(changesHidden()).toBe(true);
+      expect(column(2)).toEqual(["", ""]);
+      filter("mapsFilterParty", "all");
+      expect(column(2)).toEqual(["+1", "-2"]);
+    });
+
+    it("still shows seat changes when unmarked", async () => {
+      await load(false);
+      expect(gainsInList()).toBe(1);
+      expect($("mapsFilterGainsOnly").hidden).toBe(false);
+      expect($("mapsChoroplethVoteShareChangeOption").hidden).toBe(false);
+      openSeatPopup();
+      expect($("mapsSeatPopupMeta").textContent).toContain("FROM Reform UK");
+      expect($("mapsSeatPopupList").querySelectorAll("[class*=maps-delta]")).toHaveLength(2);
+      filter("mapsFilterParty", "labour");
+      expect(changesHidden()).toBe(false);
+    });
+  });
+
   const chances = () => document.querySelector("#mapsSubtitle .maps-subtitle-uncertainty");
   const mainLine = () => document.querySelector("#mapsSubtitle .maps-subtitle-main");
   const basisNote = () => document.getElementById("mapsUncertaintyBasis");

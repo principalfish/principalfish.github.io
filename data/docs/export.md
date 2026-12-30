@@ -25,18 +25,23 @@ rules in sequence:
    their first inbound comparer in built order if that comparer appears in the
    previous manifest; later comparers are not searched. Otherwise they go before
    their own remembered comparison baseline, or at the end if neither anchor is
-   remembered. Ties retain built order; without a previous order, the built order
-   is retained.
-2. Reapply supplemental anchors. A non-null `insertBeforeId` takes precedence
+   remembered. A `comparisonTotalsOnly` pair (two elections on different maps) places
+   nothing, so a general election on a new map joins the end. Ties retain built order;
+   without a previous order, the built order is retained.
+2. List Westminster's general elections and the EU referendum newest first, by the year
+   at the start or end of the id. Current Parliament, which has no year, and Holyrood
+   keep their places. The referendum has no database row: each export carries it over
+   from the previous manifest, so its `sourceNote` is edited there by hand.
+3. Reapply supplemental anchors. A non-null `insertBeforeId` takes precedence
    over `insertAfterId`; a missing selected anchor appends the entry.
-3. List each US chamber's results newest first (`us_house` and `us_senate` only; the
+4. List each US chamber's results newest first (`us_house` and `us_senate` only; the
    President list keeps its curated order). Newness is the year the election id starts
    with, so a future 2028 result lands at the top and an imported older year
    (`2016-us-house`) lands in its place. The Senate's `current-senate` snapshot is pinned
    directly after the newest result. The Predict / Poll tracker links are not entries:
    the left bar places them after the newest result (House) or after Current Senate
    (Senate, via `predict.chamberElectionId`).
-4. Promote forecasts to their parliament's first occurrence, preserving relative
+5. Promote forecasts to their parliament's first occurrence, preserving relative
    forecast and non-forecast order without regrouping interleaved parliaments.
 
 **US House and Senate forecasts are switched off.** The module constant
@@ -55,8 +60,12 @@ Parliament initially follows `current-prediction` (or leads if absent); restored
 Westminster models initially lead, while other restored entries precede the first
 Holyrood entry (or append if absent). Final rules can override those initial
 positions. Comparison assignment still runs both before restoration and after
-final ordering, retaining links already set. Default selection is independent of
+final ordering, retaining links already set (a `comparisonTotalsOnly` link is worked out again). Default selection is independent of
 final order and preserves a valid configured default.
+
+"2019 Election (changed boundaries)" takes its results from a file, but its `sourceNote`
+from its database row. For the other entries, see `sourceNote` in the
+[manifest reference](../../electionmaps/data/map-modes.md#election-entries-elections).
 
 Dry-run:
 
@@ -77,7 +86,9 @@ other modes.
 
 The export checks its inputs (pre-built maps, map templates, supplemental files) before
 writing anything: a real run with any missing fails with nothing written, and a dry run
-prints each as "Missing (a real export would fail): …" and carries on.
+prints each as "Missing (a real export would fail): …" and carries on. A Westminster
+election on a map whose name is not in `WESTMINSTER_MAP_TEMPLATES`
+(`data/export/naming.py`) stops either run with an error.
 
 ## Filtered exports
 

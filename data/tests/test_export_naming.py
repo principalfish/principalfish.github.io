@@ -5,12 +5,14 @@ Pure functions; no DB needed.
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
 
-from core.schema import Election, ElectionType, Party, Vote
+from core.schema import Election, ElectionType, Map, Party, Vote
 from export.naming import (
+    choose_map_template_filename,
     file_stem_for_election,
     is_folded_senate_special,
     legacy_party_key_for_vote,
@@ -22,6 +24,12 @@ from export.naming import (
     party_key_for_party,
     slugify,
 )
+from importers.results.westminster.import_general_elections import (
+    MAP_GROUPS,
+    PARTY_KEY_TO_NAME,
+)
+from importers.results.westminster.import_topojson import WESTMINSTER_MAPS
+from importers.seed.import_parties import PARTY_DEFINITIONS, generate_short_name
 
 
 class _FakeParty:
@@ -153,6 +161,79 @@ class TestPartyKeyForParty:
 
     def test_unmapped_name_passes_through(self) -> None:
         assert party_key_for_party(_party("Foo Bar")) == "foobar"
+
+
+class TestImportedPartyKeys:
+    """A key the election importer reads is the key the export writes."""
+
+    @pytest.mark.parametrize("key", PARTY_KEY_TO_NAME)
+    def test_round_trip(self, key: str) -> None:
+        name = PARTY_KEY_TO_NAME[key]
+        party = _party(name, generate_short_name(name))
+        assert party_key_for_party(party) == key
+        assert legacy_party_key_for_vote(_vote(party), election_year=2024) == key
+
+    @pytest.mark.parametrize(
+        "key",
+        [
+            "healthconcern",
+            "referendum",
+            "respect",
+            "ukip",
+            "ukunionist",
+            "ulsterpopularunionist",
+        ],
+    )
+    def test_round_trip_without_a_short_name(self, key: str) -> None:
+        # The election importer adds a party that was never seeded by name alone.
+        party = _party(PARTY_KEY_TO_NAME[key])
+        assert party_key_for_party(party) == key
+        assert legacy_party_key_for_vote(_vote(party), election_year=2024) == key
+
+    def test_seeded_parties_have_distinct_keys(self) -> None:
+        keys = [
+            party_key_for_party(
+                _party(party["name"], generate_short_name(party["name"]))
+            )
+            for party in PARTY_DEFINITIONS
+        ]
+        assert len(keys) == len(set(keys))
+        assert {"alliance", "other", "others", "uu", "ukip"} <= set(keys)
+
+
+class TestChooseMapTemplateFilename:
+    """Each Westminster map name has its own boundary file."""
+
+    @staticmethod
+    def _choose(name: str) -> str:
+        return choose_map_template_filename(cast(Map, SimpleNamespace(name=name)))
+
+    @pytest.mark.parametrize(
+        ("name", "expected"),
+        [
+            ("UK Constituencies pre 2019", "650map.json"),
+            ("UK Constituencies pre-2019", "650map.json"),
+            ("UK Constituencies post 2022", "650map_new.json"),
+            ("uk constituencies POST 2022", "650map_new.json"),
+            ("UK 2024 Constituencies", "650map_new.json"),
+            ("UK Constituencies 1992", "constituencies-1992.json"),
+            ("UK Constituencies 1997", "constituencies-1997.json"),
+            ("UK Constituencies 2005", "constituencies-2005.json"),
+        ],
+    )
+    def test_known_names(self, name: str, expected: str) -> None:
+        assert self._choose(name) == expected
+
+    @pytest.mark.parametrize("name", ["UK Constituencies 1974", "Westminster", ""])
+    def test_unknown_name_raises(self, name: str) -> None:
+        with pytest.raises(ValueError, match="No map template for Westminster map"):
+            self._choose(name)
+
+    def test_agrees_with_the_importers(self) -> None:
+        for filename, name in WESTMINSTER_MAPS:
+            assert self._choose(name) == filename
+        for names, _label in MAP_GROUPS.values():
+            assert len({self._choose(name) for name in names}) == 1
 
 
 class TestSlugAndTokenHelpers:

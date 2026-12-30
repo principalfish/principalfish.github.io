@@ -936,7 +936,7 @@ class TestUsResultsExport:
         # A complete Westminster page goes first; the US page's map is missing. The
         # preflight must refuse before the Westminster page is written.
         output_root = self._seed(db, tmp_path)
-        uk_map = db.add_map("Westminster 2010", parliament="westminster")
+        uk_map = db.add_map("UK Constituencies pre 2019", parliament="westminster")
         uk_seat = db.add_seat(
             uk_map.id, "Aberavon", region_id=db.add_region(uk_map.id, "Wales").id
         )
@@ -1100,7 +1100,7 @@ class TestMissingExportInputs:
         type: ElectionType,
         map_id: int,
         parliament: str,
-        map_name: str = "Westminster 2010",
+        map_name: str = "UK Constituencies pre 2019",
     ) -> Any:
         return SimpleNamespace(
             name=name,
@@ -1268,7 +1268,7 @@ class TestHouseComparisonAcrossDistrictSets:
 
         assert all("comparisonElectionId" not in entry for entry in entries)
 
-    def test_holyrood_and_westminster_still_need_the_same_map(self) -> None:
+    def test_holyrood_and_westminster_seats_still_need_the_same_map(self) -> None:
         entries: list[dict[str, Any]] = [
             {
                 "id": "2026-holyrood",
@@ -1309,10 +1309,14 @@ class TestHouseComparisonAcrossDistrictSets:
         assert comparisons == {
             "2026-holyrood": None,
             "2021-holyrood": None,
-            "2024-general": None,
+            "2024-general": "2019-general",
             "2019-general": "2017-general",
             "2017-general": None,
         }
+        # Westminster falls back to another map for its totals alone.
+        assert [e["id"] for e in entries if "comparisonTotalsOnly" in e] == [
+            "2024-general"
+        ]
 
 
 class TestSenateComparisonSixYearsEarlier:

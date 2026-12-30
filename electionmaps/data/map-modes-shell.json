@@ -36,6 +36,7 @@
       "nextElectionLabel": "UK general election",
       "polltrackerDataPath": "results/model_output_trends.json",
       "uncertaintyDataPath": "results/prediction-uncertainty.json",
+      "creditsUrl": "credits.html",
       "polltrackerDefaultParties": [
         1,
         2,
@@ -269,6 +270,15 @@
         "Central Scotland and Lothians West": "Central and Lothian W",
         "Edinburgh and Lothians East": "Edinburgh and Lothian E"
       }
+    },
+    "26": {
+      "name": "westminster-1997"
+    },
+    "28": {
+      "name": "westminster-1992"
+    },
+    "27": {
+      "name": "westminster-2005"
     }
   }
 }

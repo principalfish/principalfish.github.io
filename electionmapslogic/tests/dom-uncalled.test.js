@@ -109,6 +109,65 @@ describe("renderSourceNote", () => {
     expect(el().hidden).toBe(true);
   });
 
+  describe("credits link", () => {
+    const NOTE = "Sources: UK Parliament, ONS, parlconst.org (edited).";
+    const link = () => el().querySelector("a");
+
+    beforeEach(() => {
+      const { manifest, state } = stateModule;
+      manifest.parliamentFeatures = { westminster: { creditsUrl: "/credits/" }, holyrood: {} };
+      state.currentParliament = "westminster";
+      state.currentElection.sourceNote = NOTE;
+    });
+    afterEach(() => {
+      stateModule.state.currentParliament = "";
+    });
+
+    it("follows a Westminster election's note", () => {
+      dom.renderSourceNote();
+      expect(el().hidden).toBe(false);
+      expect(el().textContent).toBe(`${NOTE} Full credits`);
+      expect(link().textContent).toBe("Full credits");
+      expect(link().getAttribute("href")).toBe("/credits/");
+      // Rendering again replaces the link rather than adding another.
+      dom.renderSourceNote();
+      expect(el().querySelectorAll("a")).toHaveLength(1);
+    });
+
+    it("is absent for a parliament without a credits page, also after one with it", () => {
+      dom.renderSourceNote();
+      stateModule.state.currentParliament = "holyrood";
+      dom.renderSourceNote();
+      expect(el().innerHTML).toBe(NOTE);
+      stateModule.state.currentParliament = "not-configured";
+      dom.renderSourceNote();
+      expect(el().innerHTML).toBe(NOTE);
+    });
+
+    it("goes with the line when the election has no note or the view is not an election", () => {
+      dom.renderSourceNote();
+      stateModule.state.view = "predict";
+      dom.renderSourceNote();
+      expect(el().hidden).toBe(true);
+      expect(link()).toBeNull();
+      stateModule.state.view = "election";
+      stateModule.state.currentElection = { id: "f", name: "F", mapId: 1 };
+      dom.renderSourceNote();
+      expect(el().hidden).toBe(true);
+      expect(link()).toBeNull();
+    });
+
+    it("leaves a note containing markup as text and takes nothing from it", () => {
+      const note = '<a href="https://example.com">x</a><b>bold</b>';
+      stateModule.state.currentElection.sourceNote = note;
+      dom.renderSourceNote();
+      expect(el().textContent).toBe(`${note} Full credits`);
+      expect(el().querySelector("b")).toBeNull();
+      expect(el().querySelectorAll("a")).toHaveLength(1);
+      expect(link().getAttribute("href")).toBe("/credits/");
+    });
+  });
+
   it("is refreshed by renderHeader", () => {
     stateModule.state.currentElection.sourceNote = "Via header";
     dom.renderHeader("Subtitle");

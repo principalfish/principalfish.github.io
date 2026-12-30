@@ -52,21 +52,23 @@ function leadsWithMapCount() {
 /**
  * Whether the per-seat comparison controls — the "vote share change" choropleth option and
  * the Gains filter — should be hidden for the current election. Both need matching seat keys
- * across the compared cycles, so they are suppressed for referendums (no per-seat swing) and
- * for maps whose mapMode sets `seatComparison: false` (aggregate-only comparison, for maps
- * whose seats are redrawn between cycles; no current map sets it). The aggregate vote-totals
- * delta columns are unaffected — they key off comparison-data presence, not this flag.
+ * across the compared cycles, so they are suppressed for referendums (no per-seat swing), for
+ * elections compared by totals only ({@link AppState#comparesTotalsOnly}) and for maps whose
+ * mapMode sets `seatComparison: false` (aggregate-only comparison, for maps whose seats are
+ * redrawn between cycles; no current map sets it). The aggregate vote-totals delta columns are
+ * unaffected — they key off comparison-data presence, not this flag, except that a totals-only
+ * election also drops them under any filter but the region one.
  * Absent flag ⇒ shown.
  *
- * Predict view is exempt from the `seatComparison: false` suppression: a projection always runs
- * against a same-cycle baseline on the same map (identical seats), so per-seat gains are
- * meaningful there even for maps that disable them for the cross-boundary historical
- * comparison. Referendums stay suppressed regardless.
+ * Predict view is exempt from both of the last two: a projection always runs against a
+ * same-cycle baseline on the same map (identical seats), so per-seat gains are meaningful there
+ * even where the historical comparison crosses a boundary change. Referendums stay suppressed regardless.
  * @returns {boolean}
  */
 export function seatComparisonHidden() {
   if (state.isReferendumType) return true;
   if (state.view === "predict") return false;
+  if (state.comparesTotalsOnly) return true;
   return activeMapMode().seatComparison === false;
 }
 
@@ -1408,6 +1410,8 @@ class AppState {
      * - mapId {number} — key into manifest.mapModes for topology and region config
      * - model {boolean|undefined} — true only on prediction elections; gates snippet fetch and predict mode
      * - comparisonElectionId {string|undefined} — id of the election used for swing data
+     * - comparisonTotalsOnly {boolean|undefined} — true when that election is on another map, so
+     *     only party totals are compared; read through comparesTotalsOnly
      * - byElectionSeats {Set<string>|null} — constituency name set for by-election gain filtering, or null when not a by-election election
      */
     this.currentElection = null;
@@ -1433,7 +1437,7 @@ class AppState {
     this.currentRegionLabelsByKey = new Map();
 
     /** True if the current election is a referendum, as flagged in the manifest.
-     * Controls visibility of gains/choropleth controls and data info button. */
+     * Controls visibility of gains/choropleth controls and raw vote counts. */
     this.isReferendumType = false;
 
     /** Referendum choropleth config `{highParty, lowParty, threshold, metricLabel}` when the
@@ -1448,7 +1452,7 @@ class AppState {
      * - columns.votePct: whether the vote-percentage column is visible. Hidden only on the
      *   Holyrood 'all' tab; predict / model / referendum still show vote shares.
      * - columns.comparison: whether the comparison delta columns are visible. True whenever
-     *   comparison data is loaded.
+     *   filteredSeatsComparisonSummary is set.
      * All three are re-derived per render in setupMapData; read via voteTotalsColumnVisible().
      * - mode: id of the active vote-totals tab (e.g. 'all', 'constituency', 'list'). Initialised
      *   in state.init from manifest.mapModes[mapId].voteTotalsViews[0].id; mutated when the user
@@ -1493,7 +1497,8 @@ class AppState {
      * vote-totals tab click handler when it re-summarises without a full re-render.
      * - seatKeys: Set<string> of seat lookup keys that pass the active filters.
      * - seats: Array of current-election seat objects matching seatKeys.
-     * - comparisonSeats: Array of comparison-election seat objects keyed by seatKeys (Boolean-filtered). */
+     * - comparisonSeats: Array of comparison-election seat objects keyed by seatKeys (Boolean-filtered);
+     *   empty for an election compared by totals only. */
     this.mapSeatsVisible = {
       seatKeys: new Set(),
       seats: [],
@@ -1533,8 +1538,9 @@ class AppState {
      * Distinct from electionData.summary, which always covers the unfiltered chamber. */
     this.filteredSeatsSummary = null;
 
-    /** Same as filteredSeatsSummary but over mapSeatsVisible.comparisonSeats. Null when no
-     * comparison data is loaded. */
+    /** Same as filteredSeatsSummary but over the comparison election (see
+     * {@link AppState#comparisonTotalsInputs}). Null when no comparison data is loaded, and for
+     * an election compared by totals only while a filter other than region is on. */
     this.filteredSeatsComparisonSummary = null;
 
     /** The current-side totals the totals table's deltas are measured from, when they differ from
@@ -1876,7 +1882,9 @@ class AppState {
       memberFilter,
       visibleSpecials,
     );
-    const hasComparison = !!this.comparisonElectionData?.currentSeats.length;
+    const hasComparison =
+      !!this.comparisonElectionData?.currentSeats.length &&
+      !(this.comparesTotalsOnly && this.#hasFiltersBesidesRegion());
     this.filteredSeatsComparisonSummary = hasComparison
       ? this.#comparisonSummary(visibleSpecials, memberFilter)
       : null;
@@ -1889,6 +1897,28 @@ class AppState {
             [],
           )
         : null;
+  }
+
+  /**
+   * True when the comparison election is on another map (the manifest entry's
+   * `comparisonTotalsOnly`), so only party totals can be compared. Many seat names are the same
+   * on both maps without being the same place. A projection in the predict view runs against a
+   * baseline on its own map, whatever election the URL names, so it is never totals only.
+   * @returns {boolean}
+   */
+  get comparesTotalsOnly() {
+    return this.view !== "predict" && Boolean(this.currentElection?.comparisonTotalsOnly);
+  }
+
+  /**
+   * The comparison election's seat for a seat key: the only way any per-seat change, gain or
+   * shading may look one up. Always null when only totals are compared.
+   * @param {string} seatKey - A `seatLookupKey` value.
+   * @returns {Seat|null}
+   */
+  comparisonSeatFor(seatKey) {
+    if (this.comparesTotalsOnly) return null;
+    return this.comparisonElectionData?.seatsByKey.get(seatKey) ?? null;
   }
 
   /**
@@ -1913,12 +1943,11 @@ class AppState {
    * @returns {{current: Seat[], comparison: Seat[]}}
    */
   #matchedSeats() {
-    const byKey = this.comparisonElectionData?.seatsByKey ?? new Map();
     const current = [];
     const comparison = [];
     this.mapSeatsVisible.seats.forEach((seat) => {
       if (seat.previous) return;
-      const match = byKey.get(seatLookupKey(seat.seat));
+      const match = this.comparisonSeatFor(seatLookupKey(seat.seat));
       if (!match) return;
       current.push(seat);
       comparison.push(match);
@@ -1932,7 +1961,8 @@ class AppState {
    * comparison seat whose district is uncalled in the current election, so the seat change
    * compares called seats only (an uncalled seat has no settled winner to be a gain or a loss;
    * it is reported on the "uncalled" line instead). Comparison seats whose key does not exist in
-   * the current election still count in full. Without uncalled seats it is the plain summary.
+   * the current election still count in full. Without uncalled seats, or when only totals are
+   * compared (no seat has a counterpart), it is the plain summary.
    * @param {Seat[]} visibleSpecials - Current specials passing the filters.
    * @param {{party?: string, upcoming?: string}} memberFilter
    * @returns {object} An {@link ElectionSummary.summarize} result.
@@ -1940,6 +1970,7 @@ class AppState {
   #comparisonSummary(visibleSpecials, memberFilter) {
     const inputs = this.comparisonTotalsInputs(visibleSpecials, memberFilter);
     const summary = ElectionSummary.summarize(...inputs);
+    if (this.comparesTotalsOnly) return summary;
     const uncalledKeys = (seats) =>
       new Set(
         seats.filter((seat) => seat.called === false).map((seat) => seatLookupKey(seat.seat)),
@@ -1967,10 +1998,17 @@ class AppState {
    * @returns {boolean}
    */
   hasActiveFilters() {
+    return this.mapFilters.region !== "all" || this.#hasFiltersBesidesRegion();
+  }
+
+  /**
+   * Returns true when any primary map filter other than the region differs from its default.
+   * @returns {boolean}
+   */
+  #hasFiltersBesidesRegion() {
     const f = this.mapFilters;
     return (
       f.party !== "all" ||
-      f.region !== "all" ||
       f.secondParty !== "all" ||
       f.majorityMin !== 0 ||
       f.majorityMax !== 100 ||
@@ -2012,6 +2050,10 @@ class AppState {
    * The US Senate ({@link AppState#comparesMatchingSeatsOnly}) always uses the key-matched
    * comparison seats, filter or not, and no specials from the comparison election: only states
    * up in both elections are compared.
+   *
+   * An election compared by totals only ({@link AppState#comparesTotalsOnly}) has no counterpart
+   * seats, so a region filter takes the comparison election's own seats in that region. Any other
+   * filter has nothing to compare with, and recomputeVoteTotalsForMode drops the comparison.
    * @param {Seat[]} visibleSpecials - Current specials passing the filters (see {@link AppState#visibleSpecials}).
    * @param {{party?: string, upcoming?: string}} memberFilter
    * @returns {[Seat[], string, object, Seat[]]} Arguments for `ElectionSummary.summarize`.
@@ -2029,6 +2071,12 @@ class AppState {
         Array.from(comparison.specials?.values() ?? []),
       ];
     }
+    if (this.comparesTotalsOnly) {
+      const inRegion = comparison.currentSeats.filter(
+        (seat) => normalizeRegionKey(seat.region) === this.mapFilters.region,
+      );
+      return [inRegion, this.voteTotals.mode, memberFilter, []];
+    }
     const comparisonSpecials = visibleSpecials
       .map((special) => comparison.specials?.get(seatLookupKey(special.seat)))
       .filter(Boolean);
@@ -2042,15 +2090,14 @@ class AppState {
 
   /**
    * Recomputes mapSeatsVisible.{seatKeys, seats, comparisonSeats} by applying the active mapFilters
-   * to electionData.currentSeats. Reads comparisonElectionData.seatsByKey.
+   * to electionData.currentSeats. Reads comparison seats through comparisonSeatFor.
    * @returns {void}
    */
   applyMapFilters() {
-    const comparisonSeatsByKey = this.comparisonElectionData?.seatsByKey || new Map();
     const seatKeys = new Set();
     this.electionData.currentSeats.forEach((seat) => {
       const seatKey = seatLookupKey(seat.seat);
-      const comparisonSeat = comparisonSeatsByKey.get(seatKey) || null;
+      const comparisonSeat = this.comparisonSeatFor(seatKey);
       if (
         Seat.matchesPrimaryFilters(
           seat,
@@ -2067,7 +2114,7 @@ class AppState {
       seatKeys.has(seatLookupKey(seat.seat)),
     );
     this.mapSeatsVisible.comparisonSeats = Array.from(seatKeys)
-      .map((seatKey) => comparisonSeatsByKey.get(seatKey))
+      .map((seatKey) => this.comparisonSeatFor(seatKey))
       .filter(Boolean);
   }
 
@@ -2078,7 +2125,9 @@ class AppState {
    * The party set is the union of every key seen as a winner or as a voter across both
    * the current and (when present) comparison elections. Including comparison parties
    * means a party that has since lost all seats still appears as a filter option, so the
-   * user can target it in the comparison data.
+   * user can target it in the comparison data. When only totals are compared
+   * ({@link AppState#comparesTotalsOnly}) the comparison's parties are left out: its seats
+   * are not matched to these, so picking such a party would match nothing.
    *
    * Two normalisations are applied:
    *   - The legacy 'other' key is folded into the canonical 'others'. Older results files
@@ -2095,7 +2144,7 @@ class AppState {
     const mergeKey = (key) => (key === "other" ? "others" : key);
     const keys = new Set();
     // Walks one seat array, adding the winner key and every voter key into the shared
-    // `keys` set. Run twice (current + comparison) to avoid duplicating the scan body.
+    // `keys` set. Run over each seat array to avoid duplicating the scan body.
     // The optional chain handles a null comparisonElectionData (election with no comparison).
     const addFromSeats = (seats) => {
       seats?.forEach((seat) => {
@@ -2107,7 +2156,7 @@ class AppState {
       });
     };
     addFromSeats(this.electionData?.currentSeats);
-    addFromSeats(this.comparisonElectionData?.currentSeats);
+    if (!this.comparesTotalsOnly) addFromSeats(this.comparisonElectionData?.currentSeats);
     // Specials can carry a party the regular races don't, and the party filter applies to them.
     addFromSeats(Array.from(this.electionData?.specials?.values() ?? []));
 
@@ -2246,7 +2295,7 @@ class AppState {
       if (isReferendumTypeWithDefaults) {
         value = Seat.voteSharePct(seat, refHighParty);
       } else {
-        const comparisonSeat = this.comparisonElectionData?.seatsByKey.get(seatKey) ?? null;
+        const comparisonSeat = this.comparisonSeatFor(seatKey);
         value = Seat.choroplethValue(seat, comparisonSeat, isDelta, this.mapChoropleths.party);
         if (value === null) return;
       }

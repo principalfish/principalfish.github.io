@@ -17,6 +17,7 @@ NEWEST_FIRST_PARLIAMENTS: dict[str, str | None] = {
 }
 
 _LEADING_YEAR = re.compile(r"^(\d{4})(?!\d)")
+_TRAILING_YEAR = re.compile(r"-(\d{4})$")
 
 
 def _supplemental_insert_index(
@@ -114,6 +115,13 @@ def insert_preserved_entry(
     manifest_entries.insert(insert_at, entry)
 
 
+def _anchor_comparison(entry: dict[str, Any]) -> str | None:
+    """Return the comparison id that may place an entry, or ``None``."""
+    if entry.get("comparisonTotalsOnly"):
+        return None
+    return entry.get("comparisonElectionId")
+
+
 def reorder_manifest_entries(
     entries: list[dict[str, Any]],
     existing_order: Sequence[str],
@@ -127,7 +135,9 @@ def reorder_manifest_entries(
     manifest, e.g. a freshly-added election) is slotted immediately after the
     existing entry that names it as its ``comparisonElectionId`` (its "newer"
     neighbour); failing that, immediately before the existing entry it itself
-    compares against; otherwise appended at the end.
+    compares against; otherwise appended at the end. A ``comparisonTotalsOnly`` pair is
+    no anchor: its two elections are on different maps, and a year on a new map joins the
+    end of the list.
 
     When ``existing_order`` is empty (no prior manifest), the built order is
     returned unchanged.
@@ -148,7 +158,7 @@ def reorder_manifest_entries(
     # id -> id of the first entry that compares against it (its newer neighbour)
     compared_by: dict[str, str] = {}
     for entry in entries:
-        comp = entry.get("comparisonElectionId")
+        comp = _anchor_comparison(entry)
         if comp:
             compared_by.setdefault(comp, entry["id"])
 
@@ -161,7 +171,7 @@ def reorder_manifest_entries(
         if anchor in existing_index:
             # right after the existing entry that compares against this one
             return (existing_index[anchor], 1, built_pos)
-        comp = entry.get("comparisonElectionId")
+        comp = _anchor_comparison(entry)
         if comp in existing_index:
             # right before the existing entry this one compares against
             return (existing_index[comp] - 1, 2, built_pos)
@@ -261,6 +271,37 @@ def sort_us_chamber_entries(manifest_entries: list[dict[str, Any]]) -> None:
             manifest_entries[index] = entry
 
 
+def sort_westminster_entries(manifest_entries: list[dict[str, Any]]) -> None:
+    """List Westminster's dated elections and referendums newest first, in place.
+
+    The year is the one an id starts with (``2017-general``) or ends with
+    (``eu-referendum-2016``), so a newly imported older election and a referendum kept
+    from the previous manifest both land in place. Two entries of one year keep their
+    relative order.
+
+    Forecasts, entries with no year in their id (``current-parliament``) and other
+    parliaments stay where they are: only the slots the sorted entries already occupy
+    are refilled.
+
+    Args:
+        manifest_entries: Manifest election list to modify in-place.
+    """
+    dated: list[tuple[int, dict[str, Any]]] = []
+    slots: list[int] = []
+    for index, entry in enumerate(manifest_entries):
+        if entry.get("parliament") != "westminster" or entry.get("model"):
+            continue
+        entry_id = str(entry.get("id", ""))
+        match = _LEADING_YEAR.match(entry_id) or _TRAILING_YEAR.search(entry_id)
+        if match:
+            dated.append((int(match.group(1)), entry))
+            slots.append(index)
+    # Stable: elections of one year keep their order.
+    dated.sort(key=lambda item: item[0], reverse=True)
+    for index, (_year, entry) in zip(slots, dated):
+        manifest_entries[index] = entry
+
+
 def reposition_supplemental_entries(
     manifest_entries: list[dict[str, Any]],
     supplemental_entries: Sequence[dict[str, Any]],
@@ -310,14 +351,18 @@ def finalize_manifest_order(
 ) -> list[dict[str, Any]]:
     """Return the final manifest order for one page's entries.
 
-    Applies, in sequence: remembered positions, supplemental anchors, the US
-    chamber newest-first sort, then forecasts first. Idempotent.
+    Applies, in sequence: remembered positions, the Westminster newest-first sort,
+    supplemental anchors, the US chamber newest-first sort, then forecasts first.
+    Westminster is sorted before the anchors so that a re-cast result
+    (``2019-general-changed-boundaries``) always ends up at its anchor, not at a place
+    among elections of its year that the next export would change. Idempotent.
 
     The supplied list is unchanged; the returned list contains the same entry
     dictionaries. Comparison assignment and default selection remain independent
     export stages.
     """
     ordered_entries = reorder_manifest_entries(entries, existing_order)
+    sort_westminster_entries(ordered_entries)
     reposition_supplemental_entries(
         ordered_entries,
         supplemental_entries,

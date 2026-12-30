@@ -1,7 +1,7 @@
 # Resume point — read this first
 
 ## Where we are
-Pieces 1 to 10 are committed and pushed (last `1abb3cd9`), and live step L1 (with L1b) is done; draft PR 98 is open. Piece 11 sits uncommitted in the builder's worktree. The builder (session `local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8`) keeps the review copy of the site for piece 11. State `building`.
+Pieces 1 to 11 are committed and pushed (piece 11 `eb7c3965`), master is merged in (`bfc3f360`), and live step L1 (with L1b) is done; draft PR 98 is open. The builder (session `local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8`) keeps the review copy of the site for piece 12. State `building`.
 
 ## How it got here — decisions already answered, in order
 1. 2026-12-28 — What the site shows → forecast with ranges, and a poll tracker
@@ -24,10 +24,10 @@ Pieces 1 to 10 are committed and pushed (last `1abb3cd9`), and live step L1 (wit
 - 2026-12-30 — PR 99 is merged (`95fc4eef`) → "elections are now merged, so merge in master next"
 
 ## The pending decision (exact)
-None. The builder is committing piece 11, then merging master into this branch and pushing. After that: check the merge, brief Phil on piece 12 and ask whether to start it.
+None. Piece 11 and the merge of master are pushed; piece 12 waits for Phil's go-ahead. After that: check the merge, brief Phil on piece 12 and ask whether to start it.
 
 ## Next
-Piece 12 (Predict 2031), then 13 (go live), then 14 (credits, on PR 99's credits page). PR 99 is merged; master is merged into this branch before piece 12.
+Piece 12 (Predict 2031), then 13 (go live), then 14 (credits, on PR 99's credits page). PR 99 is merged and in this branch.
 
 At the end of the branch: regenerate Westminster's `uncertainty_validation_report.json`, with its own go-ahead.
 

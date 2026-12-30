@@ -185,4 +185,4 @@
 | round | coverage | low | test | verified | fixed | `electionmapslogic/dom.js:1695` | No test that a seat popup replaces the region popup for later refreshes |
 | round | coverage | low | test | verified | fixed | `data/tests/test_two_ballot.py:302` | The national list vote range was not compared with the simulations |
 | round | docs | low | docs | verified | fixed | `electionmapslogic/features/predict-controller.js:235` | Comment named only the seat popup as re-rendered |
-| re-check | correctness | low | cleanup | noticed | open | `electionmapslogic/uncertainty-view.js:29` | A comment line runs to about 130 characters |
+| re-check | correctness | low | cleanup | noticed | fixed | `electionmapslogic/uncertainty-view.js:29` | A comment line runs to about 130 characters |

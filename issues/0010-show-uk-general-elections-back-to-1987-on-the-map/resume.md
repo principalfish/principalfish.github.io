@@ -8,10 +8,10 @@ notes, so until the PR merges, don't run a full export, a Westminster results ex
 by-election save from a checkout without this branch.
 
 ## The pending decision (exact)
-None. Review 01 is done; its fixes are in 7569385c, pushed.
+Phil approves the final description of PR 99 (`pr.md`), and says whether to mark it ready or keep it a draft.
 
 ## Next step
-`/publish show-uk-general-elections-back-to-1987-on-the-map` (final description for PR 99, mark it ready; Phil merges).
+On approval: `gh pr edit 99` with `pr.md`, `gh pr ready 99` only if Phil says so, state `ready`, status line of issue 95. Phil merges.
 
 ## After the merge
 Fix the two older display faults separately: the lumped Others row counted as runner-up in a

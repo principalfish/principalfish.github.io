@@ -9,14 +9,15 @@
   "gh_issue": 95,
   "build_model": null,
   "created": "2026-12-28 21:04",
-  "updated": "2026-12-30 11:08",
+  "updated": "2026-12-30 11:13",
   "done": "2026-12-30 11:08",
   "local": [
     {
       "kind": "session",
       "name": "local_23c4e180-a9cf-4619-ab2d-c556354fbdf7",
       "added": "2026-12-28 21:30",
-      "note": "builder: show-uk-general-elections-back-to-1987-on-the-map"
+      "note": "builder: show-uk-general-elections-back-to-1987-on-the-map",
+      "removed": "2026-12-30 11:13"
     },
     {
       "kind": "worktree",

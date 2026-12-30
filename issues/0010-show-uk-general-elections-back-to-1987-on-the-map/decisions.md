@@ -61,6 +61,7 @@
 - Review round approved (Phil: "Looked, approve it"): findings 1 to 6, the legend and the ⓘ button go in as one commit (2026-12-30)
 - Final PR description approved, and PR 99 marked ready (Phil: "Yes, and mark ready") (2026-12-30)
 - Cut the credits page down to the credits (Phil: "the credits page has way too much information. lets just credit who needs crediting"). Replaces the seat counts, shape changes, corrections table and doubtful figures agreed for pieces 5 and 7; the corrections and doubts stay in `convert_historic_results.py` (2026-12-30)
+- The credits page is set out by map, sources with links only (Phil: "just sources for each map with links is enough. we dont need metholody on there"), plus the short wordings the licences require (2026-12-30)
 
 ## Found
 - Shapes exist and can be downloaded for all five elections; seat counts match 650, 651 (after a small build step), 659 and 646. Detail: `analysis/boundary-sources.md` (2026-12-28)

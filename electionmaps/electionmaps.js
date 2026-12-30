@@ -6,7 +6,7 @@
 // each on only when the manifest's parliamentFeatures enables it, so behaviour is
 // manifest-driven, as are the page's brand, parliament tabs, and landing election. index.html
 // injects the shared app markup (electionmapslogic/shell.html plus this page's fragments:
-// postcode, referendum-info, polltracker) via shell-loader before importing this bundle —
+// postcode, polltracker) via shell-loader before importing this bundle —
 // the engine queries those elements at module load.
 //
 // Because only this entry imports these feature modules, esbuild bundles them into

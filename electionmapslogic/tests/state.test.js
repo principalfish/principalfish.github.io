@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import {
+  ElectionData,
   Seat,
   ElectionSummary,
   manifest,
@@ -851,6 +852,15 @@ describe("seatComparisonHidden", () => {
     expect(seatComparisonHidden()).toBe(false);
   });
 
+  it("hides per-seat comparison when only totals are compared, except in predict", () => {
+    manifest.init({ mapModes: { 1: {} } });
+    state.currentElection = { mapId: 1, comparisonTotalsOnly: true };
+    expect(seatComparisonHidden()).toBe(true);
+    state.view = "predict";
+    expect(seatComparisonHidden()).toBe(false);
+    state.view = "election";
+  });
+
   it("hides per-seat comparison for referendums regardless of the flag", () => {
     manifest.init({ mapModes: { 21: { seatComparison: true } } });
     state.currentElection = { mapId: 21 };
@@ -1218,5 +1228,136 @@ describe("Seat.memberTermYears", () => {
   it("prefers a stamped `last` over the six-year-term guess", () => {
     expect(Seat.memberTermYears({ up: 2026, last: 2022 })).toEqual({ last: 2022, up: 2026 });
     expect(Seat.memberTermYears({ up: 2026 })).toEqual({ last: 2020, up: 2026 });
+  });
+});
+
+// ─── comparisonTotalsOnly: the comparison election is on another map ───────────
+describe("an election compared by totals only", () => {
+  const rawSeat = (n, r, w, votes, extra = {}) => ({
+    n,
+    r,
+    w,
+    p: Object.entries(votes),
+    ...extra,
+  });
+  // "Ash" is on both maps, in another region each time, and changed hands.
+  const current = (extra) => [
+    rawSeat("Ash", "london", "labour", { labour: 60, conservative: 40 }, extra),
+    rawSeat("Beech", "wales", "labour", { labour: 70, conservative: 30 }),
+  ];
+  const earlier = [
+    rawSeat("Ash", "wales", "conservative", { labour: 10, conservative: 90 }),
+    rawSeat("Cedar", "london", "conservative", { labour: 45, conservative: 55 }),
+    rawSeat("Dogwood", "london", "labour", { labour: 55, conservative: 45 }),
+  ];
+
+  function load({ marked = true, filters = {}, choropleth = {}, extra } = {}) {
+    manifest.init({ mapModes: { 1: {} } });
+    state.currentElection = { id: "2010-general", mapId: 1, comparisonTotalsOnly: marked };
+    state.electionData = new ElectionData({ seats: current(extra) });
+    state.comparisonElectionData = new ElectionData({ seats: earlier });
+    Object.assign(state.mapFilters, filters);
+    Object.assign(state.mapChoropleths, choropleth);
+    state.setupMapData();
+  }
+  const seatNames = (seats) => seats.map((seat) => seat.seat);
+  const comparisonSeats = () =>
+    state.filteredSeatsComparisonSummary &&
+    Object.fromEntries(
+      state.filteredSeatsComparisonSummary.parties.map((row) => [row.party, row.seats]),
+    );
+
+  afterEach(() => {
+    state.view = "election";
+    state.currentElection = null;
+    state.electionData = null;
+    state.comparisonElectionData = null;
+    state.mapConfig = null;
+    state.resetFilters();
+    state.resetChoropleths();
+  });
+
+  it("finds no comparison seat, even for a name on both maps", () => {
+    load();
+    expect(state.comparisonSeatFor("ash")).toBeNull();
+    expect(state.mapSeatsVisible.comparisonSeats).toEqual([]);
+    load({ marked: false });
+    expect(state.comparisonSeatFor("ash").winner).toBe("conservative");
+    expect(state.comparisonSeatFor("beech")).toBeNull();
+    expect(seatNames(state.mapSeatsVisible.comparisonSeats)).toEqual(["Ash"]);
+  });
+
+  it("keeps seat comparisons in the predict view, whose baseline is on its own map", () => {
+    load();
+    state.view = "predict";
+    expect(state.comparisonSeatFor("ash").winner).toBe("conservative");
+  });
+
+  it("the Gains filter matches no seat", () => {
+    load({ filters: { gainsOnly: true } });
+    expect(state.mapSeatsVisible.seats).toEqual([]);
+    expect(comparisonSeats()).toBeNull();
+    load({ marked: false, filters: { gainsOnly: true } });
+    expect(seatNames(state.mapSeatsVisible.seats)).toEqual(["Ash"]);
+  });
+
+  it("the party menus leave out a party only the earlier election has", () => {
+    const menu = () => state.mapControlParties().map((row) => row.value);
+    const gone = rawSeat("Elm", "wales", "respect", { respect: 100 });
+    const withGone = () => {
+      state.comparisonElectionData = new ElectionData({ seats: [...earlier, gone] });
+    };
+    load();
+    withGone();
+    expect(menu()).toEqual(["all", "conservative", "labour"]);
+    load({ marked: false });
+    withGone();
+    expect(menu()).toEqual(["all", "conservative", "labour", "respect"]);
+  });
+
+  it("vote-share-change shading colours no seat", () => {
+    const choropleth = { type: "voteShareChange", party: "labour" };
+    load({ choropleth });
+    expect(state.choroplethConfig).toEqual({ enabled: false });
+    load({ marked: false, choropleth });
+    expect([...state.choroplethConfig.valueBySeatKey]).toEqual([["ash", 50]]);
+  });
+
+  it("compares totals with the whole earlier election when unfiltered", () => {
+    load();
+    expect(comparisonSeats()).toEqual({ conservative: 2, labour: 1 });
+  });
+
+  it("does not drop an earlier seat that shares a name with an uncalled one", () => {
+    load({ extra: { c: false } });
+    expect(comparisonSeats()).toEqual({ conservative: 2, labour: 1 });
+    load({ marked: false, extra: { c: false } });
+    expect(comparisonSeats()).toEqual({ conservative: 1, labour: 1 });
+  });
+
+  it("a region filter compares with the earlier election's own seats in that region", () => {
+    load({ filters: { region: "london" } });
+    expect(seatNames(state.mapSeatsVisible.seats)).toEqual(["Ash"]);
+    expect(comparisonSeats()).toEqual({ conservative: 1, labour: 1 });
+    expect(state.filteredSeatsComparisonSummary.totalVotes).toBe(200);
+    // Unmarked, it is still the counterparts of the visible seats.
+    load({ marked: false, filters: { region: "london" } });
+    expect(comparisonSeats()).toEqual({ conservative: 1, labour: 0 });
+    expect(state.filteredSeatsComparisonSummary.totalVotes).toBe(100);
+  });
+
+  it.each([
+    ["party", "labour"],
+    ["secondParty", "conservative"],
+    ["majorityMin", 1],
+    ["majorityMax", 99],
+  ])("a %s filter leaves nothing to compare with, with or without a region", (key, value) => {
+    load({ filters: { [key]: value } });
+    expect(state.mapSeatsVisible.seats).toHaveLength(2);
+    expect(comparisonSeats()).toBeNull();
+    load({ filters: { region: "london" } });
+    expect(comparisonSeats()).toBeNull();
+    load({ marked: false });
+    expect(comparisonSeats()).not.toBeNull();
   });
 });

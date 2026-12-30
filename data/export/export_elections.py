@@ -821,8 +821,8 @@ def parse_args() -> argparse.Namespace:
       directory to write ``results/prediction-simulation.json`` (and the uncertainty
       file) under; defaults to ``electionmaps/data``. Mutually exclusive with
       ``--output-base``.
-    - ``--legacy-files-dir PATH``: override the directory containing legacy
-      map template files.
+    - ``--legacy-files-dir PATH``: override the directory containing the
+      Westminster map templates and legacy results.
     - ``--dry-run``: print planned actions without writing any files.
     - ``--output-file PATH``: write a single election result payload to this
       path; requires ``--election-name`` or ``--current-simulation``.
@@ -887,7 +887,10 @@ def parse_args() -> argparse.Namespace:
         "--legacy-files-dir",
         type=Path,
         default=LEGACY_FILES_DIR_DEFAULT,
-        help="Directory containing legacy map templates (650map.json and 650map_new.json)",
+        help=(
+            "Directory containing the Westminster map templates (650map*.json and "
+            "constituencies-*.json) and legacy results"
+        ),
     )
     parser.add_argument(
         "--dry-run",
@@ -978,6 +981,8 @@ def main() -> None:
     Raises:
         FileNotFoundError: If a required pre-built map, map template or legacy
             source file is missing (checked before anything is written).
+        ValueError: If a Westminster election is on a map with no known template
+            (also before anything is written).
         RuntimeError: If the ``"Others"`` party is absent from the DB, a
             required election is not found, ``--output-file`` is used
             with more than one matching election, or ``--election-name``
@@ -1297,6 +1302,10 @@ def missing_export_inputs(
         One description per missing file, empty when nothing is missing: map files
         first (``"pre-built map <path> (needed by 'A', 'B')"`` or ``"map template
         <path> (needed by …)"``), then ``"supplemental '<id>' file <path>"``.
+
+    Raises:
+        ValueError: If a Westminster election's map has no known template (see
+            :func:`export.naming.choose_map_template_filename`).
     """
     # Each missing map file is reported once, naming every election that needs it.
     needed_by: dict[str, list[str]] = {}
@@ -1867,6 +1876,15 @@ def _export_page(
             if scope is None
             else set(scope.results_parliaments & parliaments)
         ),
+        # Their results come from files, but one with a database row takes its credit.
+        source_notes={
+            name.strip().lower(): note
+            for name, note in session.execute(
+                select(Election.name, Election.source_note).where(
+                    Election.source_note.is_not(None)
+                )
+            )
+        },
     )
 
     if default_election_id is None and (scope is None or manifest_entries):
@@ -1970,6 +1988,9 @@ def _export_page(
                 "comparisonElectionId": parent_manifest_id,
                 "byElectionSeats": [change["seat"] for change in all_changes],
             }
+            # No database row of its own: it is the parent's results with by-elections.
+            if parent_entry and parent_entry.get("sourceNote"):
+                composite_entry["sourceNote"] = parent_entry["sourceNote"]
 
             insert_current_parliament_entry(manifest_entries, composite_entry)
             default_election_id = composite_manifest_id
@@ -2096,7 +2117,8 @@ def _export_page(
     # 2021-holyrood-2026) are present and the list is in curated newest-first order.
     # This resolves any comparison left unset by the first pass because its
     # same-boundary baseline had not yet been re-inserted.  Idempotent: entries that
-    # already have a comparison are skipped.
+    # already have an unmarked comparison are skipped, and ``comparisonTotalsOnly``
+    # ones are worked out again.
     assign_comparison_elections(manifest_entries)
     remove_comparison_for_supplemental_entries(manifest_entries)
 

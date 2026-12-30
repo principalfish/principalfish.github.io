@@ -45,7 +45,7 @@ async function fetchHtml(url) {
  *    children, mirroring where the markup sat when it lived in the page HTML.
  *
  * @param {string[]} [fragments] - Fragment names (file stems under `fragments/`) this
- *   page opts into, e.g. `['postcode', 'referendum-info', 'polltracker']`. The list is
+ *   page opts into, e.g. `['postcode', 'polltracker']`. The list is
  *   page-declared, like the feature modules each page entry imports; the manifest still
  *   decides which features switch on.
  * @returns {Promise<void>}

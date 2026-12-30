@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -60,6 +61,7 @@ def apply_supplemental_legacy_elections(
     manifest_parties: list[dict[str, Any]] | None = None,
     manifest_regions_by_map_id: dict[str, list[dict[str, Any]]] | None = None,
     parliaments: set[str] | None = None,
+    source_notes: Mapping[str, str] | None = None,
 ) -> None:
     """Write result files and inject manifest entries for supplemental legacy elections.
 
@@ -82,6 +84,8 @@ def apply_supplemental_legacy_elections(
             Pass ``None`` to skip conversion and write the raw payload.
         manifest_regions_by_map_id: Region settings dict (used for legacy
             conversion).  Pass ``None`` to skip conversion.
+        parliaments: Only add entries of these parliaments; ``None`` adds all.
+        source_notes: Lowercased election name -> the source credit for its entry.
 
     Raises:
         FileNotFoundError: If a supplemental source file does not exist
@@ -162,6 +166,9 @@ def apply_supplemental_legacy_elections(
             "mapId": map_id,
             "parliament": supplemental.get("parliament", "westminster"),
         }
+        note = (source_notes or {}).get(str(supplemental["name"]).strip().lower())
+        if note:
+            supplemental_entry["sourceNote"] = note
         # A multi-member chamber (each map seat returns more than one member): drives the
         # front-end to tally members for the majority subtitle and to hide the vote columns.
         if supplemental.get("multiMember"):

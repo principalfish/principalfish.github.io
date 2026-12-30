@@ -24,8 +24,11 @@ from export.ordering import (
     reorder_manifest_entries,
     reposition_supplemental_entries,
     sort_us_chamber_entries,
+    sort_westminster_entries,
 )
 from tests.us_ev_fixtures import seed_canonical_allocations, set_model_target
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def _write_json(path: Path, payload: dict[str, Any]) -> None:
@@ -107,7 +110,7 @@ def _assert_manifest(
 
 @pytest.fixture
 def uk_page(db: Database, tmp_path: Path) -> tuple[Path, list[int]]:
-    old_westminster = db.add_map("UK Constituencies old")
+    old_westminster = db.add_map("UK Constituencies pre 2019")
     westminster = db.add_map("UK Constituencies post 2022")
     old_holyrood = db.add_map("Holyrood 2021", parliament="holyrood")
     holyrood = db.add_map("Holyrood 2026", parliament="holyrood")
@@ -244,15 +247,17 @@ def test_uk_curated_order_restoration_and_comparison_phases(
         shell["defaultElection"] = configured_default
     _write_json(output_root / "map-modes-shell.json", shell)
 
+    # Westminster's dated elections go newest first in the places they held; Holyrood
+    # and Current Parliament keep the remembered order.
     expected_ids = [
         "current-prediction",
+        "2024-general",
+        "2019-general-changed-boundaries",
         "2019-general",
-        "2017-general",
         "current-holyrood-prediction",
         "2021-holyrood",
         "current-parliament",
-        "2024-general",
-        "2019-general-changed-boundaries",
+        "2017-general",
         "2026-holyrood",
         "2021-holyrood-2026",
     ]
@@ -602,6 +607,18 @@ def test_reorder_anchor_precedence_first_comparer_and_stable_ties() -> None:
     assert {id(entry) for entry in reordered} == {id(entry) for entry in entries}
 
 
+def test_reorder_ignores_a_totals_only_comparison_when_placing_a_new_entry() -> None:
+    entries: list[dict[str, Any]] = [
+        {"id": "new-map", "comparisonElectionId": "old", "comparisonTotalsOnly": True},
+        {"id": "old"},
+        {"id": "other"},
+    ]
+
+    reordered = reorder_manifest_entries(entries, ["old", "other"])
+
+    assert [entry["id"] for entry in reordered] == ["old", "other", "new-map"]
+
+
 def test_reorder_does_not_search_later_comparers_when_first_is_new() -> None:
     entries = [
         {"id": "first-new", "comparisonElectionId": "new-baseline"},
@@ -937,6 +954,81 @@ def test_finalize_sorts_us_chambers_whatever_the_remembered_order() -> None:
             "us_house": ["2026-us-house", "2024-us-house", "2018-us-house"],
             "us_senate": ["2026-us-senate", "current-senate", "2024-us-senate"],
         }
+
+
+def test_sort_westminster_entries_newest_first_with_the_referendum_in_its_year() -> (
+    None
+):
+    entries = [
+        _entry("current-prediction", "westminster", model=True),
+        _entry("current-parliament", "westminster"),
+        _entry("1997-general", "westminster"),
+        _entry("2029-prediction", "westminster", model=True),
+        _entry("2024-general", "westminster"),
+        _entry("2019-general-changed-boundaries", "westminster"),
+        _entry("2016-holyrood", "holyrood"),
+        _entry("2021-holyrood", "holyrood"),
+        _entry("2019-general", "westminster"),
+        _entry("2015-general", "westminster"),
+        _entry("2017-general", "westminster"),
+        _entry("eu-referendum-2016", "westminster"),
+    ]
+    expected = [
+        "current-prediction",  # the forecast and the undated entry keep their slots
+        "current-parliament",
+        "2024-general",
+        "2029-prediction",  # a forecast keeps its slot even with a year in its id
+        "2019-general-changed-boundaries",  # one year: the order stays
+        "2019-general",
+        "2016-holyrood",  # Holyrood untouched, even if not newest first
+        "2021-holyrood",
+        "2017-general",
+        "eu-referendum-2016",
+        "2015-general",
+        "1997-general",
+    ]
+    for _ in range(2):
+        sort_westminster_entries(entries)
+        assert [e["id"] for e in entries] == expected
+
+
+def test_finalize_puts_old_years_and_the_referendum_in_place_on_the_real_manifest() -> (
+    None
+):
+    manifest = json.loads(
+        (REPO_ROOT / "electionmaps" / "data" / "map-modes.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    existing: list[dict[str, Any]] = manifest["elections"]
+    order = [entry["id"] for entry in existing]
+    # Years the manifest doesn't have yet, each on a map of its own, oldest first.
+    added = [
+        _entry(f"{year}-general", "westminster", type="uk_general", mapId=1000 + year)
+        for year in (1992, 1997, 2001, 2005)
+        if f"{year}-general" not in order
+    ]
+
+    ordered = finalize_manifest_order(
+        [*existing, *added], order, SUPPLEMENTAL_LEGACY_ELECTIONS
+    )
+
+    def ids(entries: list[dict[str, Any]], parliament: str) -> list[str]:
+        return [e["id"] for e in entries if e["parliament"] == parliament]
+
+    westminster = ids(ordered, "westminster")
+    assert westminster[westminster.index("2019-general") :] == [
+        "2019-general",
+        "2017-general",
+        "eu-referendum-2016",
+        "2015-general",
+        "2010-general",
+        "2005-general",
+        "2001-general",
+        "1997-general",
+        "1992-general",
+    ]
+    assert ids(ordered, "holyrood") == ids(existing, "holyrood")
 
 
 def test_finalize_is_idempotent_on_a_mixed_list_with_president_between_chambers() -> (

@@ -1,9 +1,9 @@
 <!-- Shared election-maps app markup, one copy for every page (UK at /electionmaps, US at
      /uselectionmaps). Fetched by shell-loader.js, which swaps it in for the page's
      #mapsShellMount placeholder (inside <main class="maps-wrap">) and then appends the
-     page's opt-in fragments (fragments/*.html: postcode search, referendum data info,
-     poll tracker) before the page bundle is imported — engine modules query these
-     elements at module load, so the markup must be in the DOM first.
+     page's opt-in fragments (fragments/*.html: postcode search, poll tracker) before
+     the page bundle is imported — engine modules query these elements at module load, so
+     the markup must be in the DOM first.
 
      Page-specific markup (head, header/h1, banners) stays in each page's index.html.
      The predict apply button ("Use current forecast") ships here for every page;
@@ -87,8 +87,6 @@
         </article>
       </div>
 
-      <div id="mapsChoroplethLegend" class="maps-choropleth-legend" hidden></div>
-
       <!-- The region key is placed against the map, so it never covers the notes below. -->
       <div class="maps-map-area">
         <article id="mapsRegionCard" class="maps-region-card" hidden aria-label="List seats by region">
@@ -119,6 +117,8 @@
             <button type="button" class="maps-icon-btn" data-map-action="reset-zoom" aria-label="Reset zoom">⟲</button>
             <span id="mapsZoomValue" class="maps-zoom-value">100%</span>
           </div>
+          <!-- Inside the map area, so that it never covers the notes below the map. -->
+          <div id="mapsChoroplethLegend" class="maps-choropleth-legend" hidden></div>
           <!-- Shown by dom.js renderCertaintyControls only for a saved run with seat chances. -->
           <div id="mapsCertaintyCard" class="maps-certainty-card" hidden>
             <label class="maps-certainty-toggle"><input id="mapsShadeByCertainty" type="checkbox"> Shade by certainty</label>

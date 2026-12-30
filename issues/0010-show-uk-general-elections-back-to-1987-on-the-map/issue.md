@@ -29,3 +29,4 @@ _2026-12-30 · 7 of 7 pieces done, review fixes in · PR #99 ready_
 - [x] **7/7 Put 1992 on the site** · done
   Import and export 1992, which also gives 1997 an election to compare with. Add credits for the 2010 to 2024 elections.
 - [x] **Review fixes (round 1)** · 7569385c
+- [x] **Shorter credits page** · bf231084

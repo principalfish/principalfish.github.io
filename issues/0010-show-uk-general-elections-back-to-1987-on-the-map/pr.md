@@ -7,16 +7,16 @@ Adds the general elections of 1992, 1997, 2001 and 2005 to the Westminster map, 
 - **Three new maps**, because the constituencies were different: 651 seats for 1992, 659 for 1997 and 2001, and 646 for 2005. Each file is about the size of the existing maps.
 - **Changes since the last election.** Party totals now compare across a boundary change, so 1997 compares with 1992, 2005 with 2001, and 2010 with 2005. Single seats show changes and gains only where both elections use the same map, so among the new ones only in 2001. 1992 shows no changes.
 - **More named parties:** the Referendum Party, UKIP, the Greens, Alliance and any party that won a seat. Other small parties are added together as "Others".
-- **Credits.** Every Westminster election from 1992 on has a one-line credit under the map, with a link to a new page, `electionmaps/credits.html`, that gives the sources, licences and edits.
+- **Credits.** Every Westminster election from 1992 on has a one-line credit under the map, with a link to a new page, `electionmaps/credits.html`, that lists each map's sources and licences.
 - **EU referendum:** it now sits in date order, between the 2015 and 2017 elections. Its ⓘ button is gone, as the credits page has the same links.
 - **Shading legend:** it now sits inside the map on both the UK and US pages, so it no longer covers the credit line.
 
 ## Where the data comes from
 
 - **Boundaries:** the Office for National Statistics, parlconst.org and the Boundary Commission for Scotland. A new script checks each download against a known hash before building the maps from it. The downloads are not in the repo.
-- **Results:** Parliament's election results pages. 94 errors were corrected from other sources: 81 vote figures, 8 candidates' parties and 5 missing candidates. Each correction is listed with its source.
+- **Results:** Parliament's election results pages. 94 errors were corrected from other sources: 81 vote figures, 8 candidates' parties and 5 missing candidates.
 
-The 1992 map leaves out small boundary changes made between 1983 and 1992, except around Milton Keynes. The figures still in doubt are described on the credits page.
+The 1992 map leaves out small boundary changes made between 1983 and 1992, except around Milton Keynes. The corrections, and the figures still in doubt, are listed in `data/importers/results/westminster/convert_historic_results.py`.
 
 ## Before and after merging
 

@@ -141,3 +141,4 @@
 - 2026-12-30 08:57 · show-uk-general-elections-back-to-1987-on-the-map (0010) · ready → review
 - 2026-12-30 09:17 · show-uk-general-elections-back-to-1987-on-the-map (0010) · review → ready
 - 2026-12-30 09:17 · show-uk-general-elections-back-to-1987-on-the-map (0010) · shorter credits page bf231084, PR #99 description final
+- 2026-12-30 11:08 · show-uk-general-elections-back-to-1987-on-the-map (0010) · ready → done

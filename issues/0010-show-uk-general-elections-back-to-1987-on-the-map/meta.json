@@ -3,14 +3,14 @@
   "slug": "show-uk-general-elections-back-to-1987-on-the-map",
   "title": "Show UK general elections back to 1987 on the map",
   "mode": "build",
-  "state": "ready",
+  "state": "done",
   "branch": "claude/show-uk-general-elections-back-to-1987-on-the-map-e43f27",
   "base": "master",
   "gh_issue": 95,
   "build_model": null,
   "created": "2026-12-28 21:04",
-  "updated": "2026-12-30 09:17",
-  "done": null,
+  "updated": "2026-12-30 11:08",
+  "done": "2026-12-30 11:08",
   "local": [
     {
       "kind": "session",

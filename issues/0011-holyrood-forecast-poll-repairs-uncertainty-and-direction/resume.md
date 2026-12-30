@@ -1,7 +1,7 @@
 # Resume point — read this first
 
 ## Where we are
-Pieces 1 to 11 are committed and pushed (piece 11 `eb7c3965`), master is merged in (`bfc3f360`), and live step L1 (with L1b) is done; draft PR 98 is open. The builder (session `local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8`) keeps the review copy of the site for piece 12. State `building`.
+Pieces 1 to 11 are committed and pushed (last `eb7c3965`), and master with the 1987 maps is merged in (`bfc3f360`). Live step L1 (with L1b) is done; draft PR 98 is open. The builder (session `local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8`) has a clean worktree and keeps the review copy of the site, on the merged code. State `building`.
 
 ## How it got here — decisions already answered, in order
 1. 2026-12-28 — What the site shows → forecast with ranges, and a poll tracker
@@ -24,7 +24,7 @@ Pieces 1 to 11 are committed and pushed (piece 11 `eb7c3965`), master is merged 
 - 2026-12-30 — PR 99 is merged (`95fc4eef`) → "elections are now merged, so merge in master next"
 
 ## The pending decision (exact)
-None. Piece 11 and the merge of master are pushed; piece 12 waits for Phil's go-ahead. After that: check the merge, brief Phil on piece 12 and ask whether to start it.
+Whether the builder may start piece 12 (Predict 2031). Going with it, unless Phil says otherwise: the page's heading becomes "User Input (forecast swing rule)", as on Westminster's. Not yet seen in a browser: the narrower choropleth legend beside the region key, added in the merge; put it in piece 12's manual review.
 
 ## Next
 Piece 12 (Predict 2031), then 13 (go live), then 14 (credits, on PR 99's credits page). PR 99 is merged and in this branch.

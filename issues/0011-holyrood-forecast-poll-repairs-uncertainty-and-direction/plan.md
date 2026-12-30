@@ -180,7 +180,7 @@ Rejected:
    - Files: `electionmaps/credits.html`, `map-modes-shell.json` (`creditsUrl`), importer source notes, `data/tests/test_credits_page.py`, `data/docs/database.md`; exported files
    - Asked for by Phil on 2026-12-29: "we want credit like the 1987 has added for each", as the final piece, after PR 99 is merged and in this branch.
    - What: every Holyrood election shows a source line under the map with a "Full credits" link, and the credits page covers them: results, boundaries, the polls behind the forecast, and what was edited. Chris Hanretty's credit for the 2021 result on the 2026 boundaries stays, and joins the page.
-   - Settle before it starts: whether Holyrood goes on the same credits page or its own; where the 2011, 2016, 2021 and 2026 results and the boundary shapes came from, as the input files record no source; how to credit Hanretty's repository, which states no licence.
+   - Settle before it starts: whether Holyrood goes on the same credits page or its own (the builder recommends a Holyrood section on the same page, with its title and intro widened and `test_credits_page.py` updated); where the 2011, 2016, 2021 and 2026 results and the boundary shapes came from, as the input files record no source; how to credit Hanretty's repository, which states no licence.
    - Depends on: 13, and PR 99 merged
    - Acceptance: every Holyrood election in the menu has a source line that agrees with the credits page, and every source is checked, not guessed.
    - Tests: the credits page against the stored notes; the link for each Holyrood election; no line for the forecast unless the page has one for it.

@@ -6,7 +6,7 @@
     <title>Map credits | Principal Fish</title>
     <meta
       name="description"
-      content="Sources, licences and changes for the maps of UK general elections since 1992 and the 2016 EU referendum."
+      content="Sources and licences for the maps of UK general elections since 1992 and the 2016 EU referendum."
     />
     <link rel="icon" type="image/png" href="/imgs/logo.png" />
     <script src="../site/ga-setup.js"></script>
@@ -14,53 +14,24 @@
     <link rel="stylesheet" href="../site/topbar.min.css" />
     <link rel="stylesheet" href="../site/styles.css" />
     <style>
-      .credits p,
-      .credits li,
-      .credits blockquote {
+      .credits ul {
+        padding-left: 1.2rem;
+      }
+
+      .credits ul + .section-title {
+        margin-top: 1.5rem;
+      }
+
+      .credits li {
+        margin-top: 0.6rem;
         max-width: 72ch;
         color: var(--muted);
         line-height: 1.5;
       }
 
-      .credits h3 {
-        margin-top: 1.2rem;
-        font-size: 1.05rem;
-      }
-
-      .credits ul {
-        padding-left: 1.2rem;
-      }
-
-      .credits li {
-        margin-top: 0.35rem;
-      }
-
-      .credits blockquote {
-        margin: 0.5rem 0;
-        border-left: 3px solid var(--teal);
-        padding-left: 0.75rem;
-      }
-
       .credits a {
         color: var(--teal);
         overflow-wrap: anywhere;
-      }
-
-      .credits-table {
-        overflow-x: auto;
-      }
-
-      .credits table {
-        border-collapse: collapse;
-        font-size: 0.95rem;
-      }
-
-      .credits th,
-      .credits td {
-        border-bottom: 1px solid var(--line);
-        padding: 0.45rem 0.7rem 0.45rem 0;
-        text-align: left;
-        vertical-align: top;
       }
     </style>
   </head>
@@ -71,254 +42,103 @@
         <p class="site-kicker">UK Election Maps</p>
         <h1 class="site-title">Credits</h1>
         <p class="site-lead">
-          Where the maps and results of the general elections since 1992 and the 2016 EU referendum
-          come from, and what was changed.
+          Sources for the general elections since 1992 and the 2016 EU referendum. Boundaries and
+          figures are edited.
         </p>
         <p><a class="page-link" href="./">← Back to the maps</a></p>
       </header>
 
       <section class="subpage-panel credits">
-        <h2 class="section-title">1992 to 2005: boundaries</h2>
-        <p>
-          There are three maps: one of 651 seats for 1992, one of 659 seats for 1997 and 2001, and
-          one of 646 seats for 2005. Each joins several sources.
-        </p>
-
-        <h3>England, Scotland and Wales from 1997: Office for National Statistics</h3>
-        <p>
-          641 seats on the 1997 map and 628 on the 2005 map, from
-          <a href="https://www.data.gov.uk/dataset/c6f9c53b-e2ba-487f-925e-0d8e8064651a/westminster-parliamentary-constituencies-2001-and-2005-boundaries-gb-bfe">Westminster Parliamentary Constituencies (2001 and 2005) Boundaries GB BFE</a>.
-          The 1992 map takes the coast of Great Britain and two seats, North East Milton Keynes and
-          Milton Keynes South West, from the December 2001 boundaries.
-        </p>
-        <blockquote>
-          Source: Office for National Statistics licensed under the Open Government Licence v.3.0<br />
-          Contains OS data © Crown copyright and database right 2026
-        </blockquote>
-        <p>
-          Licence:
-          <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>.
-          See also the
-          <a href="https://www.ons.gov.uk/methodology/geography/licences">ONS licences page</a>.
-        </p>
-
-        <h3>Northern Ireland, and England and Wales in 1992: parlconst.org</h3>
-        <p>
-          From parlconst.org’s
-          <a href="https://www.parlconst.org/constituency-maps">constituency maps</a>:
-        </p>
-        <ul>
+        <h2 class="section-title">Sources</h2>
+        <ul id="sources">
           <li>
-            its 1983 maps of England, Wales and Northern Ireland. The 1992 map uses the seats of
-            1983. Small boundary changes made before 1992 are not shown, except around Milton
-            Keynes;
+            <strong>1992</strong>
+            <p>
+              Boundaries:
+              <a href="https://www.parlconst.org/constituency-maps">parlconst.org</a>,
+              <a href="https://www.bcomm-scotland.independent.gov.uk/boundary-maps/boundary-maps-data-files/">Boundary Commission for Scotland</a>,
+              <a href="https://www.data.gov.uk/dataset/c6f9c53b-e2ba-487f-925e-0d8e8064651a/westminster-parliamentary-constituencies-2001-and-2005-boundaries-gb-bfe">Office for National Statistics</a>.
+            </p>
+            <p>
+              Results:
+              <a href="https://api.parliament.uk/uk-general-elections">UK Parliament</a>,
+              with corrections from Wikipedia and Richard Kimber.
+            </p>
           </li>
           <li>
-            its 1997 map of Northern Ireland, for all 18 seats there on the 1997 and 2005 maps.
-          </li>
-        </ul>
-        <blockquote>
-          The information contained within this website created by parlconst.org is licensed under
-          CC BY 4.0
-        </blockquote>
-        <p>
-          Licence: <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
-          parlconst.org credits Ordnance Survey and Ordnance Survey of Northern Ireland data as the
-          base of its maps.
-        </p>
-
-        <h3>Scotland in 1992: Boundary Commission for Scotland</h3>
-        <p>
-          All 72 seats, from the commission’s file of its 3rd review, one of its
-          <a href="https://www.bcomm-scotland.independent.gov.uk/boundary-maps/boundary-maps-data-files/">boundary data files</a>.
-          They are used under the royalty-free, perpetual licence in the terms linked from that
-          page.
-        </p>
-        <blockquote>
-          © Boundary Commission for Scotland, Local Government Boundary Commission for Scotland.
-          Contains Ordnance Survey data © Crown copyright and database rights 2013
-        </blockquote>
-
-        <h3>Changes to the shapes</h3>
-        <p>The shapes are edited, mostly to match the site’s 2010 map:</p>
-        <ul>
-          <li>Outlines are simplified, and faulty ones repaired.</li>
-          <li>
-            Islands smaller than half a square kilometre are left out. Some larger ones close to the
-            shore are merged into the coast, which can put them in the wrong seat: on the 2005 map,
-            Carna in Loch Sunart is drawn as part of Ross, Skye and Lochaber.
+            <strong>1997, 2001 and 2005</strong>
+            <p>
+              Boundaries:
+              <a href="https://www.data.gov.uk/dataset/c6f9c53b-e2ba-487f-925e-0d8e8064651a/westminster-parliamentary-constituencies-2001-and-2005-boundaries-gb-bfe">Office for National Statistics</a>,
+              <a href="https://www.parlconst.org/constituency-maps">parlconst.org</a>.
+            </p>
+            <p>
+              Results:
+              <a href="https://api.parliament.uk/uk-general-elections">UK Parliament</a>,
+              with corrections from Wikipedia,
+              <a href="http://news.bbc.co.uk/hi/english/static/vote2001/results_constituencies/">the BBC</a>
+              and
+              the House of Commons Library
+              (via <a href="https://www.politicsresources.net/area/uk/ge97.htm">politicsresources.net</a>).
+            </p>
           </li>
           <li>
-            Orkney and Shetland are moved to the sea off Aberdeenshire, and closer together than
-            they are.
+            <strong>2010 to today</strong>
+            <p>Boundaries: <a href="https://www.ordnancesurvey.co.uk/products/boundary-line">Ordnance Survey Boundary-Line</a> (Great Britain).</p>
+            <p>
+              Results: Wikipedia
+              (<a href="https://en.wikipedia.org/wiki/2010_United_Kingdom_general_election">2010</a>,
+              <a href="https://en.wikipedia.org/wiki/2015_United_Kingdom_general_election">2015</a>,
+              <a href="https://en.wikipedia.org/wiki/2017_United_Kingdom_general_election">2017</a>,
+              <a href="https://en.wikipedia.org/wiki/2019_United_Kingdom_general_election">2019</a>,
+              <a href="https://en.wikipedia.org/wiki/2024_United_Kingdom_general_election">2024</a>).
+            </p>
           </li>
-          <li>Fair Isle and North Rona are left out.</li>
           <li>
-            Lough Neagh and Strangford Lough are cut out of the seats around them, along with any
-            scraps of shore that left behind.
-          </li>
-          <li>
-            Bristol North West ends at the coast. Its real boundary runs 30&nbsp;km down the Severn.
+            <strong>2016 EU referendum</strong>
+            <p>Boundaries: <a href="https://www.ordnancesurvey.co.uk/products/boundary-line">Ordnance Survey Boundary-Line</a> (Great Britain).</p>
+            <p>
+              Results: Chris Hanretty’s
+              <a href="https://medium.com/@chrishanretty/final-estimates-of-the-leave-vote-or-areal-interpolation-and-the-uks-referendum-on-eu-membership-5490b6cab878#.4u4zxiklb">estimates</a>
+              and
+              <a href="https://dx.doi.org/10.1080/17457289.2017.1287081">the paper behind them</a>.
+            </p>
           </li>
         </ul>
-        <p>The 1992 map has some changes of its own:</p>
-        <ul>
+
+        <h2 class="section-title">Licences</h2>
+        <ul id="licences">
           <li>
-            England, Wales and Scotland are fitted to the coast of the 1997 map. Anything beyond it
-            is cut off, and gaps inside it are given to the seats beside them.
+            <strong>Office for National Statistics:</strong>
+            Source: Office for National Statistics licensed under the
+            <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v.3.0</a>.
+            Contains OS data © Crown copyright and database right 2026.
           </li>
           <li>
-            Milton Keynes and Buckingham, two seats in 1983, were three by 1992, so they are
-            rebuilt. North East Milton Keynes and Milton Keynes South West are the Office for
-            National Statistics’ shapes, kept within the two old seats. Buckingham is its 1983
-            shape less Milton Keynes South West. Slivers left between the three are shared out.
+            <strong>Ordnance Survey:</strong>
+            <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>.
+            Contains OS data © Crown copyright and database right 2026.
           </li>
-          <li>Corners are moved by up to about 10&nbsp;cm, so that shared borders meet.</li>
-        </ul>
-      </section>
-
-      <section class="subpage-panel credits">
-        <h2 class="section-title">1992 to 2005: results</h2>
-        <p>
-          The votes come from
-          <a href="https://api.parliament.uk/uk-general-elections">UK Parliament’s election results</a>.
-          Licence:
-          <a href="https://www.parliament.uk/site-information/copyright-parliament/open-parliament-licence/">Open Parliament Licence</a>.
-        </p>
-        <blockquote>
-          Contains Parliamentary information licensed under the Open Parliament Licence v3.0.
-        </blockquote>
-
-        <h3>Corrections</h3>
-        <p>Some of Parliament’s figures are wrong, and were corrected from other sources:</p>
-        <div class="credits-table">
-          <table id="corrections">
-            <thead>
-              <tr>
-                <th scope="col">Year</th>
-                <th scope="col">Vote figures corrected</th>
-                <th scope="col">Candidates’ parties corrected</th>
-                <th scope="col">Missing candidates added</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">1992</th>
-                <td>21 (Wikipedia 14, Kimber 7)</td>
-                <td>1 (Wikipedia 1)</td>
-                <td>1 (Wikipedia 1)</td>
-              </tr>
-              <tr>
-                <th scope="row">1997</th>
-                <td>44 (BBC 34, Wikipedia 10)</td>
-                <td>6 (BBC 6)</td>
-                <td>4 (Wikipedia 3, BBC 1)</td>
-              </tr>
-              <tr>
-                <th scope="row">2001</th>
-                <td>9 (Wikipedia 7, BBC 2)</td>
-                <td>0</td>
-                <td>0</td>
-              </tr>
-              <tr>
-                <th scope="row">2005</th>
-                <td>7 (Wikipedia 5, Commons Library 1, Published total 1)</td>
-                <td>1 (Wikipedia 1)</td>
-                <td>0</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <ul>
           <li>
-            <strong>Wikipedia:</strong> the seat’s page, licensed under
+            <strong>parlconst.org:</strong>
+            <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+            Based on Ordnance Survey and Ordnance Survey of Northern Ireland data.
+          </li>
+          <li>
+            <strong>Boundary Commission for Scotland:</strong>
+            © Boundary Commission for Scotland, Local Government Boundary Commission for Scotland.
+            Contains Ordnance Survey data © Crown copyright and database rights 2013.
+          </li>
+          <li>
+            <strong>UK Parliament:</strong>
+            Contains Parliamentary information licensed under the
+            <a href="https://www.parliament.uk/site-information/copyright-parliament/open-parliament-licence/">Open Parliament Licence v3.0</a>.
+          </li>
+          <li>
+            <strong>Wikipedia:</strong>
             <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
           </li>
-          <li>
-            <strong>BBC:</strong> the seat’s page in the BBC’s
-            <a href="http://news.bbc.co.uk/hi/english/static/vote2001/results_constituencies/">Vote 2001</a>,
-            which gives 1997 as well.
-          </li>
-          <li>
-            <strong>Kimber:</strong> the 1992 results in Richard Kimber’s Political Science
-            Resources.
-          </li>
-          <li>
-            <strong>Commons Library:</strong> worked out from the House of Commons Library’s
-            results, as republished at
-            <a href="https://www.politicsresources.net/area/uk/ge97.htm">politicsresources.net</a>
-            and its sister pages.
-          </li>
-          <li>
-            <strong>Published total:</strong> the figure that brings the party’s national total to
-            the published one.
-          </li>
         </ul>
-        <p>
-          Candidates outside the parties named on the maps are added together as “Others”,
-          apart from a winning independent or Speaker.
-        </p>
-        <p>
-          Every correction is listed in
-          <a href="https://github.com/principalfish/principalfish.github.io/blob/master/data/importers/results/westminster/convert_historic_results.py">the full table</a>.
-        </p>
-        <p>
-          Some other figures are doubtful and are left as Parliament has them. In
-          <span id="doubtful-seats">23</span> seats across the four elections, the votes of the
-          candidates added together as “Others” may be out by up to 500, or by 1,996 in Mid Ulster
-          in 1992.
-        </p>
-        <p>
-          1992 has more doubts. Thirty figures for the parties named on the maps are probably
-          wrong, but correcting them all would take the national totals further from the published
-          ones. Walthamstow lacks a Green candidate, and the Alliance vote in South Antrim may be
-          20 too high.
-        </p>
-      </section>
-
-      <section class="subpage-panel credits" id="since-2010">
-        <h2 class="section-title">2010 to today, and the EU referendum</h2>
-        <p>This covers:</p>
-        <ul>
-          <li>the general elections of 2010, 2015, 2017, 2019 and 2024;</li>
-          <li>2019 (changed boundaries), the 2019 election on the boundaries used in 2024;</li>
-          <li>the current parliament, which is the 2024 result with the by-elections since;</li>
-          <li>the 2016 EU referendum.</li>
-        </ul>
-
-        <h3>Election figures: Wikipedia</h3>
-        <p>
-          The election figures, by-elections included, come from Wikipedia. Its articles on the
-          general elections:
-          <a href="https://en.wikipedia.org/wiki/2010_United_Kingdom_general_election">2010</a>,
-          <a href="https://en.wikipedia.org/wiki/2015_United_Kingdom_general_election">2015</a>,
-          <a href="https://en.wikipedia.org/wiki/2017_United_Kingdom_general_election">2017</a>,
-          <a href="https://en.wikipedia.org/wiki/2019_United_Kingdom_general_election">2019</a>
-          and
-          <a href="https://en.wikipedia.org/wiki/2024_United_Kingdom_general_election">2024</a>.
-          Licence:
-          <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
-        </p>
-
-        <h3>Referendum figures: Chris Hanretty</h3>
-        <p>
-          The EU referendum figures are Chris Hanretty’s
-          <a href="https://medium.com/@chrishanretty/final-estimates-of-the-leave-vote-or-areal-interpolation-and-the-uks-referendum-on-eu-membership-5490b6cab878#.4u4zxiklb">estimates of the Leave vote</a>.
-          His paper is
-          <a href="https://dx.doi.org/10.1080/17457289.2017.1287081">“Areal interpolation and the UK’s referendum on EU membership”</a>,
-          <em>Journal of Elections, Public Opinion and Parties</em>.
-        </p>
-
-        <h3>Boundaries of England, Scotland and Wales: Ordnance Survey</h3>
-        <p>
-          The boundaries of England, Scotland and Wales come from Ordnance Survey’s Boundary-Line.
-          Licence:
-          <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>.
-        </p>
-        <blockquote>Contains OS data © Crown copyright and database right 2026</blockquote>
-
-        <h3>Changes</h3>
-        <p>The figures and the shapes are edited.</p>
       </section>
     </main>
     <script type="module" src="../site/topbar.min.js"></script>

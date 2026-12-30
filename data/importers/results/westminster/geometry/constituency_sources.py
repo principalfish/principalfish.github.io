@@ -24,13 +24,14 @@ Licences and the credits they ask for:
 
 * ONS: Open Government Licence v3.0. "Source: Office for National Statistics licensed
   under the Open Government Licence v.3.0" and "Contains OS data © Crown copyright and
-  database right [year]".
+  database right [year]". Its terms: https://www.ons.gov.uk/methodology/geography/licences.
 * parlconst.org: CC BY 4.0, crediting parlconst.org as the source. Its own base is
   Ordnance Survey and Ordnance Survey of Northern Ireland data.
 * Boundary Commission for Scotland: a royalty-free, perpetual licence to use the
   intellectual property in its "Historical Electoral Data". "© Boundary Commission for
   Scotland, Local Government Boundary Commission for Scotland. Contains Ordnance Survey
-  data © Crown copyright and database rights 2013".
+  data © Crown copyright and database rights 2013". The terms are linked from
+  https://www.bcomm-scotland.independent.gov.uk/boundary-maps/boundary-maps-data-files/.
 
 Each download is pinned by its SHA-256. If a publisher changes a file, look at what
 changed before updating the hash: the seat counts and names below were checked against

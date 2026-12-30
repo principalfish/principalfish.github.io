@@ -216,9 +216,9 @@ on where it left off:
 
 The converter puts right the errors listed in its `VOTE_CORRECTIONS`, `PARTY_CORRECTIONS` and
 `MISSING_CANDIDATES`, and writes nothing if the seats each party won don't match the published
-totals. Sources, licences and the number of corrections are on the
-[credits page](../../electionmaps/credits.html): after changing a correction, update it too (a
-test compares them).
+totals. The [credits page](../../electionmaps/credits.html) names the sources of the corrections
+for each map: update it only when a correction adds a source there or removes the last use of one
+(a test compares them).
 
 ### Westminster credit lines
 

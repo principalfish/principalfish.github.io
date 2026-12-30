@@ -1,21 +1,46 @@
-"""Checks that the UK maps' credits page agrees with the tables it summarises."""
+"""Checks that the UK maps' credits page names every source and required credit."""
 
 from __future__ import annotations
 
 import json
 import re
-from collections import Counter
-from collections.abc import Iterable
 from pathlib import Path
 
 import pytest
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 
 from importers.results.westminster import convert_historic_results as converter
-from importers.results.westminster.geometry import constituency_sources
 
 PAGE_DIR = Path(__file__).resolve().parents[2] / "electionmaps"
-YEARS = (1992, 1997, 2001, 2005)
+
+# How the page names each source in the converter's correction tables. "Published total"
+# is worked out from national totals, so it is no source to credit.
+CORRECTION_CREDITS = {
+    "Wikipedia": "Wikipedia",
+    "BBC": "the BBC",
+    "Kimber": "Richard Kimber",
+    "Commons Library": "the House of Commons Library (via politicsresources.net)",
+}
+UNCREDITED = {"Published total"}
+
+OGL = "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+ONS = "Office for National Statistics"
+PARLCONST = "parlconst.org"
+SCOTLAND = "Boundary Commission for Scotland"
+BOUNDARY_LINE = "Ordnance Survey Boundary-Line"
+BOUNDARY_LINE_PAGE = "https://www.ordnancesurvey.co.uk/products/boundary-line"
+ONS_PAGE = (
+    "https://www.data.gov.uk/dataset/c6f9c53b-e2ba-487f-925e-0d8e8064651a/"
+    "westminster-parliamentary-constituencies-2001-and-2005-boundaries-gb-bfe"
+)
+PARLCONST_PAGE = "https://www.parlconst.org/constituency-maps"
+SCOTLAND_PAGE = (
+    "https://www.bcomm-scotland.independent.gov.uk/boundary-maps/"
+    "boundary-maps-data-files/"
+)
+PARLIAMENT_PAGE = "https://api.parliament.uk/uk-general-elections"
+BBC_PAGE = "http://news.bbc.co.uk/hi/english/static/vote2001/results_constituencies/"
+REPUBLISHER_PAGE = "https://www.politicsresources.net/area/uk/ge97.htm"
 
 
 @pytest.fixture(scope="module")
@@ -24,166 +49,204 @@ def page() -> BeautifulSoup:
     return BeautifulSoup(html, "html.parser")
 
 
-def _text(page: BeautifulSoup) -> str:
-    return " ".join(page.get_text(" ").split())
+def _text(tag: Tag) -> str:
+    return " ".join(tag.get_text().split())
 
 
-def _count(sources: Iterable[str]) -> str:
-    """A table cell: the number of corrections, then how many came from each source."""
-    by_source = Counter(sources)
-    if not by_source:
-        return "0"
-    parts = (f"{source} {count}" for source, count in by_source.most_common())
-    return f"{by_source.total()} ({', '.join(parts)})"
+def _item(page: BeautifulSoup, list_id: str, label: str) -> Tag:
+    """The entry of a list on the page that starts with ``label`` in bold."""
+    for item in page.select(f"#{list_id} > li"):
+        if item.strong is not None and _text(item.strong) == label:
+            return item
+    raise AssertionError(f"no {label!r} in #{list_id}")
 
 
-def _sources(year: int) -> tuple[list[str], list[str], list[str]]:
-    """The source of each vote correction, party correction and added candidate."""
-    return (
-        [
-            source
-            for (when, _), votes in converter.VOTE_CORRECTIONS.items()
-            for _, _, source in votes.values()
-            if when == year
-        ],
-        [
-            source
-            for (when, _), parties in converter.PARTY_CORRECTIONS.items()
-            for _, _, source in parties.values()
-            if when == year
-        ],
-        [
-            source
-            for (when, _), (_, source) in converter.MISSING_CANDIDATES.items()
-            if when == year
-        ],
-    )
+def _correction_sources(years: tuple[int, ...]) -> set[str]:
+    """The sources of every correction the converter makes to those years."""
+    used: set[str] = set()
+    for (year, _), votes in converter.VOTE_CORRECTIONS.items():
+        if year in years:
+            used.update(source for _, _, source in votes.values())
+    for (year, _), parties in converter.PARTY_CORRECTIONS.items():
+        if year in years:
+            used.update(source for _, _, source in parties.values())
+    for (year, _), (_, source) in converter.MISSING_CANDIDATES.items():
+        if year in years:
+            used.add(source)
+    return used
 
 
-def test_the_corrections_table_matches_the_converter(page: BeautifulSoup) -> None:
-    rows = [
-        [cell.get_text(strip=True) for cell in row(["th", "td"])]
-        for row in page.select("#corrections tbody tr")
-    ]
-    assert rows == [
-        [str(year), *(_count(sources) for sources in _sources(year))] for year in YEARS
-    ]
-
-
-def test_every_source_of_a_correction_is_explained(page: BeautifulSoup) -> None:
-    used = {source for year in YEARS for kind in _sources(year) for source in kind}
-    explained = {
-        label.get_text().removesuffix(":") for label in page.select("li > strong")
-    }
-    assert explained == used
-
-
-def test_the_doubtful_seats_match_the_converters_list(page: BeautifulSoup) -> None:
-    listed = " ".join((converter.__doc__ or "").split())
-    seats = 0
-    for year in YEARS:
-        match = re.search(rf"- {year}: ([^.]+)\.", listed)
-        assert match is not None
-        seats += len(match[1].split(","))
-    shown = page.select_one("#doubtful-seats")
-    assert shown is not None and shown.get_text() == str(seats)
-
-
-def test_the_seat_counts_match_the_map_recipes(page: BeautifulSoup) -> None:
-    text = _text(page)
-    first, second = (constituency_sources.RECIPES[year] for year in (1997, 2005))
-    assert f"one of {first.seats} seats for 1997 and 2001" in text
-    assert f"one of {second.seats} seats for 2005" in text
-    assert (
-        f"{first.gb_seats} seats on the 1997 map and {second.gb_seats} on the" in text
-    )
-    assert f"all {len(constituency_sources.NI_SEAT_NAMES)} seats there" in text
-    results_1992 = json.loads(
-        (converter.INPUTS_DIR / "1992election.json").read_text(encoding="utf-8")
-    )
-    assert f"one of {len(results_1992)} seats for 1992" in text
-    assert f"All {constituency_sources.SCOTLAND_1983_SEATS} seats, from the" in text
-
-
-def test_the_scottish_commission_gets_its_exact_credit(page: BeautifulSoup) -> None:
-    quotes = [" ".join(quote.get_text().split()) for quote in page("blockquote")]
-    assert (
-        "© Boundary Commission for Scotland, Local Government Boundary Commission for "
-        "Scotland. Contains Ordnance Survey data © Crown copyright and database rights "
-        "2013"
-    ) in quotes
-
-
-def test_the_other_1992_doubts_match_the_converters_list(page: BeautifulSoup) -> None:
-    listed = " ".join((converter.__doc__ or "").split())
-    text = _text(page)
-    for in_converter, on_page in (
-        (
-            "Thirty 1992 figures in named parties",
-            "Thirty figures for the parties named",
-        ),
-        ("by 1,996 in Mid Ulster", "by 1,996 in Mid Ulster"),
-        ("Walthamstow lacks a Green", "Walthamstow lacks a Green"),
-        ("Alliance vote may be 20 too high", "in South Antrim may be 20 too high"),
-    ):
-        assert in_converter in listed
-        assert on_page in text
-
-
-def test_the_later_maps_credit_their_sources(
-    page: BeautifulSoup,
+@pytest.mark.parametrize(
+    ("label", "years"),
+    [("1992", (1992,)), ("1997, 2001 and 2005", (1997, 2001, 2005))],
+)
+def test_each_map_names_the_sources_of_its_corrections(
+    page: BeautifulSoup, label: str, years: tuple[int, ...]
 ) -> None:
-    section = page.select_one("#since-2010")
-    assert section is not None
-    text = " ".join(section.get_text(" ").split())
-    assert "2010, 2015, 2017, 2019 and 2024" in text
-    for covered in ("changed boundaries", "current parliament", "2016 EU referendum"):
-        assert covered in text
-    assert "The election figures, by-elections included, come from Wikipedia." in text
-    licence = "https://creativecommons.org/licenses/by-sa/4.0/"
-    assert section.select_one(f'a[href="{licence}"]') is not None
-    for year in (2010, 2015, 2017, 2019, 2024):
-        article = (
+    text = _text(_item(page, "sources", label))
+    match = re.search(r"with corrections from (.+)\.$", text)
+    assert match is not None
+    named = re.split(r", | and ", match[1])
+    used = _correction_sources(years) - UNCREDITED
+    assert sorted(named) == sorted(CORRECTION_CREDITS[source] for source in used)
+
+
+def test_the_correction_groups_cover_every_corrected_year() -> None:
+    tables = (
+        converter.VOTE_CORRECTIONS,
+        converter.PARTY_CORRECTIONS,
+        converter.MISSING_CANDIDATES,
+    )
+    assert {year for table in tables for year, _ in table} == {1992, 1997, 2001, 2005}
+
+
+@pytest.mark.parametrize(
+    ("label", "boundaries", "results"),
+    [
+        ("1992", f"{PARLCONST}, {SCOTLAND}, {ONS}", "UK Parliament"),
+        ("1997, 2001 and 2005", f"{ONS}, {PARLCONST}", "UK Parliament"),
+        (
+            "2010 to today",
+            f"{BOUNDARY_LINE} (Great Britain)",
+            "Wikipedia (2010, 2015, 2017, 2019, 2024)",
+        ),
+        (
+            "2016 EU referendum",
+            f"{BOUNDARY_LINE} (Great Britain)",
+            "Chris Hanretty’s estimates and the paper behind them",
+        ),
+    ],
+)
+def test_each_map_names_its_sources(
+    page: BeautifulSoup, label: str, boundaries: str, results: str
+) -> None:
+    item = _item(page, "sources", label)
+    lines = [_text(line) for line in item("p")]
+    assert len(lines) == 2
+    assert lines[0] == f"Boundaries: {boundaries}."
+    assert lines[1].startswith(f"Results: {results}")
+
+
+def test_the_page_covers_no_other_maps(page: BeautifulSoup) -> None:
+    assert len(page.select("#sources > li")) == 4
+
+
+def _links(page: BeautifulSoup, label: str) -> dict[str, str]:
+    """Where each link of a map's sources goes, by its text."""
+    links = _item(page, "sources", label).select("a")
+    return {_text(link): str(link["href"]) for link in links}
+
+
+def test_the_sources_are_linked(page: BeautifulSoup) -> None:
+    assert _links(page, "1992") == {
+        PARLCONST: PARLCONST_PAGE,
+        SCOTLAND: SCOTLAND_PAGE,
+        ONS: ONS_PAGE,
+        "UK Parliament": PARLIAMENT_PAGE,
+    }
+    assert _links(page, "1997, 2001 and 2005") == {
+        ONS: ONS_PAGE,
+        PARLCONST: PARLCONST_PAGE,
+        "UK Parliament": PARLIAMENT_PAGE,
+        "the BBC": BBC_PAGE,
+        "politicsresources.net": REPUBLISHER_PAGE,
+    }
+    articles = {
+        str(year): (
             f"https://en.wikipedia.org/wiki/{year}_United_Kingdom_general_election"
         )
-        link = section.select_one(f'a[href="{article}"]')
-        assert link is not None and link.get_text() == str(year)
-    assert (
-        "England, Scotland and Wales come from Ordnance Survey’s Boundary-Line." in text
-    )
-    assert section.select_one('a[href*="/open-government-licence/version/3/"]')
-    assert "Contains OS data © Crown copyright and database right 2026" in text
-    assert "The figures and the shapes are edited." in text
-    assert "The EU referendum figures are Chris Hanretty’s" in text
+        for year in (2010, 2015, 2017, 2019, 2024)
+    }
+    assert _links(page, "2010 to today") == {
+        BOUNDARY_LINE: BOUNDARY_LINE_PAGE,
+        **articles,
+    }
     # Hanretty's estimates and the paper on how he made them.
-    hanretty_links = {
-        (
+    assert _links(page, "2016 EU referendum") == {
+        BOUNDARY_LINE: BOUNDARY_LINE_PAGE,
+        "estimates": (
             "https://medium.com/@chrishanretty/final-estimates-of-the-leave-vote-or-"
             "areal-interpolation-and-the-uks-referendum-on-eu-membership-5490b6cab878"
             "#.4u4zxiklb"
         ),
-        "https://dx.doi.org/10.1080/17457289.2017.1287081",
+        "the paper behind them": "https://dx.doi.org/10.1080/17457289.2017.1287081",
     }
-    assert hanretty_links <= {str(link["href"]) for link in section.select("a[href]")}
-    # Where Northern Ireland's shapes on these maps came from is not stated.
-    assert "Northern Ireland" not in text
 
 
-def test_parliament_and_ons_get_their_credits(page: BeautifulSoup) -> None:
-    quotes = [" ".join(quote.get_text(" ").split()) for quote in page("blockquote")]
-    assert (
-        "Contains Parliamentary information licensed under the Open Parliament Licence "
-        "v3.0."
-    ) in quotes
-    assert (
-        "Source: Office for National Statistics licensed under the Open Government "
-        "Licence v.3.0 Contains OS data © Crown copyright and database right 2026"
-    ) in quotes
-    # Once under the ONS maps, once under the Ordnance Survey ones.
-    licence = (
-        "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
-    )
-    assert len(page.select(f'a[href="{licence}"]')) == 2
+@pytest.mark.parametrize(
+    ("label", "credit", "licence"),
+    [
+        (
+            ONS,
+            (
+                "Source: Office for National Statistics licensed under the Open Government "
+                "Licence v.3.0. Contains OS data © Crown copyright and database right 2026."
+            ),
+            OGL,
+        ),
+        (
+            "Ordnance Survey",
+            (
+                "Open Government Licence v3.0. Contains OS data © Crown copyright and "
+                "database right 2026."
+            ),
+            OGL,
+        ),
+        (
+            PARLCONST,
+            (
+                "CC BY 4.0. Based on Ordnance Survey and Ordnance Survey of Northern "
+                "Ireland data."
+            ),
+            "https://creativecommons.org/licenses/by/4.0/",
+        ),
+        (
+            SCOTLAND,
+            (
+                "© Boundary Commission for Scotland, Local Government Boundary Commission "
+                "for Scotland. Contains Ordnance Survey data © Crown copyright and database "
+                "rights 2013."
+            ),
+            None,
+        ),
+        (
+            "UK Parliament",
+            (
+                "Contains Parliamentary information licensed under the Open Parliament "
+                "Licence v3.0."
+            ),
+            (
+                "https://www.parliament.uk/site-information/copyright-parliament/"
+                "open-parliament-licence/"
+            ),
+        ),
+        (
+            "Wikipedia",
+            "CC BY-SA 4.0.",
+            "https://creativecommons.org/licenses/by-sa/4.0/",
+        ),
+    ],
+)
+def test_each_source_gets_its_exact_credit_and_licence(
+    page: BeautifulSoup, label: str, credit: str, licence: str | None
+) -> None:
+    item = _item(page, "licences", f"{label}:")
+    assert _text(item) == f"{label}: {credit}"
+    links = [link["href"] for link in item.select("a")]
+    assert links == ([] if licence is None else [licence])
+
+
+def test_the_page_says_that_the_maps_are_edited(page: BeautifulSoup) -> None:
+    lead = page.select_one(".site-lead")
+    assert lead is not None
+    assert "Boundaries and figures are edited." in _text(lead)
+
+
+def test_the_origin_of_later_northern_ireland_shapes_is_not_stated(
+    page: BeautifulSoup,
+) -> None:
+    for label in ("2010 to today", "2016 EU referendum"):
+        assert "Northern Ireland" not in _text(_item(page, "sources", label))
 
 
 def test_no_open_question_is_left_on_the_page(page: BeautifulSoup) -> None:

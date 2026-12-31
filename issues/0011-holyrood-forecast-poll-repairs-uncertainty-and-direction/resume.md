@@ -25,7 +25,7 @@ Pieces 1 to 11 are committed and pushed (last `eb7c3965`), and master with the 1
 - 2026-12-30 — Choropleth legend beside the region key, and starting piece 12 → "loks good approve continue" (this piece only; no live steps)
 
 ## The pending decision (exact)
-None. Piece 12 is approved (Phil, 2026-12-31: "looks good"; "Yes, do both") and committed as `aa4a20e8`. Piece 13 (exact forecast button, list-seat order) is started; no live steps.
+Piece 13 is built, checked and reviewed, uncommitted in the builder's worktree. Phil to approve the commit, and say whether to fix the two trivial re-check findings first (`findings.md`, piece 13).
 
 ## Next
 Piece 13 (exact forecast button and list-seat order), 14 (go live), 15 (credits, on PR 99's credits page). PR 99 is merged and in this branch.

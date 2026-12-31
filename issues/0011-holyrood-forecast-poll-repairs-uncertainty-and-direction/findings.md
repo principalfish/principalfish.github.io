@@ -201,3 +201,22 @@
 | round | coverage | low | defect | dropped | - | `electionmaps/data/results/holyrood-prediction.json` | Duplicate of the line above, with wrong figures |
 | round | coverage | low | test | dropped | - | `data/tests/test_swing.py:416` | The loose check of `map-modes.json` is deliberate until the export |
 | re-check | verify | low | test | noticed | open | plan, piece 13 | Go-live acceptance does not compare "Use current forecast" with the new forecast |
+
+## piece 13 · 2026-12-31 · "Use current forecast" gives the forecast exactly
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | docs | medium | docs | verified | fixed | `data/console/templates/holyrood_output_detail.html:71` | The page said a list seat's number is only the order won |
+| round | coverage | medium | test | verified | fixed | `data/export/export_elections.py:1119` | Swings on the current-simulation export were not asserted |
+| round | coverage | medium | test | verified | fixed | `electionmapslogic/features/predict.js:967` | Emptying an aggregate-row cell under a loaded forecast was untested |
+| round | coverage | low | test | verified | fixed | `electionmapslogic/tests/predict-forecast.test.js:199` | The edited party's swing was not asserted after an aggregate edit |
+| round | docs | low | docs | verified | fixed | `data/models/support/public_uncertainty.py:5` | The publish whitelist did not name the swings |
+| round | docs | low | docs | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:121` | The module header left out `swings` |
+| round | docs | low | docs | verified | fixed | `data/docs/console.md:194` | The table of Holyrood figures had no `swings` row |
+| round | docs | low | docs | verified | fixed | `data/models/holyrood/holyrood_uncertainty.py:411` | Stale list-seat sentence |
+| round | docs | low | docs | verified | fixed | `electionmapslogic/features/predict.js:648` | `modelledPartyKeys` comment left out loaded forecasts |
+| round | coverage | low | test | verified | fixed | `electionmapslogic/features/predict.js:673` | No case for every party at 0, or for the console preview's swings line and size |
+| round | correctness | low | cleanup | verified | fixed | `electionmapslogic/features/predict.js:1138` | Edited comment lines ran past 100 columns |
+| round | correctness | low | cleanup | dropped | - | `electionmaps/data/map-modes.json` | The manifest lacks Holyrood's seat rule: the export that turns the page on brings it |
+| re-check | correctness | trivial | docs | verified | open | `data/tests/test_console_holyrood_uncertainty.py:475` | A test comment still calls a list seat's number only an order |
+| re-check | correctness | trivial | cleanup | verified | open | `data/tests/test_forecast_swings.py:6` | A docstring line is 101 columns |

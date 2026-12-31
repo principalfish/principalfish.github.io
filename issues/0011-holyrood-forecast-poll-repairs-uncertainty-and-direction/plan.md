@@ -212,7 +212,7 @@ Rejected:
 - [x] 9. Console pages traced
 - [x] 10. Page checked with Holyrood data
 - [x] 11. Ranges by ballot equal the run's own simulations
-- [ ] 12. Predict 2031 matches the forecast's rule
+- [x] 12. Predict 2031 matches the forecast's rule
 - [ ] 13. The forecast button gives the forecast's seats
 - [ ] 14. Forecast live on the branch (L2, L3, L4)
 - [ ] 15. Every Holyrood election credited (L5, L6)
@@ -265,3 +265,4 @@ After each piece: `./check.sh` from the repo root, `git diff --check`, and `npm 
 - Piece 12, paused for Phil's review (2026-12-30). Outside the file list: `dom.js` (one comment), `data/tests/test_swing.py` and `test_export_manifest.py`, a new shared fixture `holyrood-swing-rule.json`, `data/docs/models.md`. Open point: "Use current forecast" gives the forecast's seats today, but not for every forecast, as the page works back from final regional shares (the acceptance line assumed only rounding could differ). Westminster's button is 10 constituencies out on the committed data.
 - For piece 14 (go live), rehearsed on a scratch copy with the merged code: L2 adds 6 polls a ballot and corrects ids 1092 and 1093; L3 wrote 188 dates in 2.5 minutes; L4 changes `map-modes.json` and every past Holyrood result file. The forecast view marks list seats as gains where only their order differs from 2026 (38 marked, against 7 real on the same result in Predict).
 - 2026-12-31: piece 12 approved by Phil ("looks good"; "Yes, do both"). Its open point became piece 13, so go live is 14 and credits 15; earlier notes use the old numbers.
+- Piece 12 committed as `aa4a20e8` and pushed (2026-12-31, Phil: "looks good"; "Yes, do both" to committing it and making the forecast button exact next). Its button finding stays open in `findings.md`, for the new piece before go-live.

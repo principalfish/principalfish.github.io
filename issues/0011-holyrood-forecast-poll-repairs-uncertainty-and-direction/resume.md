@@ -25,10 +25,10 @@ Pieces 1 to 11 are committed and pushed (last `eb7c3965`), and master with the 1
 - 2026-12-30 — Choropleth legend beside the region key, and starting piece 12 → "loks good approve continue" (this piece only; no live steps)
 
 ## The pending decision (exact)
-None. Piece 12 is approved (Phil, 2026-12-31: "looks good"; "Yes, do both") and being committed. The new piece 13 (exact forecast button, list-seat order) follows it, before go-live.
+None. Piece 12 is approved (Phil, 2026-12-31: "looks good"; "Yes, do both") and committed as `aa4a20e8`. Piece 13 (exact forecast button, list-seat order) is started; no live steps.
 
 ## Next
-Piece 12 commit, then 13 (exact forecast button and list-seat order), 14 (go live), 15 (credits, on PR 99's credits page). PR 99 is merged and in this branch.
+Piece 13 (exact forecast button and list-seat order), 14 (go live), 15 (credits, on PR 99's credits page). PR 99 is merged and in this branch.
 
 At the end of the branch: regenerate Westminster's `uncertainty_validation_report.json`, with its own go-ahead.
 

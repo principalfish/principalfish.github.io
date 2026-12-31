@@ -391,6 +391,196 @@ describe("FPTPPredict with Westminster's swing rule", () => {
   });
 });
 
+describe("AMSPredict with Holyrood's swing rule", () => {
+  // The shipped Holyrood settings, so the thresholds and tabs are the ones the page uses.
+  const { predict } = JSON.parse(
+    readFileSync(new URL("../../electionmaps/data/map-modes-shell.json", import.meta.url), "utf8"),
+  ).parliamentFeatures.holyrood;
+  // Expected votes and list winners come from the forecast's own project_constituency_seats
+  // and project_list_seats (data/tests/test_swing.py recomputes them).
+  const fixture = JSON.parse(
+    readFileSync(new URL("fixtures/holyrood-swing-rule.json", import.meta.url), "utf8"),
+  );
+  const leader = (votes) => Object.keys(votes).reduce((a, b) => (votes[b] > votes[a] ? b : a));
+  const constituencies = (seats) => seats.filter((seat) => !Seat.isList(seat));
+  const listSeats = (seats, region) =>
+    seats.filter((seat) => Seat.isList(seat) && seat.region === region);
+  const winnersOf = (seats) => seats.map((seat) => seat.winner);
+  const results = (seats) => seats.map(({ seat, votes, winner }) => ({ seat, votes, winner }));
+
+  beforeEach(() => {
+    state.comparisonElectionData = {
+      currentSeats: [
+        ...fixture.constituencies.map(
+          ({ seat, region, votes }) => new Seat({ seat, region, winner: leader(votes), votes }),
+        ),
+        ...fixture.lists.flatMap(({ region, name, votes, baselineWinners }) =>
+          baselineWinners.map(
+            (winner, i) => new Seat({ seat: `${name} List ${i + 1}`, region, winner, votes }),
+          ),
+        ),
+      ],
+    };
+    state.currentRegionLabelsByKey = new Map(
+      fixture.lists.map(({ region, name }) => [region, name]),
+    );
+  });
+
+  const enterSwings = (model, tab, swingsByRegion) => {
+    model.setActiveTab(tab);
+    Object.entries(swingsByRegion).forEach(([regionKey, swings]) => {
+      Object.entries(swings).forEach(([partyKey, swing]) => {
+        model.setShare(regionKey, partyKey, model.getBaseline(regionKey, partyKey) + swing);
+      });
+    });
+  };
+  const projectFixture = () => {
+    const model = new AMSPredict(2031, predict);
+    model.setAggregateExpanded(true);
+    enterSwings(model, "constituency", fixture.swings.constituency);
+    enterSwings(model, "list", fixture.swings.list);
+    return model.project();
+  };
+  const expectVotes = (seat, expected) => {
+    expect(Object.keys(seat.votes).sort()).toEqual(Object.keys(expected).sort());
+    Object.entries(expected).forEach(([partyKey, votes]) => {
+      // The fixture holds whole votes.
+      expect(Math.abs(seat.votes[partyKey] - votes)).toBeLessThanOrEqual(0.5 + 1e-6);
+    });
+  };
+
+  it("gives the forecast model's votes in every constituency", () => {
+    const projected = constituencies(projectFixture());
+
+    expect(projected).toHaveLength(fixture.constituencies.length);
+    projected.forEach((seat, i) => {
+      expect(seat.seat).toBe(fixture.constituencies[i].seat);
+      expectVotes(seat, fixture.constituencies[i].projected);
+      expect(seat.winner).toBe(leader(fixture.constituencies[i].projected));
+    });
+  });
+
+  it("gives the forecast model's list votes and list seat counts in every region", () => {
+    const projected = projectFixture();
+
+    fixture.lists.forEach(({ region, projected: votes, winners }) => {
+      const seats = listSeats(projected, region);
+      seats.forEach((seat) => {
+        expectVotes(seat, votes);
+      });
+      expect(winnersOf(seats).sort()).toEqual([...winners].sort());
+    });
+  });
+
+  it("reproduces the baseline result exactly when nothing is entered", () => {
+    expect(results(new AMSPredict(2031, predict).project())).toEqual(
+      results(state.comparisonElectionData.currentSeats),
+    );
+  });
+
+  it("leaves list votes alone when only the constituency ballot is edited", () => {
+    const model = new AMSPredict(2031, predict);
+    model.setAggregateExpanded(true);
+    enterSwings(model, "constituency", fixture.swings.constituency);
+    const projected = model.project();
+
+    fixture.lists.forEach(({ region, votes }) => {
+      listSeats(projected, region).forEach((seat) => {
+        expectVotes(seat, votes);
+      });
+    });
+  });
+
+  it("leaves constituency seats alone when only the list ballot is edited", () => {
+    const model = new AMSPredict(2031, predict);
+    model.setAggregateExpanded(true);
+    enterSwings(model, "list", fixture.swings.list);
+    const projected = model.project();
+
+    const baseline = constituencies(state.comparisonElectionData.currentSeats);
+    expect(winnersOf(constituencies(projected))).toEqual(winnersOf(baseline));
+    constituencies(projected).forEach((seat, index) => {
+      expectVotes(seat, baseline[index].votes);
+    });
+    fixture.lists.forEach(({ region, projected: votes }) => {
+      listSeats(projected, region).forEach((seat) => {
+        expectVotes(seat, votes);
+      });
+    });
+  });
+
+  it("keeps every list seat's party when only the order of winners differs", () => {
+    const model = new AMSPredict(2031, predict);
+    // One point changes some votes but no region's totals.
+    model.setActiveTab("list");
+    model.setShare("glasgow", "libdems", model.getBaseline("glasgow", "libdems") + 1);
+    const projected = model.project();
+
+    fixture.lists.forEach(({ region, baselineWinners }) => {
+      expect(winnersOf(listSeats(projected, region))).toEqual(baselineWinners);
+    });
+  });
+
+  it("changes only as many list seats as a region's parties gain", () => {
+    const projected = projectFixture();
+
+    fixture.lists.forEach(({ region, baselineWinners, winners }) => {
+      const unmatched = [...baselineWinners];
+      const gains = winners.filter((winner) => {
+        const index = unmatched.indexOf(winner);
+        if (index >= 0) unmatched.splice(index, 1);
+        return index < 0;
+      });
+      const after = winnersOf(listSeats(projected, region));
+      const changed = after.filter((winner, i) => winner !== baselineWinners[i]);
+      expect(gains.length).toBeGreaterThan(0);
+      // Same parties, in the order the forecast allocates them.
+      expect(changed).toEqual(gains);
+    });
+  });
+
+  it("loads the current forecast on both tabs", () => {
+    const forecast = projectFixture();
+    const model = new AMSPredict(2031, predict);
+    model.setAggregateExpanded(true);
+    model.loadSimulationShares(forecast);
+
+    const sharePct = (seats, partyKey) => {
+      const votes = seats.reduce((sum, seat) => sum + (seat.votes[partyKey] || 0), 0);
+      return Math.round((votes / seats.reduce((sum, seat) => sum + seat.turnout, 0)) * 100);
+    };
+    fixture.lists.forEach(({ region }) => {
+      const inRegion = constituencies(forecast).filter((seat) => seat.region === region);
+      for (const party of ["snp", "labour", "reform"]) {
+        model.setActiveTab("constituency");
+        expect(model.getShare(region, party)).toBe(sharePct(inRegion, party));
+        model.setActiveTab("list");
+        expect(model.getShare(region, party)).toBe(sharePct(listSeats(forecast, region), party));
+      }
+    });
+    expect(model.validate()).toEqual([]);
+
+    // The loaded shares give this forecast's winners back.
+    const projected = model.project();
+    expect(winnersOf(constituencies(projected))).toEqual(winnersOf(constituencies(forecast)));
+    fixture.lists.forEach(({ region }) => {
+      expect(winnersOf(listSeats(projected, region)).sort()).toEqual(
+        winnersOf(listSeats(forecast, region)).sort(),
+      );
+    });
+  });
+
+  it.each(["constituency", "list"])("refuses a region over 100%% on the %s ballot", (tab) => {
+    const model = new AMSPredict(2031, predict);
+    model.setAggregateExpanded(true);
+    model.setActiveTab(tab);
+    model.setShare("glasgow", "snp", 90);
+
+    const label = predict.tabs.find(({ key }) => key === tab).label;
+    expect(model.validate().map((row) => row.regionLabel)).toEqual([`Glasgow (${label})`]);
+  });
+});
+
 describe("dhondtAllocate", () => {
   it("allocates seats by descending quotient", () => {
     const votes = new Map([
@@ -1289,15 +1479,15 @@ describe("AMSPredict.project (two-pass constituency + D'Hondt list)", () => {
     model.setShare("scotland", "labour", 70);
     const lists = model.project().filter((seat) => Seat.isList(seat));
 
-    // Labour holds the three constituencies, so the SNP's quotients come first.
+    // The SNP keeps the first six of the seven seats it held.
     expect(lists.map((seat) => seat.winner)).toEqual([
       "snp",
       "snp",
       "snp",
       "snp",
       "snp",
-      "labour",
       "snp",
+      "labour",
     ]);
     for (const seat of lists) expect(seat.votes.others).toBeCloseTo(9000);
   });
@@ -1315,8 +1505,8 @@ describe("AMSPredict.project (two-pass constituency + D'Hondt list)", () => {
   });
 
   it('folds list seats to "others" when a region has no list votes (D\'Hondt returns nothing)', () => {
-    // Edge: list seats with no votes -> #allocateListSeats hits dhondtAllocate([]) -> winners[idx]
-    // is undefined -> `winners[idx] || null`, and the Seat constructor then resolves null to 'others'.
+    // Edge: list seats with no votes -> #allocateListSeats hits dhondtAllocate([]) -> no winner for
+    // the seat -> assignListWinners gives null, and the Seat constructor resolves null to 'others'.
     state.comparisonElectionData = {
       currentSeats: [
         new Seat({
@@ -1450,6 +1640,54 @@ describe("AMSPredict serialize / deserialize", () => {
     const model = new AMSPredict(2026, config);
     model.deserialize(fptpPayload);
     expect(model.inputMaps().every((m) => m.size === 0)).toBe(true);
+  });
+
+  const restore = (payload) => {
+    const model = new AMSPredict(2026, config);
+    model.deserialize(payload);
+    return model;
+  };
+
+  it("reopens the tab a link was shared from, with nothing entered", () => {
+    const model = new AMSPredict(2026, config);
+    expect(model.serialize()).toBe("");
+    model.setActiveTab("list");
+
+    const restored = restore(model.serialize());
+    expect(restored.activeTab).toBe("list");
+    expect(restored.inputMaps().every((m) => m.size === 0)).toBe(true);
+
+    model.reset();
+    expect(model.activeTab).toBe("constituency");
+    expect(model.serialize()).toBe("");
+  });
+
+  it("reopens the tab along with the entered shares", () => {
+    const model = new AMSPredict(2026, config);
+    model.setShare("scotland", "labour", 60);
+    const { t } = JSON.parse(base64urlDecode(model.serialize()));
+    expect(t).toBeUndefined();
+    model.setActiveTab("list");
+    model.setShare("scotland", "snp", 40);
+
+    const restored = restore(model.serialize());
+    expect(restored.activeTab).toBe("list");
+    expect(restored.getShare("scotland", "snp")).toBe(40);
+    restored.setActiveTab("constituency");
+    expect(restored.getShare("scotland", "labour")).toBe(60);
+  });
+
+  it.each([
+    ["no tab (an older link)", {}],
+    ["an unknown tab", { t: "regions" }],
+    ["a malformed tab", { t: { key: "list" } }],
+  ])("opens on the first tab for a link with %s", (_name, extra) => {
+    const payload = { e: 0, r: [["l", "scotland", "snp", 40]], h: 1, ...extra };
+    const restored = restore(base64urlEncode(JSON.stringify(payload)));
+
+    expect(restored.activeTab).toBe("constituency");
+    restored.setActiveTab("list");
+    expect(restored.getShare("scotland", "snp")).toBe(40);
   });
 });
 

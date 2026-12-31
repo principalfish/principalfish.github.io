@@ -285,7 +285,7 @@ export function renderElectionLinks() {
 
   electionList.innerHTML = "";
   // Elections marked hidden for this parliament are omitted from the nav (kept in the manifest
-  // and still reachable by an explicit ?election= id) — e.g. Holyrood's retired forecast.
+  // and still reachable by an explicit ?election= id) — e.g. Holyrood's forecast.
   const hidden = new Set(manifest.hiddenElectionIds(state.currentParliament));
   const visible = state.parliamentElections.filter((election) => !hidden.has(election.id));
   const chamberId =

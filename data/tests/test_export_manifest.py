@@ -358,9 +358,10 @@ def test_committed_shell_points_at_the_uncertainty_files() -> None:
     assert "pollTracker" in holyrood["features"]
     # SNP, Labour, Conservative, Scottish Greens, Reform and Lib Dem; not Others (15).
     assert holyrood["polltrackerDefaultParties"] == [8, 1, 4, 17, 2, 5]
-    # The forecast itself stays hidden, and has no prediction page.
+    # The forecast itself stays hidden; the prediction page still loads it.
     assert holyrood["hiddenElectionIds"] == ["current-holyrood-prediction"]
-    assert "predict" not in holyrood["features"]
+    assert holyrood["predictAnchorElectionId"] == "current-holyrood-prediction"
+    assert "predict" in holyrood["features"]
 
 
 class TestSenateBaselineOverrides:

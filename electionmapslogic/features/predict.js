@@ -9,7 +9,7 @@
 // Predict mode lets the user enter per-region per-party vote shares, computes each region's
 // swings vs. a baseline election, and projects a synthetic future result. A swing adds the
 // same points in every seat of its region, unless the parliament's config carries a
-// `swingRule` (Westminster), which shares out large falls as the forecast does.
+// `swingRule` (Westminster, Holyrood), which shares out large falls as the forecast does.
 // The projected seats are wrapped in an ElectionData and assigned to state.electionData
 // so the regular render pipeline (map / seat list / vote totals / subtitle) consumes them
 // unchanged. The original baseline ElectionData becomes state.comparisonElectionData so
@@ -344,6 +344,24 @@ export function dhondtAllocate(votesByParty, nSeats, constWinsByParty = new Map(
 }
 
 /**
+ * Shares a region's list winners out between its numbered list seats. A published result need
+ * not number its seats in D'Hondt order, so each party first keeps the seats it already held;
+ * otherwise seats would show as gains where only the order differs. The other winners fill the
+ * remaining seats in D'Hondt order.
+ * @param {Seat[]} baseSeats - The region's baseline list seats.
+ * @param {string[]} winners - The region's winning parties, from {@link dhondtAllocate}.
+ * @returns {Array<string|null>} One winner per seat; null where there are too few winners.
+ */
+function assignListWinners(baseSeats, winners) {
+  const unplaced = [...winners];
+  const kept = baseSeats.map((seat) => {
+    const index = unplaced.indexOf(seat.winner);
+    return index < 0 ? null : unplaced.splice(index, 1)[0];
+  });
+  return kept.map((winner) => winner ?? unplaced.shift() ?? null);
+}
+
+/**
  * Filters a seat array to one list seat per region. Each list seat in the source data
  * duplicates the full regional list total, so deduping by region is the right input for
  * `buildBaselineShares` and "use current forecast" share loading.
@@ -506,8 +524,8 @@ class PredictModel {
    *   - `modelledPartyKeys` {string[]} — parties carried through `buildBaselineShares` and
    *     `projectSeat`. Any party not in this list is folded into 'other'.
    *   - `swingRule` {{proportionalFallStart: number, proportionalFallFull: number} | null} —
-   *     FPTP-only thresholds of the forecast's rule for large falls (see `SwingRule`).
-   *     Omit / null = every swing adds the same points in each seat.
+   *     thresholds of the forecast's rule for large falls (see `SwingRule`). Used by the FPTP
+   *     and AMS models. Omit / null = every swing adds the same points in each seat.
    *   - `aggregate` {{key: string, label?: string, excludeRegions?: string[]} | null} — synthetic
    *     aggregate-row config (see `#buildAggregateConfig`). Omit / null = no aggregate row.
    *   - `gridSections` {Array<SectionConfig>} — declarative grid layout. Each section has:
@@ -540,8 +558,6 @@ class PredictModel {
     this.regionLabelOverrides = this.config.regionLabelOverrides || {};
     this.gridSectionsConfig = this.config.gridSections || [];
     this.aggregateExpanded = false;
-    /** @type {SwingRule|null} set by FPTPPredict from `config.swingRule`. */
-    this.swingRule = null;
     /** @type {Ballot[]} populated by subclass constructors after super(). */
     this.ballots = [];
   }
@@ -617,6 +633,16 @@ class PredictModel {
       ballot.exactBaseline = buildRegionalShares(...shareArgs);
       ballot.turnouts = buildRegionalTurnouts(ballotSeats);
     });
+  }
+
+  /**
+   * The parliament's rule for large falls, measured against one ballot's unrounded baseline.
+   * @param {Ballot} ballot
+   * @returns {SwingRule|null} Null when the config has no `swingRule`.
+   */
+  swingRuleFor(ballot) {
+    if (!this.config.swingRule) return null;
+    return { ...this.config.swingRule, regionalShares: ballot.exactBaseline };
   }
 
   /**
@@ -1006,17 +1032,19 @@ class PredictModel {
 
   /**
    * Default projection: one pass over every baseline seat, driven by the active ballot and
-   * following `this.swingRule` when the parliament has one. Returns {@link startingSeats}
+   * following the `swingRule` when the parliament has one. Returns {@link startingSeats}
    * when no input differs from baseline (zero swings), so a model with no user edits
    * reproduces the published result exactly. Subclasses with a different electoral system
    * (e.g. AMS's constituency + D'Hondt list two-pass) override this.
    * @returns {Seat[]}
    */
   project() {
-    const swings = this.buildSwings(this.activeBallot());
+    const ballot = this.activeBallot();
+    const swings = this.buildSwings(ballot);
     if (swings.size === 0) return this.startingSeats();
+    const swingRule = this.swingRuleFor(ballot);
     return this.baseSeats.map((seat) =>
-      projectSeat(seat, swings, this.modelledPartyKeys, this.swingRule),
+      projectSeat(seat, swings, this.modelledPartyKeys, swingRule),
     );
   }
 
@@ -1035,15 +1063,16 @@ class PredictModel {
 
   /**
    * Builds the wire payload that gets base64url-encoded into the `?predict=` query param.
-   * Returns '' when the model has no overrides AND no aggregate-expanded flag — the empty
-   * payload is what suppresses the query param entirely.
+   * Returns '' when the model has no overrides, no aggregate-expanded flag AND no `t` in
+   * `extra` — the empty payload is what suppresses the query param entirely.
    * @param {Array} overrides - Flat array from `collectOverrides`, shape depends on whether
    *   ballots have a `serializePrefix`.
-   * @param {object} [extra] - Extra envelope keys (e.g. AMS's `{ h: 1 }` discriminator).
+   * @param {object} [extra] - Extra envelope keys: AMS's `h: 1` discriminator, and `t`, the
+   *   open tab when it is not the first.
    * @returns {string}
    */
   buildSerializedPayload(overrides, extra = {}) {
-    if (overrides.length === 0 && !this.aggregateExpanded) return "";
+    if (overrides.length === 0 && !this.aggregateExpanded && extra.t === undefined) return "";
     return base64urlEncode(
       JSON.stringify({
         e: this.aggregateExpanded ? 1 : 0,
@@ -1084,6 +1113,7 @@ class PredictModel {
     const decoded = decodePredictPayload(payload);
     if (!decoded) return;
     if (!this.acceptsPayload(decoded)) return;
+    this.deserializeExtra(decoded);
     this.aggregateExpanded = decoded.e === 1;
     const validRegions = new Set(this.#allRows().map((r) => r.regionKey));
     const usesPrefixes = this.ballots.some((b) => b.serializePrefix !== null);
@@ -1117,6 +1147,9 @@ class PredictModel {
         this.#moveAggregateToRegions(ballot);
     });
   }
+
+  /** Override: reads back the envelope keys `serializeExtra()` wrote. Default reads none. */
+  deserializeExtra(_decoded) {}
 
   /** Override: returns true if the decoded payload is meant for this model. */
   acceptsPayload(_decoded) {
@@ -1261,28 +1294,25 @@ class PredictModel {
  * `swingRule` (Westminster) shares out large falls as its forecast does.
  *
  * Inherits `project()`, `serialize` / `deserialize`, and `loadSimulationShares` from
- * `PredictModel`; only needs to supply the ballot and the swing rule.
+ * `PredictModel`; only needs to supply the ballot.
  */
 export class FPTPPredict extends PredictModel {
   constructor(nextElectionYear, config) {
     super(nextElectionYear, config);
     this.ballots = [new Ballot()];
     this.setBaselineSeats(this.baseSeats);
-    if (this.config.swingRule) {
-      this.swingRule = {
-        ...this.config.swingRule,
-        regionalShares: this.ballots[0].exactBaseline,
-      };
-    }
   }
 }
 
 /**
  * AMS (Additional Member System) predict: two-ballot model. Pass 1 projects constituency
- * seats with FPTP uniform swing; Pass 2 runs per-region D'Hondt list allocation, seeded
+ * seats as FPTP does, `swingRule` included; Pass 2 runs per-region D'Hondt list allocation, seeded
  * with the pass-1 constituency wins so the list tops up under-represented parties. Used
  * by Holyrood today; the class is system-driven, so any AMS / MMP layout (Welsh Senedd,
  * London Assembly) can reuse it.
+ *
+ * The `swingRule` applies to both ballots, each against its own baseline. A list seat carries its
+ * region's whole vote, so there every fall comes out flat, as in the forecast.
  *
  * Holds two ballots — constituency and list — and an `activeTab` that selects which one
  * the grid reads/writes. `project()` runs both passes regardless of the active tab.
@@ -1291,7 +1321,7 @@ export class AMSPredict extends PredictModel {
   constructor(nextElectionYear, config) {
     super(nextElectionYear, config);
     this.tabs = this.config.tabs || [];
-    this.activeTab = this.tabs[0]?.key || "constituency";
+    this.activeTab = this.#firstTab;
     this.ballots = [
       new Ballot({
         key: "constituency",
@@ -1307,6 +1337,10 @@ export class AMSPredict extends PredictModel {
       }),
     ];
     this.setBaselineSeats(this.baseSeats);
+  }
+
+  get #firstTab() {
+    return this.tabs[0]?.key || "constituency";
   }
 
   activeBallot() {
@@ -1332,14 +1366,21 @@ export class AMSPredict extends PredictModel {
 
   reset() {
     super.reset();
-    this.activeTab = this.tabs[0]?.key || "constituency";
+    this.activeTab = this.#firstTab;
   }
 
   acceptsPayload(decoded) {
     return decoded.h === 1;
   }
+
   serializeExtra() {
-    return { h: 1 };
+    return this.activeTab === this.#firstTab ? { h: 1 } : { h: 1, t: this.activeTab };
+  }
+
+  /** Opens the link's tab: the first one when the link names none, or one that doesn't exist. */
+  deserializeExtra(decoded) {
+    this.activeTab = this.#firstTab;
+    this.setActiveTab(decoded.t);
   }
 
   ballotLabel(ballot) {
@@ -1356,19 +1397,13 @@ export class AMSPredict extends PredictModel {
     // recomputation (e.g. the "2021 Election (2026 boundaries)" file preserves the historical
     // 2021 list winners rather than re-allocating under the new region structure).
     if (constSwings.size === 0 && listSwings.size === 0) return this.startingSeats();
-    // List votes only move when the user edits the list ballot. Editing only the constituency
-    // ballot still changes the list allocation — but indirectly, via the updated constituency
-    // wins that seed each region's D'Hondt divisors (constWinsByRegion below) — not by applying
-    // constituency-ballot swings (computed against the constituency baseline) to list votes,
-    // which would conflate two different ballots' baselines.
-    const effectiveListSwings = listSwings;
-
     const constBase = this.baseSeats.filter((s) => !Seat.isList(s));
     const listBase = this.baseSeats.filter((s) => Seat.isList(s));
 
     // Pass 1: project constituency seats with FPTP swing.
+    const constRule = this.swingRuleFor(constBallot);
     const projectedConst = constBase.map((s) =>
-      projectSeat(s, constSwings, this.modelledPartyKeys),
+      projectSeat(s, constSwings, this.modelledPartyKeys, constRule),
     );
 
     // Group constituency wins by region to seed the D'Hondt divisors.
@@ -1381,7 +1416,12 @@ export class AMSPredict extends PredictModel {
     });
 
     // Pass 2: D'Hondt list allocation per region, topping up the constituency wins.
-    const projectedList = this.#allocateListSeats(listBase, effectiveListSwings, constWinsByRegion);
+    // List votes only move when the user edits the list ballot. Editing only the constituency
+    // ballot still changes the list allocation — but indirectly, via the updated constituency
+    // wins that seed each region's D'Hondt divisors (constWinsByRegion below) — not by applying
+    // constituency-ballot swings (computed against the constituency baseline) to list votes,
+    // which would conflate two different ballots' baselines.
+    const projectedList = this.#allocateListSeats(listBase, listSwings, constWinsByRegion);
 
     return [...projectedConst, ...projectedList];
   }
@@ -1393,7 +1433,7 @@ export class AMSPredict extends PredictModel {
    * region; constituency wins from pass 1 seed the divisor so the list tops up under-represented
    * parties. "Others" keeps its votes but wins no seat. Returns one `Seat` per input list seat,
    * in region order, each carrying its allocated winner (or null when the region had fewer
-   * parties that can win than seats).
+   * parties that can win than seats). See {@link assignListWinners} for which seat each party gets.
    * @param {Seat[]} listBase - The baseline list seats (all regions).
    * @param {Map<string, Map<string, number>>} listSwings - Swing map for the list ballot.
    * @param {Map<string, Map<string, number>>} constWinsByRegion - normalised regionKey →
@@ -1409,10 +1449,11 @@ export class AMSPredict extends PredictModel {
       listByRegion.get(rk).push(s);
     });
 
+    const swingRule = this.swingRuleFor(this.ballotForPrefix("l"));
     const projectedList = [];
     listByRegion.forEach((regionListSeats, rk) => {
       const projectedRegionList = regionListSeats.map((s) =>
-        projectSeat(s, listSwings, this.modelledPartyKeys),
+        projectSeat(s, listSwings, this.modelledPartyKeys, swingRule),
       );
       // List seats in a region share identical totals (each seat duplicates the regional vote);
       // accumulate from the first seat only.
@@ -1427,8 +1468,9 @@ export class AMSPredict extends PredictModel {
         regionListSeats.length,
         constWinsByRegion.get(rk) || new Map(),
       );
+      const seatWinners = assignListWinners(regionListSeats, winners);
       projectedRegionList.forEach((proj, idx) => {
-        projectedList.push(new Seat({ ...proj, winner: winners[idx] || null }));
+        projectedList.push(new Seat({ ...proj, winner: seatWinners[idx] }));
       });
     });
     return projectedList;

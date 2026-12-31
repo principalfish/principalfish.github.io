@@ -15,6 +15,13 @@ import numpy as np
 import pytest
 
 from console.shared.uncertainty.explorer_data import seat_decomposition
+from models.holyrood.run_holyrood_uns_model import (
+    SeatRef,
+    collect_constituency_wins,
+    load_holyrood_uncertainty_config,
+    project_constituency_seats,
+    project_list_seats,
+)
 from models.support.calibration import (
     ElectionVotes,
     PairCells,
@@ -199,6 +206,10 @@ def test_central_projection() -> None:
 PAGE_FIXTURE = (
     REPO_ROOT / "electionmapslogic/tests/fixtures/westminster-swing-rule.json"
 )
+# The same for Holyrood's page, with a second ballot of regional list seats.
+HOLYROOD_PAGE_FIXTURE = (
+    REPO_ROOT / "electionmapslogic/tests/fixtures/holyrood-swing-rule.json"
+)
 # The hand-edited source of each page's manifest, and the generated file the page reads.
 MANIFEST_NAMES = ("map-modes-shell.json", "map-modes.json")
 
@@ -259,6 +270,110 @@ def test_prediction_page_fixture() -> None:
     assert projected == {seat["seat"]: seat["projected"] for seat in fixture["seats"]}
 
 
+def _project_holyrood_page_fixture(
+    fixture: dict[str, Any],
+) -> tuple[dict[str, dict[str, int]], dict[str, dict[str, int]], dict[str, list[str]]]:
+    """Votes by constituency, list votes by region and list winners by region.
+
+    Votes are whole numbers by party key, with parties on 0 left out. Winners are in
+    list seat order.
+    """
+    seats, lists = fixture["constituencies"], fixture["lists"]
+    regions = {row["region"]: number for number, row in enumerate(lists, start=1)}
+    key_by_id = dict(
+        enumerate(sorted({key for row in [*seats, *lists] for key in row["votes"]}))
+    )
+    party_ids = {key: number for number, key in key_by_id.items()}
+    others = party_ids["others"]
+
+    def by_party(votes: dict[str, int]) -> dict[int, float]:
+        return {party_ids[key]: float(total) for key, total in votes.items()}
+
+    def swings(ballot: str) -> dict[int, dict[int, float]]:
+        # Others take what the named parties' swings leave over, as on the page.
+        return {
+            regions[region]: {**by_party(named), others: -float(sum(named.values()))}
+            for region, named in fixture["swings"][ballot].items()
+        }
+
+    def whole_votes(rows: list[dict[str, Any]]) -> dict[str, int]:
+        return {
+            key_by_id[row["party_id"]]: round(row["vote_total"])
+            for row in rows
+            if round(row["vote_total"])
+        }
+
+    region_by_seat: dict[int, int | None] = {
+        number: regions[seat["region"]] for number, seat in enumerate(seats)
+    }
+    constituency_rows = project_constituency_seats(
+        {number: by_party(seat["votes"]) for number, seat in enumerate(seats)},
+        swings("constituency"),
+        region_by_seat,
+        others_party_ids={others},
+        config=load_holyrood_uncertainty_config(),
+    )
+    list_seats = {
+        regions[row["region"]]: [
+            SeatRef(
+                id=regions[row["region"]] * 100 + number,
+                region_id=regions[row["region"]],
+                seat_name=f"{row['name']} List {number}",
+            )
+            for number in range(1, len(row["baselineWinners"]) + 1)
+        ]
+        for row in lists
+    }
+    list_rows = project_list_seats(
+        {regions[row["region"]]: by_party(row["votes"]) for row in lists},
+        collect_constituency_wins(constituency_rows, region_by_seat),
+        list_seats,
+        swings("list"),
+        others_party_ids={others},
+    )
+
+    constituency_votes = {
+        seat["seat"]: whole_votes(
+            [row for row in constituency_rows if row["seat_id"] == number]
+        )
+        for number, seat in enumerate(seats)
+    }
+    list_votes = {
+        region: whole_votes(
+            [row for row in list_rows if row["seat_id"] == list_seats[number][0].id]
+        )
+        for region, number in regions.items()
+    }
+    winner_by_seat = {
+        row["seat_id"]: key_by_id[row["party_id"]]
+        for row in list_rows
+        if row["elected"]
+    }
+    winners = {
+        region: [winner_by_seat[seat.id] for seat in list_seats[number]]
+        for region, number in regions.items()
+    }
+    return constituency_votes, list_votes, winners
+
+
+def test_holyrood_prediction_page_fixture() -> None:
+    fixture = json.loads(HOLYROOD_PAGE_FIXTURE.read_text(encoding="utf-8"))
+
+    constituency_votes, list_votes, winners = _project_holyrood_page_fixture(fixture)
+
+    lists = {row["region"]: row for row in fixture["lists"]}
+    assert constituency_votes == {
+        seat["seat"]: seat["projected"] for seat in fixture["constituencies"]
+    }
+    assert list_votes == {region: row["projected"] for region, row in lists.items()}
+    assert winners == {region: row["winners"] for region, row in lists.items()}
+    # The page must be tested on a list result that changes.
+    assert any(
+        Counter(row["winners"]) != Counter(row["baselineWinners"])
+        for row in lists.values()
+    )
+
+
 def _predict_settings(page: str, name: str) -> dict[str, dict[str, Any]]:
     """Each parliament's prediction-page settings in one of a page's manifest files."""
     manifest = json.loads((REPO_ROOT / page / "data" / name).read_text("utf-8"))
@@ -269,28 +384,43 @@ def _predict_settings(page: str, name: str) -> dict[str, dict[str, Any]]:
     }
 
 
-@pytest.mark.parametrize("name", MANIFEST_NAMES)
-def test_prediction_page_thresholds(name: str) -> None:
-    config = load_uncertainty_config()
-
-    assert _predict_settings("electionmaps", name)["westminster"]["swingRule"] == {
-        "proportionalFallStart": config.proportional_fall_start,
-        "proportionalFallFull": config.proportional_fall_full,
-    }
-
-
-@pytest.mark.parametrize("name", MANIFEST_NAMES)
-def test_only_westminster_prediction_page_has_the_rule(name: str) -> None:
+def _page_swing_rules(name: str) -> dict[str, dict[str, float]]:
+    """The swing rule of every prediction page that has one, on both sites."""
     settings = {
         **_predict_settings("electionmaps", name),
         **_predict_settings("uselectionmaps", name),
     }
+    return {
+        parliament: predict["swingRule"]
+        for parliament, predict in settings.items()
+        if predict.get("swingRule")
+    }
 
-    # Holyrood and the US pages move every seat flat.
-    assert len(settings) > 1
-    assert [key for key, predict in settings.items() if predict.get("swingRule")] == [
-        "westminster"
-    ]
+
+@pytest.mark.parametrize("name", MANIFEST_NAMES)
+def test_prediction_page_thresholds(name: str) -> None:
+    configs = {
+        "westminster": load_uncertainty_config(),
+        "holyrood": load_holyrood_uncertainty_config(),
+    }
+    rules = _page_swing_rules(name)
+
+    assert "westminster" in rules
+    for parliament, rule in rules.items():
+        assert rule == {
+            "proportionalFallStart": configs[parliament].proportional_fall_start,
+            "proportionalFallFull": configs[parliament].proportional_fall_full,
+        }, parliament
+
+
+def test_only_the_uk_prediction_pages_have_the_rule() -> None:
+    # The US pages move every seat flat.
+    assert _page_swing_rules("map-modes-shell.json").keys() == {
+        "westminster",
+        "holyrood",
+    }
+    # The generated file gains Holyrood's rule only when it is next exported.
+    assert _page_swing_rules("map-modes.json").keys() <= {"westminster", "holyrood"}
 
 
 def test_simulation() -> None:

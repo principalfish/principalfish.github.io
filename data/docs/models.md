@@ -354,7 +354,8 @@ The settings are in `models/holyrood/uncertainty_config.json`: Westminster's val
 majority of 65 seats. The file must exist and hold every setting. If not, the run stops with
 an error, because the built-in defaults are Westminster's. A `proportional_fall_start` of 1
 (with `proportional_fall_full` above it) makes every swing flat. The site's Holyrood
-prediction page still moves every seat flat.
+prediction page applies the same rule. Its copy of the two limits is Holyrood's `swingRule`
+in `electionmaps/data/map-modes-shell.json`; change both together.
 
 ### Ranges for Holyrood
 

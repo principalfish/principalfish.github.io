@@ -132,13 +132,12 @@ This object is keyed by parliament. Current enabled features are:
 
 | Parliament | `features` |
 |-|-|
-| `westminster` | `predict`, `pollTracker`, `postcode` |
-| `holyrood` | `pollTracker`, `postcode` |
+| `westminster`, `holyrood` | `predict`, `pollTracker`, `postcode` |
 | `us_house`, `us_presidential`, `us_senate` | `predict` |
 
-Holyrood retains prediction configuration and hides
-`current-holyrood-prediction`, but currently has no Predict navigation link.
-Configuration retained under `predict` does not itself enable that feature.
+Holyrood hides `current-holyrood-prediction` from the navigation; its Predict page still
+loads it for “Use current forecast”. Configuration under `predict` does not itself enable
+that feature.
 
 | Field | Description |
 |-|-|
@@ -219,16 +218,16 @@ selected seat are kept. A choropleth hides the box and is not shaded.
 
 | Field | Description |
 |-|-|
-| `model` | Engine selector: `fptp` for first-past-the-post seats that follow their region's swing, `ams` for constituency swing plus D'Hondt list allocation, or `senate` for seats-up projections and full-chamber composition. |
+| `model` | Engine selector: `fptp` for first-past-the-post seats that follow their region's swing, `ams` for constituency swing plus D'Hondt list allocation (each party keeps the numbered list seats it already held, so only gains show as changes), or `senate` for seats-up projections and full-chamber composition. |
 | `title` | Input-grid heading; defaults to `"User Input"`. |
-| `swingRule` | Optional, `fptp` only. How a party's fall in a region is shared out between its seats. Up to `proportionalFallStart` (the fraction of its regional baseline share it loses) every seat loses the same points; from `proportionalFallFull` every seat loses the same fraction of its share; between the two, a straight-line mix. Omitted or `null` means uniform swing: every seat moves by the same points, whatever the fall. Westminster sets it to match the forecast, and its two values must equal `proportional_fall_start` and `proportional_fall_full` in `data/models/westminster/uncertainty_config.json` (a test checks this). |
+| `swingRule` | Optional, `fptp` and `ams`. How a party's fall in a region is shared out between its seats. Up to `proportionalFallStart` (the fraction of its regional baseline share it loses) every seat loses the same points; from `proportionalFallFull` every seat loses the same fraction of its share; between the two, a straight-line mix. Omitted or `null` means uniform swing: every seat moves by the same points, whatever the fall. On `ams` it applies to both ballots, each against its own regional baseline; the list ballot is counted by region, so falls there come out uniform. Westminster and Holyrood set it to match their forecasts: its two values must equal `proportional_fall_start` and `proportional_fall_full` in the parliament's `data/models/<parliament>/uncertainty_config.json` (a test checks this). |
 | `modelledPartyKeys` | Canonical party keys whose baseline shares and swings the engine models. |
 | `aggregate` | Optional synthetic aggregate row: `key`, display `label`, and `excludeRegions` (normalized region keys). Westminster's England row excludes Scotland, Wales, and Northern Ireland; US models use a national row. Omitted or `null` means no aggregate row. |
 | `gridSections` | Ordered grid layout. Each section has `id` and ordered `columnKeys`. `containsAggregate` includes the aggregate and its expandable member rows; `extraRegionKeys` and `regionKeys` append explicit region rows in order. `blankRegionHeader` hides the “Region” heading. |
 | `virtualColumns` | Virtual column key → region-to-party mapping. Westminster's `nat` maps `scotland` to `snp` and `wales` to `plaidcymru`; regions without a mapping have a blank cell. |
 | `virtualColumnMeta` | Virtual column key → optional `title` tooltip and `swatchClass` CSS class. |
 | `regionLabelOverrides` | Normalized region key → shorter label for the prediction grid only. |
-| `tabs` | Ordered `{ "key": "constituency", "label": "Constituency" }` records. AMS uses `constituency`/`list` input tabs; Senate uses `seatsup`/`chamber` output tabs. The first tab is initially active. |
+| `tabs` | Ordered `{ "key": "constituency", "label": "Constituency" }` records. AMS uses `constituency`/`list` input tabs; Senate uses `seatsup`/`chamber` output tabs. The first tab is initially active; on AMS a shared link reopens the tab it was shared from. |
 | `chamberElectionId` | Senate-only election ID for the full-chamber snapshot, currently `current-senate`. Carried-over members are merged with projected seats-up winners. It also decides where the left bar puts the Predict and Poll tracker links: after this election when it directly follows the predict anchor in the list, otherwise right after the anchor. |
 
 ## Map configuration: `mapModes`

@@ -134,6 +134,7 @@
     },
     "holyrood": {
       "features": [
+        "predict",
         "pollTracker",
         "postcode"
       ],
@@ -157,7 +158,11 @@
       ],
       "predict": {
         "model": "ams",
-        "title": "User Input (constituency swing + D'Hondt list)",
+        "title": "User Input (forecast swing rule)",
+        "swingRule": {
+          "proportionalFallStart": 0.1,
+          "proportionalFallFull": 0.4
+        },
         "modelledPartyKeys": [
           "snp",
           "labour",

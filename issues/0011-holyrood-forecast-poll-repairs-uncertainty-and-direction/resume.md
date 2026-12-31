@@ -25,16 +25,16 @@ Pieces 1 to 11 are committed and pushed (last `eb7c3965`), and master with the 1
 - 2026-12-30 — Choropleth legend beside the region key, and starting piece 12 → "loks good approve continue" (this piece only; no live steps)
 
 ## The pending decision (exact)
-Piece 12 is built, checked and reviewed, uncommitted in the builder's worktree. Phil tried the page on 2026-12-31 ("looks good") and asked, of "Use current forecast", "cant we use the same process". Put to Phil, not answered: commit piece 12 as it is, then a new piece before go-live in which the forecast run writes the swings it used and the button loads them (shared code; Westminster follows once its file carries swings), together with the order of the forecast's list winners (38 seats marked as gains, 7 real). Not yet relayed to the builder.
+None. Piece 12 is approved (Phil, 2026-12-31: "looks good"; "Yes, do both") and being committed. The new piece 13 (exact forecast button, list-seat order) follows it, before go-live.
 
 ## Next
-Piece 12 (Predict 2031), then 13 (go live), then 14 (credits, on PR 99's credits page). PR 99 is merged and in this branch.
+Piece 12 commit, then 13 (exact forecast button and list-seat order), 14 (go live), 15 (credits, on PR 99's credits page). PR 99 is merged and in this branch.
 
 At the end of the branch: regenerate Westminster's `uncertainty_validation_report.json`, with its own go-ahead.
 
 L1 was run 2026-12-29 07:53 and checked read-only by the planner: 288 polls from the 2026 page, 29 with corrected figures, 286 sample sizes filled, 669 and 798 gone, no other table changed. Backup: `~/dbs/elections-before-l1/` (archive plus a plain copy, about 840 MB); keep until piece 6 has used the repaired polls, then ask Phil before deleting. Undo restores the whole database: `ELECTIONS_ARCHIVE_DIR=~/dbs/elections-before-l1 ./election_data/bin/python scripts/backup_db.py restore`, but it would also lose anything written since.
 
-At piece 13's manual review, remind Phil to check Hanretty's credit under the map (asked for on 2026-12-29). It first reaches the live page with the L4 export; piece 10's review copy shows it too.
+At piece 14's (go live) manual review, remind Phil to check Hanretty's credit under the map (asked for on 2026-12-29). It first reaches the live page with the L4 export; piece 10's review copy shows it too.
 
 ## Don't
 - Write to the live database, or start a builder, without Phil's go-ahead.

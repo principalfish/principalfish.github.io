@@ -48,6 +48,8 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **On Predict 2031, changing the constituency shares leaves the list votes alone.** (Phil, 2026-12-29: "Leave them as they are")
 - 2026-12-30, Phil: PR 99 is merged, so master is merged into this branch now, before piece 12, not just before piece 13 ("elections are now merged, so merge in master next").
 - **Predict 2031's heading is "User Input (forecast swing rule)", as on Westminster's.** (Offered as the default with piece 12's briefing; Phil, 2026-12-30: "loks good approve continue")
+- **Piece 12 is approved as it is.** (Phil, 2026-12-31, after trying the page: "looks good")
+- **"Use current forecast" uses the forecast's own swings, as a new piece before go-live.** (Phil, 2026-12-31: "cant we use the same process", then "Yes, do both") The run saves the swings it used and the button loads them. Shared code: Westminster follows when its prediction file carries swings. The same piece orders the forecast's list winners so only real gains are marked. The plan is now 15 pieces: 13 this one, 14 go live, 15 credits.
 
 ## Open
 None.

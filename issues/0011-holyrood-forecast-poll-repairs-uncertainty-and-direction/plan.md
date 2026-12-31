@@ -166,22 +166,33 @@ Rejected:
    - Tests: the rule on both ballots against figures from the Python code; the forecast loads into both tabs; the shared link; list seats with a changed order; a region over 100%.
    - Manual review: in a site copy, enter shares on both tabs, use the current forecast, share a link and reopen it.
 
-13. Go live
+13. "Use current forecast" gives the forecast exactly
+   - Files: `data/models/holyrood/run_holyrood_uns_model.py`, `data/export/` (Westminster's prediction file), the shared code that writes both; `EL/features/predict.js`, `EL/features/predict-controller.js`; `map-modes.md`, `data/docs/models.md`; both bundles; Vitest and pytest
+   - Asked for by Phil on 2026-12-31: "cant we use the same process", then "Yes, do both" (commit piece 12, then this).
+   - What, the button: the page and the forecast share a seat rule but not its input. The forecast takes its swings from the polls; the page works them back from the forecast's final regional shares, which clamping at zero and scaling each seat to 100% have moved. So a forecast's prediction file also carries the swings it used, per region, party and ballot, and the button loads those. The grid still shows the forecast's final shares. Editing a cell replaces that party's swing in that region only; the others keep the forecast's. A shared link reopens to the same seats.
+   - What, list seats: when the run gives out a region's list seats, each party first keeps the numbered seats it held in 2026, as Predict 2031 does since piece 12, so the Current prediction page marks only real gains (38 marked today, 7 real). Seat totals by party and region do not change.
+   - Notes: shared code that turns on with the data. A file without swings behaves as today. Westminster's stored error budget already holds each region's central swing, so its export may be able to publish them without a new model run: check this. Westminster's page changes when Phil next exports its prediction, not in this branch. Links already shared must still open with the seats they gave. Settle in the look-ahead: whether the seat order changes only in the published file or in the stored rows too, and that the console's list-seat rounds still show the order the seats were won in.
+   - Depends on: 12
+   - Acceptance: for made-up forecasts with large falls, clamped parties and polls that do not add up to 100, the page's seats equal the Python forecast's in every constituency and list seat, for Holyrood and Westminster; without swings in the file nothing changes; the forecast's seat totals are unchanged by the new list order.
+   - Tests: shared cases written by the Python code and read by Vitest, including ones where working back from shares gives the wrong seat; editing one cell after loading; the shared link, new and old; a file without swings; list order with gains, losses and no change.
+   - Manual review: none planned. The live check is piece 14's.
+
+14. Go live
    - Files: `electionmaps/data/` (exported files), `map-modes-shell.json`; `data/docs/`
    - Before it starts: PR 99 (issue 0010, the 1987 maps) is merged by Phil, then master is merged into this branch, the clashes settled and both bundles rebuilt. (Phil, 2026-12-29: "Start now, 1987 first")
    - What: import this cycle's polls, build a forecast for each day from 26 June 2026, unhide the forecast and export. The Predict 2031 page and the poll tracker reach the exported page here too.
-   - Depends on: 1 to 12
-   - Acceptance: the exported forecast matches the stored one, and the tracker runs from 26 June to the latest run.
+   - Depends on: 1 to 13
+   - Acceptance: the exported forecast matches the stored one, and the tracker runs from 26 June to the latest run; "Use current forecast" gives exactly the new forecast's seats; only list seats a party really gained are marked as gains.
    - Tests: the manifest test that Holyrood's forecast, tracker and prediction page are all listed; the rest is the live run's own checks.
    - Manual review: open the Holyrood page before it is pushed. **Remind Phil to check the credit too:** Chris Hanretty's name shows under the map on the 2021 result on the 2026 boundaries, and on no other Holyrood result. (Phil, 2026-12-29: "remind me to check the credit too once i do a manual check")
    - **Live steps,** each with its own go-ahead: **L2** back up, then import this cycle's polls, with the corrected August poll; **L3** run the daily forecasts, replacing the stored one; **L4** export into the repo, including every past Holyrood result, whose regions change with piece 7.
 
-14. Credits for the Holyrood elections
+15. Credits for the Holyrood elections
    - Files: `electionmaps/credits.html`, `map-modes-shell.json` (`creditsUrl`), importer source notes, `data/tests/test_credits_page.py`, `data/docs/database.md`; exported files
    - Asked for by Phil on 2026-12-29: "we want credit like the 1987 has added for each", as the final piece, after PR 99 is merged and in this branch.
    - What: every Holyrood election shows a source line under the map with a "Full credits" link, and the credits page covers them: results, boundaries, the polls behind the forecast, and what was edited. Chris Hanretty's credit for the 2021 result on the 2026 boundaries stays, and joins the page.
    - Settle before it starts: whether Holyrood goes on the same credits page or its own (the builder recommends a Holyrood section on the same page, with its title and intro widened and `test_credits_page.py` updated); where the 2011, 2016, 2021 and 2026 results and the boundary shapes came from, as the input files record no source; how to credit Hanretty's repository, which states no licence.
-   - Depends on: 13, and PR 99 merged
+   - Depends on: 14, and PR 99 merged
    - Acceptance: every Holyrood election in the menu has a source line that agrees with the credits page, and every source is checked, not guessed.
    - Tests: the credits page against the stored notes; the link for each Holyrood election; no line for the forecast unless the page has one for it.
    - Manual review: Phil reads the credits page and the line under each map.
@@ -202,8 +213,9 @@ Rejected:
 - [x] 10. Page checked with Holyrood data
 - [x] 11. Ranges by ballot equal the run's own simulations
 - [ ] 12. Predict 2031 matches the forecast's rule
-- [ ] 13. Forecast live on the branch (L2, L3, L4)
-- [ ] 14. Every Holyrood election credited (L5, L6)
+- [ ] 13. The forecast button gives the forecast's seats
+- [ ] 14. Forecast live on the branch (L2, L3, L4)
+- [ ] 15. Every Holyrood election credited (L5, L6)
 
 ## Verification
 
@@ -251,4 +263,5 @@ After each piece: `./check.sh` from the repo root, `git diff --check`, and `npm 
 - Piece 11 committed as `eb7c3965` and pushed (Phil: "Pages fine, commit"), with the long comment line re-wrapped. New optional keys `constituency_seats` and `list_seats` (national and per region) and `list_vote` (per region), for every simulated party, beside `parties`. Also changed, outside the file list: `run_holyrood_uns_model.py` (it builds the public file from the simulation, not the stored summary), `monte_carlo.py` (a function made public, no behaviour change) and the shared console uncertainty route and template. The note on close constituency contests is hidden on the List tab.
 - Master merged in as `bfc3f360` (2026-12-30, Phil: "elections are now merged, so merge in master next"). Settled by hand: the region key's `.maps-map-area` wrapper kept, with master's move of the choropleth legend into the map; the legend is capped beside the region key like the shading box; master's legend test now looks for the notes in the map's section. Westminster and US pages matched master apart from the wrapper. For piece 14: `credits.html` covers Westminster and the EU referendum only, and `test_credits_page.py` fixes its four source entries, its intro wording and Westminster's `creditsUrl`.
 - Piece 12, paused for Phil's review (2026-12-30). Outside the file list: `dom.js` (one comment), `data/tests/test_swing.py` and `test_export_manifest.py`, a new shared fixture `holyrood-swing-rule.json`, `data/docs/models.md`. Open point: "Use current forecast" gives the forecast's seats today, but not for every forecast, as the page works back from final regional shares (the acceptance line assumed only rounding could differ). Westminster's button is 10 constituencies out on the committed data.
-- For piece 13, rehearsed on a scratch copy with the merged code: L2 adds 6 polls a ballot and corrects ids 1092 and 1093; L3 wrote 188 dates in 2.5 minutes; L4 changes `map-modes.json` and every past Holyrood result file. The forecast view marks list seats as gains where only their order differs from 2026 (38 marked, against 7 real on the same result in Predict).
+- For piece 14 (go live), rehearsed on a scratch copy with the merged code: L2 adds 6 polls a ballot and corrects ids 1092 and 1093; L3 wrote 188 dates in 2.5 minutes; L4 changes `map-modes.json` and every past Holyrood result file. The forecast view marks list seats as gains where only their order differs from 2026 (38 marked, against 7 real on the same result in Predict).
+- 2026-12-31: piece 12 approved by Phil ("looks good"; "Yes, do both"). Its open point became piece 13, so go live is 14 and credits 15; earlier notes use the old numbers.

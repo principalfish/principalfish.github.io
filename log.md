@@ -159,3 +159,4 @@
 - 2027-01-01 19:01 · holyrood-forecast-poll-repairs-uncertainty-and-direction (0011) · merged → done
 - 2027-01-01 19:03 · holyrood-forecast-poll-repairs-uncertainty-and-direction (0011) · session local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8 removed
 - 2027-01-01 19:03 · holyrood-forecast-poll-repairs-uncertainty-and-direction (0011) · cleanup: removed worktree /home/philiph/workspace/principalfish.github.io/.claude/worktrees/holyrood-forecast-poll-repairs-uncertainty-and-dir-f2b36c, branch claude/holyrood-forecast-poll-repairs-uncertainty-and-dir-f2b36c
+- 2027-01-01 19:06 · show-real-majority-where-others-comes-second (0012) · tracking session local_b3dd5a95-f44d-4aa0-9bfe-4c6b97433c86

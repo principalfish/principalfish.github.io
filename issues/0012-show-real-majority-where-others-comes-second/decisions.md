@@ -17,6 +17,7 @@
 - This issue is built and merged first, then the US issue (0013), with no overlap: "ok lets just do sequentially" (2027-01-01)
 - Piece 1's diff: "Approve with rewrap"; committed as 0bca2c0b (2027-01-01)
 - Piece 2 may start: "go ahead" (2027-01-01)
+- Piece 2's diff: "Approve with test fix" (`m: 240` in `dom-uncalled.test.js`), after being told the predict page keeps the combined-Others majority (2027-01-01)
 
 ## Open
 

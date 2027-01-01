@@ -700,6 +700,10 @@ function sortPartyRows(rows) {
  * normal render path need no arguments. Predict mode passes explicit summaries (projectedSummary /
  * baselineSummary) which differ from the filtered state values.
  *
+ * A party that won seats in the comparison and has no row in `summary` (it did not stand again, or a
+ * prediction leaves it no votes) gets a row with no seats and no votes, so that its losses show and
+ * the seat changes add up. One that won no seats there gets none.
+ *
  * Hidden parties (e.g. Alba on the Holyrood map) are read from state.mapConfig.hiddenVoteTotalsParties.
  *
  * @param {{parties: Array<object>, totalVotes: number}} [summary] - Summary to render; defaults to state.filteredSeatsSummary.
@@ -762,7 +766,11 @@ export function renderVoteTotals(
 
   const basis = deltaBasis ?? summary;
   const basisByParty = new Map(basis.parties.map((basisRow) => [basisRow.party, basisRow]));
-  const rows = summary.parties.map((partyRow) => {
+  const listedParties = new Set(summary.parties.map((partyRow) => partyRow.party));
+  const goneParties = [...comparisonByParty]
+    .filter(([party, { seats }]) => seats > 0 && !listedParties.has(party))
+    .map(([party]) => ({ party, seats: 0, votes: 0 }));
+  const rows = [...summary.parties, ...goneParties].map((partyRow) => {
     const votePct = summary.totalVotes > 0 ? (partyRow.votes / summary.totalVotes) * 100 : 0;
     const comparison = comparisonByParty.get(partyRow.party) || { seats: 0, votePct: 0 };
     const basisRow = basisByParty.get(partyRow.party) || { seats: 0, votes: 0 };

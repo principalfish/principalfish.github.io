@@ -463,6 +463,160 @@ describe.skipIf(!JSDOM)("actual vote totals table", () => {
     });
   });
 
+  describe("a party that won seats last time and did not stand again", () => {
+    const now = {
+      totalVotes: 1000,
+      parties: [
+        { party: "labour", seats: 9, votes: 600 },
+        { party: "reform", seats: 1, votes: 400 },
+      ],
+    };
+    /** The same parties last time, and Green, which has no row now. */
+    const lastTime = (greenSeats, greenVotes = 250) => ({
+      totalVotes: 1000,
+      parties: [
+        { party: "labour", seats: 8, votes: 500 },
+        { party: "reform", seats: 0, votes: 500 - greenVotes },
+        { party: "green", seats: greenSeats, votes: greenVotes },
+      ],
+    });
+    const parties = () => table().map(([party]) => party);
+    beforeEach(() => {
+      state.currentElection = { model: false, mapId: 2 };
+    });
+
+    it("has a row with its seat and vote losses, sorted like any other", () => {
+      renderVoteTotals(now, lastTime(2));
+      expect(table()).toEqual([
+        ["Labour", "9", "+1", "600", "60.00", "+10.00"],
+        ["Reform UK", "1", "+1", "400", "40.00", "+15.00"],
+        ["Green", "0", "-2", "0", "0.00", "-25.00"],
+      ]);
+      state.voteTotals.sort = { key: "party", direction: "asc" };
+      renderVoteTotals(now, lastTime(2));
+      expect(parties()).toEqual(["Green", "Labour", "Reform UK"]);
+    });
+
+    it("has no row if it had votes but no seats", () => {
+      renderVoteTotals(now, lastTime(0));
+      expect(parties()).toEqual(["Labour", "Reform UK"]);
+    });
+
+    it("has no row without a comparison", () => {
+      renderVoteTotals(now, null);
+      expect(parties()).toEqual(["Labour", "Reform UK"]);
+    });
+
+    it("stays hidden where the map hides it", () => {
+      state.mapConfig = { hiddenVoteTotalsParties: ["green"] };
+      renderVoteTotals(now, lastTime(2));
+      expect(parties()).toEqual(["Labour", "Reform UK"]);
+    });
+
+    it("counts towards the seven rows shown before Show all", () => {
+      const others = ["a", "b", "c", "d", "e"].map((party) => ({ party, seats: 1, votes: 10 }));
+      const seven = { ...now, parties: [...now.parties, ...others] };
+      const toggle = document.getElementById("mapsVoteTotalsToggle");
+      renderVoteTotals(seven, lastTime(0));
+      expect(toggle.hidden).toBe(true);
+      renderVoteTotals(seven, lastTime(2));
+      expect(toggle.hidden).toBe(false);
+      expect(parties()).toHaveLength(7);
+      expect(parties()).not.toContain("Green");
+      state.voteTotals.expanded = true;
+      renderVoteTotals(seven, lastTime(2));
+      expect(parties()).toHaveLength(8);
+      expect(parties().at(-1)).toBe("Green");
+    });
+
+    it("has a dash in the range column of a saved run with no range for it", () => {
+      state.currentElection = { model: true, mapId: 2 };
+      renderVoteTotals(now, lastTime(2));
+      expect(header()).toEqual(RANGE_HEADER);
+      expect(table().at(-1)).toEqual(["Green", "0", "—", "-2", "0", "0.00", "-25.00"]);
+    });
+
+    describe("from the seats in view", () => {
+      const seat = (name, region, winner, votes, extra = {}) =>
+        new module.Seat({ seat: name, region, winner, votes, ...extra });
+      /** Sets up and renders the table for these seats, as a page load or filter change does. */
+      const show = (type, current, comparisonSeats, region = "all") => {
+        state.currentElection = { type, mapId: 2 };
+        state.setElectionDataFromSeats(current);
+        state.comparisonElectionData = module.ElectionData.fromSeats(comparisonSeats);
+        state.mapFilters.region = region;
+        state.setupMapData();
+        renderVoteTotals();
+      };
+      const changes = () => table().map(([party, seats, change]) => [party, seats, change]);
+
+      it("shows in its own region and not in another", () => {
+        const current = [
+          seat("Bow", "london", "labour", { labour: 60, reform: 40 }),
+          seat("Leeds", "yorkshire", "labour", { labour: 70, reform: 30 }),
+        ];
+        const last = [
+          seat("Bow", "london", "green", { green: 60, labour: 40 }),
+          seat("Leeds", "yorkshire", "labour", { labour: 90, green: 10 }),
+        ];
+        const lost = [
+          ["Labour", "2", "+1"],
+          ["Reform UK", "0", "0"],
+          ["Green", "0", "-1"],
+        ];
+        show("uk_general", current, last);
+        expect(changes()).toEqual(lost);
+        show("uk_general", current, last, "london");
+        expect(changes()).toEqual([["Labour", "1", "+1"], ...lost.slice(1)]);
+        show("uk_general", current, last, "yorkshire");
+        expect(changes()).toEqual([
+          ["Labour", "1", "0"],
+          ["Reform UK", "0", "0"],
+        ]);
+      });
+
+      it("shows nothing for a seat still to be called", () => {
+        const current = [
+          seat("Bow", "london", "labour", { labour: 60 }),
+          seat("Leeds", "yorkshire", "labour", { labour: 5 }, { called: false }),
+        ];
+        const last = [
+          seat("Bow", "london", "labour", { labour: 60 }),
+          seat("Leeds", "yorkshire", "green", { green: 60 }),
+        ];
+        show("uk_general", current, last);
+        expect(changes()).toEqual([["Labour", "1", "0"]]);
+      });
+
+      it("adds none to a Senate election for a state that was not up in both", () => {
+        const current = [seat("Ohio", "midwest", "labour", { labour: 60, reform: 40 })];
+        const last = [
+          seat("Ohio", "midwest", "reform", { reform: 60, labour: 40 }),
+          seat("Maine", "northeast", "green", { green: 60, labour: 40 }),
+        ];
+        show("us_senate", current, last);
+        expect(changes()).toEqual([
+          ["Labour", "1", "+1"],
+          ["Reform UK", "0", "-1"],
+        ]);
+      });
+
+      it("gives a party whose only Senate seat now is an off-cycle one a single row", () => {
+        const previous = { winner: "green", votes: { green: 1 } };
+        const current = [
+          seat("Ohio", "midwest", "labour", { labour: 70 }),
+          seat("Maine", "northeast", "green", { green: 60 }, { previous }),
+        ];
+        const last = [seat("Ohio", "midwest", "green", { green: 60, labour: 40 })];
+        show("us_senate", current, last);
+        expect(changes()).toEqual([
+          ["Labour", "1", "+1"],
+          ["Green", "1", "-1"],
+        ]);
+      });
+    });
+  });
+
   describe("without stored simulations the table is unchanged", () => {
     function expectPlain() {
       expect(header()).toEqual(PLAIN_HEADER);

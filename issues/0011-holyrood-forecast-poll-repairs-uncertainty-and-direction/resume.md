@@ -25,7 +25,7 @@ Pieces 1 to 11 are committed and pushed (last `eb7c3965`), and master with the 1
 - 2026-12-30 — Choropleth legend beside the region key, and starting piece 12 → "loks good approve continue" (this piece only; no live steps)
 
 ## The pending decision (exact)
-None while L2 runs (Phil, 2027-01-01: "Run the import"; the builder is running it). After it: check the result read-only, then ask Phil for L3 (daily forecasts). CI's Python job is red since 2027-01-01 on every branch: five US Senate tests take the year from today's date. Not this issue's.
+Piece 14 (go live): L2 is done (2027-01-01, "Run the import"). L3 (daily forecasts from 26 June 2026) needs Phil's go-ahead, then L4 (export) needs its own.
 
 ## Next
 14 (go live), 15 (credits, on PR 99's credits page). PR 99 is merged and in this branch.

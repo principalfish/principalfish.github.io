@@ -68,8 +68,11 @@
   {% endfor %}
 {% endblock %}
 {% block seat_table %}
-    <p>A list seat's number is only the order in which its region's seats were won, so it is not compared
-      with the base election. Its votes are its region's.</p>
+    <p>A list seat's number is a label. A party keeps the numbers of the list seats it held in the base
+      election, and the other winners take the rest in the order they won. Runs stored before parties
+      kept their numbers have every list seat in the order won, so list seats are not compared one by
+      one with the base election: the totals above show gains and losses. A list seat's votes are its
+      region's.</p>
     <div class="table-wrap">
       <table>
         <thead>

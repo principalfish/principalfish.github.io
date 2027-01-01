@@ -242,10 +242,11 @@ describe("ensurePredictSimulation", () => {
     expect(fetchJson).not.toHaveBeenCalled();
   });
 
-  it("fetches, parses, and returns the anchor election baseSeats", async () => {
+  it("fetches, parses, and returns the anchor election baseSeats, with no swings when it has none", async () => {
     configureAnchor("p_ok");
     fetchJson.mockResolvedValue(oneSeatResults);
-    const seats = await ensurePredictSimulation("p_ok");
+    const { seats, swings } = await ensurePredictSimulation("p_ok");
+    expect(swings).toBeNull();
     expect(seats).toHaveLength(1);
     expect(seats[0].winner).toBe("snp");
     expect(fetchJson).toHaveBeenCalledWith("data/results/r.json");
@@ -810,6 +811,24 @@ describe("Holyrood's Predict page (shipped shell)", () => {
     expect(shares("list")).toEqual([30, 40, 30]);
     expect(state.electionData.currentSeats[0].winner).toBe("labour");
     expect(alert).not.toHaveBeenCalled();
+  });
+
+  it('"Use current forecast" projects from the swings the file carries', async () => {
+    const swings = {
+      constituency: { glasgow: { snp: -30, labour: 5, reform: 2 } },
+      list: { glasgow: { snp: -10, labour: 0, reform: 20 } },
+    };
+    fetchJson.mockResolvedValue({ ...forecast, swings });
+    // The loaded forecast is kept by parliament, so this one needs its own key.
+    manifest.parliamentFeatures.holyrood_swings = holyrood;
+    state.currentParliament = "holyrood_swings";
+    const { apply } = await openPage();
+    await apply();
+
+    const [constituency, list] = state.predictModel.ballots;
+    expect(state.predictModel.buildSwings(constituency).get("glasgow").get("snp")).toBe(-30);
+    expect(state.predictModel.buildSwings(list).get("glasgow").get("reform")).toBe(20);
+    expect(state.electionData.currentSeats[0].winner).toBe("labour");
   });
 
   it("opens a shared link on the tab it was shared from", async () => {

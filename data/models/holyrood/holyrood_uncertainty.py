@@ -408,8 +408,8 @@ def uncertainty_payload(
 
     Votes are the constituency ballot's, and seats are of both kinds. The national block
     and each region's also hold every party's ranges on each ballot (:func:`range_blocks`).
-    Only constituencies have a seat block: which list seat a party takes is an order, not
-    a contest.
+    Only constituencies have a seat block: a list seat's number is a label, not a contest
+    of its own.
 
     The settings, the simulation's version and *averaging* decide where the poll
     tracker's line breaks.

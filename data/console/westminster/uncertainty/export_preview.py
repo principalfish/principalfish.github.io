@@ -18,6 +18,7 @@ from sqlalchemy.orm import joinedload
 
 from core.db import Database
 from core.schema import Region, Seat, Vote
+from export.forecast_swings import add_swings
 from export.payload import SeatRow, build_result_payload
 from export.serialize import compact_json
 from export.uncertainty import (
@@ -106,7 +107,10 @@ def _withheld(stored: StoredUncertainty) -> tuple[str, ...]:
             if isinstance(region, Mapping):
                 region_parties |= _keys(region.get("parties"))
         lines += [
-            f"regions: {private(_keys(stored.regions), PUBLIC_REGION_FIELDS)}",
+            (
+                f"regions: {private(_keys(stored.regions), PUBLIC_REGION_FIELDS)} "
+                "(except the swings in budget)"
+            ),
             f"region parties: {private(region_parties, PUBLIC_REGION_PARTY_FIELDS)}",
         ]
     if stored.seats is not None:
@@ -158,6 +162,8 @@ def export_preview(db: Database) -> ExportPreview | None:
             election_year=election.year,
             seat_uncertainty=published.seat_bands,
         )
+        with_u_size = len(compact_json(with_u).encode("utf-8"))
+        add_swings(with_u, published.swings)
         document = link_uncertainty_payload(with_u, published.document)
         election_name = election.name
         map_id = election.map_id
@@ -168,16 +174,21 @@ def export_preview(db: Database) -> ExportPreview | None:
     missing = sum(len(seat["p"]) - len(seat["u"]) for seat in with_rows)
     plain_size = len(compact_json(plain).encode("utf-8"))
     simulation_size = len(compact_json(with_u).encode("utf-8"))
-    simulation_details = (
+    simulation_details: tuple[str, ...] = (
         (
             (
                 f"{len(with_rows)} of {len(seat_entries)} seats gain u: {rows_total} "
-                f"party rows (+{simulation_size - plain_size:,} bytes)"
+                f"party rows (+{with_u_size - plain_size:,} bytes)"
             ),
             f"{missing} p parties have no row (below the stored 0.5-point floor)",
         )
         if with_rows
         else ("No u rows: the run has no stored seat detail.",)
+    )
+    simulation_details += (
+        ("No swings: the run has no stored regional detail.",)
+        if published.swings is None
+        else ("swings: the swing of each party in each region",)
     )
     files = [
         PublishedFile(

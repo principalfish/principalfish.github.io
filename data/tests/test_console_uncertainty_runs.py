@@ -28,6 +28,7 @@ from console.shared.uncertainty.explorer_data import (
 from console.shared.uncertainty.pages import UncertaintyPages
 from console.shared.uncertainty.run_data import mapping, pollster_shares
 from core.db import Database
+from export.serialize import compact_json
 from models.support.monte_carlo import (
     SimulationFileError,
     load_draws,
@@ -834,13 +835,22 @@ def test_hub_previews_the_published_export(
         "Nowcast: if an election were held today. 90% ranges and probabilities "
         "from 50 simulations"
     ) in body
-    assert "4 of 4 seats gain u" in body
+    # What the u rows alone add to the file, without the swings.
+    payload = json.loads(files["results/prediction-simulation.json"])
+    del payload["swings"]
+    rows = sum(len(seat["u"]) for seat in payload["seats"])
+    with_u = len(compact_json(payload).encode("utf-8"))
+    for seat in payload["seats"]:
+        del seat["u"]
+    added = with_u - len(compact_json(payload).encode("utf-8"))
+    assert f"4 of 4 seats gain u: {rows} party rows (+{added:,} bytes)" in body
+    assert "swings: the swing of each party in each region" in body
     assert "1 run on this map has a stored national block" in body
     withheld = re.findall(r"<li>((?:national|region|seat)[^<]*)</li>", body)
     assert withheld == [
         "national: budget, config_hash, input_hash, kernel_version, seed",
         "national parties: none",
-        "regions: budget",
+        "regions: budget (except the swings in budget)",
         "region parties: none",
         "seat parties: none",
     ]
@@ -864,6 +874,7 @@ def test_hub_preview_without_detail_and_with_a_bad_summary(
     body = _hub(app)
     assert "Not written: the run has no stored regional detail" in body
     assert "No u rows: the run has no stored seat detail." in body
+    assert "No swings: the run has no stored regional detail." in body
     with closing(sqlite3.connect(db.config.database_path)) as conn:
         conn.execute(
             "UPDATE model_uncertainty SET national_json = '{}' WHERE election_id = ?",

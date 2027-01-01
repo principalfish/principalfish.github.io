@@ -30,6 +30,7 @@ from console.holyrood.uncertainty import (
 from console.paths import EXPORT_ELECTION_SCRIPT, HOLYROOD_MODEL_SCRIPT
 from console.shared.model_job import MODEL_TIMEOUT_SECONDS
 from console.shared.uncertainty.display import fmt
+from console.shared.uncertainty.list_count import central_counts
 from console.shared.uncertainty.routes import _with_every_party, section_runs
 from console.shared.uncertainty.run_data import RunRecord, names
 from core.db import Database
@@ -345,6 +346,33 @@ def test_a_stored_list_count_that_does_not_add_up_is_reported(
     assert "list seats were shared out" not in body
 
 
+def test_the_rounds_keep_the_order_won_when_the_seats_are_numbered_otherwise(
+    app: Flask, db: Database, world: HolyroodWorld, model: _Model
+) -> None:
+    holy._seed_reordered_list_seats(db, world)
+    model.run(AS_OF)
+    [record] = model.records
+    stored = {
+        vote.seat_id: vote.party_id
+        for vote in db.get_votes_for_election(record.election_id)
+        if vote.elected
+    }
+
+    counts = central_counts(record)
+
+    for region, region_id in world.region_ids.items():
+        rounds = [int(item.winner) for item in counts[str(region_id)].rounds]
+        assert rounds == [
+            world.party_ids[name] for name in holy._LIST_WINNERS_IN_ORDER_WON
+        ]
+        seats = [stored[world.list_seat_ids[f"{region} List {n}"]] for n in (1, 2, 3)]
+        assert seats == [world.party_ids[name] for name in holy._LIST_WINNERS_BY_SEAT]
+    body = _get(app, f"{HUB}/results")
+    assert "Stored list count: " not in body
+    assert "list seats were shared out" in body
+    assert _cells(body, "Glasgow", CONSERVATIVE)["Constituency + list"] == "0 + 2"
+
+
 def test_an_earlier_date_keeps_its_national_tables(
     app: Flask, polled: HolyroodWorld, model: _Model
 ) -> None:
@@ -444,7 +472,7 @@ def test_results_show_both_ballots_and_every_stored_range(
     constituencies = body.split("<h3>Constituencies</h3>")[1]
     for seat in polled.constituency_seat_ids:
         assert f">{seat}</a></td>" in constituencies
-    # A list seat's number is only an order, so it has no chances.
+    # A list seat's number is only a label, so it has no chances.
     assert "Glasgow List 1" not in constituencies
 
 

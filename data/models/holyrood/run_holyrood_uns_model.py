@@ -107,7 +107,9 @@ Pass 2 — List seats (D'Hondt):
   4. Run D'Hondt for 7 seats, seeding each party's divisor with its
      constituency wins from Pass 1 in that region.  "Others" is several parties
      added together, so it keeps its votes but cannot win a list seat.
-  5. Assign D'Hondt winners in order to list seat slots 1–7.
+  5. Number the winners. Each party first keeps the "List N" seats it holds in
+     the baseline result, and the other winners fill the rest in the order they
+     won, so only a real gain changes a seat's party.
 
 An empty swing dict reproduces the baseline election result exactly.
 
@@ -120,6 +122,7 @@ The model stores each run in the database and writes these files:
     A ``pf-results-v4`` JSON payload consumed by the front-end map renderer.
     Contains one entry per seat (both constituency and list) with the winning
     party and per-party adjusted vote totals, and each constituency's chances.
+    ``swings`` holds the swings the run used, by ballot, region and party.
 
   electionmaps/data/results/holyrood-prediction-meta.json
     The "Latest poll used" snippet shown beneath the prediction.
@@ -186,6 +189,13 @@ from sqlalchemy import select as sa_select
 from core.config import DatabaseConfig
 from core.db import Database
 from core.schema import Election, ElectionType, Poll, Pollster, Seat
+from export.forecast_swings import (
+    CONSTITUENCY_BALLOT,
+    LIST_BALLOT,
+    SwingsBlock,
+    add_swings,
+    swings_block,
+)
 from export.uncertainty import link_uncertainty_payload, sync_uncertainty_file
 from models.holyrood.holyrood_uncertainty import (
     HolyroodPollAggregation,
@@ -422,6 +432,11 @@ class HolyroodSimulationConfig:
         validate_date_window(self.since_date, self.as_of_date)
 
     @property
+    def effective_list_swing(self) -> dict[int, dict[int, float]]:
+        """The list ballot's swings: the constituency ones when it has none."""
+        return self.list_swing_by_region_party or self.swing_by_region_party
+
+    @property
     def averaging(self) -> PollAveraging:
         """How the run weighs its polls."""
         return PollAveraging(
@@ -484,6 +499,7 @@ class HolyroodRunOutput:
     as_of_date: date
     map_id: int
     has_manual_shares: bool
+    swings: SwingsBlock
     ranges: HolyroodRanges | None = None
 
 
@@ -1220,6 +1236,7 @@ class HolyroodBaseline:
         seats: Every seat, constituency and list.
         party_names: Every party's name by id.
         others_party_ids: The "Others" aggregate.
+        list_winners: The party holding each list seat, by seat id.
     """
 
     constituency_votes: dict[int, dict[int, float]]
@@ -1228,6 +1245,7 @@ class HolyroodBaseline:
     seats: list[SeatRef]
     party_names: dict[int, str]
     others_party_ids: set[int]
+    list_winners: dict[int, int]
 
     @property
     def region_by_seat_id(self) -> dict[int, int | None]:
@@ -1268,6 +1286,11 @@ def load_baseline(db: Database, constituency_election_name: str) -> HolyroodBase
             party_id
             for party_id, name in party_names.items()
             if name == OTHERS_PARTY_NAME
+        },
+        list_winners={
+            vote.seat_id: vote.party_id
+            for vote in db.get_votes_for_election(list_election.id)
+            if vote.elected and vote.party_id is not None
         },
     )
 
@@ -1318,14 +1341,13 @@ def run_holyrood_projection(
         config=config,
     )
 
-    # Pass 2: list D'Hondt (use dedicated list swing if provided, else fall back to constituency swing)
-    list_swing = cfg.list_swing_by_region_party or cfg.swing_by_region_party
+    # Pass 2: list D'Hondt
     const_wins_by_region = collect_constituency_wins(const_projected, region_by_seat_id)
     list_projected = project_list_seats(
         baseline.list_votes,
         const_wins_by_region,
         baseline.list_seats_by_region,
-        list_swing,
+        cfg.effective_list_swing,
         others_party_ids=baseline.others_party_ids,
     )
 
@@ -1378,7 +1400,7 @@ def simulation_inputs(
     has_list_polls = bool(cfg.list_swing_by_region_party)
     if not has_list_polls:
         list_polls = const_polls
-    list_swing = cfg.list_swing_by_region_party or cfg.swing_by_region_party
+    list_swing = cfg.effective_list_swing
     # The list order of the central forecast, which decides an exact tie.
     parties = tuple(
         dict.fromkeys(
@@ -1461,8 +1483,9 @@ def central_list_counts(
 ) -> dict[int, ListCount]:
     """What each region's list seats were shared out from, by region id.
 
-    The rows must be :func:`run_holyrood_projection`'s own, before their votes are
-    rounded.
+    The rows must be :func:`run_holyrood_projection`'s own, whose list seats are in the
+    order won, before their votes are rounded or :func:`keep_held_list_seats` renumbers
+    the seats.
     """
     constituency_seats = collect_constituency_wins(
         const_projected, baseline.region_by_seat_id
@@ -1484,6 +1507,44 @@ def central_list_counts(
         )
         for region_id, seats in baseline.list_seats_by_region.items()
     }
+
+
+def keep_held_list_seats(
+    list_projected: list[dict[str, Any]], baseline: HolyroodBaseline
+) -> list[dict[str, Any]]:
+    """Renumber each region's list winners so parties keep the seats they hold.
+
+    Each party first keeps the numbered seats it holds in the baseline result, List 1
+    first; the other winners fill the remaining seats in the order they won. A party's
+    seats in a region do not change. The prediction page numbers its seats the same way
+    (``assignListWinners`` in electionmapslogic/features/predict.js).
+
+    Args:
+        list_projected: :func:`project_list_seats`' rows, in the order won.
+        baseline: The baseline election.
+
+    Returns:
+        The same rows in the same order, with ``elected`` moved.
+    """
+    winner_by_seat = {
+        row["seat_id"]: row["party_id"] for row in list_projected if row["elected"]
+    }
+    for seats in baseline.list_seats_by_region.values():
+        seat_ids = [seat.id for seat in seats if seat.id in winner_by_seat]
+        unplaced = [winner_by_seat[seat_id] for seat_id in seat_ids]
+        open_seat_ids: list[int] = []
+        for seat_id in seat_ids:
+            holder = baseline.list_winners.get(seat_id)
+            if holder in unplaced:
+                unplaced.remove(holder)
+                winner_by_seat[seat_id] = holder
+            else:
+                open_seat_ids.append(seat_id)
+        winner_by_seat.update(zip(open_seat_ids, unplaced, strict=True))
+    return [
+        {**row, "elected": row["party_id"] == winner_by_seat.get(row["seat_id"])}
+        for row in list_projected
+    ]
 
 
 def simulate_ranges(
@@ -1750,7 +1811,7 @@ def run_holyrood_simulation(
     )
     list_counts = central_list_counts(const_proj, list_proj, baseline)
     const_proj = recorded_vote_rows(const_proj)
-    list_proj = recorded_vote_rows(list_proj)
+    list_proj = recorded_vote_rows(keep_held_list_seats(list_proj, baseline))
     election_name = _election_name(cfg.as_of_date)
     ranges: HolyroodRanges | None = None
     if cfg.simulate:
@@ -1828,6 +1889,12 @@ def run_holyrood_simulation(
         as_of_date=cfg.as_of_date,
         map_id=const_election.map_id,
         has_manual_shares=manual_poll_shares is not None,
+        swings=swings_block(
+            {
+                CONSTITUENCY_BALLOT: cfg.swing_by_region_party,
+                LIST_BALLOT: cfg.effective_list_swing,
+            }
+        ),
         ranges=ranges,
     )
 
@@ -2378,6 +2445,7 @@ def publish_prediction(
         output.excluded_ids,
         seat_uncertainty=bands,
     )
+    add_swings(payload, output.swings)
     document = link_uncertainty_payload(payload, document)
     write_result_json(payload, paths.prediction)
     print(f"Wrote {len(payload['seats'])} seats → {paths.prediction}")

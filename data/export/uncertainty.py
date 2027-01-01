@@ -3,11 +3,12 @@
 The Holyrood model writes its own prediction files, using only
 :func:`link_uncertainty_payload` and :func:`sync_uncertainty_file` from here. The rest is
 the election export's, for Westminster. There a model run's stored summary
-(``persistence.load_uncertainty``) feeds two outputs, both through the
-:mod:`models.support.public_uncertainty` whitelist:
+(``persistence.load_uncertainty``) feeds two outputs, through the
+:mod:`models.support.public_uncertainty` whitelist but for the swings:
 
 * the per-seat ``u`` rows of ``results/prediction-simulation.json`` (from the
-  seat block), and
+  seat block) and its ``swings`` (from the region block,
+  :mod:`export.forecast_swings`), and
 * ``results/prediction-uncertainty.json`` (``pf-uncertainty-v1``, from the
   national and region blocks).
 
@@ -28,6 +29,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from core.schema import Election, ElectionType, Party
+from export.forecast_swings import SwingsBlock, stored_swings
 from export.serialize import write_json
 from models.support.persistence import (
     StoredUncertainty,
@@ -77,10 +79,13 @@ class ModelUncertaintyExport:
             ``u`` rows, or None without a seat block.
         document: The ``pf-uncertainty-v1`` document, or None without a
             region block.
+        swings: The result payload's ``swings``, or None without a region block
+            that holds them all.
     """
 
     seat_bands: dict[int, dict[int, SeatBand]] | None
     document: dict[str, object] | None
+    swings: SwingsBlock | None = None
 
 
 def party_names(session: Session) -> dict[int, str]:
@@ -104,7 +109,7 @@ def model_uncertainty_export(
         party_names: Party id -> name (:func:`party_names`).
 
     Returns:
-        The seat bands and document; each None when its block is absent
+        The seat bands, document and swings; each None when its block is absent
         (never stored, or pruned because a later-dated run exists).
 
     Raises:
@@ -124,7 +129,7 @@ def model_uncertainty_export(
             party_names=party_names,
         )
     )
-    return ModelUncertaintyExport(bands, document)
+    return ModelUncertaintyExport(bands, document, stored_swings(stored.regions))
 
 
 def latest_model_run(session: Session) -> Election | None:
@@ -167,8 +172,8 @@ def model_run_uncertainty(
         party_names: Party id -> name (:func:`party_names`).
 
     Returns:
-        Its seat bands and ``pf-uncertainty-v1`` document, each None when the
-        run lacks that block.
+        Its seat bands, ``pf-uncertainty-v1`` document and swings, each None when
+        the run lacks that block.
 
     Raises:
         PublicUncertaintyError: A published field is missing or malformed.

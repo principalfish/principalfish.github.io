@@ -15,7 +15,7 @@
 // re-renders.
 
 import { state, manifest, ElectionData, activeMapMode, buildRouteSearchParams } from "../state.js";
-import { predictModelClassFor } from "./predict.js";
+import { decodeForecastSwings, predictModelClassFor } from "./predict.js";
 import { fetchJson } from "../files.js";
 import { loadSenateSpecialBaseline } from "./senate-baseline.js";
 import {
@@ -37,8 +37,8 @@ import {
   setPredictWindowVisible,
 } from "./predict-view.js";
 
-// Cached current-model simulation seats (for the "Use current forecast" button), one entry
-// per parliament. Prefetched in the background from activatePredictView so the first Apply
+// Cached current-model simulation seats and swings (for the "Use current forecast" button), one
+// entry per parliament. Prefetched in the background from activatePredictView so the first Apply
 // click resolves instantly; ensurePredictSimulation also falls back to fetching on demand
 // if the prefetch is still in flight (or failed silently).
 const predictSimulationCache = new Map();
@@ -297,8 +297,9 @@ function handlePredictReset() {
  * surfaces a blocking `window.alert` and bails.
  *
  * On success, shows the regions (`model.setAggregateExpanded(true)`), so the reader sees each
- * one's forecast, and calls `model.loadSimulationShares(simulationSeats)`, which replaces the
- * entered shares with the forecast's exact per-region ones. Then re-renders the grid, where
+ * one's forecast, and calls `model.loadSimulationShares(seats, swings)`, which replaces the
+ * entered shares with the forecast's exact per-region ones, and projects from the swings the
+ * forecast used when its file has them. Then re-renders the grid, where
  * they show as editable whole numbers, and re-projects.
  *
  * No-ops silently if `state.predictModel` is null.
@@ -311,25 +312,27 @@ async function handlePredictApply() {
   // falls back to fetching synchronously.
   const model = state.predictModel;
   if (!model) return;
-  const simulationSeats = await ensurePredictSimulation(state.currentParliament);
-  if (!simulationSeats) {
+  const simulation = await ensurePredictSimulation(state.currentParliament);
+  if (!simulation) {
     window.alert("Current prediction data is not available.");
     return;
   }
   model.setAggregateExpanded(true);
-  model.loadSimulationShares(simulationSeats);
+  model.loadSimulationShares(simulation.seats, simulation.swings);
   renderPredict();
   runPredictProjection();
 }
 
 /**
- * Loads and caches the current model-output seats for the current parliament. Returns null
- * on failure. The cache stores the in-flight promise (not the resolved seats) so concurrent
+ * Loads and caches the current model output for the current parliament: its seats, and the
+ * swings behind them (null when the file has none). Returns null on failure. The cache stores
+ * the in-flight promise (not the resolved data) so concurrent
  * callers — typically the activatePredictView prefetch and a fast Apply click — share one
  * fetch. On failure the entry is evicted so the next call retries.
  * Exported for unit testing of the cache/eviction semantics.
  * @param {string} parliament
- * @returns {Promise<Seat[] | null>}
+ * @returns {Promise<{seats: Seat[],
+ *   swings: Map<string, Map<string, Map<string, number>>>|null} | null>}
  */
 export async function ensurePredictSimulation(parliament) {
   if (predictSimulationCache.has(parliament)) return predictSimulationCache.get(parliament);
@@ -344,16 +347,16 @@ export async function ensurePredictSimulation(parliament) {
       const resultsData = await fetchJson(`data/${dataFile}`);
       const electionData = new ElectionData(resultsData);
       if (!electionData.baseSeats.length) return null;
-      return electionData.baseSeats;
+      return { seats: electionData.baseSeats, swings: decodeForecastSwings(resultsData.swings) };
     } catch (error) {
       console.error("Predict simulation load failed", error);
       return null;
     }
   })();
   predictSimulationCache.set(parliament, promise);
-  const seats = await promise;
-  if (!seats) predictSimulationCache.delete(parliament);
-  return seats;
+  const simulation = await promise;
+  if (!simulation) predictSimulationCache.delete(parliament);
+  return simulation;
 }
 
 /**

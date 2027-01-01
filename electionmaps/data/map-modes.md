@@ -214,6 +214,32 @@ winner colour is mixed with white in four steps by that chance (0.9 or more is
 the full colour, then 0.75, 0.6 and below), with a legend. Filters, zoom and the
 selected seat are kept. A choropleth hides the box and is not shaded.
 
+### Forecast swings: `swings`
+
+A forecast's result file may have a top-level `swings`: the swing of every party in every
+region, on each ballot, that the forecast used. "Use current forecast" on the prediction page
+gives exactly the forecast's seats with it. The final shares are not enough, because clamping
+at 0 and scaling to 100% have moved them.
+
+```json
+"swings": { "constituency": { "68": { "8": -2.25, "15": 0.4 } }, "list": { "68": { "8": -1.5 } } }
+```
+
+It goes ballot → region ID → party ID → percentage points, unrounded. `list` is Holyrood's
+only: with no list polls it repeats the constituency swings. "Others" (`15`) is included, and
+a region's swings need not add up to 0. If the file does not name party `7`
+("Other"), the page counts its votes as Others, as the Westminster model does.
+
+Holyrood's model run always writes it. Westminster's export takes it from the run's stored
+regional detail and leaves it out when there is none. Without it, or if it names an unknown
+region, the page works the swings back from the final shares, which can give a few seats
+wrongly. It is used only where `predict` has a `swingRule`.
+
+The grid shows the forecast's final shares either way. Changing a cell replaces that party's
+swing in that region alone. A shared link carries the swings too (`f` in its payload, to six
+decimals), with only the changed cells beside them; links made before that hold shares and
+open as they always did.
+
 ### Nested `predict` options
 
 | Field | Description |
@@ -221,7 +247,7 @@ selected seat are kept. A choropleth hides the box and is not shaded.
 | `model` | Engine selector: `fptp` for first-past-the-post seats that follow their region's swing, `ams` for constituency swing plus D'Hondt list allocation (each party keeps the numbered list seats it already held, so only gains show as changes), or `senate` for seats-up projections and full-chamber composition. |
 | `title` | Input-grid heading; defaults to `"User Input"`. |
 | `swingRule` | Optional, `fptp` and `ams`. How a party's fall in a region is shared out between its seats. Up to `proportionalFallStart` (the fraction of its regional baseline share it loses) every seat loses the same points; from `proportionalFallFull` every seat loses the same fraction of its share; between the two, a straight-line mix. Omitted or `null` means uniform swing: every seat moves by the same points, whatever the fall. On `ams` it applies to both ballots, each against its own regional baseline; the list ballot is counted by region, so falls there come out uniform. Westminster and Holyrood set it to match their forecasts: its two values must equal `proportional_fall_start` and `proportional_fall_full` in the parliament's `data/models/<parliament>/uncertainty_config.json` (a test checks this). |
-| `modelledPartyKeys` | Canonical party keys whose baseline shares and swings the engine models. |
+| `modelledPartyKeys` | Canonical party keys whose baseline shares and swings the engine models. A loaded forecast with [`swings`](#forecast-swings-swings) moves every party it names. |
 | `aggregate` | Optional synthetic aggregate row: `key`, display `label`, and `excludeRegions` (normalized region keys). Westminster's England row excludes Scotland, Wales, and Northern Ireland; US models use a national row. Omitted or `null` means no aggregate row. |
 | `gridSections` | Ordered grid layout. Each section has `id` and ordered `columnKeys`. `containsAggregate` includes the aggregate and its expandable member rows; `extraRegionKeys` and `regionKeys` append explicit region rows in order. `blankRegionHeader` hides the “Region” heading. |
 | `virtualColumns` | Virtual column key → region-to-party mapping. Westminster's `nat` maps `scotland` to `snp` and `wales` to `plaidcymru`; regions without a mapping have a blank cell. |

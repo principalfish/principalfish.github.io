@@ -61,6 +61,7 @@ from core.schema import (
     Seat,
     Vote,
 )
+from export.forecast_swings import add_swings
 from export.legacy import (
     SUPPLEMENTAL_LEGACY_ELECTION_NAMES,
     SUPPLEMENTAL_LEGACY_ELECTIONS,
@@ -1115,6 +1116,7 @@ def main() -> None:
                 election_year=sim_election.year,
                 seat_uncertainty=published.seat_bands,
             )
+            add_swings(result_payload, published.swings)
             uncertainty_document = link_uncertainty_payload(
                 result_payload, published.document
             )
@@ -1462,11 +1464,12 @@ def _export_page(
     ``map-modes-shell.json``. Called once per page by :func:`main`.
 
     ``model_uncertainty`` is what the exported ``model_uns`` run publishes (``main``
-    exports at most one): its seat bands add ``u`` rows to that run's result file, and
-    its document is written to ``results/prediction-uncertainty.json`` beside it. When
-    it has no document, a stale uncertainty file is removed instead (see
-    :func:`export.uncertainty.sync_uncertainty_file`). None leaves the model
-    run's file without ``u`` and removes a stale uncertainty file.
+    exports at most one): its seat bands add ``u`` rows and its swings ``swings`` to
+    that run's result file, and its document is written to
+    ``results/prediction-uncertainty.json`` beside it. When it has no document, a
+    stale uncertainty file is removed instead (see
+    :func:`export.uncertainty.sync_uncertainty_file`). None leaves the model run's
+    file without ``u`` or ``swings`` and removes a stale uncertainty file.
 
     ``scope`` (None for the full export) makes this a filtered export of a page that
     may be shared with sections outside it. ``elections`` are then only the in-scope
@@ -1621,6 +1624,8 @@ def _export_page(
             )
             if specials:
                 result_payload["specials"] = specials
+        if published is not None:
+            add_swings(result_payload, published.swings)
         # Last, because its fingerprint covers the finished public results.
         uncertainty_document = link_uncertainty_payload(
             result_payload, published.document if published is not None else None

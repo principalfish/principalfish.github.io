@@ -306,9 +306,102 @@ export function projectSeat(baseSeat, swingsByRegionByParty, modelledPartyKeys, 
   return cloneBaselineSeat(baseSeat, { votes: projected, turnout: totalVotes, winner });
 }
 
+// The catch-all party. The forecast moves it by the same points in every seat of a region.
+const OTHERS_PARTY = "others";
+
+/**
+ * The swings behind one ballot of the current forecast, and what they are measured against.
+ * @typedef {object} ForecastSwings
+ * @property {Map<string, Map<string, number>>} swings - regionKey → partyKey → unrounded swing in
+ *   points, "others" included. A region or party left out has no swing.
+ * @property {Set<string>} partyKeys - Every party the forecast counts.
+ * @property {Map<string, Map<string, number>>} baselineShares - Unrounded baseline shares of all
+ *   parties, regionKey → partyKey → share (0–100).
+ * @property {Map<string, Map<string, number>>} shares - The shares the swings give, in the same
+ *   shape: what the grid shows for a cell the reader has not changed.
+ */
+
+/**
+ * A seat's votes by the parties the forecast counts: where it has no "other" of its own
+ * (Westminster), those votes are part of "others".
+ * @param {Seat} seat
+ * @param {Set<string>} partyKeys - {@link ForecastSwings}' parties.
+ * @returns {Object<string, number>}
+ */
+function votesAsForecast(seat, partyKeys) {
+  const { other, ...votes } = seat.votes || {};
+  if (other === undefined || partyKeys.has("other")) return seat.votes || {};
+  return { ...votes, [OTHERS_PARTY]: (votes[OTHERS_PARTY] || 0) + other };
+}
+
+/**
+ * Projects a seat exactly as the forecast does (project_seat_votes and
+ * project_constituency_seats in data/models): every party in the seat or the swings, "others"
+ * too, moves by its own swing, stops at 0, and the seat is scaled back to 100%. Unlike
+ * {@link projectSeat}, no party takes what the others' swings leave over, because the forecast's
+ * swings need not add up to 0.
+ * @param {Seat} baseSeat
+ * @param {Map<string, number>|undefined} swings - The region's swings by party.
+ * @param {ForecastSwings} forecast
+ * @param {SwingRule} swingRule - Its thresholds; shares are the forecast's `baselineShares`.
+ * @returns {Seat}
+ */
+function projectForecastSeat(baseSeat, swings, forecast, swingRule) {
+  const { turnout } = baseSeat;
+  if (turnout <= 0) return cloneBaselineSeat(baseSeat);
+  const baseVotes = votesAsForecast(baseSeat, forecast.partyKeys);
+  const regionalShares = forecast.baselineShares.get(normalizeRegionKey(baseSeat.region));
+  const partyKeys = new Set([...Object.keys(baseVotes), ...(swings?.keys() ?? [])]);
+  let shares = [...partyKeys].map((partyKey) => {
+    const seatShare = ((baseVotes[partyKey] || 0) / turnout) * 100;
+    const regionalShare = partyKey === OTHERS_PARTY ? undefined : regionalShares?.get(partyKey);
+    const swing = swings?.get(partyKey) ?? 0;
+    return [partyKey, Math.max(0, shareAfterSwing(seatShare, swing, regionalShare, swingRule))];
+  });
+  // With every party at 0 the forecast keeps the seat as it was.
+  if (!shares.some(([, share]) => share > 0)) shares = Object.entries(baseVotes);
+  shares = shares.filter(([, share]) => share > 0);
+  const total = shares.reduce((sum, [, share]) => sum + share, 0);
+  const votes = Object.fromEntries(
+    shares.map(([partyKey, share]) => [partyKey, (share / total) * turnout]),
+  );
+  const winner = shares.reduce((best, entry) => (entry[1] > best[1] ? entry : best))[0];
+  return cloneBaselineSeat(baseSeat, { votes, turnout, winner });
+}
+
+/**
+ * Reads the `swings` block of a prediction file: ballot → region id → party id → swing in points.
+ * @param {object|undefined} raw
+ * @returns {Map<string, Map<string, Map<string, number>>>|null} ballot key → regionKey →
+ *   partyKey → swing; null when the file has none, or has any entry that can't be used, as a part
+ *   of the swings would give another result than the forecast's.
+ */
+export function decodeForecastSwings(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const ballots = new Map();
+  for (const [ballotKey, regions] of Object.entries(raw)) {
+    const byRegion = new Map();
+    for (const [regionId, parties] of Object.entries(regions || {})) {
+      const id = Number(regionId);
+      const regionKey = Number.isFinite(id)
+        ? manifest.regionsById.get(id)
+        : normalizeRegionKey(regionId);
+      if (!regionKey) return null;
+      const byParty = new Map();
+      for (const [partyId, swing] of Object.entries(parties || {})) {
+        if (typeof swing !== "number") return null;
+        byParty.set(manifest.resolvePartyRef(partyId), swing);
+      }
+      byRegion.set(regionKey, byParty);
+    }
+    ballots.set(ballotKey, byRegion);
+  }
+  return ballots;
+}
+
 // "Others" is several parties' votes added up, so it can win no list seat. The forecast has the
 // same rule (OTHERS_PARTY_NAME in data/models/holyrood/run_holyrood_uns_model.py).
-const NO_LIST_SEAT_PARTY = "others";
+const NO_LIST_SEAT_PARTY = OTHERS_PARTY;
 
 /**
  * Runs D'Hondt seat allocation for one AMS region, deducting constituency wins from
@@ -347,7 +440,8 @@ export function dhondtAllocate(votesByParty, nSeats, constWinsByParty = new Map(
  * Shares a region's list winners out between its numbered list seats. A published result need
  * not number its seats in D'Hondt order, so each party first keeps the seats it already held;
  * otherwise seats would show as gains where only the order differs. The other winners fill the
- * remaining seats in D'Hondt order.
+ * remaining seats in D'Hondt order. The forecast numbers its seats the same way
+ * (keep_held_list_seats in data/models/holyrood/run_holyrood_uns_model.py).
  * @param {Seat[]} baseSeats - The region's baseline list seats.
  * @param {string[]} winners - The region's winning parties, from {@link dhondtAllocate}.
  * @returns {Array<string|null>} One winner per seat; null where there are too few winners.
@@ -415,7 +509,9 @@ function isOverLimit(total) {
  * baseline. `exact` is stored because an exact share can happen to be a whole number.
  * A region's share can pass 100 while its aggregate row is over the limit, so that lowering
  * the aggregate row brings back the share it had.
- * @typedef {{share: number, exact: boolean}} ShareCell
+ * A `forecast` cell is one loaded with the forecast's swings and not changed since: the
+ * projection uses the forecast's own swing, and the share only shows what it comes to.
+ * @typedef {{share: number, exact: boolean, forecast?: boolean}} ShareCell
  */
 
 /**
@@ -433,6 +529,9 @@ function isOverLimit(total) {
  * - `baseline` / `exactBaseline` — baseline shares, `regionKey → partyKey → share`, as shown in
  *   the grid (whole numbers) and unrounded. Read-only.
  * - `turnouts` — `regionKey → votes cast` in the baseline, the weights of the aggregate row.
+ * - `forecast` — the {@link ForecastSwings} loaded by "Use current forecast" or a link to it, else
+ *   null. While it is set the ballot is projected with those swings, except for the parties of
+ *   cells that have been changed.
  * - `serializePrefix` — `null` for single-ballot models (entry shape `[r, p, v]`);
  *   `'c'` / `'l'` for AMS (entry shape `[prefix, r, p, v]` so deserialize can route).
  * - `filterSeats` — picks the seats relevant to this ballot, for its baseline and when loading
@@ -448,18 +547,40 @@ class Ballot {
     this.baseline = new Map();
     this.exactBaseline = new Map();
     this.turnouts = new Map();
+    /** @type {ForecastSwings|null} */
+    this.forecast = null;
+  }
+
+  /** This ballot's key in a prediction file's `swings`. */
+  get swingsKey() {
+    return this.key ?? "constituency";
+  }
+
+  /** Clears every entered share and any loaded forecast. */
+  clear() {
+    this.input.clear();
+    this.forecast = null;
   }
 
   /** Stores one entered share. */
-  setCell(regionKey, partyKey, share, exact = false) {
+  setCell(regionKey, partyKey, share, exact = false, forecast = false) {
     if (!this.input.has(regionKey)) this.input.set(regionKey, new Map());
-    this.input.get(regionKey).set(partyKey, { share, exact });
+    this.input.get(regionKey).set(partyKey, { share, exact, ...(forecast && { forecast }) });
   }
 
   /** Removes one entered share, and the region's map once it is empty. */
   clearCell(regionKey, partyKey) {
     const cells = this.input.get(regionKey);
     if (cells?.delete(partyKey) && cells.size === 0) this.input.delete(regionKey);
+  }
+
+  /**
+   * Returns one share to its baseline. Under a loaded forecast that is an entered share like any
+   * other, as an empty cell would leave the forecast's swing in force.
+   */
+  resetCell(regionKey, partyKey) {
+    if (!this.forecast) this.clearCell(regionKey, partyKey);
+    else this.setCell(regionKey, partyKey, this.baseline.get(regionKey)?.get(partyKey) ?? 0);
   }
 
   /** @returns {ShareCell|undefined} */
@@ -474,7 +595,10 @@ class Ballot {
     );
   }
 
-  /** The entered share's swing in points from its baseline (see {@link ShareCell}), else 0. */
+  /**
+   * The entered share's swing in points from its baseline (see {@link ShareCell}), else 0. For a
+   * `forecast` cell this is the change in the share shown, not the swing the projection uses.
+   */
   swing(regionKey, partyKey) {
     const cell = this.cell(regionKey, partyKey);
     if (!cell) return 0;
@@ -522,7 +646,8 @@ class PredictModel {
    *   - `title` {string} — heading shown above the predict input grid (e.g. 'User Input
    *     (forecast swing rule)'). Read by dom.js via `model.title`; defaults to 'User Input'.
    *   - `modelledPartyKeys` {string[]} — parties carried through `buildBaselineShares` and
-   *     `projectSeat`. Any party not in this list is folded into 'other'.
+   *     `projectSeat`. Any party not in this list is folded into 'other', except under a loaded
+   *     forecast, which moves every party it names by that party's own swing.
    *   - `swingRule` {{proportionalFallStart: number, proportionalFallFull: number} | null} —
    *     thresholds of the forecast's rule for large falls (see `SwingRule`). Used by the FPTP
    *     and AMS models. Omit / null = every swing adds the same points in each seat.
@@ -836,10 +961,13 @@ class PredictModel {
    */
   clearShare(regionKey, partyKey) {
     const ballot = this.activeBallot();
+    if (!this.#isAggregate(regionKey)) {
+      ballot.resetCell(regionKey, partyKey);
+      return;
+    }
     ballot.clearCell(regionKey, partyKey);
-    if (!this.#isAggregate(regionKey)) return;
     this.#memberRows().forEach((row) => {
-      ballot.clearCell(row.regionKey, partyKey);
+      ballot.resetCell(row.regionKey, partyKey);
     });
     if (!isOverLimit(this.#shownTotal(ballot, regionKey))) this.#fitRegions(ballot);
   }
@@ -860,7 +988,8 @@ class PredictModel {
 
   /**
    * Fits the member regions into 100: where a region's shares pass that, its whole row
-   * becomes exact shares scaled to total 100.
+   * becomes exact shares scaled to total 100. A cell still on the forecast's swing stays on it:
+   * seats are scaled to 100% anyway, so only the share shown changes.
    */
   #fitRegions(ballot) {
     this.#memberRows().forEach(({ regionKey }) => {
@@ -872,7 +1001,8 @@ class PredictModel {
       const total = exactShares.reduce((sum, [, share]) => sum + share, 0);
       const scale = Math.min(1, 100 / total);
       exactShares.forEach(([partyKey, share]) => {
-        ballot.setCell(regionKey, partyKey, share * scale, true);
+        const forecast = Boolean(ballot.cell(regionKey, partyKey)?.forecast);
+        ballot.setCell(regionKey, partyKey, share * scale, true, forecast);
       });
     });
   }
@@ -1005,12 +1135,14 @@ class PredictModel {
   /**
    * Builds a regionKey → partyKey → swing-pp map for every region with baseline seats. A
    * member region without shares of its own takes the aggregate row's swings. Zero swings are
-   * dropped. Subclasses call this once (FPTP) or twice (AMS, for const and list passes) inside
-   * project().
+   * dropped. Under a loaded forecast these are its swings, "others" and parties without a column
+   * included, with the reader's own for each cell changed since. Subclasses call this once (FPTP)
+   * or twice (AMS, for const and list passes) inside project().
    * @param {Ballot} ballot
    * @returns {Map<string, Map<string, number>>}
    */
   buildSwings(ballot) {
+    if (ballot.forecast) return this.#forecastSwings(ballot);
     const aggregate = this.#regionsHoldShares(ballot) ? null : this.aggregateConfig;
     const swings = new Map();
     ballot.baseline.forEach((_shares, regionKey) => {
@@ -1025,6 +1157,41 @@ class PredictModel {
     return swings;
   }
 
+  /** {@link buildSwings} for a ballot with a loaded forecast. */
+  #forecastSwings(ballot) {
+    const swings = new Map();
+    ballot.forecast.baselineShares.forEach((_shares, regionKey) => {
+      const partySwings = new Map(ballot.forecast.swings.get(regionKey));
+      ballot.input.get(regionKey)?.forEach((cell, partyKey) => {
+        if (!cell.forecast) partySwings.set(partyKey, ballot.swing(regionKey, partyKey));
+      });
+      swings.set(regionKey, partySwings);
+    });
+    return swings;
+  }
+
+  /**
+   * Applies one ballot's swings to its seats, each with the forecast's own arithmetic when a
+   * forecast is loaded.
+   * @param {Ballot} ballot
+   * @param {Seat[]} seats
+   * @param {Map<string, Map<string, number>>} swings - From {@link buildSwings}.
+   * @returns {Seat[]}
+   */
+  projectSeats(ballot, seats, swings) {
+    const swingRule = this.swingRuleFor(ballot);
+    if (!ballot.forecast)
+      return seats.map((seat) => projectSeat(seat, swings, this.modelledPartyKeys, swingRule));
+    return seats.map((seat) =>
+      projectForecastSeat(
+        seat,
+        swings.get(normalizeRegionKey(seat.region)),
+        ballot.forecast,
+        swingRule,
+      ),
+    );
+  }
+
   /** @returns {Seat[]} The projection with nothing entered: copies of the baseline seats. */
   startingSeats() {
     return this.baseSeats.map((seat) => cloneBaselineSeat(seat));
@@ -1033,46 +1200,45 @@ class PredictModel {
   /**
    * Default projection: one pass over every baseline seat, driven by the active ballot and
    * following the `swingRule` when the parliament has one. Returns {@link startingSeats}
-   * when no input differs from baseline (zero swings), so a model with no user edits
-   * reproduces the published result exactly. Subclasses with a different electoral system
-   * (e.g. AMS's constituency + D'Hondt list two-pass) override this.
+   * when no input differs from baseline (zero swings) and no forecast is loaded, so a model with
+   * no user edits reproduces the published result exactly. Subclasses with a different electoral
+   * system (e.g. AMS's constituency + D'Hondt list two-pass) override this.
    * @returns {Seat[]}
    */
   project() {
     const ballot = this.activeBallot();
     const swings = this.buildSwings(ballot);
     if (swings.size === 0) return this.startingSeats();
-    const swingRule = this.swingRuleFor(ballot);
-    return this.baseSeats.map((seat) =>
-      projectSeat(seat, swings, this.modelledPartyKeys, swingRule),
-    );
+    return this.projectSeats(ballot, this.baseSeats, swings);
   }
 
   /**
    * Resets the model to its constructed-empty state: clears every ballot's input map
-   * (in place, so references stay stable) and resets the aggregate-expanded flag.
+   * (in place, so references stay stable) and any loaded forecast, and resets the
+   * aggregate-expanded flag.
    * Subclasses override to also reset their own non-ballot state (e.g. AMS's
    * `activeTab`), calling `super.reset()` to handle ballots + the aggregate flag.
    */
   reset() {
     this.aggregateExpanded = false;
     this.ballots.forEach((b) => {
-      b.input.clear();
+      b.clear();
     });
   }
 
   /**
    * Builds the wire payload that gets base64url-encoded into the `?predict=` query param.
-   * Returns '' when the model has no overrides, no aggregate-expanded flag AND no `t` in
+   * Returns '' when the model has no overrides, no aggregate-expanded flag AND no `t` or `f` in
    * `extra` — the empty payload is what suppresses the query param entirely.
    * @param {Array} overrides - Flat array from `collectOverrides`, shape depends on whether
    *   ballots have a `serializePrefix`.
-   * @param {object} [extra] - Extra envelope keys: AMS's `h: 1` discriminator, and `t`, the
-   *   open tab when it is not the first.
+   * @param {object} [extra] - Extra envelope keys: AMS's `h: 1` discriminator, `t`, the
+   *   open tab when it is not the first, and `f`, a loaded forecast's swings.
    * @returns {string}
    */
   buildSerializedPayload(overrides, extra = {}) {
-    if (overrides.length === 0 && !this.aggregateExpanded && extra.t === undefined) return "";
+    const isEmpty = overrides.length === 0 && extra.t === undefined && extra.f === undefined;
+    if (isEmpty && !this.aggregateExpanded) return "";
     return base64urlEncode(
       JSON.stringify({
         e: this.aggregateExpanded ? 1 : 0,
@@ -1086,12 +1252,14 @@ class PredictModel {
    * Serializes every ballot's overrides into a URL-safe payload string. Each ballot
    * contributes entries tagged with its `serializePrefix` (null for single-ballot models,
    * `'c'`/`'l'` for AMS); `serializeExtra` lets subclasses add discriminator fields like
-   * `{ h: 1 }`.
+   * `{ h: 1 }`. A loaded forecast adds `f`, its swings for each ballot in order.
    * @returns {string}
    */
   serialize() {
     const overrides = this.ballots.flatMap((b) => this.collectOverrides(b));
-    return this.buildSerializedPayload(overrides, this.serializeExtra());
+    const extra = this.serializeExtra();
+    if (this.ballots.some((b) => b.forecast)) extra.f = this.ballots.map(serializeForecast);
+    return this.buildSerializedPayload(overrides, extra);
   }
 
   /** Override: extra envelope keys for `serialize()`. Default is empty. */
@@ -1105,8 +1273,11 @@ class PredictModel {
    * payloads without the `h:1` flag). Entry shape depends on whether the model uses
    * ballot prefixes — single-ballot models read `[r, p, v]`, multi-ballot models read
    * `[prefix, r, p, v]` and route via `ballotForPrefix`. A trailing 1 marks an exact share
-   * (see {@link ShareCell}); without it the value is a typed whole number. Member regions
-   * load whether shown or hidden. The caller checks the result with {@link validate}.
+   * (see {@link ShareCell}); without it the value is a typed whole number. A trailing 2 marks the
+   * share shown for a cell still on the forecast's swing. A link with a forecast (`f`) loads it
+   * first, and the entries are the cells changed since. A link without one, as made before
+   * links held swings, is projected from its shares. Member regions load whether shown or hidden.
+   * The caller checks the result with {@link validate}.
    * @param {string} payload
    */
   deserialize(payload) {
@@ -1115,6 +1286,7 @@ class PredictModel {
     if (!this.acceptsPayload(decoded)) return;
     this.deserializeExtra(decoded);
     this.aggregateExpanded = decoded.e === 1;
+    this.#loadForecast(this.#readForecast(decoded.f));
     const validRegions = new Set(this.#allRows().map((r) => r.regionKey));
     const usesPrefixes = this.ballots.some((b) => b.serializePrefix !== null);
     // decoded.r comes from arbitrary (possibly hand-crafted) URL payloads; guard its shape and
@@ -1137,6 +1309,11 @@ class PredictModel {
       if (!this.parties(regionKey).includes(partyKey)) return;
       const ballot = this.ballotForPrefix(prefix);
       if (!ballot) return;
+      if (exactFlag === 2) {
+        if (ballot.cell(regionKey, partyKey)?.forecast)
+          ballot.setCell(regionKey, partyKey, clampNumber(value, 0, 100), true, true);
+        return;
+      }
       // The aggregate row only ever holds typed shares.
       const exact = exactFlag === 1 && !this.#isAggregate(regionKey);
       const share = exact ? clampNumber(value, 0, 100) : roundShare(value);
@@ -1173,11 +1350,18 @@ class PredictModel {
    * about (FPTP passes through; AMS filters to constituency seats / deduped list seats). The
    * member regions carry the shares whether they are shown or hidden, never the aggregate row,
    * so each region keeps the forecast's own swing.
+   *
+   * With the forecast's swings the projection uses those, and gives the forecast's own seats.
+   * Without them the swings are worked back from the shares, which clamping at 0 and scaling to
+   * 100% have moved.
    * @param {Seat[]} simulationSeats
+   * @param {Map<string, Map<string, Map<string, number>>>|null} [swings] - From
+   *   {@link decodeForecastSwings}.
    */
-  loadSimulationShares(simulationSeats) {
+  loadSimulationShares(simulationSeats, swings = null) {
+    if (this.#loadForecast(swings)) return;
     this.ballots.forEach((ballot) => {
-      ballot.input.clear();
+      ballot.clear();
       const seats = ballot.filterSeats(simulationSeats);
       buildRegionalShares(seats, this.modelledPartyKeys).forEach((shares, regionKey) => {
         this.parties(regionKey).forEach((partyKey) => {
@@ -1185,6 +1369,75 @@ class PredictModel {
         });
       });
     });
+  }
+
+  /**
+   * Loads the forecast's swings on every ballot, replacing what was entered, and fills the grid
+   * with the shares they give. Does nothing unless every ballot has swings and the parliament has
+   * the forecast's rule for large falls.
+   * @param {Map<string, Map<string, Map<string, number>>>|null} swingsByBallot
+   * @returns {boolean} Whether the swings were loaded.
+   */
+  #loadForecast(swingsByBallot) {
+    if (!this.config.swingRule) return false;
+    if (!this.ballots.every((ballot) => swingsByBallot?.get(ballot.swingsKey)?.size)) return false;
+    this.ballots.forEach((ballot) => {
+      ballot.clear();
+      const swings = swingsByBallot.get(ballot.swingsKey);
+      const partyKeys = new Set([...swings.values()].flatMap((row) => [...row.keys()]));
+      const seats = ballot.filterSeats(this.baseSeats);
+      const counted = seats.map((seat) => ({ ...seat, votes: votesAsForecast(seat, partyKeys) }));
+      const seatParties = counted.flatMap((seat) => Object.keys(seat.votes));
+      ballot.forecast = {
+        swings,
+        partyKeys,
+        baselineShares: buildRegionalShares(counted, [...new Set([...seatParties, ...partyKeys])]),
+        shares: new Map(),
+      };
+      const projected = this.projectSeats(ballot, seats, swings);
+      ballot.forecast.shares = buildRegionalShares(projected, this.modelledPartyKeys);
+      ballot.forecast.shares.forEach((shares, regionKey) => {
+        this.parties(regionKey).forEach((partyKey) => {
+          ballot.setCell(regionKey, partyKey, shares.get(partyKey) ?? 0, true, true);
+        });
+      });
+    });
+    return true;
+  }
+
+  /**
+   * Reads a link's `f` (see {@link serializeForecast}) back into {@link #loadForecast}'s shape.
+   * It comes from an arbitrary URL, so anything malformed or unknown makes it null.
+   * @param {unknown} raw
+   * @returns {Map<string, Map<string, Map<string, number>>>|null}
+   */
+  #readForecast(raw) {
+    if (!Array.isArray(raw) || raw.length !== this.ballots.length) return null;
+    const known = new Set([
+      OTHERS_PARTY,
+      ...this.modelledPartyKeys,
+      ...Object.keys(manifest.partiesByKey),
+      ...this.baseSeats.flatMap((seat) => Object.keys(seat.votes || {})),
+    ]);
+    const swingsByBallot = new Map();
+    for (const [index, ballot] of this.ballots.entries()) {
+      const { p: partyKeys, r: rows } = raw[index] || {};
+      if (!Array.isArray(partyKeys) || !partyKeys.every((key) => known.has(key))) return null;
+      if (!rows || typeof rows !== "object") return null;
+      const isRow = (row) =>
+        Array.isArray(row) &&
+        row.length === partyKeys.length &&
+        row.every((swing) => typeof swing === "number" && Math.abs(swing) <= 100);
+      const swings = new Map();
+      for (const regionKey of ballot.baseline.keys()) {
+        if (this.#isAggregate(regionKey)) continue;
+        const row = Array.isArray(rows) ? rows : (rows[regionKey] ?? partyKeys.map(() => 0));
+        if (!isRow(row)) return null;
+        swings.set(regionKey, new Map(partyKeys.map((key, i) => [key, row[i]])));
+      }
+      swingsByBallot.set(ballot.swingsKey, swings);
+    }
+    return swingsByBallot;
   }
 
   /** Returns every ballot's input map — a convenience accessor for callers that need to
@@ -1223,14 +1476,16 @@ class PredictModel {
   /**
    * Walks a ballot's entered shares and emits override entries for `serialize()`, one per
    * party share. Left out, as they read the same once reopened: typed shares equal to the
-   * baseline, and rows where no party swings.
+   * baseline, and rows where no party swings. With a forecast loaded, only the cells that differ
+   * from it are written.
    *
    * Output shape, routed back to the ballot by `deserialize`:
    * - Single-ballot (e.g. FPTP): `[regionKey, partyKey, value]`.
    * - Multi-ballot (e.g. AMS): `[prefix, regionKey, partyKey, value]` where prefix is `'c'`
    *   (constituency) or `'l'` (list).
    * An exact share is written to four decimals, enough for a reopened link to give the same
-   * seats (at two, a close seat can change hands), and followed by a 1.
+   * seats (at two, a close seat can change hands), and followed by a 1, or by a 2 if the cell is
+   * still on the forecast's swing and only the share shown has been scaled.
    *
    * @param {Ballot} ballot
    * @returns {Array<Array<string|number>>}
@@ -1238,6 +1493,17 @@ class PredictModel {
   collectOverrides(ballot) {
     const overrides = [];
     const prefix = ballot.serializePrefix === null ? [] : [ballot.serializePrefix];
+    if (ballot.forecast) {
+      ballot.input.forEach((cells, regionKey) => {
+        const loaded = ballot.forecast.shares.get(regionKey);
+        cells.forEach(({ share, exact, forecast }, partyKey) => {
+          if (forecast && share === (loaded?.get(partyKey) ?? 0)) return;
+          const value = exact ? [Number(share.toFixed(4)), forecast ? 2 : 1] : [share];
+          overrides.push([...prefix, regionKey, partyKey, ...value]);
+        });
+      });
+      return overrides;
+    }
     ballot.input.forEach((cells, regionKey) => {
       const swings = (partyKey) => ballot.swing(regionKey, partyKey) !== 0;
       if (![...cells.keys()].some(swings)) return;
@@ -1401,10 +1667,7 @@ export class AMSPredict extends PredictModel {
     const listBase = this.baseSeats.filter((s) => Seat.isList(s));
 
     // Pass 1: project constituency seats with FPTP swing.
-    const constRule = this.swingRuleFor(constBallot);
-    const projectedConst = constBase.map((s) =>
-      projectSeat(s, constSwings, this.modelledPartyKeys, constRule),
-    );
+    const projectedConst = this.projectSeats(constBallot, constBase, constSwings);
 
     // Group constituency wins by region to seed the D'Hondt divisors.
     const constWinsByRegion = new Map();
@@ -1449,12 +1712,10 @@ export class AMSPredict extends PredictModel {
       listByRegion.get(rk).push(s);
     });
 
-    const swingRule = this.swingRuleFor(this.ballotForPrefix("l"));
+    const listBallot = this.ballotForPrefix("l");
     const projectedList = [];
     listByRegion.forEach((regionListSeats, rk) => {
-      const projectedRegionList = regionListSeats.map((s) =>
-        projectSeat(s, listSwings, this.modelledPartyKeys, swingRule),
-      );
+      const projectedRegionList = this.projectSeats(listBallot, regionListSeats, listSwings);
       // List seats in a region share identical totals (each seat duplicates the regional vote);
       // accumulate from the first seat only.
       const voteSumByParty = new Map();
@@ -1640,6 +1901,33 @@ export class SenatePredict extends FPTPPredict {
       this.regularClass,
     );
   }
+}
+
+// Six decimals of a point: at that size a rounded swing can't be expected to move a seat.
+const LINK_SWING_DECIMALS = 6;
+
+/**
+ * Writes one ballot's loaded forecast swings for a link: `{p, r}`, where `p` lists the party keys
+ * and `r` holds the swings in the same order. `r` is a single row when every region has the same
+ * swings, as Holyrood's do, else a row by region key, leaving out regions with no swing.
+ * @param {Ballot} ballot
+ * @returns {{p: string[], r: number[]|Object<string, number[]>}}
+ */
+function serializeForecast({ forecast }) {
+  const partyKeys = [...forecast.partyKeys];
+  const rows = [...forecast.shares.keys()].map((regionKey) => {
+    const swings = forecast.swings.get(regionKey);
+    const row = partyKeys.map((key) =>
+      Number((swings?.get(key) ?? 0).toFixed(LINK_SWING_DECIMALS)),
+    );
+    return [regionKey, row];
+  });
+  const first = rows[0]?.[1] ?? [];
+  const isUniform = rows.every(([, row]) => row.every((swing, i) => swing === first[i]));
+  return {
+    p: partyKeys,
+    r: isUniform ? first : Object.fromEntries(rows.filter(([, row]) => row.some(Boolean))),
+  };
 }
 
 function decodePredictPayload(payload) {

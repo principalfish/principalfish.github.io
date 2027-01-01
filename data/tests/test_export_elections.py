@@ -1025,6 +1025,18 @@ SHELL_WITH_FLAG = {
     },
 }
 
+
+def _budget_swings(run: StoredUncertainty) -> dict[str, Any]:
+    """Every party's swing in every region, as the run's error budget holds it."""
+    regions: Any = run.regions
+    return {
+        "constituency": {
+            region: {party: row["swing"] for party, row in block["budget"].items()}
+            for region, block in regions.items()
+        }
+    }
+
+
 PRIVATE_KEYS = ('"budget"', '"input_hash"', '"config_hash"', '"seed"')
 
 
@@ -1057,6 +1069,8 @@ class TestModelRunUncertaintyExport:
         assert document["schema"] == "pf-uncertainty-v1"
         assert document["simulations"] == 50
         assert "50 simulations" in document["basis"]
+        assert payload["swings"] == _budget_swings(model_run)
+        assert any(row["1"] != 0 for row in payload["swings"]["constituency"].values())
         stored_parties: Any = model_run.national["parties"]
         assert set(document["national"]["parties"]) == set(stored_parties)
         for text in (
@@ -1174,8 +1188,9 @@ class TestModelRunUncertaintyExport:
             json.loads(files["results/prediction-uncertainty.json"])["election_name"]
             == f"UNS {DAY}"
         )
-        seats = json.loads(files["results/prediction-simulation.json"])["seats"]
-        assert all("u" in seat for seat in seats)
+        payload = json.loads(files["results/prediction-simulation.json"])
+        assert all("u" in seat for seat in payload["seats"])
+        assert payload["swings"] == _budget_swings(model_run)
 
     def test_output_file_carries_u_but_writes_no_uncertainty_file(
         self,
@@ -1191,7 +1206,9 @@ class TestModelRunUncertaintyExport:
             ["--current-simulation", "--output-file", str(target)],
             monkeypatch,
         )
-        assert all("u" in seat for seat in json.loads(target.read_text())["seats"])
+        payload = json.loads(target.read_text())
+        assert all("u" in seat for seat in payload["seats"])
+        assert payload["swings"] == _budget_swings(model_run)
         assert "results/prediction-uncertainty.json" not in result["files"]
 
     def test_another_runs_summary_is_refused(

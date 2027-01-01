@@ -21,6 +21,7 @@ import pytest
 
 from core.db import Database, ensure_elections_sqlite_schema
 from core.schema import Election, ElectionType, Party, Region
+from export.uncertainty import link_uncertainty_payload
 from models.holyrood import run_holyrood_uns_model as hmod
 from models.holyrood.run_holyrood_uns_model import (
     LIST_SEATS_PER_REGION,
@@ -2694,6 +2695,37 @@ def _seed_scenario_polls(
         )
 
 
+# Polls that share each region's three list seats out as Conservative, Labour,
+# Conservative, and the parties that hold List 1 to 3 at the last election.
+_REORDERED_LIST_SHARES = {
+    "Scottish National Party": 15.0,
+    "Labour": 40.0,
+    "Conservative": 45.0,
+}
+_LIST_WINNERS_IN_ORDER_WON = ("Conservative", "Labour", "Conservative")
+_LIST_HOLDERS = ("Labour", "Scottish National Party", "Conservative")
+# Labour and the Conservatives keep theirs; the Conservatives gain the SNP's.
+_LIST_WINNERS_BY_SEAT = ("Labour", "Conservative", "Conservative")
+
+
+def _seed_reordered_list_seats(db: Database, world: HolyroodWorld) -> None:
+    """Set the list seats' holders, and add polls whose winners are numbered anew."""
+    _seed_scenario_polls(db, world, constituency=True, list_ballot=False)
+    _add_holyrood_poll(
+        db, world, "scenario_holyrood_list", _POLL_END, _REORDERED_LIST_SHARES
+    )
+    with closing(sqlite3.connect(db.config.database_path)) as conn:
+        for name, seat_id in world.list_seat_ids.items():
+            holder = _LIST_HOLDERS[int(name[-1]) - 1]
+            cursor = conn.execute(
+                "UPDATE votes SET elected = 1 "
+                "WHERE election_id = ? AND seat_id = ? AND party_id = ?",
+                (world.list_election_id, seat_id, world.party_ids[holder]),
+            )
+            assert cursor.rowcount == 1
+        conn.commit()
+
+
 def _simulation_config(
     world: HolyroodWorld,
     *,
@@ -3711,6 +3743,91 @@ class TestMain:
         assert not outputs.trend.exists()
         assert not outputs.prediction.exists()
         assert not outputs.meta.exists()
+
+    def test_parties_keep_their_numbered_list_seats_in_the_votes_and_the_file(
+        self,
+        db: Database,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        only_the_test_database: Path,
+    ) -> None:
+        outputs = _guard_writes(tmp_path, monkeypatch, only_the_test_database)
+        world = seed_holyrood_world(db)
+        _seed_reordered_list_seats(db, world)
+
+        _run_main(
+            monkeypatch, db, *_baseline_argv(world), "--as-of-date", str(_POLL_END)
+        )
+
+        expected = {
+            name: world.party_ids[_LIST_WINNERS_BY_SEAT[int(name[-1]) - 1]]
+            for name in world.list_seat_ids
+        }
+        assert expected != {
+            name: world.party_ids[_LIST_WINNERS_IN_ORDER_WON[int(name[-1]) - 1]]
+            for name in world.list_seat_ids
+        }
+        published = {
+            seat["n"]: seat["w"] for seat in _read_json(outputs.prediction)["seats"]
+        }
+        election_id = _holyrood_uns_election_id(
+            only_the_test_database, f"Holyrood UNS {_POLL_END}"
+        )
+        stored = {
+            vote.seat_id: vote.party_id
+            for vote in db.get_votes_for_election(election_id)
+            if vote.elected
+        }
+        assert {name: published[name] for name in expected} == expected
+        assert {
+            name: stored[seat_id] for name, seat_id in world.list_seat_ids.items()
+        } == expected
+
+    @pytest.mark.parametrize("has_list_polls", [True, False])
+    @pytest.mark.parametrize("extra", [(), ("--no-uncertainty",)])
+    def test_the_prediction_file_carries_the_swings_of_each_ballot(
+        self,
+        db: Database,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        only_the_test_database: Path,
+        has_list_polls: bool,
+        extra: tuple[str, ...],
+    ) -> None:
+        outputs = _guard_writes(tmp_path, monkeypatch, only_the_test_database)
+        world = seed_holyrood_world(db)
+        _seed_scenario_polls(db, world, constituency=True, list_ballot=has_list_polls)
+        linked: list[object] = []
+        real = link_uncertainty_payload
+
+        def link(payload: Any, document: Any) -> Any:
+            linked.append(payload.get("swings"))
+            return real(payload, document)
+
+        monkeypatch.setattr(hmod, "link_uncertainty_payload", link)
+
+        _run_main(
+            monkeypatch,
+            db,
+            *_baseline_argv(world),
+            "--as-of-date",
+            str(_POLL_END),
+            *extra,
+        )
+
+        swings = _read_json(outputs.prediction)["swings"]
+        # The fingerprint is taken with the swings in place.
+        assert linked == [swings]
+        assert swings.keys() == {"constituency", "list"}
+        for ballot, party, swing in (
+            ("constituency", "Scottish National Party", 20.0),
+            ("constituency", "Labour", -20.0),
+            # 1200 of the 2400 list votes, or the constituency swing without polls.
+            ("list", "Scottish National Party", -30.0 if has_list_polls else 20.0),
+        ):
+            assert swings[ballot].keys() == {str(r) for r in world.region_ids.values()}
+            for row in swings[ballot].values():
+                assert row[str(world.party_ids[party])] == pytest.approx(swing)
 
     def test_manual_poll_shares_run_once_uncapped_with_an_empty_snippet(
         self,

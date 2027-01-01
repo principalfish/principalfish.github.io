@@ -32,7 +32,7 @@ never `comparisonElectionData.seatsByKey`, so that such an election shows no sea
 	- top-level: `{"schema":"pf-results-v4","seats":[...]}`
 	- seat keys: `n` (seat name), `r` (region), `w` (winner), `e` (electorate), `m` (majority), `t` (turnout), `p` (party rows)
 	- party row: `[partyKey, total, name]`
-	- model run only, optional: `u` (per-party share range and win probability, aligned to `p`)
+	- model run only, optional: `u` (per-party share range and win probability, aligned to `p`); top-level `swings` ([the swings it used](../electionmaps/data/map-modes.md#forecast-swings-swings))
 - The current Westminster model run also writes `results/prediction-uncertainty.json`
   (`pf-uncertainty-v1`: national and regional ranges, odds and seat histograms) when it
   has full detail; see the [manifest reference](../electionmaps/data/map-modes.md). The

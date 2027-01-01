@@ -281,6 +281,7 @@ def _result_baseline() -> tuple[hmod.HolyroodBaseline, dict[str, int]]:
             seats=seats,
             party_names={number: key for key, number in parties.items()},
             others_party_ids={parties["others"]},
+            list_winners={},
         ),
         parties,
     )

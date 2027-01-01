@@ -311,7 +311,11 @@ move flat. The two limits are `proportional_fall_start` and `proportional_fall_f
 `models/westminster/uncertainty_config.json`, and `--no-uncertainty` runs use them too.
 The site's Westminster prediction page applies the same rule to the shares a reader
 enters, Northern Ireland's included. Its copy of the two limits is `swingRule` in
-`electionmaps/data/map-modes-shell.json`; change both together.
+`electionmaps/data/map-modes-shell.json`; change both together. "Use current forecast" there
+loads the run's own swings from the prediction file
+([`swings`](../../electionmaps/data/map-modes.md#forecast-swings-swings)), so it gives the
+run's seats exactly. They come from the run's stored regional detail, so a
+`--no-uncertainty` run publishes none.
 The rule itself is in `models/support/swing.py`. The console shows both fractions, for
 each region and party, in the uncertainty budget and in a simulated seat's breakdown. In
 the simulation each party also has a
@@ -350,12 +354,17 @@ A region's list share moves by the Scotland-wide list swing, or the constituency
 there are no list polls. "Others" keeps its list votes but cannot win a list seat, because
 it is several parties added together.
 
+Once a region's list seats are shared out, they are numbered: each party keeps the "List N"
+seats it holds in the last election's result, and the other winners fill the rest in the
+order they won. So the site marks only real gains. The numbering changes no party's seats.
+
 The settings are in `models/holyrood/uncertainty_config.json`: Westminster's values, with a
 majority of 65 seats. The file must exist and hold every setting. If not, the run stops with
 an error, because the built-in defaults are Westminster's. A `proportional_fall_start` of 1
 (with `proportional_fall_full` above it) makes every swing flat. The site's Holyrood
 prediction page applies the same rule. Its copy of the two limits is Holyrood's `swingRule`
-in `electionmaps/data/map-modes-shell.json`; change both together.
+in `electionmaps/data/map-modes-shell.json`; change both together. "Use current forecast"
+there loads the swings the run used, so it gives the run's seats exactly.
 
 ### Ranges for Holyrood
 
@@ -376,14 +385,15 @@ sample size. The seed is the run date, so the same date and data give the same r
 **What is stored.** The national ranges are stored with each run, in the `model_uncertainty`
 table: of all seats, and of constituency and list seats apart. Only the latest-dated run
 keeps its regional ranges and constituency chances. A list seat has no chances: its number
-is only the order in which the region's seats were shared out. The stored settings hash also
+says nothing about how safe it is. The stored settings hash also
 covers `poll_sampling_config.json`, so changing either of its settings breaks the poll
 tracker's line, as changing an error size or the poll average's rules does.
 
 The national ranges carry the run's error budget, for each ballot and party: every poll
 with its share, weight and effective sample size, the average, the swing, and the size of
 each error. The latest-dated run also keeps the budget of each region, and the unrounded
-votes and constituency wins its list seats were shared out from. A run with
+votes and constituency wins its list seats were shared out from, with the order they were
+won in. A run with
 `--no-uncertainty` or `--poll-shares` stores none of this, and one stored before the budget
 was has only its half-life and window.
 
@@ -400,7 +410,7 @@ in another format; if the two settings lead to one file, neither model runs.
 
 | File | Holds |
 |-|-|
-| `holyrood-prediction.json` | Every seat's result, and each constituency's vote ranges and chances (`u`) |
+| `holyrood-prediction.json` | Every seat's result, each constituency's vote ranges and chances (`u`), and the swings on each ballot (`swings`) |
 | `holyrood-prediction-uncertainty.json` | National and regional ranges ([the format](../../electionmaps/data/map-modes.md#uncertainty-summary-pf-uncertainty-v1)). Vote ranges are the constituency ballot's and seats are constituency and list together, with the ranges of each kind of seat and of each region's list vote beside them |
 | `holyrood-prediction-meta.json` | The latest poll used |
 | `holyrood-trends.json` | The stored runs' national results, ranges and chances, with the list vote beside the constituency vote, leaving out runs that change nothing |

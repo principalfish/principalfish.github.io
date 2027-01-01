@@ -2,7 +2,9 @@
 
 Stored summaries (``persistence.load_uncertainty``) hold private diagnostics
 beside the results: the error budget, the seed, the config and input hashes.
-This module is the one whitelist of what is published. Each function copies
+This module is the whitelist of what is published, with one exception: each
+party's swing in each region, which :mod:`export.forecast_swings` copies from
+the error budget into Westminster's prediction file. Each function here copies
 named fields only, validates them, and rounds them to the published precision:
 
 * vote shares: percentage points, 1 dp (as the trend file's ``v``);
@@ -34,8 +36,9 @@ TREND_MEAN_SEAT_DIGITS = 1
 # Places a stored summary rounds probabilities to (monte_carlo's own rounding).
 _STORED_PROBABILITY_DIGITS = 4
 
-# The whitelist: the only stored fields ever published, per block. Anything
-# else a stored block holds (the error budget, seed, hashes) is withheld. A
+# The whitelist: the only stored fields published, per block, but for the swings
+# in each region's error budget (:mod:`export.forecast_swings`). Anything else a
+# stored block holds (the rest of the budget, seed, hashes) is withheld. A
 # party's published whole seats ``m`` are derived from ``mean``, not stored.
 PUBLIC_NATIONAL_FIELDS: tuple[str, ...] = ("simulations", "interval", "parties", "hung")
 PUBLIC_NATIONAL_PARTY_FIELDS: tuple[str, ...] = ("v", "s", "mean", "pm", "pl", "hist")

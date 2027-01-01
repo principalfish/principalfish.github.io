@@ -193,6 +193,7 @@ Holyrood](models.md#ranges-for-holyrood) explains the errors.
 |-|-|-|
 | `holyrood-prediction.json` | Each seat's winner and votes | `/holyrood/outputs/<id>` |
 | | A constituency's vote ranges and chances (`u`) | Results, under Constituencies |
+| | Each party's swing in each region, on each ballot (`swings`) | Error budget |
 | `holyrood-prediction-uncertainty.json` | Seat and vote ranges, mean seats (`mean`, and `m` as whole seats), chances, seat histograms | Results |
 | | Constituency and list seat ranges (`constituency_seats`, `list_seats`), and each region's list vote range (`list_vote`) | Results |
 | `holyrood-trends.json` | Each date's seats, constituency vote, ranges and chances | Results for that run |

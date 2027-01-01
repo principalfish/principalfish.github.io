@@ -66,6 +66,7 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **Piece 15 approved to commit and push.** (Phil, 2027-01-01: "Commit and push")
 - **Piece 16 (credits) may start with the recommended wording.** (Phil, 2027-01-01: "Start as recommended") The four lines under the maps, the Holyrood section on the existing credits page and the attribution years are in the plan's piece 16.
 - **The credits are approved after Phil's manual review, and L8 (saving the five source lines) may run.** (Phil, 2027-01-01: "looks good, approve") L9 and the commit still need their own go-ahead.
+- **`/review self` runs once piece 16 is finished.** (Phil, 2027-01-01: "then run the full review") Not taken as a go-ahead for L9 or the commit.
 
 ## Open
 None.

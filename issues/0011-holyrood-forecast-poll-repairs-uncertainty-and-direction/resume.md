@@ -25,7 +25,7 @@ All sixteen pieces are committed and pushed (last `f80156b5`), live steps L1 to 
 - 2026-12-30 — Choropleth legend beside the region key, and starting piece 12 → "loks good approve continue" (this piece only; no live steps)
 
 ## The pending decision (exact)
-Phil to say whether the fix round also includes: the three missing tests, the extra comment about exporting after a run, and writing the corrected latest-poll note into the committed `holyrood-prediction-meta.json`. The five chosen fixes are with the builder, which waits for this answer before its re-check and review request. Committing the fixes needs Phil's approval.
+None yet. The builder is adding the three tests, the extra comment and the corrected label to the five fixes (Phil, 2027-01-01: "Yes, include them"), then re-checks and sends a review request. Committing needs Phil's approval.
 
 ## Next
 1. Phil approves the fixes; the builder commits and pushes.

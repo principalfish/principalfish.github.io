@@ -70,6 +70,7 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **L9 (the last export) may run, and piece 16 may be committed and pushed if the export changes only `map-modes.json` and the full checks pass.** (Phil, 2027-01-01: "Yes, if checks pass")
 - **`/review self` starts as soon as piece 16 is committed, without asking again.** (Phil, 2027-01-01: "once that is done, start the full review") Westminster's validation report therefore moves to after the review's fixes, since a fix to the shared forecast code would make it out of date again. It still needs its own go-ahead.
 - **Review 01: fix all five findings raised so far, once the review is done.** (Phil, 2027-01-01: "fix all five once the review is done") They are: (1) `run_holyrood_uns_model.py` header says the poll import route runs the model; (2) its usage comment leaves out the ranges and trends files and the stored run; (3) the list-seat pattern is written twice (`trends.py`, `run_holyrood_uns_model.py`); (4) the latest-poll note shows the internal label "Ipsos (Holyrood list)"; (5) the single-simulation console page can't say "Not standing" for a party left out of the polls. Coverage findings, if any, go to Phil separately. Committing the fixes needs Phil's approval.
+- **The review fixes also include the three missing tests, the comment about exporting after a run, and the corrected label in the committed `holyrood-prediction-meta.json`** (one string, no model run or database write). (Phil, 2027-01-01: "Yes, include them")
 
 ## Open
 None.

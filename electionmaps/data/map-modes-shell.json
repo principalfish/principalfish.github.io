@@ -138,9 +138,6 @@
         "pollTracker",
         "postcode"
       ],
-      "hiddenElectionIds": [
-        "current-holyrood-prediction"
-      ],
       "predictAnchorElectionId": "current-holyrood-prediction",
       "predictBaselineElectionId": "2026-holyrood",
       "nextElectionYear": 2031,

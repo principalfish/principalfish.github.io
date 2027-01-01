@@ -135,14 +135,12 @@ This object is keyed by parliament. Current enabled features are:
 | `westminster`, `holyrood` | `predict`, `pollTracker`, `postcode` |
 | `us_house`, `us_presidential`, `us_senate` | `predict` |
 
-Holyrood hides `current-holyrood-prediction` from the navigation; its Predict page still
-loads it for “Use current forecast”. Configuration under `predict` does not itself enable
-that feature.
+Configuration under `predict` does not itself enable that feature.
 
 | Field | Description |
 |-|-|
 | `features` | Array of module names. `predict` and `pollTracker` enable their navigation links; `postcode` activates map-specific postcode lookup. |
-| `hiddenElectionIds` | Optional array of election IDs to omit from navigation and automatic selection. |
+| `hiddenElectionIds` | Optional array of election IDs to omit from navigation and automatic selection. No parliament currently sets it. |
 | `predictAnchorElectionId` | Current election/forecast anchor, also preferred during automatic selection. “Use current forecast” is available when this entry has `model: true`. |
 | `predictBaselineElectionId` | Election whose result files supply the prediction baseline. |
 | `nextElectionYear` | Target year used by Predict labels and model construction. For Senate it also selects the export's live special elections. |

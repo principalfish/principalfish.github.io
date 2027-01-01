@@ -66,7 +66,8 @@
       "name": "2021 Election (2026 boundaries)",
       "type": "holyrood_general",
       "mapId": 12,
-      "parliament": "holyrood"
+      "parliament": "holyrood",
+      "sourceNote": "2021 votes on the 2026 boundaries: estimate by Chris Hanretty."
     },
     {
       "id": "2021-holyrood",
@@ -305,19 +306,32 @@
     },
     "holyrood": {
       "features": [
+        "predict",
+        "pollTracker",
         "postcode"
-      ],
-      "hiddenElectionIds": [
-        "current-holyrood-prediction"
       ],
       "predictAnchorElectionId": "current-holyrood-prediction",
       "predictBaselineElectionId": "2026-holyrood",
       "nextElectionYear": 2031,
       "nextElectionDate": null,
       "nextElectionLabel": "Holyrood election",
+      "polltrackerDataPath": "results/holyrood-trends.json",
+      "uncertaintyDataPath": "results/holyrood-prediction-uncertainty.json",
+      "polltrackerDefaultParties": [
+        8,
+        1,
+        4,
+        17,
+        2,
+        5
+      ],
       "predict": {
         "model": "ams",
-        "title": "User Input (constituency swing + D'Hondt list)",
+        "title": "User Input (forecast swing rule)",
+        "swingRule": {
+          "proportionalFallStart": 0.1,
+          "proportionalFallFull": 0.4
+        },
         "modelledPartyKeys": [
           "snp",
           "labour",

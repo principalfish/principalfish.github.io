@@ -334,15 +334,19 @@ class TestSenateSpecialElections:
         assert result["23"]["senateSpecialElections"] == []
 
 
+UK_DATA_DIR = Path(__file__).resolve().parents[2] / "electionmaps" / "data"
+HOLYROOD_FORECAST_ID = "current-holyrood-prediction"
+
+
+def _committed_uk_json(name: str) -> dict[str, Any]:
+    """Read one of the UK page's committed data files."""
+    data: dict[str, Any] = json.loads((UK_DATA_DIR / name).read_text(encoding="utf-8"))
+    return data
+
+
 def test_committed_shell_points_at_the_uncertainty_files() -> None:
     """The flag the front end reads names the file the export or model run writes."""
-    shell_path = (
-        Path(__file__).resolve().parents[2]
-        / "electionmaps"
-        / "data"
-        / "map-modes-shell.json"
-    )
-    shell = json.loads(shell_path.read_text(encoding="utf-8"))
+    shell = _committed_uk_json("map-modes-shell.json")
     features = shell["parliamentFeatures"]
     assert UNCERTAINTY_FILENAME == "prediction-uncertainty.json"
     assert (
@@ -355,13 +359,42 @@ def test_committed_shell_points_at_the_uncertainty_files() -> None:
     )
     trends = Path(TREND_MODELS["holyrood"].relative_path)
     assert holyrood["polltrackerDataPath"] == f"results/{trends.name}"
-    assert "pollTracker" in holyrood["features"]
     # SNP, Labour, Conservative, Scottish Greens, Reform and Lib Dem; not Others (15).
     assert holyrood["polltrackerDefaultParties"] == [8, 1, 4, 17, 2, 5]
-    # The forecast itself stays hidden; the prediction page still loads it.
-    assert holyrood["hiddenElectionIds"] == ["current-holyrood-prediction"]
-    assert holyrood["predictAnchorElectionId"] == "current-holyrood-prediction"
-    assert "predict" in holyrood["features"]
+
+
+@pytest.mark.parametrize("filename", ["map-modes-shell.json", "map-modes.json"])
+def test_committed_settings_list_the_holyrood_forecast_pages(filename: str) -> None:
+    """The forecast, its poll tracker and its prediction page are all in the menu."""
+    holyrood = _committed_uk_json(filename)["parliamentFeatures"]["holyrood"]
+
+    assert HOLYROOD_FORECAST_ID not in holyrood.get("hiddenElectionIds", [])
+    assert holyrood["predictAnchorElectionId"] == HOLYROOD_FORECAST_ID
+    assert {"predict", "pollTracker"} <= set(holyrood["features"])
+    for setting in ("polltrackerDataPath", "uncertaintyDataPath"):
+        assert (UK_DATA_DIR / holyrood[setting]).is_file(), setting
+
+
+def test_committed_manifest_lists_the_holyrood_forecast_and_its_files() -> None:
+    """The exported site has the forecast, the results it starts from and their files."""
+    manifest = _committed_uk_json("map-modes.json")
+    # The export copies these from the shell, so a difference means it was not re-run.
+    shell = _committed_uk_json("map-modes-shell.json")
+    assert manifest["parliamentFeatures"] == shell["parliamentFeatures"]
+    holyrood = manifest["parliamentFeatures"]["holyrood"]
+    entries = {entry["id"]: entry for entry in manifest["elections"]}
+    files = manifest["files"]
+
+    forecast = entries[HOLYROOD_FORECAST_ID]
+    assert forecast["parliament"] == "holyrood"
+    assert forecast["model"] is True  # "Use current forecast" needs it.
+    for election_id in (HOLYROOD_FORECAST_ID, holyrood["predictBaselineElectionId"]):
+        entry = entries[election_id]
+        result_path = files["elections"]["electionsById"][election_id]
+        map_path = files["elections"]["mapsById"][str(entry["mapId"])]
+        assert (UK_DATA_DIR / result_path).is_file(), election_id
+        assert (UK_DATA_DIR / map_path).is_file(), election_id
+    assert (UK_DATA_DIR / files["meta"]["holyrood"]).is_file()
 
 
 class TestSenateBaselineOverrides:

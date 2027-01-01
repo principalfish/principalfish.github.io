@@ -1,0 +1,21 @@
+{
+  "design_effect": 1.5,
+  "n_eff_cap": 3000.0,
+  "interval": 0.9,
+  "p_ref": 0.3,
+  "decided_fraction": 0.8,
+  "likely_voters_fraction": 0.9,
+  "sigma_nat": 2.94,
+  "sigma_reg": 1.5,
+  "sigma_seat": 4.9,
+  "proportional_fall_start": 0.1,
+  "proportional_fall_full": 0.4,
+  "sigma_lambda_fall": 0.59,
+  "sigma_lambda_rise": 0.28,
+  "lambda_min_share": 1.0,
+  "regional_spread_kept": 0.82,
+  "min_polled_share": 0.5,
+  "simulations": 10000,
+  "chunk_size": 1000,
+  "majority_threshold": 65
+}

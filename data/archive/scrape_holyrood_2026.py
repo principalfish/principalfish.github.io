@@ -17,6 +17,9 @@ The winner of a constituency is the single data cell carrying a
 rows carry stray bold on a losing party's number, and winning cells sometimes
 split the bold across the candidate name and the vote figure.
 
+The committed files have since been corrected to official figures. Writing this
+script's output over them would undo the corrections, and the tests would fail.
+
 Usage from CLI:
     python scripts/scrape_holyrood_2026.py --dry-run
 

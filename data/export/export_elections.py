@@ -61,6 +61,7 @@ from core.schema import (
     Seat,
     Vote,
 )
+from export.forecast_swings import add_swings
 from export.legacy import (
     SUPPLEMENTAL_LEGACY_ELECTION_NAMES,
     SUPPLEMENTAL_LEGACY_ELECTIONS,
@@ -202,7 +203,8 @@ def exportable_forecast_parliaments() -> frozenset[str]:
     the House and Senate forecasts only while :data:`EXPORT_US_CHAMBER_FORECASTS`
     is on (read at call time). Holyrood's forecast is never exported: the Holyrood
     model runner writes ``results/holyrood-prediction.json`` itself and the export
-    only keeps its manifest entry from one run to the next.
+    only keeps its manifest entry from one run to the next, refreshing its credit
+    (:func:`set_forecast_source_note`).
     """
     parliaments = {"westminster", "us_presidential"}
     if EXPORT_US_CHAMBER_FORECASTS:
@@ -408,6 +410,33 @@ def restore_held_back_entries(
     for slot, original in zip(slots, [e for e in held_back if e["id"] in present]):
         restored[slot] = original
     return restored
+
+
+def set_forecast_source_note(
+    entries: Sequence[dict[str, Any]], parliament_features: Mapping[str, Any]
+) -> list[dict[str, Any]]:
+    """Give Holyrood's forecast entry the credit its parliament's config holds.
+
+    The entry has no database row to hold a ``source_note``, so the credit is
+    ``forecastSourceNote`` under the parliament's ``parliamentFeatures``.
+
+    Args:
+        entries: The page's manifest entries.
+        parliament_features: The page shell's ``parliamentFeatures``.
+
+    Returns:
+        The entries, with the forecast's ``sourceNote`` replaced, or dropped if the
+        config has none. Other entries are returned as they are.
+    """
+    note = parliament_features.get("holyrood", {}).get("forecastSourceNote")
+    updated: list[dict[str, Any]] = []
+    for entry in entries:
+        if entry.get("type") == ElectionType.holyrood_uns.value:
+            entry = {k: v for k, v in entry.items() if k != "sourceNote"}
+            if note:
+                entry["sourceNote"] = note
+        updated.append(entry)
+    return updated
 
 
 def scope_map_modes(
@@ -1115,6 +1144,7 @@ def main() -> None:
                 election_year=sim_election.year,
                 seat_uncertainty=published.seat_bands,
             )
+            add_swings(result_payload, published.swings)
             uncertainty_document = link_uncertainty_payload(
                 result_payload, published.document
             )
@@ -1462,11 +1492,12 @@ def _export_page(
     ``map-modes-shell.json``. Called once per page by :func:`main`.
 
     ``model_uncertainty`` is what the exported ``model_uns`` run publishes (``main``
-    exports at most one): its seat bands add ``u`` rows to that run's result file, and
-    its document is written to ``results/prediction-uncertainty.json`` beside it. When
-    it has no document, a stale uncertainty file is removed instead (see
-    :func:`export.uncertainty.sync_uncertainty_file`). None leaves the model
-    run's file without ``u`` and removes a stale uncertainty file.
+    exports at most one): its seat bands add ``u`` rows and its swings ``swings`` to
+    that run's result file, and its document is written to
+    ``results/prediction-uncertainty.json`` beside it. When it has no document, a
+    stale uncertainty file is removed instead (see
+    :func:`export.uncertainty.sync_uncertainty_file`). None leaves the model run's
+    file without ``u`` or ``swings`` and removes a stale uncertainty file.
 
     ``scope`` (None for the full export) makes this a filtered export of a page that
     may be shared with sections outside it. ``elections`` are then only the in-scope
@@ -1494,6 +1525,9 @@ def _export_page(
     data_files_by_election_id: dict[str, str] = {}
     written_map_ids: set[int] = set()
     manifest_id_by_db_id: dict[int, str] = {}
+    # Source notes of the exported elections that get no entry of their own, by data
+    # file: the only link to the carried-over entry that shows them.
+    source_note_by_data_file: dict[str, str | None] = {}
     pending_by_election_rows: list[dict[str, Any]] = []
     senate_results_cache: dict[int, SenateResults] = {}
     seat_overrides = load_seat_overrides()
@@ -1618,6 +1652,8 @@ def _export_page(
             )
             if specials:
                 result_payload["specials"] = specials
+        if published is not None:
+            add_swings(result_payload, published.swings)
         # Last, because its fingerprint covers the finished public results.
         uncertainty_document = link_uncertainty_payload(
             result_payload, published.document if published is not None else None
@@ -1753,14 +1789,16 @@ def _export_page(
         manifest_id_by_db_id[election.id] = election_manifest_id
 
         # Holyrood elections with non-standard names (e.g. remapped boundary elections)
-        # are exported to disk for model use but excluded from the UI manifest.  Their
-        # data-file ref is registered below by manifest_id, so skip them here to avoid
-        # polluting electionsById with a malformed slug (they are re-registered under
-        # their curated manifest id by the preservation pass).
+        # are exported to disk but get no manifest entry here, which would have a
+        # malformed slug as its id.  The preservation pass carries over their curated
+        # entry and its data-file ref, and gives it the source note recorded here.
         is_standard_holyrood = election.type != ElectionType.holyrood_general or bool(
             re.fullmatch(r"\d{4}\s+Scottish Parliament Election", election.name)
         )
         if not is_standard_holyrood:
+            source_note_by_data_file[f"results/{result_filename}"] = (
+                election.source_note
+            )
             continue
 
         data_files_by_election_id[election_manifest_id] = f"results/{result_filename}"
@@ -2061,6 +2099,7 @@ def _export_page(
     # simulation data).  Non-standard holyrood_general elections (e.g. remapped-boundary
     # elections like 2021-holyrood-2026) are also preserved here — they are exported to
     # disk by the main loop but excluded from manifest_entries by the standard-name filter.
+    # Their sourceNote is recomputed from the DB, like that of the entries built above.
     existing_by_id = {e.get("id"): e for e in existing.get("elections", [])}
     existing_data_files = (
         existing.get("files", {}).get("elections", {}).get("electionsById", {})
@@ -2073,6 +2112,10 @@ def _export_page(
             continue  # already present
         data_file = existing_data_files.get(entry_id)
         if data_file and (output_root / data_file).exists():
+            if data_file in source_note_by_data_file:
+                entry = {k: v for k, v in entry.items() if k != "sourceNote"}
+                if source_note := source_note_by_data_file[data_file]:
+                    entry["sourceNote"] = source_note
             insert_preserved_entry(manifest_entries, entry)
             data_files_by_election_id[entry_id] = data_file
             files["elections"]["electionsById"] = data_files_by_election_id
@@ -2150,6 +2193,13 @@ def _export_page(
                 if parliament in scope.effective_parliaments
             },
             refresh_metadata=scope.metadata,
+        )
+    # After the held-back entries are restored: the Holyrood forecast is always one.
+    if scope is None or (
+        "holyrood" in scope.parliaments and "forecast" in scope.content
+    ):
+        manifest_entries = set_forecast_source_note(
+            manifest_entries, config.get("parliamentFeatures", {})
         )
     unmoded_map_ids = sorted(
         {

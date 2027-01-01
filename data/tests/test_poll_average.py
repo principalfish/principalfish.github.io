@@ -1,4 +1,4 @@
-"""Tests for how the Westminster poll average weighs polls by age and by pollster."""
+"""Tests for how a poll average weighs polls by age and by pollster."""
 
 from __future__ import annotations
 
@@ -10,8 +10,13 @@ from pathlib import Path
 
 import pytest
 
-from models.westminster.poll_average import (
-    POLL_AVERAGE_CONFIG_PATH,
+from models.holyrood import run_holyrood_uns_model
+from models.holyrood.run_holyrood_uns_model import (
+    HOLYROOD_POLL_AVERAGE_CONFIG_PATH,
+    load_holyrood_poll_average_config,
+)
+from models.support.poll_average import (
+    PollAverageConfig,
     PollAverageConfigError,
     PollAveraging,
     averaging_for,
@@ -20,9 +25,14 @@ from models.westminster.poll_average import (
     load_poll_average_config,
     window_days_for,
 )
+from models.westminster import run_uns_model
+from models.westminster.run_uns_model import (
+    WESTMINSTER_POLL_AVERAGE_CONFIG_PATH,
+    load_westminster_poll_average_config,
+)
 
 DAY = date(2029, 5, 3)
-UNKNOWN = replace(load_poll_average_config(), polling_day=None)
+UNKNOWN = replace(load_westminster_poll_average_config(), polling_day=None)
 KNOWN = replace(UNKNOWN, polling_day=DAY)
 
 
@@ -30,7 +40,9 @@ KNOWN = replace(UNKNOWN, polling_day=DAY)
 
 
 def write(tmp_path: Path, **changes: object) -> Path:
-    settings = json.loads(POLL_AVERAGE_CONFIG_PATH.read_text(encoding="utf-8"))
+    settings = json.loads(
+        WESTMINSTER_POLL_AVERAGE_CONFIG_PATH.read_text(encoding="utf-8")
+    )
     path = tmp_path / "poll_average_config.json"
     path.write_text(json.dumps(settings | changes), encoding="utf-8")
     return path
@@ -90,6 +102,36 @@ def test_a_missing_file_is_an_error(tmp_path: Path) -> None:
         load_poll_average_config(tmp_path / "absent.json")
 
 
+def test_each_parliament_has_its_own_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for module, name, half_life in (
+        (run_uns_model, "WESTMINSTER_POLL_AVERAGE_CONFIG_PATH", 11),
+        (run_holyrood_uns_model, "HOLYROOD_POLL_AVERAGE_CONFIG_PATH", 22),
+    ):
+        folder = tmp_path / name
+        folder.mkdir()
+        monkeypatch.setattr(module, name, write(folder, half_life_days=half_life))
+
+    assert load_westminster_poll_average_config().half_life_days == 11
+    assert load_holyrood_poll_average_config().half_life_days == 22
+
+
+def test_holyroods_file_is_westminsters_with_its_own_dates_and_window() -> None:
+    westminster, holyrood = (
+        json.loads(path.read_text(encoding="utf-8"))
+        for path in (
+            WESTMINSTER_POLL_AVERAGE_CONFIG_PATH,
+            HOLYROOD_POLL_AVERAGE_CONFIG_PATH,
+        )
+    )
+    assert holyrood == westminster | {
+        "half_life_days": 30.0,
+        "min_window_days": 365,
+        "polling_day": "2031-05-01",
+    }
+
+
 # ── Age ───────────────────────────────────────────────────────────────────────
 
 
@@ -116,10 +158,21 @@ def test_the_half_life_falls_in_a_straight_line_to_polling_day(
 
 
 def test_with_no_polling_day_the_half_life_is_15_and_the_window_60() -> None:
-    assert load_poll_average_config().polling_day is None
+    config = load_westminster_poll_average_config()
+    assert config.polling_day is None
     for days_out in (60, 21, 0):
         as_of = DAY - timedelta(days=days_out)
-        assert averaging_for(as_of, load_poll_average_config()) == (15.0, 60)
+        assert averaging_for(as_of, config) == (15.0, 60)
+
+
+@pytest.mark.parametrize(
+    ("days_out", "half_life"), [(1000, 30.0), (42, 30.0), (21, 17.0), (0, 4.0)]
+)
+def test_holyroods_window_is_a_year_however_near_polling_day(
+    days_out: int, half_life: float
+) -> None:
+    as_of = date(2031, 5, 1) - timedelta(days=days_out)
+    assert averaging_for(as_of, load_holyrood_poll_average_config()) == (half_life, 365)
 
 
 def test_the_window_rounds_up_and_has_a_minimum() -> None:
@@ -208,6 +261,23 @@ def test_every_setting_in_use_changes_the_identity() -> None:
         since = as_of - timedelta(days=window)
         found.add(PollAveraging(config, since, as_of, half_life, False, False).identity)
     assert len(found) == len(configs)
+
+
+def test_the_fingerprint_of_westminsters_rule_is_the_stored_one() -> None:
+    # Stored runs hold this value: another one would break the poll tracker's line.
+    config = PollAverageConfig(
+        half_life_days=15.0,
+        polling_day_half_life_days=4.0,
+        speed_up_days=42,
+        window_half_lives=4.0,
+        min_window_days=21,
+        max_pollster_share=0.25,
+        pollster_share_headroom=1.25,
+        polling_day=None,
+    )
+    assert (
+        PollAveraging.for_run(date(2026, 12, 23), config).identity == "26064d74bd62fe72"
+    )
 
 
 # ── Pollster ──────────────────────────────────────────────────────────────────

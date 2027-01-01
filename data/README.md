@@ -4,7 +4,8 @@ Python election-data pipeline: local setup and everyday operation. Everything el
 
 - [The data console](docs/console.md), including importing polls
 - [Database, backups and rebuild](docs/database.md), including quick checks and troubleshooting
-- [Models: UNS retrospective, input and output policies, history refresh, Westminster backtest](docs/models.md)
+- [Models: UNS retrospective, input and output policies, history refresh, backtests](docs/models.md)
+- [How the Holyrood model does on past elections](docs/holyrood-backtest.md)
 - [Static election-map export](docs/export.md)
 - [US polls and forecasts](docs/us-polls-and-forecasts.md)
 - [US results from NYT](docs/us-results.md)
@@ -20,7 +21,7 @@ Python election-data pipeline: local setup and everyday operation. Everything el
 | `archive/` | Finished one-offs and retired setup files (not maintained, type-checked or linted; see its README) |
 | `inputs/` | Committed source data files per jurisdiction (`westminster/`, `holyrood/`, `us/`) read by the importers |
 | `importers/` | `seed/` (parties, region populations), `results/` (Westminster, Holyrood and US elections, boundaries, by-elections; Westminster has scripts that fetch and convert the 1992 to 2005 results, and `geometry/` for the pre-2010 map builder; US has `nyt/` for the New York Times fetch-and-convert pipeline and `geometry/` for the TopoJSON builders) and `polls/` (Wikipedia-driven poll importers, `registry.py` lists the Westminster pollsters) |
-| `models/` | Election models — `westminster/` (runner, uncertainty calibration and validation, with their JSON artefacts), `holyrood/` (UNS retrospective), `us/` (House, President, Senate forecasts) and `support/` (the simulation, persistence, trends and uncertainty code they share) |
+| `models/` | Election models — `westminster/` (runner, uncertainty calibration and validation, with their JSON artefacts), `holyrood/` (forecast, simulation and backtest), `us/` (House, President, Senate forecasts) and `support/` (the simulation, persistence, trends and uncertainty code they share) |
 | `export/` | The static export: `export_elections.py` partitions elections by parliament into the per-page data dirs (`electionmaps/data`, `uselectionmaps/data`), with its helpers beside it |
 | `scripts/` | Database rebuild, model-trend rebuild, Westminster poll repair and backup |
 | `tests/` | Pytest suite — run with `./run_tests.sh` (strict mypy, then pytest) |
@@ -68,6 +69,7 @@ see [the database page](docs/database.md) before pointing a script at another da
 |-|-|-|
 | `DATABASE_PATH` | `~/dbs/elections.db` | The live SQLite database; keep it on local disk |
 | `SIMULATIONS_PATH` | `~/dbs/simulations/westminster-latest.npz` | Latest Westminster Monte Carlo draws |
+| `HOLYROOD_SIMULATIONS_PATH` | `~/dbs/simulations/holyrood-latest.npz` | Latest Holyrood Monte Carlo draws; must be another file |
 | `ELECTIONS_ARCHIVE_DIR` | `~/dbs/elections` | Local database backups |
 | `ELECTIONS_BACKUP_KEEP` | `30` | How many local backups to keep |
 | `NYT_CACHE_DIR` | `~/dbs/nyt-cache` | Downloaded NYT results |

@@ -68,7 +68,7 @@ omitted. Core fields are `id`, `name`, `type`, `mapId`, and `parliament`.
 | `parliament` | Parliament key. Current UK keys are `westminster` and `holyrood`; current US keys are `us_house`, `us_presidential`, and `us_senate`. These are configured examples, not a fixed schema enum. |
 | `comparisonElectionId` | Optional ID of the comparison results. Enables aggregate deltas and, where supported, per-seat comparisons. The exporter chains each election to the previous one of the same type on the same map; US House chains across maps (seats compared by district key), and US Senate compares with the Senate election six years earlier (the same class: 2026 against 2020, 2024 against 2018) when that election is in the list, otherwise it has none. The front end's totals table then compares the Senate's seat and vote changes over matching states only (states up in both elections; off-cycle specials are left out of the changes), while every other election, the US House included, compares against the whole comparison election. A UK general election with no earlier one on its own map compares with the latest earlier one on another map, whatever the list order, and carries `comparisonTotalsOnly`; `2019-general-changed-boundaries` is never picked that way and has no comparison itself. |
 | `comparisonTotalsOnly` | Optional; `true` only beside a `comparisonElectionId` on another map, and set by the exporter. The vote-totals table shows party changes, but no seat shows a change or gain, even where a seat name is on both maps: the popup and seat list have none, and the Gains filter and vote-share-change shading are hidden. A region filter compares with that region's seats in the earlier election; any other filter hides the change columns. |
-| `sourceNote` | Optional source credit for the results (e.g. NYT/AP), shown under the map. Derived from the election's DB `source_note` and recomputed on every export, so it is dropped when the note is cleared. Current Parliament has no database row and takes the note of the general election it is built from; the EU referendum has none either, and its note is typed in the generated UK manifest, where every export keeps it. Followed by a "Full credits" link when the parliament sets `creditsUrl`. |
+| `sourceNote` | Optional source credit for the results (e.g. NYT/AP), shown under the map. Derived from the election's DB `source_note` and recomputed on every export, so it is dropped when the note is cleared. Current Parliament has no database row and takes the note of the general election it is built from; the EU referendum has none either, and its note is typed in the generated UK manifest, where every export keeps it. Holyrood's forecast takes its parliament's `forecastSourceNote`. Followed by a "Full credits" link when the parliament sets `creditsUrl`. |
 | `byElectionSeats` | Optional array of seat names; marks by-election seats, changes the Gains filter's label to “By-elections”, and tags those seats with a BY-ELECTION marker in the seat popup and seat list. |
 | `model` | Optional boolean. Marks a prediction election for presentation, prediction metadata, and countdown eligibility. Raw vote counts are suppressed, while vote shares can still be displayed. |
 | `referendum` | Optional truthy flag or configuration object. Enables referendum presentation and hides per-seat comparison controls. The object configures the referendum choropleth (below). |
@@ -132,27 +132,25 @@ This object is keyed by parliament. Current enabled features are:
 
 | Parliament | `features` |
 |-|-|
-| `westminster` | `predict`, `pollTracker`, `postcode` |
-| `holyrood` | `postcode` |
+| `westminster`, `holyrood` | `predict`, `pollTracker`, `postcode` |
 | `us_house`, `us_presidential`, `us_senate` | `predict` |
 
-Holyrood retains prediction configuration and hides
-`current-holyrood-prediction`, but currently has no Predict navigation link.
-Configuration retained under `predict` does not itself enable that feature.
+Configuration under `predict` does not itself enable that feature.
 
 | Field | Description |
 |-|-|
 | `features` | Array of module names. `predict` and `pollTracker` enable their navigation links; `postcode` activates map-specific postcode lookup. |
-| `hiddenElectionIds` | Optional array of election IDs to omit from navigation and automatic selection. |
+| `hiddenElectionIds` | Optional array of election IDs to omit from navigation and automatic selection. No parliament currently sets it. |
 | `predictAnchorElectionId` | Current election/forecast anchor, also preferred during automatic selection. “Use current forecast” is available when this entry has `model: true`. |
 | `predictBaselineElectionId` | Election whose result files supply the prediction baseline. |
 | `nextElectionYear` | Target year used by Predict labels and model construction. For Senate it also selects the export's live special elections. |
 | `nextElectionDate` | Optional countdown start-of-election date or timestamp; omitted or `null` disables the countdown. |
 | `nextElectionLabel` | Election name displayed in the countdown. |
-| `polltrackerDataPath` | Poll-tracker data path relative to the page's data directory. Currently configured for Westminster. |
+| `polltrackerDataPath` | Poll-tracker data path relative to the page's data directory. Currently configured for Westminster and Holyrood. Where the file has list vote shares (`lv`, Holyrood's), the tracker's Votes chart has a Constituency / List switch. |
 | `polltrackerDefaultParties` | Array of numeric party IDs checked initially in the poll tracker. |
-| `uncertaintyDataPath` | Optional path, relative to the page's data directory, of the current model run's uncertainty summary (`pf-uncertainty-v1`, below). Currently configured for Westminster as `results/prediction-uncertainty.json`. The current model run is the latest-dated one (by the date in its name, e.g. `UNS 2026-10-12`, then by database id; runs whose name has no date are never chosen), so re-running an older date does not replace it. The export writes that file only when the current run has full regional detail, and removes a stale one otherwise, so a missing file means "no uncertainty data": display falls back to the point projection. |
+| `uncertaintyDataPath` | Optional path, relative to the page's data directory, of the current model run's uncertainty summary (`pf-uncertainty-v1`, below). Currently configured for Westminster (`results/prediction-uncertainty.json`) and Holyrood (`results/holyrood-prediction-uncertainty.json`). The current model run is the latest-dated one (by the date in its name, e.g. `UNS 2026-10-12`, then by database id; runs whose name has no date are never chosen), so re-running an older date does not replace it. Westminster's export (for Holyrood, the model run) writes that file only when the current run has full regional detail, and removes a stale one otherwise, so a missing file means "no uncertainty data": display falls back to the point projection. |
 | `creditsUrl` | Optional URL of the parliament's credits page, relative to the page or from the site root. Adds a "Full credits" link after an election's `sourceNote`; an election without a note shows no link. |
+| `forecastSourceNote` | Optional credit line for Holyrood's forecast, which has no database row to hold one. A full export, `--sections holyrood` or `--content forecast` copies it to that entry's `sourceNote`, and drops the `sourceNote` if this is removed. Read for Holyrood only. |
 | `seatTrendsAvailable` | Optional flag enabling a seat-popup trends chart; currently configured for US presidential maps. |
 | `seatTrendsDataPath` | Trends JSON path used by that chart, relative to the page's data directory. |
 | `predict` | Nested prediction-model and input-grid configuration, described below. |
@@ -167,6 +165,14 @@ previous day, so use a bare date when that is unsuitable. The text is
 
 ### Uncertainty summary: `pf-uncertainty-v1`
 
+The export writes this file for Westminster. The Holyrood model run writes its own,
+`results/holyrood-prediction-uncertainty.json`. There a party's seats are constituency and
+list together (the Overall tab) and its vote shares are the constituency ballot's; only
+constituencies have `u` rows. Each ballot's own ranges stand beside `parties`:
+`constituency_seats` and `list_seats` (the Constituency and List tabs) and, in a region,
+`list_vote` (with `list_seats`, the region's list popup). The site shows no range in those
+places if the run did not store them.
+
 The file at `uncertaintyDataPath` describes the run exported as the model
 election (for Westminster, `current-prediction`): the latest-dated model run. Vote shares are percentage
 points to 1 dp; probabilities are fractions from 0 to 1 to 3 dp (the site shows whole percentages, with "<1%" and ">99%" at the extremes); seats are
@@ -174,8 +180,8 @@ integers, except the mean seats `mean` (2 dp). Each block's whole seats `m` are 
 parties' `mean` rounded by largest remainder (floor each mean, then one more
 seat to each of the largest fractional parts until the block's seat total is
 reached; equal fractions go to the larger mean, then by party name), so they
-add up to the block's seat total: 650 nationally, the region's seat count in a
-region. On the model election the site shows the seat ranges `s` (lowest and highest), `pm`,
+add up to the block's seat total: 650 nationally for Westminster, 129 for
+Holyrood, and the region's seat count in a region. On the model election the site shows the seat ranges `s` (lowest and highest), `pm`,
 `pl` and `hung`; its seat numbers are always the map count from the result file, so `mean`
 and `m` are not shown, and neither is `v`. Parties and regions are keyed by numeric ID strings, as in `parties`
 and `mapModes[mapId].regions`.
@@ -188,8 +194,10 @@ and `mapModes[mapId].regions`.
 | `basis` | One-line reading guide to show with the figures, e.g. "Nowcast: if an election were held today. 90% ranges and probabilities from 10,000 simulations, conditional on current polls and the model's error assumptions." |
 | `national.parties[id]` | `v: [lo, hi]` vote-share range; `s: [lo, median, hi]` seats; `mean` mean seats over the simulations; `m` whole seats (above); `pm` P(majority); `pl` P(largest party, ties split); `hist: {start, counts}` seat histogram, `counts[i]` simulations with `start + i` seats (counts sum to `simulations`). |
 | `national.hung` | P(no party reaches a majority). |
+| `national.constituency_seats[id]`, `national.list_seats[id]` | Holyrood only, when stored: `[lo, median, hi]` seats of that kind, for every party. The two ranges do not add up to `s`. |
 | `regions[id].parties[id]` | `v`, `s`, `mean` and `m` as nationally, plus `pm` (more than half the region's seats) and `pl` when the run stored them. Parties whose range stays below 0.5 points and that never win a seat there are omitted (their mean there is 0, so `m` still adds up). |
 | `regions[id].hung` | P(no party holds more than half the region's seats), when stored. |
+| `regions[id].constituency_seats[id]`, `.list_seats[id]`, `.list_vote[id]` | Holyrood only, when stored: the first two as nationally, and the `[lo, hi]` list vote-share range. Every party is here, including those omitted from the region's `parties`. |
 
 The model election's result file (`pf-results-v4`) carries the matching
 per-seat ranges: a seat may have `u: [[partyId, lo, hi, win], ...]`, one row
@@ -198,26 +206,53 @@ probability as a fraction. A `p` party with no row never won the seat in any
 simulation and its range stays below 0.5 points, so none was stored; a seat
 without `u` has no stored ranges at all.
 
-When every seat carries its winner's `win`, the map of the model election offers
-a "Shade by certainty" box, unticked on each page load. Ticked, each seat's
+When every seat on the map carries its winner's `win`, the map of the model election
+offers a "Shade by certainty" box, unticked on each page load. List seats are not on the
+map, so they count neither here nor in the legend. Ticked, each seat's
 winner colour is mixed with white in four steps by that chance (0.9 or more is
 the full colour, then 0.75, 0.6 and below), with a legend. Filters, zoom and the
 selected seat are kept. A choropleth hides the box and is not shaded.
+
+### Forecast swings: `swings`
+
+A forecast's result file may have a top-level `swings`: the swing of every party in every
+region, on each ballot, that the forecast used. "Use current forecast" on the prediction page
+gives exactly the forecast's seats with it. The final shares are not enough, because clamping
+at 0 and scaling to 100% have moved them.
+
+```json
+"swings": { "constituency": { "68": { "8": -2.25, "15": 0.4 } }, "list": { "68": { "8": -1.5 } } }
+```
+
+It goes ballot → region ID → party ID → percentage points, unrounded. `list` is Holyrood's
+only: with no list polls it repeats the constituency swings. "Others" (`15`) is included, and
+a region's swings need not add up to 0. If the file does not name party `7`
+("Other"), the page counts its votes as Others, as the Westminster model does.
+
+Holyrood's model run always writes it. Westminster's export takes it from the run's stored
+regional detail and leaves it out when there is none. Without it, or if it names an unknown
+region, the page works the swings back from the final shares, which can give a few seats
+wrongly. It is used only where `predict` has a `swingRule`.
+
+The grid shows the forecast's final shares either way. Changing a cell replaces that party's
+swing in that region alone. A shared link carries the swings too (`f` in its payload, to six
+decimals), with only the changed cells beside them; links made before that hold shares and
+open as they always did.
 
 ### Nested `predict` options
 
 | Field | Description |
 |-|-|
-| `model` | Engine selector: `fptp` for first-past-the-post seats that follow their region's swing, `ams` for constituency swing plus D'Hondt list allocation, or `senate` for seats-up projections and full-chamber composition. |
+| `model` | Engine selector: `fptp` for first-past-the-post seats that follow their region's swing, `ams` for constituency swing plus D'Hondt list allocation (each party keeps the numbered list seats it already held, so only gains show as changes), or `senate` for seats-up projections and full-chamber composition. |
 | `title` | Input-grid heading; defaults to `"User Input"`. |
-| `swingRule` | Optional, `fptp` only. How a party's fall in a region is shared out between its seats. Up to `proportionalFallStart` (the fraction of its regional baseline share it loses) every seat loses the same points; from `proportionalFallFull` every seat loses the same fraction of its share; between the two, a straight-line mix. Omitted or `null` means uniform swing: every seat moves by the same points, whatever the fall. Westminster sets it to match the forecast, and its two values must equal `proportional_fall_start` and `proportional_fall_full` in `data/models/westminster/uncertainty_config.json` (a test checks this). |
-| `modelledPartyKeys` | Canonical party keys whose baseline shares and swings the engine models. |
+| `swingRule` | Optional, `fptp` and `ams`. How a party's fall in a region is shared out between its seats. Up to `proportionalFallStart` (the fraction of its regional baseline share it loses) every seat loses the same points; from `proportionalFallFull` every seat loses the same fraction of its share; between the two, a straight-line mix. Omitted or `null` means uniform swing: every seat moves by the same points, whatever the fall. On `ams` it applies to both ballots, each against its own regional baseline; the list ballot is counted by region, so falls there come out uniform. Westminster and Holyrood set it to match their forecasts: its two values must equal `proportional_fall_start` and `proportional_fall_full` in the parliament's `data/models/<parliament>/uncertainty_config.json` (a test checks this). |
+| `modelledPartyKeys` | Canonical party keys whose baseline shares and swings the engine models. A loaded forecast with [`swings`](#forecast-swings-swings) moves every party it names. |
 | `aggregate` | Optional synthetic aggregate row: `key`, display `label`, and `excludeRegions` (normalized region keys). Westminster's England row excludes Scotland, Wales, and Northern Ireland; US models use a national row. Omitted or `null` means no aggregate row. |
 | `gridSections` | Ordered grid layout. Each section has `id` and ordered `columnKeys`. `containsAggregate` includes the aggregate and its expandable member rows; `extraRegionKeys` and `regionKeys` append explicit region rows in order. `blankRegionHeader` hides the “Region” heading. |
 | `virtualColumns` | Virtual column key → region-to-party mapping. Westminster's `nat` maps `scotland` to `snp` and `wales` to `plaidcymru`; regions without a mapping have a blank cell. |
 | `virtualColumnMeta` | Virtual column key → optional `title` tooltip and `swatchClass` CSS class. |
 | `regionLabelOverrides` | Normalized region key → shorter label for the prediction grid only. |
-| `tabs` | Ordered `{ "key": "constituency", "label": "Constituency" }` records. AMS uses `constituency`/`list` input tabs; Senate uses `seatsup`/`chamber` output tabs. The first tab is initially active. |
+| `tabs` | Ordered `{ "key": "constituency", "label": "Constituency" }` records. AMS uses `constituency`/`list` input tabs; Senate uses `seatsup`/`chamber` output tabs. The first tab is initially active; on AMS a shared link reopens the tab it was shared from. |
 | `chamberElectionId` | Senate-only election ID for the full-chamber snapshot, currently `current-senate`. Carried-over members are merged with projected seats-up winners. It also decides where the left bar puts the Predict and Poll tracker links: after this election when it directly follows the predict anchor in the list, otherwise right after the anchor. |
 
 ## Map configuration: `mapModes`

@@ -693,7 +693,7 @@ def test_a_live_polling_day_does_not_change_the_backtest(
 ) -> None:
     live = replace(PRODUCTION.poll_average, polling_day=date(2029, 5, 3))
     monkeypatch.setattr(
-        "models.westminster.backtest.load_poll_average_config", lambda: live
+        "models.westminster.backtest.load_westminster_poll_average_config", lambda: live
     )
     assert BacktestSettings.current() == PRODUCTION
 

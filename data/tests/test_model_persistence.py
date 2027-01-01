@@ -292,9 +292,11 @@ def test_runner_failure_rolls_back_then_successful_rerun_replaces_once(
             constituency_election_name=holy_world.constituency_election_name,
             as_of_date=AS_OF,
             since_date=date(2026, 5, 1),
+            half_life_days=30.0,
             dry_run=False,
         )
-        run = lambda: holyrood.run_holyrood_simulation(db, holy_cfg)
+        # Shares given by hand, so that no polls are needed.
+        run = lambda: holyrood.run_holyrood_simulation(db, holy_cfg, {})
         monkeypatch.setattr(holyrood, "update_trend_cache_json", lambda *_a, **_k: None)
     else:
         seat_map = db.add_map(

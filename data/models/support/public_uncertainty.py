@@ -2,7 +2,9 @@
 
 Stored summaries (``persistence.load_uncertainty``) hold private diagnostics
 beside the results: the error budget, the seed, the config and input hashes.
-This module is the one whitelist of what is published. Each function copies
+This module is the whitelist of what is published, with one exception: each
+party's swing in each region, which :mod:`export.forecast_swings` copies from
+the error budget into Westminster's prediction file. Each function here copies
 named fields only, validates them, and rounds them to the published precision:
 
 * vote shares: percentage points, 1 dp (as the trend file's ``v``);
@@ -34,14 +36,23 @@ TREND_MEAN_SEAT_DIGITS = 1
 # Places a stored summary rounds probabilities to (monte_carlo's own rounding).
 _STORED_PROBABILITY_DIGITS = 4
 
-# The whitelist: the only stored fields ever published, per block. Anything
-# else a stored block holds (the error budget, seed, hashes) is withheld. A
+# The whitelist: the only stored fields published, per block, but for the swings
+# in each region's error budget (:mod:`export.forecast_swings`). Anything else a
+# stored block holds (the rest of the budget, seed, hashes) is withheld. A
 # party's published whole seats ``m`` are derived from ``mean``, not stored.
 PUBLIC_NATIONAL_FIELDS: tuple[str, ...] = ("simulations", "interval", "parties", "hung")
 PUBLIC_NATIONAL_PARTY_FIELDS: tuple[str, ...] = ("v", "s", "mean", "pm", "pl", "hist")
 PUBLIC_REGION_FIELDS: tuple[str, ...] = ("parties", "hung")
 PUBLIC_REGION_PARTY_FIELDS: tuple[str, ...] = ("v", "s", "mean", "pm", "pl")
 PUBLIC_SEAT_PARTY_FIELDS: tuple[str, ...] = ("v", "w")
+# Each ballot's ranges, by party id beside a block's ``parties``. Only Holyrood's runs
+# have them, and only those stored since they were added, so they are copied only when
+# stored. A national block's stored ``list_vote`` is published in the trend file.
+PUBLIC_NATIONAL_BALLOT_FIELDS: tuple[str, ...] = ("constituency_seats", "list_seats")
+PUBLIC_REGION_BALLOT_FIELDS: tuple[str, ...] = (
+    *PUBLIC_NATIONAL_BALLOT_FIELDS,
+    "list_vote",
+)
 # Regional odds (and a region's hung) were added after the first stored
 # summaries, so a region copies them only when stored.
 _OPTIONAL_REGION_PARTY_FIELDS = frozenset({"pm", "pl"})
@@ -67,7 +78,8 @@ class TrendUncertainty:
             vote and seat bounds, and the mean seats from the stored
             histogram, 1 dp) plus
             ``"pm"`` (P majority) and ``"pl"`` (P largest) when non-zero; a
-            zero probability is left out to keep the file small.
+            zero probability is left out to keep the file small. Holyrood's
+            list vote bounds are ``"lvl"`` and ``"lvh"``, where stored.
         hung: P(hung parliament).
     """
 
@@ -329,7 +341,8 @@ def trend_uncertainty(national: Mapping[str, object]) -> TrendUncertainty:
 
     Returns:
         Per party the 1 dp vote band, integer seat bounds, 1 dp mean seats and
-        non-zero P(majority) and P(largest), plus P(hung).
+        non-zero P(majority) and P(largest), plus P(hung). A Holyrood run's
+        ``list_vote`` gives each party its 1 dp list vote band too.
 
     Raises:
         PublicUncertaintyError: A published field is missing or malformed.
@@ -338,6 +351,8 @@ def trend_uncertainty(national: Mapping[str, object]) -> TrendUncertainty:
     parties: dict[str, dict[str, int | float]] = {}
     odds: dict[str, dict[str, object]] = {}
     block = _parties(national)
+    # Only Holyrood's runs have a second ballot.
+    list_bands = _mapping(national.get("list_vote", {}), "national.list_vote")
     for party_id in _sorted_ids(block, "national.parties"):
         where = f"national.parties.{party_id}"
         party = _mapping(block[party_id], where)
@@ -357,6 +372,10 @@ def trend_uncertainty(national: Mapping[str, object]) -> TrendUncertainty:
                 _histogram_seat_sum(start, counts) / simulations, TREND_MEAN_SEAT_DIGITS
             ),
         }
+        if party_id in list_bands:
+            fields["lvl"], fields["lvh"] = _share_band(
+                list_bands[party_id], f"national.list_vote.{party_id}"
+            )
         odds[party_id] = {}
         for key in ("pm", "pl"):
             probability = _probability(party.get(key), f"{where}.{key}")
@@ -439,6 +458,32 @@ def _public_fields(
     return copied
 
 
+def _ballot_fields(
+    block: Mapping[str, object], where: str, fields: tuple[str, ...]
+) -> dict[str, object]:
+    """Copy and validate the ranges by ballot that a block stores.
+
+    Args:
+        block: The stored national block or region.
+        where: Its path, for error messages.
+        fields: The fields to publish (a ``PUBLIC_*_BALLOT_FIELDS`` tuple).
+
+    Raises:
+        PublicUncertaintyError: One is malformed.
+    """
+    copied: dict[str, object] = {}
+    for field in fields:
+        if field not in block:
+            continue
+        ranges = _mapping(block[field], f"{where}.{field}")
+        read = _share_band if field == "list_vote" else _seat_range
+        copied[field] = {
+            party_id: read(ranges[party_id], f"{where}.{field}.{party_id}")
+            for party_id in _sorted_ids(ranges, f"{where}.{field}")
+        }
+    return copied
+
+
 def _check_histogram(party: Mapping[str, object], where: str, simulations: int) -> int:
     """Check the histogram against the range and mean; return its seat sum.
 
@@ -512,14 +557,16 @@ def public_document(
 
     Returns:
         ``{schema, as_of_date, election_name, simulations, interval, basis,
-        national: {parties: {pid: {v, s, mean, m, pm, pl, hist}}, hung},
-        regions: {rid: {parties: {pid: {v, s, mean, m[, pm, pl]}}[, hung]}}}``.
+        national: {parties: {pid: {v, s, mean, m, pm, pl, hist}}, hung[,
+        constituency_seats, list_seats]}, regions: {rid: {parties: {pid: {v, s, mean,
+        m[, pm, pl]}}[, hung, constituency_seats, list_seats, list_vote]}}}``.
         ``m`` is :func:`largest_remainder_seats` of the block's means, so a
         block's ``m`` add up to its seat total (nationally the histograms'
         exact total; a region's, its rounded sum of means; the regions'
         totals must add up to the national one). Regional ``pm``/``pl``/
         ``hung`` (a majority of that region's seats) appear only where the
-        run stored them. Parties and regions are in id order.
+        run stored them, as do the ranges by ballot, which are keyed by party
+        id. Parties and regions are in id order.
 
     Raises:
         PublicUncertaintyError: A published field is missing or malformed,
@@ -572,6 +619,7 @@ def public_document(
         entry: dict[str, object] = {"parties": parties}
         if "hung" in region:
             entry["hung"] = _probability(region["hung"], f"{where}.hung")
+        entry |= _ballot_fields(region, where, PUBLIC_REGION_BALLOT_FIELDS)
         # Below-floor parties are left out of a region, but they never win a
         # seat there, so their odds are 0 and the sums still hold.
         _check_odds(parties, entry.get("hung"), where)
@@ -588,7 +636,11 @@ def public_document(
         "simulations": simulations,
         "interval": interval,
         "basis": basis_label(interval, simulations),
-        "national": {"parties": national_parties, "hung": hung},
+        "national": {
+            "parties": national_parties,
+            "hung": hung,
+            **_ballot_fields(national, "national", PUBLIC_NATIONAL_BALLOT_FIELDS),
+        },
         "regions": public_regions,
     }
     return document

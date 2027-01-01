@@ -23,10 +23,13 @@ module docstring, which has the equivalent guard for ``UNS_TREND_CACHE_JSON``).
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import shlex
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 from typing import cast
 
@@ -43,6 +46,7 @@ from console.us.models import MODEL_RUN_LOCK, model_run_slot
 from core import backup
 from core.db import Database
 from core.schema import ElectionType
+from importers.polls.holyrood import holyrood_wikipedia_import
 from tests.console_fixtures import (
     RecordingRunner as _RecordingRunner,
     command_line as _command_line,
@@ -52,7 +56,7 @@ from tests.console_fixtures import (
     pre_after_heading as _pre_after_heading,
     select_block as _select_block,
 )
-from tests.uk_fixtures import HolyroodWorld, seed_holyrood_world
+from tests.uk_fixtures import HolyroodWorld, add_poll_with_rows, seed_holyrood_world
 
 
 @pytest.fixture(autouse=True)
@@ -398,6 +402,128 @@ class TestHolyroodImportPolls:
             stderr == "=== Import Scottish constituency polls from Wikipedia ===\nboom"
         )
 
+    @pytest.mark.parametrize(
+        ("form", "flags", "title"),
+        [
+            ({"refresh": "on"}, ("--refresh",), "Import Scottish Polls"),
+            (
+                {"remove_unlisted": "on"},
+                ("--remove-unlisted",),
+                "Import Scottish Polls",
+            ),
+            ({"preview": "1"}, ("--dry-run",), "Preview Scottish Poll Import"),
+            (
+                {"refresh": "on", "remove_unlisted": "on", "preview": "1"},
+                ("--dry-run", "--refresh", "--remove-unlisted"),
+                "Preview Scottish Poll Import",
+            ),
+        ],
+        ids=["refresh", "remove_unlisted", "preview", "all"],
+    )
+    def test_form_options_become_flags_on_both_ballots(
+        self,
+        app: Flask,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+        form: dict[str, str],
+        flags: tuple[str, ...],
+        title: str,
+    ) -> None:
+        _patch_import_script(monkeypatch, tmp_path)
+        comparison = "Changed figures: 1\n  #7 Labour 20 -> 21"
+        runner = _RecordingScriptRunner(
+            results=[
+                subprocess.CompletedProcess(
+                    args=[], returncode=0, stdout=comparison, stderr=""
+                )
+            ]
+        )
+        monkeypatch.setattr("console.holyrood.model.run_python_script", runner)
+
+        response = app.test_client().post("/holyrood/polls/import", data=form)
+
+        assert [args for _, args, _ in runner.calls] == [
+            flags,
+            ("--ballot", "list", *flags),
+        ]
+        body = response.get_data(as_text=True)
+        assert f"<h2>{title}</h2>" in body
+        # The importer's comparison is shown as it printed it.
+        assert str(escape(comparison)) in body
+        command = f"holyrood_wikipedia_import.py {' '.join(flags)}"
+        assert f"{command} (constituency + list)" in body
+
+    @pytest.mark.parametrize("preview", [False, True], ids=["import", "preview"])
+    def test_a_refused_removal_is_reported(
+        self,
+        app: Flask,
+        db: Database,
+        only_the_test_database: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        preview: bool,
+    ) -> None:
+        """The importer's own output, run in this process, as the page shows it."""
+        world = seed_holyrood_world(db)
+        for suffix in ("", "_list"):
+            add_poll_with_rows(
+                db,
+                map_id=world.map_id,
+                pollster_identifier=f"survation_holyrood{suffix}",
+                fieldwork_end=date(2026, 2, 3),
+                national={world.party_ids["Labour"]: 20.0},
+                source_url=holyrood_wikipedia_import.WIKI_URL,
+            )
+        table = """<table class="wikitable">
+          <tr><th>Dates</th><th>Pollster</th><th>Lab</th></tr>
+          <tr><td>1–3 Mar 2026</td><td>Survation</td><td>95</td></tr></table>"""
+        html = "".join(
+            f"<div><h2>{heading}</h2></div>{table}"
+            for heading in ("Constituency vote", "Regional vote")
+        )
+        monkeypatch.setattr(holyrood_wikipedia_import, "fetch_html", lambda _url: html)
+        monkeypatch.setenv("DATABASE_PATH", str(only_the_test_database))
+
+        def run_importer(
+            script: Path, *args: str, timeout: int
+        ) -> subprocess.CompletedProcess[str]:
+            monkeypatch.setattr(sys, "argv", [str(script), *args])
+            stdout, stderr, code = io.StringIO(), "", 0
+            with contextlib.redirect_stdout(stdout):
+                try:
+                    holyrood_wikipedia_import.main()
+                except SystemExit as err:
+                    stderr, code = str(err), 1
+            return subprocess.CompletedProcess([], code, stdout.getvalue(), stderr)
+
+        monkeypatch.setattr("console.holyrood.model.run_python_script", run_importer)
+        form = {"remove_unlisted": "on"} | ({"preview": "1"} if preview else {})
+
+        response = app.test_client().post("/holyrood/polls/import", data=form)
+
+        body = response.get_data(as_text=True)
+        stdout = _pre_after_heading(body, "h3", "Stdout")
+        stderr = _pre_after_heading(body, "h3", "Stderr")
+        reason = "the page lists none of the polls stored from it (1)"
+        assert "Stored but no longer on the page: 1" in stdout
+        if preview:
+            # Both ballots are previewed: a refusal is not a failed dry run.
+            assert "<strong>Exit code:</strong> 0</p>" in body
+            assert (
+                stdout.count(f"REMOVAL WOULD BE REFUSED, and nothing written: {reason}")
+                == 2
+            )
+        else:
+            assert "<strong>Exit code:</strong> 1</p>" in body
+            assert f"Refused, nothing written: {reason}" in stderr
+        assert len(db.get_polls_for_map(world.map_id)) == 2
+
+    def test_form_offers_the_options_unticked(self, app: Flask) -> None:
+        body = app.test_client().get("/holyrood").get_data(as_text=True)
+
+        for name in ("refresh", "remove_unlisted"):
+            assert f'<input type="checkbox" name="{name}" />' in body
+        assert 'name="preview"' in body
+
 
 class TestChoicesForHolyroodModelForm:
     """_choices_for_holyrood_model_form builds the form's dropdown data."""
@@ -533,8 +659,11 @@ class TestRunHolyroodModelFormRoute:
         assert response.status_code == 200
         body = response.get_data(as_text=True)
         assert '<option value="0" selected>' in _select_block(body, "as_of_days_back")
-        assert '<option value="30" selected>' in _select_block(body, "since_days_back")
-        assert '<option value="30.0" selected>' in _select_block(body, "half_life_days")
+        # A number here would be passed as a flag, which overrides the settings file.
+        window = _select_block(body, "since_days_back")
+        assert '<option value="" selected>Automatic (365 days today)' in window
+        half_life = _select_block(body, "half_life_days")
+        assert '<option value="" selected>Automatic (' in half_life
         assert '<option value="true" selected>' in _select_block(body, "dry_run")
 
 
@@ -648,6 +777,21 @@ class TestRunHolyroodModelExecute:
         # e.g. a plain " ".join that would leave it unquoted and ambiguous.
         body = response.get_data(as_text=True)
         assert _command_line(body) == shlex.join(expected_command)
+
+    def test_automatic_choices_are_left_to_the_model(
+        self,
+        app: Flask,
+        db: Database,
+        recording_runner: _RecordingRunner,
+    ) -> None:
+        world = seed_holyrood_world(db)
+        form = _valid_form(world, since_days_back="", half_life_days="")
+
+        app.test_client().post("/holyrood/model", data=form)
+
+        [command] = recording_runner.calls
+        assert "--since-days-back" not in command
+        assert "--half-life-days" not in command
 
     def test_non_dry_run_success_runs_export(
         self,
@@ -814,8 +958,9 @@ class TestRunHolyroodModelExecute:
     ) -> None:
         note = escape(
             "The Holyrood model run writes results/holyrood-prediction.json "
-            "(and its meta file) itself, even with this unticked; the export "
-            "only keeps its manifest entry."
+            "(and its meta and ranges files) itself, even with this unticked, unless it "
+            "is older than the latest stored run; the export only keeps its manifest "
+            "entry."
         )
 
         body = seeded_app.test_client().get(path).get_data(as_text=True)

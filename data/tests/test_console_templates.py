@@ -177,8 +177,8 @@ WESTMINSTER_FIELDS = [
 HOLYROOD_FIELDS = [
     ("election_name", "--election-name", True),
     ("as_of_days_back", "--as-of-days-back", True),
-    ("since_days_back", "--since-days-back", True),
-    ("half_life_days", "--half-life-days", True),
+    ("since_days_back", "--since-days-back", False),
+    ("half_life_days", "--half-life-days", False),
     ("dry_run", "--dry-run", True),
 ]
 

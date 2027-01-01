@@ -1,15 +1,22 @@
 {% extends "base.html" %}
 {% block content %}
 <section class="card">
-  <h2>{% block heading %}Westminster uncertainty{% endblock %}</h2>
+  <h2>{% block heading %}{{ pages.label }} uncertainty{% endblock %}</h2>
   {% include "_uncertainty_nav.html" %}
   {% if error %}<p class="alert">{{ error }}</p>{% endif %}
   {% if run %}
   <p>{{ run.name }} · as of {{ run.as_of }}
+    {%- if run.has_summary %}
     · {{ run.stored.national.get('simulations', 'unknown') }} simulations
     · seed {{ run.stored.national.get('seed', 'unknown') }}</p>
   <p><small>Config {{ run.stored.national.get('config_hash', 'not stored') }}</small></p>
-  {% if run.stored.regions is none or run.stored.seats is none %}
+  {%- else %}</p>
+  <p class="alert"><strong>This run stored no simulations, so it has no ranges, odds or error
+    budget.</strong> Only its central projection is saved. It was made with
+    <code>--no-uncertainty</code>, from shares given by hand, or before {{ pages.label }} runs had
+    ranges. To get them, run the model for {{ run.as_of }} again.</p>
+  {%- endif %}
+  {% if run.has_summary and (run.stored.regions is none or run.stored.seats is none) %}
   <p>National summary only: regional and seat details were pruned or never stored. Full details are
     retained for the latest run.</p>
   {% endif %}

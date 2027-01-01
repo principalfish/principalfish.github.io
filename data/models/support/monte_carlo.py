@@ -946,8 +946,8 @@ def _centre[Float: (np.float32, np.float64)](
     return errors
 
 
-def _sampling_errors(
-    normals: NDArray[np.float32], shape: FloatArray, scale: FloatArray
+def sampling_errors(
+    normals: NDArray[np.float32] | FloatArray, shape: FloatArray, scale: FloatArray
 ) -> FloatArray:
     """Zero-sum multinomial errors ``√c·(√t ⊙ ε − t·Σⱼ √tⱼ εⱼ)``.
 
@@ -998,7 +998,7 @@ def draw_errors(streams: ErrorStreams, scales: ErrorScales, count: int) -> Error
         (count, 2, r, k), dtype=np.float32
     )
     systematic = scales.regional_systematic_sd * regional_normals[:, 0]
-    sampling = _sampling_errors(
+    sampling = sampling_errors(
         regional_normals[:, 1],
         scales.regional_sampling_shape,
         scales.regional_sampling_scale,
@@ -1520,7 +1520,7 @@ def seat_outcome_probabilities(
     return p_majority, p_largest
 
 
-def _interval_quantiles(config: UncertaintyConfig) -> tuple[float, float]:
+def interval_quantiles(config: UncertaintyConfig) -> tuple[float, float]:
     """The interval's tail quantiles, rounded off float dust.
 
     ``(1 − 0.99) / 2`` is 0.0050000000000000044, which would push an
@@ -1530,9 +1530,11 @@ def _interval_quantiles(config: UncertaintyConfig) -> tuple[float, float]:
     return tail, round(1 - tail, 12)
 
 
-def _seat_range(seats: NDArray[np.integer], config: UncertaintyConfig) -> IndexArray:
+def simulated_seat_range(
+    seats: NDArray[np.integer], config: UncertaintyConfig
+) -> IndexArray:
     """(lo, median, hi) seats along axis 0, as simulated values."""
-    lo, hi = _interval_quantiles(config)
+    lo, hi = interval_quantiles(config)
     ranges: IndexArray = np.quantile(
         seats, [lo, 0.5, hi], axis=0, method="inverted_cdf"
     ).astype(np.intp)
@@ -1570,6 +1572,7 @@ def summarise(
     config: UncertaintyConfig,
     *,
     seed: int,
+    region_sizes: IndexArray | None = None,
 ) -> SimulationSummary:
     """Turn the tallies into intervals and probabilities.
 
@@ -1578,16 +1581,18 @@ def summarise(
         tallies: Every simulation's tallies.
         config: The settings (interval, majority threshold).
         seed: The run's seed, recorded in the summary.
+        region_sizes: Seats in each region, for a majority there, shape (R,). None
+            counts the seats of *inputs*; pass it when the tallies hold others too.
 
     Returns:
         The summary.
     """
     simulations = tallies.national_vote.shape[0]
-    lo, hi = _interval_quantiles(config)
+    lo, hi = interval_quantiles(config)
     party_ids = inputs.party_ids
 
     vote_band = np.quantile(tallies.national_vote, [lo, hi], axis=0)
-    seat_range = _seat_range(tallies.national_seats, config)
+    seat_range = simulated_seat_range(tallies.national_seats, config)
     seat_mean = tallies.national_seats.mean(axis=0)
     p_majority, p_largest = seat_outcome_probabilities(
         tallies.national_seats, config.majority_threshold
@@ -1608,14 +1613,16 @@ def summarise(
             p_largest=float(p_largest[k]),
         )
 
+    if region_sizes is None:
+        region_sizes = np.bincount(inputs.seat_region, minlength=inputs.region_count)
     region_band = np.quantile(tallies.region_vote, [lo, hi], axis=0)
-    region_range = _seat_range(tallies.region_seats, config)
+    region_range = simulated_seat_range(tallies.region_seats, config)
     region_mean = tallies.region_seats.mean(axis=0)
     region_seat_max = tallies.region_seats.max(axis=0)
     regions: dict[int, dict[int, RegionPartyOutcome]] = {}
     region_hung: dict[int, float] = {}
     for r, region_id in enumerate(inputs.region_ids):
-        threshold = int(np.count_nonzero(inputs.seat_region == r)) // 2 + 1
+        threshold = int(region_sizes[r]) // 2 + 1
         reg_majority, reg_largest = seat_outcome_probabilities(
             tallies.region_seats[:, r], threshold
         )
@@ -1754,7 +1761,7 @@ class SimulationDraws:
             "R": len(self.region_ids),
             "N": len(self.seat_ids),
         }
-        for name, array in self._arrays().items():
+        for name, array in self.arrays().items():
             scalar_type, shape = _DRAW_LAYOUT[name]
             dtype = np.dtype(scalar_type)
             expected = tuple(sizes[axis] for axis in shape)
@@ -1772,7 +1779,7 @@ class SimulationDraws:
         """S, the number of simulations."""
         return len(self.seats)
 
-    def _arrays(self) -> dict[str, NDArray[np.generic]]:
+    def arrays(self) -> dict[str, NDArray[np.generic]]:
         return {name: getattr(self, name) for name in _DRAW_LAYOUT}
 
     @classmethod
@@ -1819,7 +1826,9 @@ class SimulationDraws:
         start: int,
         errors: ErrorDraws,
         projection: SeatProjection,
-        tallies: SimulationTallies,
+        *,
+        seats: NDArray[np.integer],
+        vote: FloatArray,
     ) -> None:
         """Copy a batch of simulations, numbered from *start*, into the arrays.
 
@@ -1827,11 +1836,12 @@ class SimulationDraws:
             start: Index of the batch's first simulation.
             errors: The batch's errors.
             projection: The batch's shares and winners.
-            tallies: The tallies, already holding the batch.
+            seats: The batch's national seats, shape (count, K).
+            vote: The batch's national vote shares, shape (count, K).
         """
         stop = start + errors.count
-        self.seats[start:stop] = tallies.national_seats[start:stop]
-        self.vote[start:stop] = tallies.national_vote[start:stop]
+        self.seats[start:stop] = seats
+        self.vote[start:stop] = vote
         self.swing_type[start:stop] = errors.swing_type
         self.e_nat[start:stop] = errors.national
         self.e_reg[start:stop] = errors.regional
@@ -1870,9 +1880,6 @@ class DrawsMeta:
 def save_draws(path: Path, draws: SimulationDraws, meta: DrawsMeta) -> None:
     """Write the draws to a compressed ``.npz``, replacing *path* atomically.
 
-    The arrays are written to a temporary file beside *path*, which then
-    replaces it, so a reader never sees a half-written file.
-
     Args:
         path: The destination (its directory is created if missing).
         draws: The simulations.
@@ -1881,23 +1888,62 @@ def save_draws(path: Path, draws: SimulationDraws, meta: DrawsMeta) -> None:
     Raises:
         OSError: The file cannot be written; *path* is left as it was.
     """
-    header = {
-        "format": DRAWS_FORMAT,
+    header, arrays = draws_members(draws)
+    write_archive(path, DRAWS_FORMAT, header, arrays, meta)
+
+
+def draws_members(
+    draws: SimulationDraws,
+) -> tuple[dict[str, object], dict[str, NDArray[np.generic]]]:
+    """Return the header fields and arrays that :func:`read_draws` rebuilds from."""
+    header: dict[str, object] = {
         "party_ids": list(draws.party_ids),
         "region_ids": list(draws.region_ids),
         "seat_ids": list(draws.seat_ids),
         "seed": draws.seed,
         "config_hash": draws.config_hash,
-        "election_id": meta.election_id,
-        "as_of_date": meta.as_of_date.isoformat(),
     }
+    arrays = draws.arrays()
     # Local: simulation_replay imports this module at load time (import cycle).
     from models.support.simulation_replay import snapshot_members
 
-    extra: dict[str, Any] = {}
     if draws.replay is not None:
-        replay_header, extra = snapshot_members(draws.replay)
-        header["replay"] = replay_header
+        header["replay"], inputs = snapshot_members(draws.replay)
+        arrays |= inputs
+    return header, arrays
+
+
+def write_archive(
+    path: Path,
+    file_format: str,
+    header: Mapping[str, object],
+    arrays: Mapping[str, NDArray[np.generic]],
+    meta: DrawsMeta,
+) -> None:
+    """Write a compressed ``.npz`` of raw simulations, replacing *path* atomically.
+
+    The arrays are written to a temporary file beside *path*, which then
+    replaces it, so a reader never sees a half-written file.
+
+    Args:
+        path: The destination (its directory is created if missing).
+        file_format: What :func:`read_archive` must be given to read it.
+        header: JSON fields to store beside the arrays.
+        arrays: The arrays by name.
+        meta: The run they belong to.
+
+    Raises:
+        OSError: The file cannot be written; *path* is left as it was.
+    """
+    text = json.dumps(
+        {
+            "format": file_format,
+            **header,
+            "election_id": meta.election_id,
+            "as_of_date": meta.as_of_date.isoformat(),
+        }
+    )
+    members: dict[str, Any] = {"meta": np.array(text), **arrays}
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary: Path | None = None
     try:
@@ -1909,19 +1955,7 @@ def save_draws(path: Path, draws: SimulationDraws, meta: DrawsMeta) -> None:
             delete=False,
         ) as handle:
             temporary = Path(handle.name)
-            np.savez_compressed(
-                handle,
-                meta=np.array(json.dumps(header)),
-                projected_winner=draws.projected_winner,
-                seats=draws.seats,
-                vote=draws.vote,
-                swing_type=draws.swing_type,
-                e_nat=draws.e_nat,
-                e_reg=draws.e_reg,
-                winner=draws.winner,
-                margin=draws.margin,
-                **extra,
-            )
+            np.savez_compressed(handle, **members)
         temporary.replace(path)
         temporary = None
     finally:
@@ -1941,6 +1975,25 @@ def load_draws(path: Path) -> tuple[SimulationDraws, DrawsMeta]:
     Raises:
         SimulationFileError: The file is missing, is not such a file, or an
             array or header field is missing or malformed.
+    """
+    header, arrays, meta = read_archive(path, DRAWS_FORMAT)
+    try:
+        return read_draws(header, arrays), meta
+    except SimulationFileError as err:
+        raise SimulationFileError(f"{path}: {err}") from err
+
+
+def read_archive(
+    path: Path, file_format: str
+) -> tuple[dict[str, object], dict[str, NDArray[Any]], DrawsMeta]:
+    """Read a file written by :func:`write_archive` in the same format.
+
+    Returns:
+        The header, the arrays, and the run they belong to.
+
+    Raises:
+        SimulationFileError: The file is missing, is in another format, or its
+            header is malformed.
     """
     try:
         loaded = np.load(path, allow_pickle=False)
@@ -1971,48 +2024,60 @@ def load_draws(path: Path) -> tuple[SimulationDraws, DrawsMeta]:
     # The header first: a file in another format holds other arrays.
     if "meta" not in arrays:
         raise SimulationFileError(f"{path} lacks meta")
-    header = _read_header(path, arrays["meta"])
-    missing = sorted(set(_DRAW_LAYOUT) - set(arrays))
-    if missing:
-        raise SimulationFileError(f"{path} lacks {', '.join(missing)}")
+    header = _read_header(path, arrays.pop("meta"), file_format)
     try:
-        draws = SimulationDraws(
-            party_ids=_int_tuple(header, "party_ids"),
-            region_ids=_int_tuple(header, "region_ids"),
-            seat_ids=_int_tuple(header, "seat_ids"),
-            seed=_header_int(header, "seed"),
-            config_hash=_header_str(header, "config_hash"),
-            projected_winner=arrays["projected_winner"],
-            seats=arrays["seats"],
-            vote=arrays["vote"],
-            swing_type=arrays["swing_type"],
-            e_nat=arrays["e_nat"],
-            e_reg=arrays["e_reg"],
-            winner=arrays["winner"],
-            margin=arrays["margin"],
-        )
         meta = DrawsMeta(
             election_id=_header_int(header, "election_id"),
-            as_of_date=date.fromisoformat(_header_str(header, "as_of_date")),
+            as_of_date=date.fromisoformat(header_str(header, "as_of_date")),
         )
-    except (SimulationFileError, ValueError) as err:
+    except ValueError as err:
         raise SimulationFileError(f"{path}: {err}") from err
+    return header, arrays, meta
+
+
+def read_draws(
+    header: Mapping[str, object], arrays: dict[str, NDArray[Any]]
+) -> SimulationDraws:
+    """Rebuild the simulations from the members of :func:`draws_members`.
+
+    Raises:
+        SimulationFileError: An array or header field is missing or malformed.
+    """
+    missing = sorted(set(_DRAW_LAYOUT) - set(arrays))
+    if missing:
+        raise SimulationFileError(f"the file lacks {', '.join(missing)}")
+    draws = SimulationDraws(
+        party_ids=_int_tuple(header, "party_ids"),
+        region_ids=_int_tuple(header, "region_ids"),
+        seat_ids=_int_tuple(header, "seat_ids"),
+        seed=_header_int(header, "seed"),
+        config_hash=header_str(header, "config_hash"),
+        projected_winner=arrays["projected_winner"],
+        seats=arrays["seats"],
+        vote=arrays["vote"],
+        swing_type=arrays["swing_type"],
+        e_nat=arrays["e_nat"],
+        e_reg=arrays["e_reg"],
+        winner=arrays["winner"],
+        margin=arrays["margin"],
+    )
     # Local: simulation_replay imports this module at load time (import cycle).
     from models.support.simulation_replay import read_snapshot
 
-    draws = replace(draws, replay=read_snapshot(header.get("replay"), arrays, draws))
-    return draws, meta
+    return replace(draws, replay=read_snapshot(header.get("replay"), arrays, draws))
 
 
-def _read_header(path: Path, raw: NDArray[np.generic]) -> dict[str, object]:
+def _read_header(
+    path: Path, raw: NDArray[np.generic], file_format: str
+) -> dict[str, object]:
     if raw.shape != () or raw.dtype.kind != "U":
         raise SimulationFileError(f"{path} has a malformed header")
     try:
         header = json.loads(str(raw[()]))
     except json.JSONDecodeError as err:
         raise SimulationFileError(f"{path} has a malformed header") from err
-    if not isinstance(header, dict) or header.get("format") != DRAWS_FORMAT:
-        raise SimulationFileError(f"{path} is not a {DRAWS_FORMAT} file")
+    if not isinstance(header, dict) or header.get("format") != file_format:
+        raise SimulationFileError(f"{path} is not a {file_format} file")
     return header
 
 
@@ -2023,7 +2088,7 @@ def _header_int(header: Mapping[str, object], key: str) -> int:
     return value
 
 
-def _header_str(header: Mapping[str, object], key: str) -> str:
+def header_str(header: Mapping[str, object], key: str) -> str:
     value = header.get(key)
     if not isinstance(value, str):
         raise SimulationFileError(f"header {key} must be a string")
@@ -2116,7 +2181,14 @@ def run_simulations(
         projection = project_seats_vectorised(inputs, errors, config)
         tallies.record(inputs, start, projection)
         if draws is not None:
-            draws.record(start, errors, projection, tallies)
+            batch = slice(start, start + count)
+            draws.record(
+                start,
+                errors,
+                projection,
+                seats=tallies.national_seats[batch],
+                vote=tallies.national_vote[batch],
+            )
     summary = summarise(inputs, tallies, config, seed=seed)
     # Local: simulation_replay imports this module at load time (import cycle).
     from models.support.simulation_replay import input_fingerprint

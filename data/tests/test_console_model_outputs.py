@@ -156,6 +156,26 @@ class TestBuildOutputsContext:
         labels = {d["label"] for d in trend["seats_datasets"]}
         assert labels == {"Labour", "Conservative"}
 
+    def test_holyroods_vote_is_the_constituency_ballots(self, db: Database) -> None:
+        _seed_holyrood(db)
+        trend = build_outputs_context(
+            db,
+            election_type=ElectionType.holyrood_uns,
+            trend_cache_path=None,
+            show_all=True,
+        )["trend_data"]
+
+        # 520 and 300 votes in the constituency; the list seat's 21,000 are left out.
+        assert {d["label"]: d["data"] for d in trend["vote_pct_datasets"]} == {
+            "SNP": [63.41],
+            "Labour": [36.59],
+        }
+        # The list seat itself still counts.
+        assert {d["label"]: d["data"] for d in trend["seats_datasets"]} == {
+            "SNP": [1],
+            "Labour": [1],
+        }
+
     def test_default_limit_caps_results(self, db: Database) -> None:
         _seed(db)
         ctx = build_outputs_context(

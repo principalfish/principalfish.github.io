@@ -48,6 +48,10 @@ def test_the_crawl_from_home_finds_no_error_pages(seeded_app: Flask) -> None:
         "/house/matchups",
         "/senate/matchups",
         "/westminster/uncertainty/results",
+        "/holyrood/model/range",
+        "/holyrood/uncertainty/results",
+        "/holyrood/uncertainty/budget",
+        "/holyrood/uncertainty/history",
     ):
         assert expected in pages, expected
 
@@ -65,7 +69,10 @@ def test_every_parameterless_get_page_is_reachable_from_home(
     }
 
     # Reached by submitting the date-range form, which is a GET, not by a link.
-    form_targets = {"/westminster/model/range/preview"}
+    form_targets = {
+        "/westminster/model/range/preview",
+        "/holyrood/model/range/preview",
+    }
     assert form_targets <= parameterless
     assert sorted(parameterless - reached - form_targets) == []
 
@@ -145,7 +152,13 @@ def test_each_section_nav_is_built_from_its_capabilities() -> None:
         "Outputs",
         "Uncertainty",
     ]
-    assert labels("holyrood") == ["Polls", "Run model", "Outputs"]
+    assert labels("holyrood") == [
+        "Polls",
+        "Run model",
+        "Run date range",
+        "Outputs",
+        "Uncertainty",
+    ]
     assert labels("house") == [
         "Polls",
         "Auto import",
@@ -199,6 +212,10 @@ def test_the_sectionless_list_matches_the_pinned_one() -> None:
         ("polls.section_poll_list", {"section": "nope"}, None),
         ("polls.section_poll_list", {}, None),
         ("holyrood.holyrood_outputs", {}, "holyrood"),
+        ("holyrood_uncertainty.hub", {}, "holyrood"),
+        ("holyrood_uncertainty.results", {}, "holyrood"),
+        ("holyrood_range_run.preview", {}, "holyrood"),
+        ("range_run.preview", {}, "westminster"),
         ("us.senate_outputs", {}, "senate"),
         ("us.delete_selected_house_outputs", {}, "house"),
         ("us.president_matchup", {}, "president"),

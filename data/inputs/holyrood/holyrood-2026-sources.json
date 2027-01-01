@@ -1,0 +1,270 @@
+{
+  "about": "Where the figures in holyrood-2026.json and holyrood-2026-list.json come from. The files were first scraped from Wikipedia, then checked against official results and corrected. The stored votes add up to validVotes. A constituency's is the Scottish Parliament page's candidate figures added up, as the page gives no total. A region's is the returning officer's total, except Glasgow's, which is the spreadsheet's figures added up, and Mid Scotland and Fife's, which no official source was found for. In a correction, scrapedVotes is the figure scraped from Wikipedia, null if it had none.",
+  "dateChecked": "2027-01-01",
+  "constituencies": {
+    "source": {
+      "name": "Scottish Parliament, 2026 election results",
+      "url": "https://www.parliament.scot/msps/elections/2026-election-results",
+      "attribution": "Contains information licensed under the Scottish Parliament Copyright Licence"
+    },
+    "candidateNames": "From Wikipedia, and not checked against official results. \"others\" adds up every other candidate and names one of them.",
+    "corrections": [
+      {
+        "seat": "Moray",
+        "party": "snp",
+        "votes": 12636,
+        "scrapedVotes": 12646,
+        "url": "http://moray.gov.uk/moray_standard/page_166364.html"
+      },
+      {
+        "seat": "Moray",
+        "party": "labour",
+        "votes": 2395,
+        "scrapedVotes": 2340,
+        "url": "http://moray.gov.uk/moray_standard/page_166364.html"
+      },
+      {
+        "seat": "Moray",
+        "party": "reform",
+        "votes": 5440,
+        "scrapedVotes": 5540,
+        "url": "http://moray.gov.uk/moray_standard/page_166364.html"
+      },
+      {
+        "seat": "Moray",
+        "party": "others",
+        "votes": 316,
+        "scrapedVotes": 210,
+        "url": "http://moray.gov.uk/moray_standard/page_166364.html",
+        "note": "Les Durance (Advance UK, 106 votes) was missing."
+      },
+      {
+        "seat": "Uddingston and Bellshill",
+        "party": "labour",
+        "votes": 8382,
+        "scrapedVotes": 8832,
+        "url": "https://www.northlanarkshire.gov.uk/your-council/elections-and-voting/scottish-parliament-election-thursday-7-may-2026"
+      },
+      {
+        "seat": "Glasgow Anniesland",
+        "party": "snp",
+        "votes": 13821,
+        "scrapedVotes": 13281,
+        "url": "https://www.parliament.scot/msps/elections/2026-election-results"
+      },
+      {
+        "seat": "Renfrewshire North and Cardonald",
+        "party": "others",
+        "votes": 610,
+        "scrapedVotes": null,
+        "url": "https://www.parliament.scot/msps/elections/2026-election-results",
+        "note": "Jim Halfpenny (Scottish Trade Unionist and Socialist Coalition) was missing."
+      },
+      {
+        "seat": "Na h-Eileanan an Iar",
+        "party": "others",
+        "votes": 159,
+        "scrapedVotes": 298,
+        "url": "https://www.cne-siar.gov.uk/council-and-committees/elections-and-voting/scottish-parliamentary-election-2026/election-results/declaration-constituency-results",
+        "note": "The 298 included 139 regional list votes of a candidate who did not stand in the constituency. The declaration has six candidates and 12,366 valid votes."
+      }
+    ],
+    "disagreements": [
+      {
+        "seat": "East Kilbride",
+        "party": "reform",
+        "used": "Tim Kelly's 5,683 votes are Reform UK's.",
+        "other": "The Scottish Parliament's page lists him as an Independent.",
+        "why": "The returning officer's declaration says Reform UK.",
+        "url": "https://www.southlanarkshire.gov.uk/info/200237/elections/2380/scottish_parliamentary_election_results_2026/3"
+      }
+    ],
+    "validVotes": {
+      "Aberdeen Central": 27163,
+      "Aberdeen Deeside and North Kincardine": 34561,
+      "Aberdeen Donside": 30496,
+      "Aberdeenshire East": 34799,
+      "Aberdeenshire West": 37041,
+      "Airdrie": 25484,
+      "Almond Valley": 36618,
+      "Angus North and Mearns": 29001,
+      "Angus South": 31385,
+      "Argyll and Bute": 27556,
+      "Ayr": 35292,
+      "Banffshire and Buchan Coast": 29498,
+      "Bathgate": 33367,
+      "Caithness, Sutherland and Ross": 30527,
+      "Carrick, Cumnock and Doon Valley": 28961,
+      "Clackmannanshire and Dunblane": 32367,
+      "Clydebank and Milngavie": 31451,
+      "Clydesdale": 35823,
+      "Coatbridge and Chryston": 29442,
+      "Cowdenbeath": 27061,
+      "Cumbernauld and Kilsyth": 27143,
+      "Cunninghame North": 30147,
+      "Cunninghame South": 29296,
+      "Dumbarton": 32023,
+      "Dumfriesshire": 32639,
+      "Dundee City East": 26551,
+      "Dundee City West": 25912,
+      "Dunfermline": 34126,
+      "East Kilbride": 33808,
+      "East Lothian Coast and Lammermuirs": 35665,
+      "Eastwood": 38281,
+      "Edinburgh Central": 35241,
+      "Edinburgh Eastern, Musselburgh and Tranent": 31481,
+      "Edinburgh North Eastern and Leith": 38021,
+      "Edinburgh North Western": 40140,
+      "Edinburgh Northern": 37509,
+      "Edinburgh South Western": 32409,
+      "Edinburgh Southern": 39559,
+      "Ettrick, Roxburgh and Berwickshire": 30098,
+      "Falkirk East and Linlithgow": 37522,
+      "Falkirk West": 36114,
+      "Fife North East": 33504,
+      "Galloway and West Dumfries": 30003,
+      "Glasgow Anniesland": 30914,
+      "Glasgow Baillieston and Shettleston": 27020,
+      "Glasgow Cathcart and Pollok": 32178,
+      "Glasgow Central": 26264,
+      "Glasgow Easterhouse and Springburn": 25802,
+      "Glasgow Kelvin and Maryhill": 34113,
+      "Glasgow Southside": 38499,
+      "Hamilton, Larkhall and Stonehouse": 31259,
+      "Inverclyde": 32023,
+      "Inverness and Nairn": 36733,
+      "Kilmarnock and Irvine Valley": 29174,
+      "Kirkcaldy": 28249,
+      "Mid Fife and Glenrothes": 25719,
+      "Midlothian North": 28929,
+      "Midlothian South, Tweeddale and Lauderdale": 34483,
+      "Moray": 32814,
+      "Motherwell and Wishaw": 27344,
+      "Na h-Eileanan an Iar": 12366,
+      "Orkney Islands": 10283,
+      "Paisley": 30900,
+      "Perthshire North": 36186,
+      "Perthshire South and Kinross-shire": 36409,
+      "Renfrewshire North and Cardonald": 34988,
+      "Renfrewshire West and Levern Valley": 34211,
+      "Rutherglen and Cambuslang": 33883,
+      "Shetland Islands": 11484,
+      "Skye, Lochaber and Badenoch": 39153,
+      "Stirling": 32130,
+      "Strathkelvin and Bearsden": 39776,
+      "Uddingston and Bellshill": 28838
+    }
+  },
+  "regions": {
+    "source": {
+      "name": "Scottish Parliament Information Centre (SPICe), 2026 election data",
+      "url": "https://spice-spotlight.scot/wp-content/uploads/2026/05/Election-2026-tools-data-2.xlsx",
+      "sheet": "Tool 4 Regional data",
+      "method": "Summed by region and party. Where a returning officer's figure differs, the returning officer's is used. Mid Scotland and Fife's Advance UK figure is the exception (see disagreements)."
+    },
+    "declarations": {
+      "Central Scotland and Lothians West": {
+        "url": "https://www.falkirk.gov.uk/elections-and-voting/scottish-parliamentary-election-results"
+      },
+      "Edinburgh and Lothians East": {
+        "url": "https://www.edinburgh.gov.uk/downloads/file/39725/edinburgh-and-lothians-east-regional-declaration"
+      },
+      "Glasgow": {
+        "url": null,
+        "note": "No declaration was obtained, so these figures rest on the spreadsheet alone."
+      },
+      "Highlands and Islands": {
+        "url": "https://www.shetland.gov.uk/downloads/file/13456/spe---highlands-and-islands-region---result---declaration"
+      },
+      "Mid Scotland and Fife": {
+        "url": "https://www.pkc.gov.uk/article/14943/Scottish-Parliamentary-election-results",
+        "note": "Perth and Kinross Council's results, which cover part of the region. The regional declaration was not obtained."
+      },
+      "North East Scotland": {
+        "url": "https://www.aberdeenshire.gov.uk/media/k0mcwcwe/regional-declaration.pdf"
+      },
+      "South Scotland": {
+        "url": "https://www.dumfriesandgalloway.gov.uk/council-elections/elections-voting/election-results/scottish-parliament-election-results/scottish-parliamentary-election-results-7-may-2026"
+      },
+      "West Scotland": {
+        "url": "https://www.renfrewshire.gov.uk/sites/default/files/2026-05/RRO%20Calculator%20for%20May%202026%20-%20West%20Scotland%20Region.pdf"
+      }
+    },
+    "corrections": [
+      {
+        "region": "North East Scotland",
+        "party": "libdems",
+        "votes": 25380,
+        "scrapedVotes": 25980,
+        "url": "https://www.aberdeenshire.gov.uk/media/k0mcwcwe/regional-declaration.pdf"
+      },
+      {
+        "region": "South Scotland",
+        "party": "others",
+        "votes": 12544,
+        "scrapedVotes": 12561,
+        "url": "https://www.dumfriesandgalloway.gov.uk/council-elections/elections-voting/election-results/scottish-parliament-election-results/scottish-parliamentary-election-results-7-may-2026"
+      }
+    ],
+    "disagreements": [
+      {
+        "region": "North East Scotland",
+        "party": "snp",
+        "used": "88,084",
+        "other": "The spreadsheet has 88,079.",
+        "why": "The returning officer's declaration.",
+        "url": "https://www.aberdeenshire.gov.uk/media/k0mcwcwe/regional-declaration.pdf"
+      },
+      {
+        "region": "South Scotland",
+        "party": "others",
+        "used": "12,544",
+        "other": "The spreadsheet has 948 votes for the Scottish Socialist Party, not 928.",
+        "why": "The returning officer's declaration has 928.",
+        "url": "https://www.dumfriesandgalloway.gov.uk/council-elections/elections-voting/election-results/scottish-parliament-election-results/scottish-parliamentary-election-results-7-may-2026"
+      },
+      {
+        "region": "West Scotland",
+        "party": "labour",
+        "used": "68,045",
+        "other": "The spreadsheet has 70,305: 2,260 votes that belong in others.",
+        "why": "The returning officer's figures.",
+        "url": "https://www.renfrewshire.gov.uk/sites/default/files/2026-05/RRO%20Calculator%20for%20May%202026%20-%20West%20Scotland%20Region.pdf"
+      },
+      {
+        "region": "West Scotland",
+        "party": "others",
+        "used": "18,418",
+        "other": "The spreadsheet has 16,158: 2,260 votes are under Labour instead.",
+        "why": "The returning officer's figures.",
+        "url": "https://www.renfrewshire.gov.uk/sites/default/files/2026-05/RRO%20Calculator%20for%20May%202026%20-%20West%20Scotland%20Region.pdf"
+      },
+      {
+        "region": "Mid Scotland and Fife",
+        "party": "reform",
+        "used": "45,632",
+        "other": "The spreadsheet has 45,679.",
+        "why": "Perth and Kinross Council gives 47 fewer for Perthshire North.",
+        "url": "https://www.pkc.gov.uk/article/14943/Scottish-Parliamentary-election-results"
+      },
+      {
+        "region": "Mid Scotland and Fife",
+        "party": "others",
+        "used": "10,508",
+        "other": "The spreadsheet has 10,498, with 457 votes for Advance UK, not 467.",
+        "why": "Wikipedia and Ballot Box Scotland give 467. No official source was found for it, or for the region's total of 286,018. The three council results read agree with the spreadsheet for Advance UK, and six constituencies' could not be read.",
+        "url": "https://en.wikipedia.org/wiki/Mid_Scotland_and_Fife_(Scottish_Parliament_electoral_region)"
+      }
+    ],
+    "validVotes": {
+      "Central Scotland and Lothians West": 282755,
+      "Edinburgh and Lothians East": 319584,
+      "Glasgow": 249463,
+      "Highlands and Islands": 201137,
+      "Mid Scotland and Fife": 286018,
+      "North East Scotland": 307249,
+      "South Scotland": 322545,
+      "West Scotland": 334143
+    }
+  }
+}

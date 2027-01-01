@@ -7,17 +7,19 @@ function probability(value) {
     : null;
 }
 
+function isShare(value) {
+  return Number.isFinite(value) && value >= 0 && value <= 100;
+}
+
+function isShareBand(lo, hi) {
+  return isShare(lo) && isShare(hi) && lo <= hi;
+}
+
 function optionalFields(party, hasUncertainty) {
   const lo = party?.vl;
   const hi = party?.vh;
-  const hasBand =
-    typeof lo === "number" &&
-    Number.isFinite(lo) &&
-    typeof hi === "number" &&
-    Number.isFinite(hi) &&
-    lo >= 0 &&
-    hi <= 100 &&
-    lo <= hi;
+  const hasBand = isShareBand(lo, hi);
+  const hasListBand = isShareBand(party?.lvl, party?.lvh);
   const seatLo = party?.sl;
   const seatHi = party?.sh;
   const hasSeatBand =
@@ -32,6 +34,9 @@ function optionalFields(party, hasUncertainty) {
   return {
     voteLo: hasBand ? lo : null,
     voteHi: hasBand ? hi : null,
+    listPct: isShare(party?.lv) ? party.lv : null,
+    listLo: hasListBand ? party.lvl : null,
+    listHi: hasListBand ? party.lvh : null,
     seatLo: hasSeatBand ? seatLo : null,
     seatHi: hasSeatBand ? seatHi : null,
     pMaj: odds("pm"),
@@ -44,8 +49,10 @@ function optionalFields(party, hasUncertainty) {
  *
  * Input shape (one entry per model run; the writer guarantees one entry per as_of_date):
  *   [{ election_id, election_name, as_of_date: "YYYY-MM-DD",
- *      parties: { "<partyId>": { s: <seats>, v: <votePct>, vl?, vh?, sl?, sh?, sm?, pm?, pl? } },
+ *      parties: { "<partyId>": { s: <seats>, v: <votePct>, vl?, vh?, sl?, sh?, sm?, pm?, pl?,
+ *                               lv?, lvl?, lvh? } },
  *      hung? }]
+ *   Holyrood's `v`, `vl` and `vh` are the constituency vote; `lv`, `lvl` and `lvh` are the list's.
  *   `seats` is always the map count `s`. A run's simulated mean `sm` is not read, so the tracker
  *   and the map page never give a party two seat numbers.
  *
@@ -74,6 +81,9 @@ function optionalFields(party, hasUncertainty) {
  *     votePct: Array<number|null>,
  *     voteLo: Array<number|null>,
  *     voteHi: Array<number|null>,
+ *     listPct: Array<number|null>,
+ *     listLo: Array<number|null>,
+ *     listHi: Array<number|null>,
  *     seatLo: Array<number|null>,
  *     seatHi: Array<number|null>,
  *     pMaj: Array<number|null>,
@@ -171,7 +181,7 @@ export function parsePollTrackerData(data, { segmentBreaks = true } = {}) {
   // known one. A run with no segment id (e.g. rows written before ids existed) continues the segment before it: unknown ->
   // unknown and known <-> unknown are continuous unless uncertainty presence also changes.
   // Comparing against the last *known* id means known A, unknown, known B still breaks at B.
-  // For Westminster (model_uns) only, data/models/support/trends.py keeps equal-central
+  // For Westminster and Holyrood only, data/models/support/trends.py keeps equal-central
   // duplicates wherever this rule would break, so the exported rows carry every break.
   // Central-only history has no uncertainty to separate, so it never breaks.
   if (segmentBreaks) {
@@ -205,6 +215,9 @@ export function parsePollTrackerData(data, { segmentBreaks = true } = {}) {
     const optional = {
       voteLo: [],
       voteHi: [],
+      listPct: [],
+      listLo: [],
+      listHi: [],
       seatLo: [],
       seatHi: [],
       pMaj: [],

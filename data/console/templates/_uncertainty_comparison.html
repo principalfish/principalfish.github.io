@@ -1,3 +1,5 @@
+{#- A party's figure in the matching simulations and in all of them. -#}
+{% macro pair(block, name, k, spec='.2f') %}{% set selected = block[name ~ '_selected'] %}{{ fmt(selected[k] if selected is not none else none, spec) }} / {{ fmt(block[name ~ '_all'][k], spec) }}{% endmacro -%}
 <p><strong>{{ comparison.count }} / {{ comparison.total }} simulations ({{ fmt(comparison.percent, '.2f') }}%)</strong> match.</p>
 <p>These are conditional associations across the matching simulations, not necessary thresholds or
   causal explanations. The mean error is not a value every matching simulation requires. National
@@ -11,9 +13,24 @@
       <tr>
         <th scope="col">Party</th>
         <th class="num" scope="col">Mean global national error: matching / all</th>
+        {%- if comparison.list %}
+        <th class="num" scope="col">Mean national error on the list: matching / all</th>
+        {%- endif %}
         <th class="num" scope="col">Mean swing-type draw: matching / all</th>
+        {%- if comparison.central %}
+        <th class="num" scope="col">Central seats</th>
+        {%- endif %}
         <th class="num" scope="col">Median seats: matching / all</th>
+        {%- if comparison.list %}
+        <th class="num" scope="col">Central list seats</th>
+        <th class="num" scope="col">Median list seats: matching / all</th>
+        <th class="num" scope="col">Central constituency vote</th>
+        <th class="num" scope="col">Median constituency vote: matching / all</th>
+        <th class="num" scope="col">Central list vote</th>
+        <th class="num" scope="col">Median list vote: matching / all</th>
+        {%- else %}
         <th class="num" scope="col">Median vote: matching / all</th>
+        {%- endif %}
       </tr>
     </thead>
     <tbody>
@@ -22,16 +39,32 @@
         <tr>
           <td>{{ labels.parties.get(party|string, party) }}</td>
           <td class="num">{{ fmt(comparison.national_selected[k] if comparison.national_selected is not none else none) }} / {{ fmt(comparison.national_all[k]) }}</td>
+          {%- if comparison.list %}
+          <td class="num">{{ pair(comparison.list, 'national', k) }}</td>
+          {%- endif %}
           <td class="num">{{ fmt(comparison.swing_type_selected[k] if comparison.swing_type_selected is not none else none) }} / {{ fmt(comparison.swing_type_all[k]) }}</td>
+          {%- if comparison.central %}
+          <td class="num">{{ comparison.central.totals.get(party|string, 0) }}</td>
+          {%- endif %}
           <td class="num">{{ fmt(comparison.seats_selected[k] if comparison.seats_selected is not none else none, '.1f') }} / {{ fmt(comparison.seats_all[k], '.1f') }}</td>
+          {%- if comparison.list %}
+          {%- set split = comparison.central.split %}
+          <td class="num">{{ split.list.get(party|string, 0) }}</td>
+          <td class="num">{{ pair(comparison.list, 'seats', k, '.1f') }}</td>
+          <td class="num">{{ fmt(split.vote.get(party|string, 0)) }}</td>
+          {%- endif %}
           <td class="num">{{ fmt(comparison.vote_selected[k] if comparison.vote_selected is not none else none) }} / {{ fmt(comparison.vote_all[k]) }}</td>
+          {%- if comparison.list %}
+          <td class="num">{{ fmt(comparison.central.split.list_vote.get(party|string, 0)) }}</td>
+          <td class="num">{{ pair(comparison.list, 'vote', k) }}</td>
+          {%- endif %}
         </tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
 <details>
-  <summary>Mean applied regional errors for every region and party</summary>
+  <summary>Mean applied regional errors for every region and party{{ ", constituency ballot" if comparison.list }}</summary>
   <div class="table-wrap">
     <table>
       <thead>
@@ -61,5 +94,5 @@
 </details>
 <p>First {{ comparison.indices|length }} matches (simulation indices start at 0):
   {% for index in comparison.indices %}<a href="{{
-    url_for('uncertainty_explorer.simulation', index=index, election_id=run.election_id)
+    url_for(pages.explorer ~ '.simulation', index=index, election_id=run.election_id)
     }}">#{{ index }}</a>{% if not loop.last %}, {% endif %}{% else %}none{% endfor %}</p>

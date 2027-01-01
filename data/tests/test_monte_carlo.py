@@ -53,6 +53,7 @@ from models.support.monte_carlo import (
 from models.support.uncertainty import (
     UncertaintyConfig,
     UncertaintyError,
+    load_uncertainty_config,
     share_scale,
     weighted_average_variance,
 )
@@ -1727,6 +1728,11 @@ class TestConfigHash:
 
         assert config_hash(UncertaintyConfig()) == config_hash(base)
         assert len(hashes) == len(names)
+
+    def test_westminsters_hash_is_the_one_its_saved_runs_carry(self) -> None:
+        # A saved simulation replays only while its hash still matches. Change this
+        # value for new settings, never for a new way of working out the hash.
+        assert config_hash(load_uncertainty_config()) == "05ef123ef35a57df"
 
 
 # ── Saving and loading raw draws ──────────────────────────────────────────────

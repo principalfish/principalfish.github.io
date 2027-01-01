@@ -16,21 +16,19 @@ import numpy as np
 import pytest
 from flask import Flask, template_rendered
 
-from console.westminster.uncertainty import explorer as explorer_blueprint
-from console.westminster.uncertainty.explorer_data import (
+from console.shared.uncertainty import explorer as explorer_routes, explorer_data
+from console.shared.uncertainty.display import fmt
+from console.shared.uncertainty.explorer_data import (
     comparison,
     filter_draws,
     outcome_tail,
     raw_run,
     seat_decomposition,
 )
-from console.westminster.uncertainty.hub import fmt
-from console.westminster.uncertainty.run_data import (
-    mapping,
-    pollster_shares,
-    stored_runs,
-)
+from console.shared.uncertainty.pages import UncertaintyPages
+from console.shared.uncertainty.run_data import mapping, pollster_shares
 from core.db import Database
+from export.serialize import compact_json
 from models.support.monte_carlo import (
     SimulationFileError,
     load_draws,
@@ -39,6 +37,7 @@ from models.support.monte_carlo import (
 from models.support.persistence import OutputVote, replace_output, westminster_uns_scope
 from models.support.simulation_replay import replay_simulation
 from models.westminster import run_uns_model as runner
+from tests.console_fixtures import westminster_runs
 from tests.export_golden import run_export
 from tests.test_westminster_uncertainty_integration import (
     DAY,
@@ -61,6 +60,11 @@ def test_stored_pages_render(app: Flask, saved: dict[str, Any], suffix: str) -> 
     if suffix == "results":
         assert "Seat distribution" in body
         assert "Most competitive" in body
+        # One ballot, so no ranges by ballot and no word of any missing.
+        assert "list seats" not in body
+        assert "constituency seats" not in body
+        stored = saved["record"].stored.national
+        assert not stored.keys() & {"constituency_seats", "list_seats", "list_vote"}
         assert "Simulated mean seats" in body
         national: Any = saved["record"].stored.national
         labour = national["parties"][str(saved["world"].party_ids["Labour"])]
@@ -68,6 +72,28 @@ def test_stored_pages_render(app: Flask, saved: dict[str, Any], suffix: str) -> 
     if suffix == "sims":
         assert "50 / 50 simulations" in body
         assert "not necessary thresholds" in body
+
+
+def test_a_run_without_ranges_is_left_out(
+    app: Flask, db: Database, saved: dict[str, Any]
+) -> None:
+    config = saved["config"]
+    later = config.as_of_date + timedelta(days=1)
+    runner.run_simulation(db, replace(config, as_of_date=later, uncertainty=None))
+    assert db.get_election_by_name(f"UNS {later}") is not None
+
+    for page in ("results", "history"):
+        body = (
+            app.test_client()
+            .get(f"/westminster/uncertainty/{page}")
+            .get_data(as_text=True)
+        )
+        assert saved["record"].name in body
+        assert f"UNS {later}" not in body
+        # Nor is there anything of a list ballot.
+        assert "Constituency + list" not in body
+        assert "List vote interval" not in body
+        assert "list seats" not in body
 
 
 def test_selected_budget_and_ineligible(app: Flask, saved: dict[str, Any]) -> None:
@@ -108,7 +134,7 @@ def test_budget_shows_how_far_each_party_falls(
     regional = {parties[name]: share for name, share in shares.items()}
     _poll(db, world, pollster_identifier="falls", regional={london: regional})
     runner.run_simulation(db, saved["config"])
-    stored = stored_runs(db)[0].stored
+    stored = westminster_runs(db)[0].stored
     assert stored.regions is not None
     london_budget = mapping(mapping(stored.regions[str(london)])["budget"])
     national_budget = mapping(mapping(stored.national["budget"])["parties"])
@@ -161,7 +187,7 @@ def test_budget_shows_the_half_life_and_each_pollsters_share(
             is_half_life_explicit=False,
         ),
     )
-    record = stored_runs(db)[0]
+    record = westminster_runs(db)[0]
     page = f"/westminster/uncertainty/budget/{record.election_id}"
 
     body = app.test_client().get(page).get_data(as_text=True)
@@ -187,7 +213,7 @@ def test_budget_shows_the_half_life_and_each_pollsters_share(
     stored = replace(record.stored, national=national, regions=None)
     older = replace(record, stored=stored)
     monkeypatch.setattr(
-        "console.westminster.uncertainty.runs.stored_runs", lambda _db: [older]
+        "console.shared.uncertainty.routes.section_runs", lambda *_args: [older]
     )
     body = app.test_client().get(page).get_data(as_text=True)
     assert "did not store its half-life" in body
@@ -224,7 +250,7 @@ def test_budget_shows_regional_shares_before_and_after_the_correction(
         },
     )
     runner.run_simulation(db, saved["config"])
-    stored = stored_runs(db)[0].stored
+    stored = westminster_runs(db)[0].stored
     assert stored.regions is not None
     for name, share in polled.items():
         region = regions[name]
@@ -269,7 +295,7 @@ def test_budget_shows_an_areas_figure_beside_the_share_its_swing_gives(
         ),
     )
     runner.run_simulation(db, config)
-    stored = stored_runs(db)[0].stored
+    stored = westminster_runs(db)[0].stored
     assert stored.regions is not None
     # The area was 50% Labour, from regions on 40% and 60%.
     for region, share in zip(midlands, (35.0, 55.0), strict=True):
@@ -671,15 +697,15 @@ def _serve_run_with_national(
     monkeypatch: pytest.MonkeyPatch, national: dict[str, Any]
 ) -> None:
     """Swap the stored run's national summary after the raw file is validated."""
-    real_context = explorer_blueprint.explorer_context
+    real_context = explorer_routes.explorer_context
 
-    def edited() -> dict[str, Any]:
-        view = real_context()
+    def edited(pages: UncertaintyPages) -> dict[str, Any]:
+        view = real_context(pages)
         run = view["run"]
         view["run"] = replace(run, stored=replace(run.stored, national=national))
         return view
 
-    monkeypatch.setattr(explorer_blueprint, "explorer_context", edited)
+    monkeypatch.setattr(explorer_routes, "explorer_context", edited)
 
 
 def test_seat_margins_use_the_stored_interval_tail(
@@ -746,7 +772,7 @@ def test_history_keeps_pruned_runs_and_filters(
     config = replace(config, as_of_date=DAY - timedelta(days=1), keep_raw=False)
     _poll(db, saved["world"], fieldwork_end=DAY - timedelta(days=1))
     runner.run_simulation(db, config)
-    records = stored_runs(db)
+    records = westminster_runs(db)
     assert len(records) == 2
     assert records[1].stored.regions is None
     assert records[1].stored.seats is None
@@ -809,13 +835,22 @@ def test_hub_previews_the_published_export(
         "Nowcast: if an election were held today. 90% ranges and probabilities "
         "from 50 simulations"
     ) in body
-    assert "4 of 4 seats gain u" in body
+    # What the u rows alone add to the file, without the swings.
+    payload = json.loads(files["results/prediction-simulation.json"])
+    del payload["swings"]
+    rows = sum(len(seat["u"]) for seat in payload["seats"])
+    with_u = len(compact_json(payload).encode("utf-8"))
+    for seat in payload["seats"]:
+        del seat["u"]
+    added = with_u - len(compact_json(payload).encode("utf-8"))
+    assert f"4 of 4 seats gain u: {rows} party rows (+{added:,} bytes)" in body
+    assert "swings: the swing of each party in each region" in body
     assert "1 run on this map has a stored national block" in body
     withheld = re.findall(r"<li>((?:national|region|seat)[^<]*)</li>", body)
     assert withheld == [
         "national: budget, config_hash, input_hash, kernel_version, seed",
         "national parties: none",
-        "regions: budget",
+        "regions: budget (except the swings in budget)",
         "region parties: none",
         "seat parties: none",
     ]
@@ -839,6 +874,7 @@ def test_hub_preview_without_detail_and_with_a_bad_summary(
     body = _hub(app)
     assert "Not written: the run has no stored regional detail" in body
     assert "No u rows: the run has no stored seat detail." in body
+    assert "No swings: the run has no stored regional detail." in body
     with closing(sqlite3.connect(db.config.database_path)) as conn:
         conn.execute(
             "UPDATE model_uncertainty SET national_json = '{}' WHERE election_id = ?",
@@ -941,7 +977,7 @@ def test_explorer_reports_a_replay_failure(
     def fail(path: Path, index: int) -> None:
         raise failure("replay broke")
 
-    monkeypatch.setattr(explorer_blueprint, "replay", fail)
+    monkeypatch.setattr(explorer_data, "replay", fail)
     body = _explorer_body(app, saved, suffix)
     assert '<p class="alert">replay broke</p>' in body
 

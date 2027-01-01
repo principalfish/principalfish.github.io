@@ -25,8 +25,11 @@ import {
   certaintyColour,
   certaintyShown,
   mixWithWhite,
+  seatsOnMap,
+  listUncertaintyText,
+  seatRangesForTotals,
+  seatsNoteApplies,
   seatUncertaintyText,
-  uncertaintyForTotals,
   uncertaintyRange,
 } from "./uncertainty.js";
 import {
@@ -167,8 +170,8 @@ function renderSubtitleText(text = "", error = false) {
  * reader's own prediction, which uses the shares they enter, then the stored
  * simulation's reading note (Nowcast: …), which qualifies every simulated figure on the page,
  * and the note on reading Seats beside the 90% range. The Seats note shows only while the totals
- * table has its range column: renderVoteTotals hides and shows the two together as the filters
- * change.
+ * table has its range column on a tab that counts constituencies: renderVoteTotals hides and shows
+ * it as the filters and tab change.
  * Each footer is hidden when it has nothing to say.
  * @param {boolean} [error=false] - When true (load failure), both footers are cleared.
  * @returns {void}
@@ -190,7 +193,7 @@ function renderMapFooter(error = false) {
     if (footer === mapFooter) {
       const shown = error ? null : activeUncertainty(state);
       renderUncertaintyBasis(footer, shown);
-      renderUncertaintySeatsNote(footer, shown, !uncertaintyForTotals(state));
+      renderUncertaintySeatsNote(footer, shown, !seatsNoteApplies(state));
     }
     footer.hidden = !footer.childElementCount;
   }
@@ -282,7 +285,7 @@ export function renderElectionLinks() {
 
   electionList.innerHTML = "";
   // Elections marked hidden for this parliament are omitted from the nav (kept in the manifest
-  // and still reachable by an explicit ?election= id) — e.g. Holyrood's retired forecast.
+  // and still reachable by an explicit ?election= id).
   const hidden = new Set(manifest.hiddenElectionIds(state.currentParliament));
   const visible = state.parliamentElections.filter((election) => !hidden.has(election.id));
   const chamberId =
@@ -724,19 +727,20 @@ export function renderVoteTotals(
   voteTotalsTable.classList.toggle("hide-vote-total-col", !state.voteTotalsColumnVisible("votes"));
   voteTotalsTable.classList.toggle("hide-vote-pct-col", !state.voteTotalsColumnVisible("votePct"));
   // Seats is always the map count. Whole-country and single-region views of a saved run have
-  // stored simulations, so they gain a column with each party's 90% seat range; filtered slices,
-  // predict and real elections have none and no such column.
-  const ranges = uncertaintyForTotals(state)?.parties;
+  // stored simulations, so they gain a column with each party's 90% range of the open tab's
+  // seats; filtered slices, predict and real elections have none and no such column.
+  const ranges = seatRangesForTotals(state);
   voteTotalsRangeHeader.hidden = !ranges;
   const seatsNote = document.getElementById("mapsUncertaintySeatsNote");
-  if (seatsNote && seatsNote.hidden === Boolean(ranges)) {
-    seatsNote.hidden = !ranges;
+  const noteApplies = seatsNoteApplies(state);
+  if (seatsNote && seatsNote.hidden === noteApplies) {
+    seatsNote.hidden = !noteApplies;
     // The footer is part of the map stage, whose height the right panel follows.
     syncRightPanelHeight();
   }
   const descriptions = ["mapsSenateForecastComparison"];
   if (activeUncertainty(state)?.basis) descriptions.push("mapsUncertaintyBasis");
-  if (ranges) descriptions.push("mapsUncertaintySeatsNote");
+  if (noteApplies) descriptions.push("mapsUncertaintySeatsNote");
   voteTotalsTable.setAttribute("aria-describedby", descriptions.join(" "));
 
   const hiddenParties = new Set(state.mapConfig?.hiddenVoteTotalsParties ?? []);
@@ -794,7 +798,7 @@ export function renderVoteTotals(
     const tr = document.createElement("tr");
     // The cell exists only where the header shows. A party with no stored row has no range.
     const rangeCell = ranges
-      ? `<td class="seat-range-col">${uncertaintyRange(ranges[partyRow.party]?.s)}</td>`
+      ? `<td class="seat-range-col">${uncertaintyRange(ranges[partyRow.party])}</td>`
       : "";
     tr.innerHTML = `
       <td><span class="maps-party-cell"><span class="maps-party-swatch" style="background:${manifest.colourParty(partyRow.party)}"></span>${escapeHtml(manifest.labelParty(partyRow.party))}</span></td>
@@ -1320,6 +1324,8 @@ const seatPopupList = document.getElementById("mapsSeatPopupList");
 // region list-vote popup is showing instead). Lets refreshOpenSeatPopup re-render it in place
 // after a predict projection swaps in new seat data.
 let openSeatName = null;
+// Region key of the list-vote popup while that is showing instead, or null; for the same refresh.
+let openRegionKey = null;
 
 // One-shot cache for a per-unit two-party trend bundle (the seat-trends artifact). Keyed by
 // path so it stays correct if a future parliament ships its own trend file. The fetch fires
@@ -1508,6 +1514,7 @@ function renderStateTrendChart(series) {
  *    leading party, capped at 75% of the column width.
  *  - A party swatch and label.
  *  - The party's list vote percentage and seat count.
+ *  - On a saved run that stored them, its list vote range and list seat range.
  *
  * Unhides the popup.
  *
@@ -1519,6 +1526,7 @@ function renderRegionPopup(regionKey, data) {
   // A region list-vote popup reuses the shared seatPopup element; clear the seat tracker so a
   // later refreshOpenSeatPopup doesn't draw a stale seat over this region view.
   openSeatName = null;
+  openRegionKey = regionKey;
   seatPopupTitle.textContent = `${getRegionLabel(regionKey, state.currentRegionLabelsByKey)} List Vote`;
 
   // Meta bar: total list seats won across all parties in this region.
@@ -1538,9 +1546,14 @@ function renderRegionPopup(regionKey, data) {
 
   // Each row shows the party's list vote share (derived from votesByParty / totalVotes above)
   // and the raw seat count for that party in this region (from seatsByParty).
+  const ranges = activeUncertainty(state)?.regions[regionKey];
   renderPopupRows(rows, (row) => {
     const seats = data.seatsByParty[row.party] || 0;
-    return `<span>${formatPct(row.pct)}%</span><span style="color:#6b7280">${seats} seat${seats !== 1 ? "s" : ""}</span>`;
+    const rangeText = listUncertaintyText(ranges, row.party);
+    const rangeHtml = rangeText
+      ? `<span class="maps-popup-uncertainty">${escapeHtml(rangeText)}</span>`
+      : "";
+    return `<span>${formatPct(row.pct)}%</span><span style="color:#6b7280">${seats} seat${seats !== 1 ? "s" : ""}</span>${rangeHtml}`;
   });
 
   seatPopup.hidden = false;
@@ -1554,16 +1567,21 @@ function hideSeatPopup() {
   if (!seatPopup) return;
   seatPopup.hidden = true;
   openSeatName = null;
+  openRegionKey = null;
 }
 
 /**
- * Re-renders the currently-open seat popup in place, if one is showing. Used after a predict
- * projection swaps in new seat data so the open popup reflects the projected votes/majority and
- * the (now non-zero) swing column, without re-zooming. No-op when no seat popup is open.
+ * Re-renders the currently-open seat or region list popup in place, if one is showing, without
+ * re-zooming. Used after a predict projection swaps in new seat data, so the open popup reflects
+ * the projected votes/majority and the (now non-zero) swing column, and when a saved run's
+ * stored simulation arrives after its map. No-op when neither popup is open.
  * @returns {void}
  */
 export function refreshOpenSeatPopup() {
-  if (openSeatName && seatPopup && !seatPopup.hidden) renderSeatPopup(openSeatName);
+  if (!seatPopup || seatPopup.hidden) return;
+  if (openSeatName) renderSeatPopup(openSeatName);
+  const region = state.listRegionSummary?.get(openRegionKey);
+  if (region) renderRegionPopup(openRegionKey, region);
 }
 
 /**
@@ -1676,6 +1694,7 @@ export function renderSeatPopup(seatName) {
   }
   // Record the open seat so refreshOpenSeatPopup can re-render it after a predict projection.
   openSeatName = seatName;
+  openRegionKey = null;
 
   // Multi-member seat (several members, not a single winner): show each member with their
   // party colour, name and the years their seat was last and is next contested.
@@ -2568,7 +2587,7 @@ const CERTAINTY_LEGEND_PARTIES = 3;
 /**
  * Shows the "Shade by certainty" box when the current map can be shaded, and its legend while
  * the shading is on. Each legend row has the step in the colours of the parties winning most of
- * the seats the filters leave coloured (of all seats when they leave none), beside its
+ * the map's seats the filters leave coloured (of them all when they leave none), beside its
  * percentages in words. A choropleth hides the box but keeps the tick, so the shading returns
  * with the winner colours.
  * @returns {void}
@@ -2582,8 +2601,8 @@ function renderCertaintyControls() {
     certaintyLegend.innerHTML = "";
     return;
   }
-  const visible = state.mapSeatsVisible.seats;
-  const seats = visible.length ? visible : state.electionData.currentSeats;
+  const visible = seatsOnMap(state.mapSeatsVisible.seats);
+  const seats = visible.length ? visible : seatsOnMap(state.electionData.currentSeats);
   const seatsWon = new Map();
   for (const { winner } of seats) {
     seatsWon.set(winner, (seatsWon.get(winner) || 0) + 1);

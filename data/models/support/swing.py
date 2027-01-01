@@ -1,4 +1,4 @@
-"""The Westminster swing rule: how a seat moves when its region moves.
+"""The Westminster and Holyrood swing rule: how a seat moves when its region moves.
 
 A seat with baseline share p⁰, in a region that had P⁰ and swings by Δ, can move
 *flat* (by Δ, like every other seat) or in *proportion* to its own strength (by
@@ -8,13 +8,14 @@ A seat with baseline share p⁰, in a region that had P⁰ and swings by Δ, can
 
 A party that rises, or falls only a little, moves flat. One that falls a long way
 loses more where it was strong: f grows with the fraction of its regional share that
-it lost (:func:`fall_fraction`, :func:`proportional_fraction`). That is the centre: a
-simulation adds a random error of its own for each party
+it lost (:func:`fall_fraction`, :func:`proportional_fraction`). That is the centre: the
+Westminster and Holyrood simulations add a random error of its own for each party
 (:func:`swing_type_spread`, :func:`total_fraction`).
 
-The central projection, the simulation, the historical validation and the console's
-seat breakdown apply that whole rule. The calibration uses the same formula to measure
-how proportional past swings were. Each step takes plain floats or numpy arrays that
+Westminster's central projection, simulation, historical validation and seat breakdown
+in the console apply the rule. Its calibration uses the same formula to measure how
+proportional past swings were. Holyrood's constituencies follow it too, in the
+projection and in the simulation. Each step takes plain floats or numpy arrays that
 broadcast together. Shares and swings are in percentage points.
 """
 

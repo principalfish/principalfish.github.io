@@ -17,7 +17,7 @@ import shutil
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 import pytest
 from sqlalchemy import select
@@ -36,6 +36,7 @@ from export.export_elections import (
     scope_map_modes,
 )
 from export.payload import set_others_party_id
+from importers.results.holyrood import import_holyrood_elections as holyrood_importer
 from tests.export_golden import LEGACY_2019, read_files, seed_model_runs
 from tests.uk_fixtures import WestminsterWorld
 from tests.us_ev_fixtures import seed_canonical_allocations, set_model_target
@@ -708,7 +709,7 @@ class TestHolyroodForecast:
     """The export keeps Holyrood's forecast entry but never writes its files."""
 
     @staticmethod
-    def _install_holyrood_forecast(world: World) -> None:
+    def install_holyrood_forecast(world: World) -> None:
         """What the Holyrood runner and a one-off manifest edit leave on disk."""
         root = world.base / "electionmaps" / "data"
         (root / "results" / "holyrood-prediction.json").write_text(
@@ -722,7 +723,7 @@ class TestHolyroodForecast:
 
     def test_full_export_preserves_the_entry(self, world: World) -> None:
         world.run()
-        self._install_holyrood_forecast(world)
+        self.install_holyrood_forecast(world)
         world.run()
         manifest = world.manifest("electionmaps")
         entry = _entries(manifest)["current-holyrood-prediction"]
@@ -735,7 +736,7 @@ class TestHolyroodForecast:
         self, world: World
     ) -> None:
         world.run()
-        self._install_holyrood_forecast(world)
+        self.install_holyrood_forecast(world)
         before = world.tree()
         out = world.run("--content", "forecast", "--sections", "holyrood")
         assert out.splitlines()[0] == "Export scope: sections=holyrood content=forecast"
@@ -747,7 +748,7 @@ class TestHolyroodForecast:
         self, world: World
     ) -> None:
         world.run()
-        self._install_holyrood_forecast(world)
+        self.install_holyrood_forecast(world)
         before = world.manifest("electionmaps")
         _change_database(world.db)
         out = world.run("--sections", "holyrood")
@@ -760,7 +761,7 @@ class TestHolyroodForecast:
         self, world: World
     ) -> None:
         world.run()
-        self._install_holyrood_forecast(world)
+        self.install_holyrood_forecast(world)
         before = world.manifest("electionmaps")
         _change_database(world.db)
         world.run("--sections", "westminster")
@@ -781,6 +782,200 @@ class TestHolyroodForecast:
         assert "senate forecast export is switched off" in out
         manifest = world.manifest("electionmaps")
         assert list(_entries(manifest)) == ["current-prediction"]
+
+
+class TestRecastHolyroodSourceNote:
+    """The carried-over recast entry's credit follows the database."""
+
+    _ID = "2021-holyrood-2026"
+    _ENTRY: ClassVar[dict[str, Any]] = {
+        "id": _ID,
+        "name": "2021 Election (2026 boundaries)",
+        "type": "holyrood_general",
+        "mapId": 3,
+        "parliament": "holyrood",
+    }
+
+    @staticmethod
+    def _set_note(world: World, note: str | None) -> None:
+        with world.db.session() as session:
+            election = session.execute(
+                select(Election).where(Election.name.endswith("(2026 Boundaries)"))
+            ).scalar_one()
+            election.source_note = note
+
+    def _install(self, world: World) -> None:
+        """Store the recast election, and export it with its curated entry."""
+        _add_seat_election(
+            world.db,
+            world.maps["holyrood"],
+            "Edinburgh",
+            ElectionType.holyrood_general,
+            2021,
+            "2021 Scottish Parliament Election (2026 Boundaries)",
+            world.db.get_all_parties()[0].id,
+        )
+        self.install_entry(world)
+
+    @classmethod
+    def install_entry(cls, world: World) -> None:
+        """Export, then add the recast election's curated entry to the manifest."""
+        world.run()
+        manifest = world.manifest("electionmaps")
+        manifest["elections"].append(dict(cls._ENTRY))
+        manifest["files"]["elections"]["electionsById"][cls._ID] = (
+            "results/holyrood-general-2021-changed-boundaries.json"
+        )
+        path = world.base / "electionmaps" / "data" / "map-modes.json"
+        path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    @pytest.mark.parametrize("argv", [(), ("--sections", "holyrood")])
+    def test_note_is_added_changed_and_dropped(
+        self, world: World, argv: tuple[str, ...]
+    ) -> None:
+        self._install(world)
+        for note in ("credit", "new credit"):
+            self._set_note(world, note)
+            world.run(*argv)
+            entries = _entries(world.manifest("electionmaps"))
+            assert entries[self._ID] == {**self._ENTRY, "sourceNote": note}
+            assert "sourceNote" not in entries["2021-holyrood"]
+        self._set_note(world, None)
+        world.run(*argv)
+        assert _entries(world.manifest("electionmaps"))[self._ID] == self._ENTRY
+
+    @pytest.mark.parametrize(
+        "argv",
+        [
+            ("--sections", "westminster"),
+            ("--sections", "holyrood", "--content", "metadata"),
+        ],
+    )
+    def test_export_that_does_not_rebuild_the_result_leaves_the_entry(
+        self, world: World, argv: tuple[str, ...]
+    ) -> None:
+        self._install(world)
+        self._set_note(world, "credit")
+        world.run()
+        before = _entries(world.manifest("electionmaps"))[self._ID]
+        assert before["sourceNote"] == "credit"
+        for note in ("changed", None):
+            self._set_note(world, note)
+            world.run(*argv)
+            assert _entries(world.manifest("electionmaps"))[self._ID] == before
+
+    def test_entry_with_no_election_in_the_database_is_kept_as_it_is(
+        self, world: World
+    ) -> None:
+        self._install(world)
+        self._set_note(world, "credit")
+        world.run()
+        before = _entries(world.manifest("electionmaps"))[self._ID]
+        with world.db.session() as session:
+            election = session.execute(
+                select(Election).where(Election.name.endswith("(2026 Boundaries)"))
+            ).scalar_one()
+            session.delete(election)
+        world.run()
+        assert _entries(world.manifest("electionmaps"))[self._ID] == before
+
+
+class TestHolyroodCreditLines:
+    """Every Holyrood entry gets its credit, the forecast's from the page's shell."""
+
+    _FORECAST_ID = HOLYROOD_FORECAST_ENTRY["id"]
+    _NOTE = "Sources: forecast credit under test."
+
+    @staticmethod
+    def _set_shell_note(world: World, note: str | None) -> None:
+        """Write the page's shell with ``note`` as Holyrood's forecast credit."""
+        holyrood = {} if note is None else {"forecastSourceNote": note}
+        features = {"westminster": {}, "holyrood": holyrood}
+        root = world.base / "electionmaps" / "data"
+        (root / "map-modes-shell.json").write_text(
+            json.dumps({**UK_SHELL, "parliamentFeatures": features}), encoding="utf-8"
+        )
+
+    def _install(self, world: World) -> None:
+        """Export every Holyrood election uncredited, then store their credits."""
+        labour = world.db.get_all_parties()[0].id
+        specs = (
+            *holyrood_importer.ELECTION_SPECS,
+            *holyrood_importer.REMAPPED_ELECTION_SPECS,
+        )
+        for spec in specs:
+            if world.db.get_election_by_name(spec.name) is None:
+                _add_seat_election(
+                    world.db,
+                    world.maps["holyrood"],
+                    f"Seat for {spec.name}",
+                    ElectionType.holyrood_general,
+                    spec.year,
+                    spec.name,
+                    labour,
+                )
+        TestRecastHolyroodSourceNote.install_entry(world)
+        TestHolyroodForecast.install_holyrood_forecast(world)
+        holyrood_importer.write_source_notes(world.db, specs, dry_run=False)
+
+    @pytest.mark.parametrize("argv", [(), ("--sections", "holyrood")])
+    def test_every_holyrood_entry_gets_its_line(
+        self, world: World, argv: tuple[str, ...]
+    ) -> None:
+        self._install(world)
+        self._set_shell_note(world, self._NOTE)
+        before = _entries(world.manifest("electionmaps"))
+
+        world.run(*argv)
+
+        entries = _entries(world.manifest("electionmaps"))
+        base = {spec.year: spec for spec in holyrood_importer.ELECTION_SPECS}
+        recast = holyrood_importer.REMAPPED_ELECTION_SPECS[0]
+        assert {
+            entry_id: entry.get("sourceNote")
+            for entry_id, entry in entries.items()
+            if entry["parliament"] == "holyrood"
+        } == {
+            self._FORECAST_ID: self._NOTE,
+            "2021-holyrood-2026": recast.source_note,
+            **{f"{year}-holyrood": spec.source_note for year, spec in base.items()},
+        }
+        assert "sourceNote" not in entries["current-prediction"]
+        for entry_id, entry in before.items():
+            if entry["parliament"] == "westminster":
+                assert entries[entry_id] == entry
+
+    @pytest.mark.parametrize(
+        "argv", [(), ("--sections", "holyrood"), ("--content", "forecast")]
+    )
+    def test_the_forecast_line_follows_the_shell(
+        self, world: World, argv: tuple[str, ...]
+    ) -> None:
+        self._install(world)
+        for note in (self._NOTE, "Another credit.", None):
+            self._set_shell_note(world, note)
+            world.run(*argv)
+            entry = _entries(world.manifest("electionmaps"))[self._FORECAST_ID]
+            assert entry.get("sourceNote") == note
+            assert ("sourceNote" in entry) is (note is not None)
+
+    @pytest.mark.parametrize(
+        "argv",
+        [
+            ("--sections", "westminster"),
+            ("--sections", "holyrood", "--content", "results"),
+        ],
+    )
+    def test_an_export_without_the_holyrood_forecast_leaves_its_line(
+        self, world: World, argv: tuple[str, ...]
+    ) -> None:
+        self._install(world)
+        self._set_shell_note(world, self._NOTE)
+        world.run()
+        self._set_shell_note(world, "Another credit.")
+        world.run(*argv)
+        entry = _entries(world.manifest("electionmaps"))[self._FORECAST_ID]
+        assert entry["sourceNote"] == self._NOTE
 
 
 class TestFilteredMatchesFull:

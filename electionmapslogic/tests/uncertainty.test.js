@@ -4,9 +4,10 @@ import {
   activeUncertainty,
   decodeUncertainty,
   formatProbability,
+  listUncertaintyText,
+  seatRangesForTotals,
   seatUncertaintyText,
   simulatedChances,
-  uncertaintyForTotals,
   uncertaintyRange,
 } from "../uncertainty.js";
 
@@ -136,16 +137,16 @@ describe("published probabilities", () => {
 
 describe("uncertainty totals and headline", () => {
   it("maps identifiers to canonical keys and uses national or one-region ranges", () => {
-    expect(uncertaintyForTotals(state).parties.labour.s).toEqual([220, 301, 376]);
+    expect(seatRangesForTotals(state).labour).toEqual([220, 301, 376]);
     state.mapFilters.region = "northeast";
-    expect(uncertaintyForTotals(state).parties.labour.s).toEqual([20, 30, 40]);
-    expect(uncertaintyForTotals(state).parties.conservative).toBeUndefined();
+    expect(seatRangesForTotals(state).labour).toEqual([20, 30, 40]);
+    expect(seatRangesForTotals(state).conservative).toBeUndefined();
   });
 
   it("has no stored totals for a region stored without party rows", () => {
     state.electionData.uncertainty.regions.northeast = { parties: {}, hung: null };
     state.mapFilters.region = "northeast";
-    expect(uncertaintyForTotals(state)).toBeNull();
+    expect(seatRangesForTotals(state)).toBeNull();
   });
 
   it.each([
@@ -159,7 +160,7 @@ describe("uncertainty totals and headline", () => {
     ["region", "northeast,london"],
   ])("hides ranges for the unsupported %s filter", (filter, value) => {
     state.mapFilters[filter] = value;
-    expect(uncertaintyForTotals(state)).toBeNull();
+    expect(seatRangesForTotals(state)).toBeNull();
   });
 
   it("keeps the national chances under a region filter", () => {
@@ -174,7 +175,7 @@ describe("uncertainty totals and headline", () => {
     expect(activeUncertainty(state)).toBeNull();
     state.currentElection.model = true;
     state.view = "predict";
-    expect(uncertaintyForTotals(state)).toBeNull();
+    expect(seatRangesForTotals(state)).toBeNull();
     state.view = "election";
     state.setElectionDataFromSeats(state.electionData.currentSeats);
     expect(activeUncertainty(state)).toBeNull();
@@ -205,6 +206,67 @@ describe("uncertainty totals and headline", () => {
       pm: 0.306,
       pl: 0.97,
     });
+  });
+});
+
+describe("ranges by ballot", () => {
+  /** The same run with each ballot's ranges; Conservatives have no row in the region's block. */
+  function twoBallots() {
+    const payload = publicSummary();
+    payload.national.constituency_seats = { 1: [30, 40, 50], 4: [0, 0, 1] };
+    payload.national.list_seats = { 1: [0, 2, 5], 4: [9, 12, 15] };
+    payload.regions[12].constituency_seats = { 1: [3, 4, 6], 4: [0, 0, 0] };
+    payload.regions[12].list_seats = { 1: [0, 0, 0], 4: [1, 2, 3] };
+    payload.regions[12].list_vote = { 1: [20.1, 28.4], 4: [10, 15.5] };
+    return payload;
+  }
+
+  it("gives each tab its own seat ranges, nationally and for one region", () => {
+    state.electionData.uncertainty = decoded(twoBallots());
+    const ranges = (mode, region) => {
+      state.voteTotals.mode = mode;
+      state.mapFilters.region = region;
+      return seatRangesForTotals(state);
+    };
+    expect(ranges("all", "all").labour).toEqual([220, 301, 376]);
+    expect(ranges("constituency", "all")).toEqual({
+      labour: [30, 40, 50],
+      conservative: [0, 0, 1],
+    });
+    expect(ranges("list", "all")).toEqual({ labour: [0, 2, 5], conservative: [9, 12, 15] });
+    expect(ranges("all", "northeast")).toEqual({ labour: [20, 30, 40] });
+    expect(ranges("constituency", "northeast").labour).toEqual([3, 4, 6]);
+    expect(ranges("list", "northeast")).toEqual({ labour: [0, 0, 0], conservative: [1, 2, 3] });
+    state.mapFilters.gainsOnly = true;
+    expect(ranges("list", "all")).toBeNull();
+  });
+
+  it.each(["constituency", "list", "another"])(
+    "has none on the %s tab of a run without",
+    (mode) => {
+      state.voteTotals.mode = mode;
+      expect(seatRangesForTotals(state)).toBeNull();
+      state.mapFilters.region = "northeast";
+      expect(seatRangesForTotals(state)).toBeNull();
+    },
+  );
+
+  it("drops a malformed range and keeps the rest", () => {
+    const payload = twoBallots();
+    payload.regions[12].list_vote[1] = [20, 120];
+    payload.regions[12].list_seats[4] = [3, 2, 1];
+    const region = decoded(payload).regions.northeast;
+    expect(region.listVote).toEqual({ conservative: [10, 15.5] });
+    expect(region.listSeats).toEqual({ labour: [0, 0, 0] });
+  });
+
+  it("words a party's list ranges, or nothing without them", () => {
+    const { northeast } = decoded(twoBallots()).regions;
+    expect(listUncertaintyText(northeast, "conservative")).toBe("(10–15.5%) · 1–3 seats");
+    expect(listUncertaintyText(northeast, "labour")).toBe("(20.1–28.4%) · 0–0 seats");
+    expect(listUncertaintyText(northeast, "green")).toBe("");
+    expect(listUncertaintyText(decoded().regions.northeast, "labour")).toBe("");
+    expect(listUncertaintyText(undefined, "labour")).toBe("");
   });
 });
 

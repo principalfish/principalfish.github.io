@@ -32,12 +32,11 @@ from core.db import Database
 from core.schema import ElectionType, Poll
 from models.support.history import HistoryRecomputationError
 from models.support.io import OutputPublicationError
+from models.support.poll_average import (
+    PollAverageConfig,
+)
 from models.support.uncertainty import UncertaintyConfig, load_uncertainty_config
 from models.westminster import run_uns_model
-from models.westminster.poll_average import (
-    PollAverageConfig,
-    load_poll_average_config,
-)
 from models.westminster.run_uns_model import (
     PARTY_ID_ALIASES,
     LatestPollUsage,
@@ -54,6 +53,7 @@ from models.westminster.run_uns_model import (
     existing_trend_dates,
     fetch_seat_refs,
     latest_poll_snippet,
+    load_westminster_poll_average_config,
     persist_projection,
     project_seat_votes,
     reset_existing_model_outputs,
@@ -1192,7 +1192,7 @@ class TestAggregatePollShares:
             weights,
             {},
             baseline=None,
-            poll_average=load_poll_average_config(),
+            poll_average=load_westminster_poll_average_config(),
         )
         _, _, latest = _aggregate(db, world, pollster_weight_by_id=weights)
 
@@ -3097,7 +3097,9 @@ class _FixedDate(date):
 
 
 def _polling_day_on_30_june() -> PollAverageConfig:
-    return replace(load_poll_average_config(), polling_day=date(2026, 6, 30))
+    return replace(
+        load_westminster_poll_average_config(), polling_day=date(2026, 6, 30)
+    )
 
 
 class TestParseArgs:
@@ -3487,7 +3489,9 @@ class TestMain:
         # The run is asked for on 12 June; the latest poll moves it to the 9th.
         monkeypatch.setattr(run_uns_model, "date", _FixedDate)
         monkeypatch.setattr(
-            run_uns_model, "load_poll_average_config", _polling_day_on_30_june
+            run_uns_model,
+            "load_westminster_poll_average_config",
+            _polling_day_on_30_june,
         )
         world = westminster_world
         _seed_swing_poll(db, world, date(2026, 6, 9))
@@ -3519,7 +3523,9 @@ class TestMain:
     ) -> None:
         _guard_writes(tmp_path, monkeypatch, only_the_test_database)
         monkeypatch.setattr(
-            run_uns_model, "load_poll_average_config", _polling_day_on_30_june
+            run_uns_model,
+            "load_westminster_poll_average_config",
+            _polling_day_on_30_june,
         )
         used: list[tuple[int, float, int]] = []
         explicit: list[tuple[bool, bool]] = []

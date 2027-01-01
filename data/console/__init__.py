@@ -13,6 +13,7 @@ from flask import Flask, Response, request
 from console.csrf import same_origin_only
 from console.nav import nav_context
 from console.shared import jobs
+from console.shared.uncertainty.display import round_display
 from core import backup
 
 
@@ -28,6 +29,7 @@ def create_app() -> Flask:
     app.config["TRUSTED_HOSTS"] = ["127.0.0.1", "localhost"]
     app.before_request(same_origin_only)
     app.context_processor(nav_context)
+    app.add_template_filter(round_display, "round_display")
     app.jinja_env.globals["BUSY_CATEGORY_PREFIX"] = jobs.BUSY_CATEGORY_PREFIX
 
     from console.admin.db_admin import bp as db_admin_bp
@@ -36,6 +38,8 @@ def create_app() -> Flask:
     from console.admin.runs import bp as runs_bp
     from console.admin.site import bp as site_bp
     from console.holyrood.model import bp as holyrood_bp
+    from console.holyrood.range_run import bp as holyrood_range_run_bp
+    from console.holyrood.uncertainty import bp as holyrood_uncertainty_bp
     from console.home import bp as home_bp
     from console.polls.views import bp as polls_bp
     from console.section_pages import bp as sections_bp
@@ -64,6 +68,8 @@ def create_app() -> Flask:
         uncertainty_runs_bp,
         uncertainty_explorer_bp,
         holyrood_bp,
+        holyrood_range_run_bp,
+        holyrood_uncertainty_bp,
         us_bp,
         us_poll_import_bp,
         us_results_bp,

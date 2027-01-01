@@ -1190,15 +1190,15 @@
     "config_file_sha256": "0a08c3e326b0ca2e02fef552da249dde3285b699c5b058a096f305f95cc82d4d",
     "config_hash": "05ef123ef35a57df",
     "final_polls_sha256": "7a01a6a73185486f3ea8d5646d3b2099b5f6107dad5443f2017fdf00a422b933",
-    "numpy_version": "2.5.5",
+    "numpy_version": "2.6.0",
     "source_sha256": {
       "models/support/calibration.py": "f409db15fb5cc0f6f1a03a2243c4afaaf6a739fabd5412514454cb95977736e8",
-      "models/support/monte_carlo.py": "dcea3ccd9830aef44903a06a6741433607ba2b9d928c085895ecc7dbe6a0bc15",
-      "models/support/swing.py": "bf8b28fe1601a19e075d84e3537ce87bb6fbb7256f3d6fd7da3d4c96e347bfda",
-      "models/support/uncertainty.py": "d4ba20ac450a8d4acd7746a0ef2174456f317a6ecfeb3eab29807b3798cb063e",
+      "models/support/monte_carlo.py": "df338824b04023d163f0f7ceb2f42924e50cca629b3b58ce7eb85fb7de3dfb04",
+      "models/support/swing.py": "545fd78a8415d3587387fb3d4d2b138beba761960d1a58ade6ff4f3a656a54a1",
+      "models/support/uncertainty.py": "50accaab3cba07bf1dab14fd827df3089e73911841a6aee1ebc5e0299cb5a911",
       "models/westminster/calibrate_uncertainty.py": "8b39fdbb86a310e740390cdece60f47d0817edf20285f32b8ad252d9deaac5de",
       "models/westminster/validate_westminster_uncertainty.py": "2933bbf0a1c819d6cea34feb08e4f293245d091000a3705fbdb040fbcafd82c4",
-      "models/westminster/westminster_validation.py": "4e3c7844fa9d70b992e2260a07ae56c4d76c7c9bbd2acd6be2143860a9e3927f",
+      "models/westminster/westminster_validation.py": "1a6672f8a1c1b53136bd58aaf2ea14f0b8ff6b3d2050b5c1f60cc583dcae3bf5",
       "models/westminster/westminster_validation_inputs.py": "832ac98fb91de2c3fac52493fd71bbbc118200058479fef787ac68c209d1d1e4",
       "models/westminster/westminster_validation_replay.py": "edf4dab5d322080de54701948bf0b3d15b5be9a1fa3133d7ca5b39d8ae58fab9"
     }
@@ -2297,6 +2297,6 @@
       }
     ]
   },
-  "report_hash": "c18069c271535db16c293f020e1c9951b22bbec67233f6576b2b248ad13ff2ef",
+  "report_hash": "1a87b1fb44bc51a8b0b938cab855e903831d5d36d6747eb0cfbb2899198d0ce9",
   "schema": "westminster-validation-v1"
 }

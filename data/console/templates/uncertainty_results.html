@@ -1,5 +1,5 @@
 {% extends "uncertainty_run_base.html" %}
-{% macro outcome_table(block, totals, histograms=false) %}
+{% macro outcome_table(block, totals, split=none, histograms=false) %}
 <p>Probability no party wins a majority: {{ fmt(block.get('hung') * 100, '.1f') ~ '%' if
   block.get('hung') is number else 'not stored' }}. Largest-party ties divide probability
   equally.</p>
@@ -9,9 +9,26 @@
       <tr>
         <th scope="col">Party</th>
         <th class="num" scope="col">Central seats</th>
+        {%- if split %}
+        <th class="num" scope="col">Constituency + list</th>
+        {%- endif %}
         <th class="num" scope="col">Simulated seats low / median / high</th>
+        {%- if split %}
+        <th class="num" scope="col">Simulated constituency seats low / median / high</th>
+        <th class="num" scope="col">Simulated list seats low / median / high</th>
+        {%- endif %}
         <th class="num" scope="col">Simulated mean seats</th>
+        {%- if split %}
+        <th class="num" scope="col">Mean as whole seats</th>
+        {%- endif %}
+        {%- if split %}
+        <th class="num" scope="col">Central constituency vote</th>
+        <th class="num" scope="col">Simulated constituency vote interval</th>
+        <th class="num" scope="col">Central list vote</th>
+        <th class="num" scope="col">Simulated list vote interval</th>
+        {%- else %}
         <th class="num" scope="col">Simulated vote interval</th>
+        {%- endif %}
         <th class="num" scope="col">P(majority)</th>
         <th class="num" scope="col">P(largest)</th>
         {% if histograms %}
@@ -24,9 +41,24 @@
 <tr>
   <td>{{ labels.parties.get(party, party) }}</td>
   <td class="num">{{ totals.get(party, 0) }}</td>
+{%- if split %}
+  <td class="num">{{ split.constituency.get(party, 0) }} + {{ split.list.get(party, 0) }}</td>
+{%- endif %}
   <td class="num">{{ item.get('s', '-')|round_display }}</td>
+{%- if split %}
+  <td class="num">{{ mapping(block.get('constituency_seats')).get(party, '-')|round_display }}</td>
+  <td class="num">{{ mapping(block.get('list_seats')).get(party, '-')|round_display }}</td>
+{%- endif %}
   <td class="num">{{ fmt(item.mean, '.2f') if item.get('mean') is number else 'not stored' }}</td>
+{%- if split %}
+  <td class="num">{{ item.get('whole', '-') }}</td>
+  <td class="num">{{ fmt(split.vote.get(party)) }}</td>
+{%- endif %}
   <td class="num">{{ item.get('v', '-')|round_display }}</td>
+{%- if split %}
+  <td class="num">{{ fmt(split.list_vote.get(party)) }}</td>
+  <td class="num">{{ mapping(block.get('list_vote')).get(party, '-')|round_display }}</td>
+{%- endif %}
   <td class="num">{{ fmt(item.pm * 100, '.1f') ~ '%' if item.get('pm') is number else 'not stored' }}</td>
   <td class="num">{{ fmt(item.pl * 100, '.1f') ~ '%' if item.get('pl') is number else 'not stored' }}</td>
 {% if histograms %}
@@ -71,16 +103,40 @@
 {% block diagnostics %}{% if run %}
 <section class="card">
   <h3>National outcomes</h3>
+  {%- if run.has_summary %}
   <p>Intervals contain the central {{ fmt(run.stored.national.get('interval', 0.9) * 100, '.0f') }}%
     of simulated outcomes, including all error components and projection adjustments. The central
     projection remains deterministic.</p>
-  {{ outcome_table(run.stored.national, central.totals, true) }}
+  {%- endif %}
+  {%- if pages.has_list_ballot %}
+  <p>Seats are constituency and list seats together, and a list seat's votes are its region's, counted
+    once. Vote shares are percentages of the ballot named. The mean seats are also rounded so that they
+    add up to the total, as in the site's ranges file, which has them but does not show them.</p>
+  {%- endif %}
+  {%- if pages.has_list_ballot and run.stored.regions and counts is defined and not counts %}
+  <p>How each region's list seats were shared out was not stored with this run. To get it, run the model
+    for {{ run.as_of }} again.</p>
+  {%- endif %}
+  {%- if pages.has_list_ballot and run.has_summary and not national.get('list_seats') %}
+  <p>Ranges for constituency and list seats apart, and for each region's list vote, were not stored
+    with this run. To get them, run the model for {{ run.as_of }} again.</p>
+  {%- endif %}
+  {{ outcome_table(national, central.totals, central.split, true) }}
 </section>
-{% for region, block in (run.stored.regions or {}).items() %}
+{% for region, block in regions.items() %}
 <section class="card">
   <h3>{{ labels.regions.get(region, region) }}</h3>
   <p>Regional majority means more than half the seats in this region.</p>
-  {{ outcome_table(mapping(block), central.regions.get(region, {})) }}
+  {{ outcome_table(block, central.regions.get(region, {}), (central.region_split or {}).get(region)) }}
+{%- if region in (counts or {}) %}
+{%- set count = counts[region] %}
+  <details>
+    <summary>How the central forecast's list seats were shared out</summary>
+    <p>Each round divides a party's list votes by one more than the seats it holds here, constituencies
+      included. The largest result takes the seat.</p>
+{% include '_uncertainty_list_count.html' %}
+  </details>
+{%- endif %}
 </section>
 {% endfor %}
 {% if run.stored.seats is not none %}
@@ -98,18 +154,18 @@
           <th scope="col">Central winner</th>
           <th scope="col">Simulation leader / win chance</th>
           <th scope="col">Runner-up / win chance</th>
-          <th scope="col">Simulated share intervals</th>
+          <th scope="col">Simulated share intervals{{ " and win chances" if pages.has_list_ballot }}</th>
         </tr>
       </thead>
       <tbody>
         {% for seat in competitive %}
           <tr>
-            <td><a href="{{ url_for('uncertainty_explorer.seat', seat_id=seat.id, election_id=run.election_id) }}">{{ seat.name }}</a></td>
+            <td>{% if pages.explorer %}<a href="{{ url_for(pages.explorer ~ '.seat', seat_id=seat.id, election_id=run.election_id) }}">{{ seat.name }}</a>{% else %}{{ seat.name }}{% endif %}</td>
             <td>{{ labels.parties.get(seat.central, seat.central) }}</td>
             <td>{{ labels.parties.get(seat.leader, seat.leader) }} {{ fmt(seat.probability * 100, '.1f') }}%</td>
             <td>{{ labels.parties.get(seat.runner, seat.runner or '-') }} {{ fmt(seat.runner_probability * 100, '.1f') }}%</td>
             <td>{% for party, item in seat.parties.items() %}{{ labels.parties.get(party, party) }}
-              {{ item.get('v', '-')|round_display }}{% if not loop.last %}; {% endif %}{% endfor %}</td>
+              {{ item.get('v', '-')|round_display }}{% if pages.has_list_ballot %} {{ fmt(100 * item.get('w', 0), '.1f') }}%{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}</td>
           </tr>
         {% endfor %}
       </tbody>

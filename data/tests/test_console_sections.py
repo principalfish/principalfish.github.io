@@ -6,6 +6,7 @@ import pytest
 from flask import Flask
 
 from console.sections import (
+    HOLYROOD_MAP_NAME,
     SECTIONS,
     SECTIONS_BY_SLUG,
     WESTMINSTER_MAP_NAME,
@@ -15,6 +16,9 @@ from console.us.models import US_CHAMBERS
 from core.db import Database
 from core.schema import ElectionType
 from export.export_elections import PAGE_PARLIAMENTS
+from importers.polls.holyrood.holyrood_wikipedia_import import DEFAULT_MAP_NAME
+from models.holyrood.run_holyrood_uns_model import BASELINE_ELECTION_NAME
+from tests.uk_fixtures import seed_holyrood_world
 from tests.us_ev_fixtures import seed_allocations, set_model_target
 
 
@@ -50,10 +54,10 @@ def test_each_us_chamber_is_a_section() -> None:
         assert chamber.slug in SECTIONS_BY_SLUG
 
 
-def test_only_westminster_has_uncertainty_pages() -> None:
+def test_the_parliaments_with_simulations_have_uncertainty_pages() -> None:
     assert [
         section.slug for section in SECTIONS if section.has(Capability.UNCERTAINTY)
-    ] == ["westminster"]
+    ] == ["westminster", "holyrood"]
 
 
 def test_section_specific_tools_stay_in_their_sections() -> None:
@@ -67,18 +71,26 @@ def test_section_specific_tools_stay_in_their_sections() -> None:
     assert having(Capability.MATCHUPS) == ["house", "senate", "president"]
     assert having(Capability.NYT_RESULTS) == ["house", "senate"]
     assert having(Capability.CURRENT_SENATE) == ["senate"]
-    assert having(Capability.DATE_RANGE_RUN) == ["westminster"]
+    assert having(Capability.DATE_RANGE_RUN) == ["westminster", "holyrood"]
 
 
 def test_the_westminster_map_name_matches_the_database_map() -> None:
     assert WESTMINSTER_MAP_NAME == "UK Constituencies post 2022"
 
 
+def test_the_holyrood_map_is_the_one_its_importer_and_model_use(db: Database) -> None:
+    assert HOLYROOD_MAP_NAME == DEFAULT_MAP_NAME
+    # The fixture's names are the live database's, and the model's default baseline.
+    world = seed_holyrood_world(db)
+    assert world.constituency_election_name == BASELINE_ELECTION_NAME
+    assert world.map_name == HOLYROOD_MAP_NAME
+
+
 @pytest.mark.parametrize(
     ("section", "election_type", "path", "has_links"),
     [
         ("westminster", ElectionType.model_uns, "/westminster/outputs", True),
-        ("holyrood", ElectionType.holyrood_uns, "/holyrood/outputs", False),
+        ("holyrood", ElectionType.holyrood_uns, "/holyrood/outputs", True),
         ("house", ElectionType.us_house_model, "/house/outputs", False),
         ("senate", ElectionType.us_senate_model, "/senate/outputs", False),
         (
@@ -89,7 +101,7 @@ def test_the_westminster_map_name_matches_the_database_map() -> None:
         ),
     ],
 )
-def test_only_the_westminster_output_page_links_to_uncertainty(
+def test_output_pages_link_to_uncertainty_where_there_is_any(
     app: Flask,
     db: Database,
     monkeypatch: pytest.MonkeyPatch,

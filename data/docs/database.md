@@ -154,8 +154,73 @@ you can also run any one directly with `--refresh`:
 
 Seat boundary geometry is **not** stored in the database — the site renders from
 the committed `electionmaps/data/maps/map-*.topo.json`. `import_topojson.py`
-(Westminster) and `import_holyrood_seats.py` create seats from the committed files
-under `inputs/`; no PostGIS is required.
+(Westminster) creates seats from the committed files under `inputs/`; no PostGIS is
+required.
+
+`import_holyrood_seats.py` reads each Holyrood constituency's name and region from
+`inputs/holyrood/constituency_regions.json` instead. With `--refresh` it also moves any
+stored seat that is in another region, keeping its id. The Holyrood map files repeat the
+region for the map's region borders, with 2026 names shortened as `regionNameOverride` in
+`map-modes-shell.json` sets, so change both together; a test compares them.
+
+Both Holyrood importers have a `--dry-run` that writes nothing: the seat importer's lists
+the seats `--refresh` would move, and the election importer's compares the files with the
+stored votes.
+
+### The 2026 Holyrood result
+
+`holyrood-2026.json` and `holyrood-2026-list.json` in `inputs/holyrood/` hold official
+figures, bar one in Mid Scotland and Fife with no official source found.
+`holyrood-2026-sources.json` beside them records where each comes from, what was corrected
+and where sources disagree. The tests compare the files with the totals recorded there, so
+change them together.
+
+To import the result again, keeping its election and seat ids, [back up](#backups), check
+what would change, then run it:
+
+```bash
+./election_data/bin/python importers/results/holyrood/import_holyrood_elections.py --only-year 2026 --refresh --dry-run
+./election_data/bin/python importers/results/holyrood/import_holyrood_elections.py --only-year 2026 --refresh
+```
+
+That changes only the database. Forecasts start from this result, so then
+[rerun the Holyrood model](models.md) and [export](export.md), or the site keeps the old
+figures.
+
+### The 2021 Holyrood result on the 2026 boundaries
+
+`holyrood-2021-2026boundaries.json` and `holyrood-2021-2026boundaries-list.json` in
+`inputs/holyrood/` hold the 2021 votes recast on the 2026 boundaries, which the 2026 result
+is compared with. They are an estimate by Chris Hanretty, credited here as the source:
+[sp2026_notionals](https://github.com/chrishanretty/sp2026_notionals), commit `0ff3f940`,
+`outputs/consty_notionals.csv` and `outputs/list_notionals.csv`. The repository states no
+licence. The credit is also [shown under the map](#credit-lines-under-the-maps).
+
+- **Constituency votes** are his, unchanged. A party he gives no votes is left out.
+- **List votes** are his list-vote figure for each constituency (`list_notionals.csv`),
+  added up by the regions in `constituency_regions.json`.
+- **`constituencySeatsWon`** counts the winners in the constituency file. The importer
+  works out the list seats from it.
+
+If a 2026 region changes in `constituency_regions.json`, redo `regionVotes` and
+`constituencySeatsWon` in `holyrood-2021-2026boundaries-list.json`, and
+`constituencySeatsWon` and `seats` (d'Hondt on `regionVotes`, leaving out `others`) in
+`holyrood-2026-list.json`. Then move the stored seats and import 2026 again:
+
+```bash
+./election_data/bin/python importers/results/holyrood/import_holyrood_seats.py --refresh
+./election_data/bin/python importers/results/holyrood/import_holyrood_elections.py --only-year 2026 --refresh
+```
+
+Finally, import the recast again with the `--only-remapped --refresh` commands below.
+
+The rebuild does not import the 2021 recast. To import it by itself, keeping its election
+and seat ids:
+
+```bash
+./election_data/bin/python importers/results/holyrood/import_holyrood_elections.py --only-remapped --refresh --dry-run
+./election_data/bin/python importers/results/holyrood/import_holyrood_elections.py --only-remapped --refresh
+```
 
 ### The general elections of 1992 to 2005
 
@@ -220,7 +285,7 @@ totals. The [credits page](../../electionmaps/credits.html) names the sources of
 for each map: update it only when a correction adds a source there or removes the last use of one
 (a test compares them).
 
-### Westminster credit lines
+### Credit lines under the maps
 
 The election importer holds the credit shown under each Westminster general election's map,
 and writes it with the results. The EU referendum's is
@@ -241,6 +306,22 @@ written.
 
 Never use `--refresh` on 2010 to 2024 just to write credits: it deletes those elections'
 votes and imports them again. `--notes-only` refuses it, and `--skip-existing` too.
+
+The Holyrood importer does the same for its elections, storing each credit in the
+constituency election's `elections.source_note`, and has its own `--notes-only`.
+`--include-remapped` adds the 2021 result on the 2026 boundaries:
+
+```bash
+./election_data/bin/python importers/results/holyrood/import_holyrood_elections.py \
+  --notes-only --include-remapped --dry-run
+./election_data/bin/python importers/results/holyrood/import_holyrood_elections.py \
+  --notes-only --include-remapped
+```
+
+The Holyrood forecast has no row to hold a credit: its line is `forecastSourceNote` in
+`electionmaps/data/map-modes-shell.json`. Every credit reaches the site at the next
+[export](export.md). The credits page lists the sources behind each Holyrood line, so change
+them together; a test compares them.
 
 ### Presidential electoral-vote allocations
 

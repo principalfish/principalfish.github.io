@@ -794,12 +794,18 @@ a {
 }
 
 
+.maps-map-area {
+  position: relative;
+}
+
+/* Bottom right of the map, under the seat popup. The cap leaves room for the shading box or the
+   choropleth legend. */
 .maps-region-card {
   position: absolute;
   bottom: 18px;
   right: 18px;
-  max-width: 340px;
-  z-index: 10;
+  max-width: min(340px, calc(100% - 15.5rem));
+  z-index: 7;
   background: rgba(251, 253, 255, 0.97);
   border: 1px solid rgba(15, 23, 42, 0.2);
   border-radius: 7px;
@@ -834,7 +840,19 @@ a {
   white-space: nowrap;
 }
 
+/* A narrower shading box or choropleth legend beside the region key, so they never meet. */
+@media (min-width: 641px) {
+  .maps-map-area:has(> .maps-region-card:not([hidden])) :is(.maps-certainty-card, .maps-choropleth-legend) {
+    max-width: 13rem;
+  }
+}
+
 @media (max-width: 640px) {
+  /* No box of its own: the key drops below the notes, as a sibling of them. */
+  .maps-map-area {
+    display: contents;
+  }
+
   .maps-region-card {
     position: static;
     order: 10;

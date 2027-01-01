@@ -1338,7 +1338,7 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 13281,
+        "total": 13821,
         "name": "Colm Merrick"
       },
       "labour": {
@@ -1794,11 +1794,11 @@
     },
     "partyInfo": {
       "snp": {
-        "total": 12646,
+        "total": 12636,
         "name": "Laura Mitchell"
       },
       "labour": {
-        "total": 2340,
+        "total": 2395,
         "name": "David Blair"
       },
       "conservative": {
@@ -1810,11 +1810,11 @@
         "name": "Morven-May MacCallum"
       },
       "reform": {
-        "total": 5540,
+        "total": 5440,
         "name": "Max Bannerman"
       },
       "others": {
-        "total": 210,
+        "total": 316,
         "name": "Allan Duffy"
       }
     }
@@ -1878,7 +1878,7 @@
         "name": "Malcolm McTaggart"
       },
       "others": {
-        "total": 298,
+        "total": 159,
         "name": "Kenneth McKenzie"
       }
     }
@@ -2024,6 +2024,10 @@
       "reform": {
         "total": 7083,
         "name": "Moira Ramage"
+      },
+      "others": {
+        "total": 610,
+        "name": "Jim Halfpenny"
       }
     }
   },
@@ -2226,7 +2230,7 @@
         "name": "Steven Bonnar"
       },
       "labour": {
-        "total": 8832,
+        "total": 8382,
         "name": "Mark Griffin"
       },
       "conservative": {

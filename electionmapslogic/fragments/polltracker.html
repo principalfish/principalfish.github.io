@@ -17,6 +17,11 @@
           <label id="mapsPollTrackerMajorityOption" class="maps-polltracker-toggle" hidden><input type="radio" name="mapsPollTrackerView" data-polltracker-view="majority"> Majority</label>
         </div>
         <label id="mapsPollTrackerUncertaintyToggle" class="maps-polltracker-toggle" hidden><input id="mapsPollTrackerShowUncertainty" type="checkbox"> Uncertainty</label>
+        <!-- Shown on Votes only, where the data has a list vote (Holyrood). -->
+        <div id="mapsPollTrackerBallotSwitch" class="maps-polltracker-switch" role="radiogroup" aria-label="Ballot" hidden>
+          <label class="maps-polltracker-toggle"><input type="radio" name="mapsPollTrackerBallot" data-polltracker-ballot="constituency" checked> Constituency</label>
+          <label class="maps-polltracker-toggle"><input type="radio" name="mapsPollTrackerBallot" data-polltracker-ballot="list"> List</label>
+        </div>
       </div>
       <div class="maps-polltracker-range-group" aria-label="Poll tracker date range">
         <button type="button" class="maps-apply-btn maps-polltracker-range-btn is-active" data-polltracker-range="all">All</button>

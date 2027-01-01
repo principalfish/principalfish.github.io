@@ -225,6 +225,26 @@ describe("parsePollTrackerData", () => {
     expect(parsed.timeline.some((entry) => entry.boundary)).toBe(false);
   });
 
+  it("reads the list vote and its range beside the constituency vote", () => {
+    const run = (day, party) => ({
+      as_of_date: `2026-06-0${day}`,
+      hung: 0.5,
+      parties: { 1: party },
+    });
+    const parsed = parsePollTrackerData([
+      run(1, { s: 60, v: 35, vl: 32, vh: 38, lv: 30, lvl: 27, lvh: 33 }),
+      run(3, { s: 60, v: 36, lv: 31, lvl: 34, lvh: 28 }),
+      run(4, { s: 60, v: 36, lv: 101 }),
+    ]);
+    // Carried through 2 June. A range or share that cannot be right is left out.
+    expect(parsed.seriesByParty.get("1")).toMatchObject({
+      votePct: [35, 35, 36, 36],
+      listPct: [30, 30, 31, null],
+      listLo: [27, 27, null, null],
+      listHi: [33, 33, null, null],
+    });
+  });
+
   it("does not expand a single-date timeline", () => {
     const { timeline, seriesByParty } = parsePollTrackerData([
       { segment_id: "fixture-model", as_of_date: "2024-01-01", parties: { 1: { s: 300, v: 40 } } },

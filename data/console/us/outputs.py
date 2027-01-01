@@ -33,7 +33,6 @@ def outputs_spec(chamber: UsChamber) -> OutputsSpec:
         baseline_types=(chamber.baseline_type,),
         heading=f"{chamber.label} Model Outputs",
         message_prefix=f"{chamber.label} ",
-        section_slug=chamber.slug,
         trend_cache_path=lambda: chamber.trend_cache_path,
         get_db=lambda: get_db(),
     )

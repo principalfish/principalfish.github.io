@@ -58,16 +58,17 @@ President. Their electoral allocation remains specific to each contest.
 - **Date caps:** ordinary database-poll runs use the freshest contributing poll
   endpoint. Each candidate endpoint is checked in its own window of the
   requested length, including matchup/materiality, weight and row filters.
-  Westminster's automatic window is instead [worked out for each
+  The automatic windows of Westminster and Holyrood are instead [worked out for each
   endpoint](#how-polls-are-weighed).
-  With no contributor the requested date remains. Retrospective dates are
+  With no contributor the requested date remains, except in Holyrood, where a run with
+  [no constituency poll](#which-polls-count-for-holyrood) is an error. Retrospective dates are
   explicit and uncapped. Holyrood manual `--poll-shares` is also an uncapped,
   single snapshot: omitted parties retain zero swing and no database-poll
   metadata is attached.
-- **Allocation and recorded counts:** Westminster/US use their existing FPTP
-  rules and baseline-share fallback when all projected shares clamp to zero;
-  Holyrood skips an all-zero constituency or list allocation. Exact FPTP and
-  D'Hondt ties keep the engine's first maximum in its existing iteration order.
+- **Allocation and recorded counts:** when every projected share clamps to zero,
+  every model keeps the baseline shares. Holyrood does so for both its
+  constituencies and its regional lists. Exact FPTP and D'Hondt ties keep the
+  engine's first maximum in its existing iteration order.
   Holyrood retains two ballots and seeds list D'Hondt divisors with constituency
   wins. Allocation happens before whole-vote rounding (`round`, ties to even);
   stored winner flags survive a rounded vote-count tie. Popular-vote summaries
@@ -85,9 +86,12 @@ insertion rolls back to the previous result; unrelated types/maps survive,
 including a same-name row whose global uniqueness causes replacement to fail.
 
 SQLite holds every successful date. Trend JSON is a derived, chronologically
-ordered series that retains a point whenever recorded vote share (`v`), seats
-or units won (`s`), or presidential electoral votes (`e`) change. Comparisons
-use the serialized vote-share precision. Every publication reconstructs the
+ordered series that retains a point whenever recorded vote share (`v`, and
+Holyrood's list share `lv`), seats or units won (`s`), or presidential electoral
+votes (`e`) change. Comparisons use the serialized vote-share precision.
+Westminster's and Holyrood's also keep the latest run, and a run where the ranges
+start, stop or were made with different settings, because the poll tracker breaks
+its lines there. Every publication reconstructs the
 full scoped history, so changing a formerly compressed date can restore a
 previously omitted successor. Historical batches publish once at finalization.
 
@@ -99,8 +103,8 @@ cache. It repairs trends without recalculating elections or latest-poll metadata
 
 Default `--dry-run` writes no database results, trends, predictions or metadata.
 Explicit previews are supported by Westminster `--output-csv` (also writes its
-sibling regional-differences CSV) and Holyrood `--output` (also writes sibling
-`<stem>-meta.json`). For example, from `data/`:
+sibling regional-differences CSV) and Holyrood `--output` (also writes siblings
+`<stem>-meta.json` and `<stem>-uncertainty.json`). For example, from `data/`:
 
 ```bash
 ./election_data/bin/python models/westminster/run_uns_model.py \
@@ -110,7 +114,7 @@ sibling regional-differences CSV) and Holyrood `--output` (also writes sibling
   --output /tmp/holyrood-preview.json
 ```
 
-Holyrood `--no-output` suppresses prediction and metadata even with an explicit
+Holyrood `--no-output` suppresses prediction, metadata and ranges even with an explicit
 `--output`; it does not suppress database/trend writes in a non-dry run. US dry
 runs have no file-preview option. The trend repair CLI's `--dry-run` validates
 and reconstructs without writing, even when `--output` is supplied.
@@ -135,12 +139,11 @@ actual model recomputation for affected historical dates first.
    each runner's `SPEC`; Senate specials and overrides come from the manifest.
    US runners do not expose CLI map/baseline overrides.
 3. After successful history refresh, run the ordinary current-date models to
-   refresh latest-poll metadata and Holyrood's current prediction. Holyrood's
-   retrospective mode does not publish those current snapshot files, and a
-   Westminster range run writes the latest-poll metadata only when its last
-   successful date is the latest stored run. Keep matching
-   baseline/map and polling-window choices for this run. Westminster needs no
-   window flags: its [settings file](#how-polls-are-weighed) gives each date's.
+   refresh latest-poll metadata and Holyrood's current prediction. A Westminster or
+   Holyrood range run writes these itself, but only when its last successful date is the
+   latest stored run. Keep matching baseline/map and polling-window choices for this
+   run. Westminster and Holyrood need no window flags: their
+   [settings files](#how-polls-are-weighed) give each date's.
 4. Regenerate scoped trend caches from the refreshed database, then perform the
    final site export. Resolve each numeric map ID from its intended output map;
    the repair command checks that the map belongs to the selected model.
@@ -166,8 +169,7 @@ applicable command separately, stopping on failure before the next stage:
   --start-date <first-date> --end-date <last-date> --continue-on-error
 ./election_data/bin/python models/holyrood/run_holyrood_uns_model.py \
   --election-name '<baseline-name>' \
-  --start-date <first-date> --end-date <last-date> \
-  --lookback-days <window-days> --continue-on-error
+  --start-date <first-date> --end-date <last-date> --continue-on-error
 
 # Automatic US rebuild range, using the console's normal polling windows:
 ./election_data/bin/python models/us/run_us_house_model.py --since-days-back 60 --rebuild-history
@@ -179,11 +181,11 @@ applicable command separately, stopping on failure before the next stage:
   --start-date <first-date> --end-date <last-date> \
   --lookback-days <window-days> --continue-on-error
 
-# Ordinary current snapshot, using the chosen UK scope and polling window:
+# Ordinary current snapshot, using the chosen UK scope:
 ./election_data/bin/python models/westminster/run_uns_model.py \
   --map-name '<map-name>' --baseline-election-name '<baseline-name>'
 ./election_data/bin/python models/holyrood/run_holyrood_uns_model.py \
-  --election-name '<baseline-name>' --since-days-back <window-days>
+  --election-name '<baseline-name>'
 ./election_data/bin/python models/us/run_us_house_model.py --since-days-back 60
 ./election_data/bin/python models/us/run_us_senate_model.py --since-days-back 60
 ./election_data/bin/python models/us/run_us_presidential_model.py --since-days-back 120
@@ -206,9 +208,11 @@ before exporting. Historical per-era EV modelling remains separate work.
 
 ## How polls are weighed
 
-The Westminster average weighs polls by age and limits any one pollster. The settings are
-in `models/westminster/poll_average_config.json` and the code in
-`models/westminster/poll_average.py`.
+The Westminster and Holyrood averages weigh polls by age and limit any one pollster. The
+code is in `models/support/poll_average.py`. Each parliament has its own
+`poll_average_config.json`, in `models/westminster/` and `models/holyrood/`. The file must
+exist and hold every setting; if not, the run stops with an error. The figures here are
+Westminster's; [Holyrood's differences](#which-polls-count-for-holyrood) follow.
 
 **Age.** A poll's weight halves every half-life. That is 15 days, until 42 days before a
 known polling day. From there it falls in a straight line to 4 days on polling day. Polls
@@ -228,14 +232,15 @@ goes to the others in proportion to their weights, so the total stays the same. 
 than five pollsters the limit is 1.25 divided by their number: 31% for four, 63% for two
 and none for one. The limit applies to each region and party on its own, and to the
 national average, because not every poll covers them all. The averages, the area swings,
-the regional correction and the sampling error all use the limited weights.
+the regional correction and the sampling error all use the limited weights. In Holyrood
+the limit applies to each ballot and party.
 
 `--half-life-days`, and `--since-days-back`, `--since-date` or `--lookback-days` for the
 window, override the settings for every date of a run. A window not given is still four of
 the half-lives used (at least 21 days). The console's run form leaves both on "Automatic" unless a number is
 chosen. The limit has no flag, and `--no-uncertainty` runs use it too.
 
-Each run's uncertainty budget stores the half-life, window and settings used, and each
+Each Westminster run's uncertainty budget stores the half-life, window and settings used, and each
 poll's weight before and after the limit. The console shows them, with every pollster's
 share. A `--no-uncertainty` run has no budget, so it stores none of this.
 The poll tracker's line breaks between runs that weighed polls by different rules. It
@@ -253,6 +258,31 @@ everything else as it is now:
 | **Both (used)** | **40** | **21** | **72** | **133** | **61** | **15 of 15** |
 
 The values were fixed before scoring.
+
+### Which polls count for Holyrood
+
+Three of Holyrood's settings differ from Westminster's:
+
+| Setting | Westminster | Holyrood |
+|-|-|-|
+| `half_life_days` | 15 | 30 |
+| `min_window_days` | 21 | 365 |
+| `polling_day` | `null` | `"2031-05-01"` |
+
+Scottish polls are rarer, so each counts for longer. The window is the longer of four
+half-lives and `min_window_days`, so it is a year, and stays a year while the half-life
+falls from 30 days to 4 before polling day. Only a half-life of more than 91 days, given
+with `--half-life-days`, makes it longer.
+
+**A poll counts only if its fieldwork began after the last election,** whatever the
+window, including one given on the command line or in the console. A poll that straddles
+election day does not count, nor does one that began on it. The last election is the
+baseline election, by its `election_date` in the database; a baseline without a date is an
+error, unless the run uses `--poll-shares`.
+
+**A run with no constituency poll to average is an error,** not a forecast of no change.
+When a run also fills in missing earlier dates, it prints `SKIPPED` for those with no such
+poll and carries on. With no list polls, the list takes the constituency swing.
 
 ## How a Westminster regional swing reaches the seats
 
@@ -281,7 +311,11 @@ move flat. The two limits are `proportional_fall_start` and `proportional_fall_f
 `models/westminster/uncertainty_config.json`, and `--no-uncertainty` runs use them too.
 The site's Westminster prediction page applies the same rule to the shares a reader
 enters, Northern Ireland's included. Its copy of the two limits is `swingRule` in
-`electionmaps/data/map-modes-shell.json`; change both together.
+`electionmaps/data/map-modes-shell.json`; change both together. "Use current forecast" there
+loads the run's own swings from the prediction file
+([`swings`](../../electionmaps/data/map-modes.md#forecast-swings-swings)), so it gives the
+run's seats exactly. They come from the run's stored regional detail, so a
+`--no-uncertainty` run publishes none.
 The rule itself is in `models/support/swing.py`. The console shows both fractions, for
 each region and party, in the uncertainty budget and in a simulated seat's breakdown. In
 the simulation each party also has a
@@ -302,6 +336,151 @@ From campaign polls, before the regional correction below, the rule does worse i
 (15). The 2024 poll average had the Conservatives on 20.0% when they won 24.4%, and Labour
 on 39.6% against 34.7%. The rule turns the overstated fall into more lost seats: it
 projects 49 for the Conservatives, against 110 flat and 121 won.
+
+## How a Holyrood swing reaches the seats
+
+Constituencies follow the [Westminster rule](#how-a-westminster-regional-swing-reaches-the-seats),
+with the same limits: flat up to a fall of 10%, fully proportional from 40%. Holyrood polls
+have no regional figures, so every region takes the Scotland-wide swing. The fall fraction
+is still each region's own: that swing divided by the party's share of the region's
+constituency votes. A fall of four points is flat where the party had 40% and fully
+proportional where it had 10%.
+
+"Others" and a party with no votes in the region move flat. Unlike in Westminster, a party
+that stood only in some regions still takes the swing in the rest: the Scotland-wide polls
+count its support everywhere, and it may stand there next time.
+
+A region's list share moves by the Scotland-wide list swing, or the constituency swing when
+there are no list polls. "Others" keeps its list votes but cannot win a list seat, because
+it is several parties added together.
+
+Once a region's list seats are shared out, they are numbered: each party keeps the "List N"
+seats it holds in the last election's result, and the other winners fill the rest in the
+order they won. So the site marks only real gains. The numbering changes no party's seats.
+
+The settings are in `models/holyrood/uncertainty_config.json`: Westminster's values, with a
+majority of 65 seats. The file must exist and hold every setting. If not, the run stops with
+an error, because the built-in defaults are Westminster's. A `proportional_fall_start` of 1
+(with `proportional_fall_full` above it) makes every swing flat. The site's Holyrood
+prediction page applies the same rule. Its copy of the two limits is Holyrood's `swingRule`
+in `electionmaps/data/map-modes-shell.json`; change both together. "Use current forecast"
+there loads the swings the run used, so it gives the run's seats exactly.
+
+### Ranges for Holyrood
+
+Every run also simulates 10,000 elections for each date. It prints, for each party, its 90%
+range of seats, its vote range on each ballot and its chances of a majority (65 of the 129)
+and of being largest; then the seats in each region and every constituency's chances. A
+range of dates prints this for its last date only. To see it without storing anything, from
+`data/`:
+
+```bash
+./election_data/bin/python models/holyrood/run_holyrood_uns_model.py --dry-run
+```
+
+`--no-uncertainty` leaves the ranges out and `--simulations N` changes the number of
+simulations. `--poll-shares` runs have no ranges, because shares given by hand have no
+sample size. The seed is the run date, so the same date and data give the same ranges.
+
+**What is stored.** The national ranges are stored with each run, in the `model_uncertainty`
+table: of all seats, and of constituency and list seats apart. Only the latest-dated run
+keeps its regional ranges and constituency chances. A list seat has no chances: its number
+says nothing about how safe it is. The stored settings hash also
+covers `poll_sampling_config.json`, so changing either of its settings breaks the poll
+tracker's line, as changing an error size or the poll average's rules does.
+
+The national ranges carry the run's error budget, for each ballot and party: every poll
+with its share, weight and effective sample size, the average, the swing, and the size of
+each error. The latest-dated run also keeps the budget of each region, and the unrounded
+votes and constituency wins its list seats were shared out from, with the order they were
+won in. A run with
+`--no-uncertainty` or `--poll-shares` stores none of this, and one stored before the budget
+was has only its half-life and window.
+
+**Every simulated election** of the latest-dated run goes to `HOLYROOD_SIMULATIONS_PATH`
+(default `~/dbs/simulations/holyrood-latest.npz`), so that a single one can be worked
+through again. `--no-raw-sims` leaves the file alone, as do dry runs and runs without
+ranges. A range of dates writes it only if its last date works, though the prediction files
+are for the last date that worked. A run dated before the latest stored one, on any map,
+does not touch it. It can be made again, so it is not backed up.
+Westminster's runs have [their own file](westminster-uncertainty.md#archived-upgrade-scripts-and-the-evidence-builder),
+in another format; if the two settings lead to one file, neither model runs.
+
+**What is published.** The run writes these files in `electionmaps/data/results/` itself:
+
+| File | Holds |
+|-|-|
+| `holyrood-prediction.json` | Every seat's result, each constituency's vote ranges and chances (`u`), and the swings on each ballot (`swings`) |
+| `holyrood-prediction-uncertainty.json` | National and regional ranges ([the format](../../electionmaps/data/map-modes.md#uncertainty-summary-pf-uncertainty-v1)). Vote ranges are the constituency ballot's and seats are constituency and list together, with the ranges of each kind of seat and of each region's list vote beside them |
+| `holyrood-prediction-meta.json` | The latest poll used |
+| `holyrood-trends.json` | The stored runs' national results, ranges and chances, with the list vote beside the constituency vote, leaving out runs that change nothing |
+
+The first two share an `uncertaintyId`, so a page never shows one run's ranges beside
+another's result. A run without ranges removes the ranges file.
+
+The first three describe the latest stored run, whichever map it is on. A run dated before
+it is stored and joins the trends, but leaves those three alone and says so. A range of
+dates writes them for its last date, or the last that worked with `--continue-on-error`.
+Any other file, named with `--output`, is always written.
+
+An ordinary single-date run is moved back to its latest poll. A `--poll-shares` run is not,
+and a range can go past that poll, so either can leave a stored run that later ordinary
+runs are older than. To refresh the files then, run a range that starts and ends on that
+later date, which the message gives:
+
+```bash
+./election_data/bin/python models/holyrood/run_holyrood_uns_model.py \
+  --start-date 2026-09-10 --end-date 2026-09-10
+```
+
+For a `--poll-shares` run, which takes no range, give the date with `--as-of-date`:
+
+```bash
+./election_data/bin/python models/holyrood/run_holyrood_uns_model.py \
+  --poll-shares '{"snp": 35, "labour": 20}' --as-of-date 2026-09-10
+```
+
+Either replaces the stored run of that date. If that run is on another map, the message
+gives the day after it instead, because two maps cannot both store a run for one date.
+
+A run stored with a date far in the future by mistake blocks the files too, and the range
+then fails, because no poll is recent enough for that date. Delete that run on the
+console's Holyrood outputs page (`/holyrood/outputs`), then run the model again. That run
+writes the files and takes the deleted one out of the trends.
+
+Each simulation decides the constituencies first, then shares out each region's list seats
+by D'Hondt from the constituencies won in that same simulation. All 129 seats are filled
+every time. With no errors a simulation is the central forecast. The code is in
+`models/support/two_ballot.py`, on top of Westminster's simulation. The errors, whose sizes
+the run prints:
+
+- **National and regional:** the same draws for both ballots, each scaled to the party's
+  share of that ballot, because past misses moved together. Their sizes, like the local
+  error's, are Westminster's. The [Holyrood backtest](#backtest-the-holyrood-model) scores
+  them on three past elections.
+- **Sampling:** one error per ballot for all of Scotland, not one per region, because the
+  polls have no regional figures.
+- **Local:** constituencies only, as in Westminster, with its random swing type. A list
+  region has none, because the region is the unit.
+
+If parties tie for the most seats, they share that simulation's "largest" equally, as in
+Westminster.
+
+**The two ballots' sampling errors are related,** because a survey asks the same people both
+questions. The correlation is `ballot_sampling_correlation` in
+`models/holyrood/poll_sampling_config.json`: 0 makes the errors independent, 1 the same. It
+is 0.8, a judgement rather than a measurement: most people who name a party on one ballot
+name it on the other. It is lowered where the two averages rest on different surveys. The
+choice barely matters: on the polls to 24 August 2026 every party's 90% range is the same at
+0, 0.5, 0.8 and 1, and the SNP's chance of a majority stays between 1.2% and 1.4%.
+
+**A poll with no sample size counts as 1,000 people** (`default_sample_size` in the same
+file). The run marks each one `ASSUMED`.
+
+**With no list polls,** the list takes the constituency ballot's errors in points along with
+its swing. Nothing is added for the list moving differently, so those ranges are too narrow.
+They are stored and published all the same, and only the run's output says that the list had
+no polls.
 
 ## How a poll of wide areas is read
 
@@ -450,3 +629,34 @@ Ranges near a boundary depend on the draw. In 2017 the Conservatives won 317 sea
 seeds 1 to 20 the baseline model's range started anywhere from 316 to 320, and four of
 those seeds held 12 ranges of 15 where the frozen scores hold 11. This is a record: that
 model can no longer be run.
+
+## Backtest the Holyrood model
+
+From `data/`:
+
+```bash
+./election_data/bin/python models/holyrood/run_backtest.py
+```
+
+This forecasts the 2016, 2021 and 2026 elections with today's settings, from the campaign
+polls and from the actual votes, and rewrites [the report](holyrood-backtest.md)
+(`--output` writes it elsewhere). It takes about 20 seconds. The report has the scores,
+the polls behind each forecast, the known faults in the inputs, and what three elections
+can and cannot show. The command fits nothing, but this is not a blind test: some of the
+model's settings were chosen after trying them on these same three elections.
+
+It never opens the elections database. Everything comes from `inputs/holyrood/`: the
+results, `constituency_regions.json` and `holyrood-<year>-polls.json`. The 2026 forecast
+starts from [the 2021 result recast on the 2026 boundaries](database.md#the-2021-holyrood-result-on-the-2026-boundaries),
+which is Chris Hanretty's estimate. Each poll file
+holds the polls that ended in the year to the day before polling, with the address of the
+page and the date it was read. In them:
+
+- Party keys are the results files', plus `ukip`, `rise` (which includes the Scottish
+  Socialists in 2015) and `ssp`. The backtest counts those three in "Others", as the
+  results do.
+- A dash, "N/A" or "<1%" on the page is left out, as the live importer does.
+
+A test reruns the whole backtest and compares it with the committed report, so a change to
+the model, its settings or `inputs/holyrood/` can fail it. If the change is deliberate,
+rerun the command and commit the new report.

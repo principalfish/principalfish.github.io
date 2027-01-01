@@ -1,0 +1,172 @@
+{
+  "description": "Made-up elections with large falls, clamped parties and polls that do not add up to 100. polls are the forecast's inputs: by region for Westminster, by ballot for Holyrood. prediction is the file the forecast's own functions make of them (data/tests/test_forecast_swings.py recomputes it). oldLink is a shared link made from the prediction's shares before links held swings, and the winners it gave.",
+  "westminster": {
+    "regions": [
+      {"id": 17, "name": "London"},
+      {"id": 15, "name": "North West England"},
+      {"id": 22, "name": "Scotland"},
+      {"id": 24, "name": "Northern Ireland"}
+    ],
+    "baseline": {
+      "schema": "pf-results-v4",
+      "seats": [
+        {"n": "London 1", "r": 17, "w": 4, "p": [[4, 12818], [1, 11947], [6, 5029], [2, 3894], [5, 1646], [7, 1301], [15, 793]]},
+        {"n": "London 2", "r": 17, "w": 4, "p": [[4, 23058], [1, 8446], [5, 4132], [2, 3505], [6, 1719], [15, 1231], [7, 269]]},
+        {"n": "London 3", "r": 17, "w": 1, "p": [[1, 17495], [4, 14484], [5, 3214], [2, 2628], [6, 1862], [7, 1534], [15, 438]]},
+        {"n": "London 4", "r": 17, "w": 4, "p": [[4, 11874], [1, 10149], [2, 4337], [5, 1980], [6, 1099], [15, 853], [7, 142]]},
+        {"n": "North West England 1", "r": 15, "w": 4, "p": [[4, 16266], [1, 12358], [6, 6729], [2, 6149], [7, 1682]]},
+        {"n": "North West England 2", "r": 15, "w": 4, "p": [[4, 13718], [1, 10636], [2, 3067], [5, 2263], [6, 717], [15, 186], [7, 154]]},
+        {"n": "North West England 3", "r": 15, "w": 1, "p": [[1, 24950], [4, 10271], [7, 2429], [2, 2390], [6, 1495], [15, 1372], [5, 839]]},
+        {"n": "North West England 4", "r": 15, "w": 4, "p": [[4, 15412], [1, 8528], [5, 3904], [2, 2091], [7, 969], [6, 878], [15, 467]]},
+        {"n": "Scotland 1", "r": 22, "w": 5, "p": [[5, 9336], [8, 8098], [1, 7874], [2, 2320], [15, 1880], [4, 1815], [6, 1805]]},
+        {"n": "Scotland 2", "r": 22, "w": 1, "p": [[1, 15910], [4, 6352], [8, 5813], [2, 5100], [5, 3083], [15, 1212], [6, 883]]},
+        {"n": "Scotland 3", "r": 22, "w": 8, "p": [[8, 12568], [4, 7571], [2, 7010], [6, 4261], [1, 2879], [5, 909], [15, 500]]},
+        {"n": "Scotland 4", "r": 22, "w": 8, "p": [[8, 19052], [5, 8591], [1, 8405], [4, 6234], [15, 2236], [2, 1562], [6, 691]]},
+        {"n": "Northern Ireland 1", "r": 24, "w": 9, "p": [[9, 17243], [15, 16636], [7, 8172], [13, 7603], [4, 1839]]},
+        {"n": "Northern Ireland 2", "r": 24, "w": 13, "p": [[13, 16378], [9, 14610], [15, 3631], [7, 2501], [4, 502]]},
+        {"n": "Northern Ireland 3", "r": 24, "w": 13, "p": [[13, 15400], [7, 11200], [15, 9100], [9, 6100]]}
+      ]
+    },
+    "polls": {
+      "17": {"1": 16.39, "4": 15.75, "5": 9.99, "2": 22.73, "6": 12.94, "15": 6.24},
+      "15": {"1": 17.13, "4": 8.54, "5": 13.28, "2": 22.27, "6": 9.53, "15": 2.22},
+      "22": {"1": 17.11, "4": 15.56, "5": 13.72, "2": 23.3, "6": 15.99, "15": 0.76, "8": 27.62}
+    },
+    "parties": [
+      {"id": 1, "key": "labour"},
+      {"id": 2, "key": "reform"},
+      {"id": 4, "key": "conservative"},
+      {"id": 5, "key": "libdems"},
+      {"id": 6, "key": "green"},
+      {"id": 7, "key": "other"},
+      {"id": 8, "key": "snp"},
+      {"id": 9, "key": "dup"},
+      {"id": 13, "key": "sinnfein"},
+      {"id": 15, "key": "others"},
+      {"id": 17, "key": "scottishgreens"}
+    ],
+    "prediction": {
+      "schema": "pf-results-v4",
+      "seats": [
+        {"n": "London 1", "r": 17, "w": 2, "p": [[2, 10065], [6, 8495], [1, 7032], [4, 5596], [15, 3195], [5, 3045], [8, 0], [9, 0], [13, 0]]},
+        {"n": "London 2", "r": 17, "w": 2, "p": [[2, 11214], [4, 10889], [5, 6516], [6, 5520], [1, 5378], [15, 2842], [8, 0], [9, 0], [13, 0]]},
+        {"n": "London 3", "r": 17, "w": 1, "p": [[1, 10941], [2, 9843], [4, 6718], [6, 5538], [5, 5269], [15, 3345], [8, 0], [9, 0], [13, 0]]},
+        {"n": "London 4", "r": 17, "w": 2, "p": [[2, 9922], [1, 6230], [4, 5406], [6, 3662], [5, 3343], [15, 1871], [8, 0], [9, 0], [13, 0]]},
+        {"n": "North West England 1", "r": 15, "w": 2, "p": [[2, 15254], [6, 10344], [1, 7252], [4, 4828], [5, 4796], [15, 709], [8, 0], [9, 0], [13, 0]]},
+        {"n": "North West England 2", "r": 15, "w": 2, "p": [[2, 10093], [5, 6974], [1, 6872], [4, 4482], [6, 2320], [8, 0], [9, 0], [13, 0], [15, 0]]},
+        {"n": "North West England 3", "r": 15, "w": 1, "p": [[1, 15559], [2, 11156], [5, 6314], [6, 3838], [15, 3639], [4, 3239], [8, 0], [9, 0], [13, 0]]},
+        {"n": "North West England 4", "r": 15, "w": 5, "p": [[5, 9424], [2, 8925], [1, 5471], [4, 5001], [6, 2595], [15, 833], [8, 0], [9, 0], [13, 0]]},
+        {"n": "Northern Ireland 1", "r": 24, "w": 15, "p": [[15, 24808], [9, 17243], [13, 7603], [4, 1839], [1, 0], [2, 0], [5, 0], [6, 0], [8, 0]]},
+        {"n": "Northern Ireland 2", "r": 24, "w": 13, "p": [[13, 16378], [9, 14610], [15, 6132], [4, 502], [1, 0], [2, 0], [5, 0], [6, 0], [8, 0]]},
+        {"n": "Northern Ireland 3", "r": 24, "w": 15, "p": [[15, 20300], [13, 15400], [9, 6100], [1, 0], [2, 0], [4, 0], [5, 0], [6, 0], [8, 0]]},
+        {"n": "Scotland 1", "r": 22, "w": 5, "p": [[5, 8043], [8, 6539], [2, 5790], [1, 5227], [6, 4790], [4, 1967], [15, 770], [9, 0], [13, 0]]},
+        {"n": "Scotland 2", "r": 22, "w": 1, "p": [[1, 11499], [2, 8995], [4, 6126], [6, 4575], [8, 4531], [5, 2581], [15, 46], [9, 0], [13, 0]]},
+        {"n": "Scotland 3", "r": 22, "w": 8, "p": [[8, 10102], [2, 9889], [6, 6977], [4, 6835], [1, 1280], [5, 616], [9, 0], [13, 0], [15, 0]]},
+        {"n": "Scotland 4", "r": 22, "w": 8, "p": [[8, 15819], [5, 7282], [2, 6630], [4, 5963], [1, 5260], [6, 5101], [15, 716], [9, 0], [13, 0]]}
+      ],
+      "swings": {
+        "constituency": {
+          "15": {"1": -20.538089647812168, "2": 13.133794023479188, "4": -28.59113660618997, "5": 8.60684098185699, "6": 2.980506937033084, "8": 0.0, "9": 0.0, "13": 0.0, "15": -2.6219156883671295},
+          "17": {"1": -15.238883899471283, "2": 13.272346767449976, "4": -25.226579732283362, "5": 2.765732994462625, "6": 6.547326981702298, "8": 0.0, "9": 0.0, "13": 0.0, "15": 1.9200568881397446},
+          "22": {"1": -5.668824293601819, "2": 12.912211757063982, "4": 1.287833712244236, "5": -0.517739525820069, "6": 11.027349788892497, "8": -1.9551867489444597, "9": 0.0, "13": 0.0, "15": -3.025644689834362},
+          "24": {"1": 0.0, "2": 0.0, "4": 0.0, "5": 0.0, "6": 0.0, "8": 0.0, "9": 0.0, "13": 0.0, "15": 0.0}
+        }
+      }
+    },
+    "oldLink": {
+      "payload": "eyJlIjoxLCJyIjpbWyJsb25kb24iLCJsYWJvdXIiLDE5LjQ3NzIsMV0sWyJsb25kb24iLCJjb25zZXJ2YXRpdmUiLDE4LjgzNzIsMV0sWyJsb25kb24iLCJsaWJkZW1zIiwxMS45NjU4LDFdLFsibG9uZG9uIiwiZ3JlZW4iLDE1LjI4NTYsMV0sWyJsb25kb24iLCJyZWZvcm0iLDI3LjAyNDksMV0sWyJub3J0aHdlc3RlbmdsYW5kIiwibGFib3VyIiwyMy40NDg4LDFdLFsibm9ydGh3ZXN0ZW5nbGFuZCIsImNvbnNlcnZhdGl2ZSIsMTEuNzA2NCwxXSxbIm5vcnRod2VzdGVuZ2xhbmQiLCJsaWJkZW1zIiwxOC4zNDg3LDFdLFsibm9ydGh3ZXN0ZW5nbGFuZCIsImdyZWVuIiwxMi43MzgzLDFdLFsibm9ydGh3ZXN0ZW5nbGFuZCIsInJlZm9ybSIsMzAuMzAxOSwxXSxbInNjb3RsYW5kIiwibGFib3VyIiwxNS4xMTI4LDFdLFsic2NvdGxhbmQiLCJjb25zZXJ2YXRpdmUiLDEzLjU3MDEsMV0sWyJzY290bGFuZCIsImxpYmRlbXMiLDEyLjAzMTMsMV0sWyJzY290bGFuZCIsImdyZWVuIiwxMy45Mjg2LDFdLFsic2NvdGxhbmQiLCJyZWZvcm0iLDIwLjMzNCwxXSxbInNjb3RsYW5kIiwic25wIiwyNC4wMjgxLDFdXX0",
+      "winners": {"London 1": "reform", "London 2": "reform", "London 3": "labour", "London 4": "reform", "North West England 1": "reform", "North West England 2": "reform", "North West England 3": "labour", "North West England 4": "reform", "Scotland 1": "libdems", "Scotland 2": "labour", "Scotland 3": "reform", "Scotland 4": "snp", "Northern Ireland 1": "dup", "Northern Ireland 2": "sinnfein", "Northern Ireland 3": "sinnfein"}
+    }
+  },
+  "holyrood": {
+    "regions": [
+      {"id": 68, "name": "Glasgow"},
+      {"id": 69, "name": "Highlands and Islands"}
+    ],
+    "baseline": {
+      "schema": "pf-results-v4",
+      "seats": [
+        {"n": "Glasgow 1", "r": 68, "w": 8, "p": [[8, 11728], [1, 8551], [2, 3153], [4, 1182], [5, 1061], [17, 916], [15, 800]]},
+        {"n": "Glasgow 2", "r": 68, "w": 5, "p": [[5, 7988], [1, 7965], [4, 4792], [17, 2431], [2, 1376], [15, 383]]},
+        {"n": "Glasgow 3", "r": 68, "w": 8, "p": [[8, 14227], [2, 7486], [1, 2861], [5, 2137], [4, 1325], [15, 491], [17, 306]]},
+        {"n": "Glasgow 4", "r": 68, "w": 8, "p": [[8, 9174], [1, 4488], [2, 4392], [5, 2431], [4, 2110], [15, 1718], [17, 1401]]},
+        {"n": "Glasgow List 1", "r": 68, "w": 2, "p": [[8, 87522], [4, 48947], [2, 46091], [1, 25724], [15, 16540], [17, 12741], [5, 12435]]},
+        {"n": "Glasgow List 2", "r": 68, "w": 4, "p": [[8, 87522], [4, 48947], [2, 46091], [1, 25724], [15, 16540], [17, 12741], [5, 12435]]},
+        {"n": "Glasgow List 3", "r": 68, "w": 8, "p": [[8, 87522], [4, 48947], [2, 46091], [1, 25724], [15, 16540], [17, 12741], [5, 12435]]},
+        {"n": "Glasgow List 4", "r": 68, "w": 1, "p": [[8, 87522], [4, 48947], [2, 46091], [1, 25724], [15, 16540], [17, 12741], [5, 12435]]},
+        {"n": "Glasgow List 5", "r": 68, "w": 2, "p": [[8, 87522], [4, 48947], [2, 46091], [1, 25724], [15, 16540], [17, 12741], [5, 12435]]},
+        {"n": "Glasgow List 6", "r": 68, "w": 4, "p": [[8, 87522], [4, 48947], [2, 46091], [1, 25724], [15, 16540], [17, 12741], [5, 12435]]},
+        {"n": "Glasgow List 7", "r": 68, "w": 8, "p": [[8, 87522], [4, 48947], [2, 46091], [1, 25724], [15, 16540], [17, 12741], [5, 12435]]},
+        {"n": "Highlands and Islands 1", "r": 69, "w": 5, "p": [[5, 6490], [1, 4510], [4, 3712], [17, 3518], [2, 2706], [15, 498]]},
+        {"n": "Highlands and Islands 2", "r": 69, "w": 5, "p": [[5, 8706], [1, 6148], [4, 2552], [2, 2372], [17, 1798], [15, 508]]},
+        {"n": "Highlands and Islands 3", "r": 69, "w": 8, "p": [[8, 9022], [1, 7859], [4, 4061], [2, 2273], [17, 880], [15, 176]]},
+        {"n": "Highlands and Islands 4", "r": 69, "w": 8, "p": [[8, 9888], [5, 6047], [1, 5365], [2, 3909], [4, 3211], [17, 590], [15, 442]]},
+        {"n": "Highlands and Islands List 1", "r": 69, "w": 17, "p": [[2, 67343], [5, 46616], [17, 46237], [1, 31733], [4, 12915], [15, 7797]]},
+        {"n": "Highlands and Islands List 2", "r": 69, "w": 2, "p": [[2, 67343], [5, 46616], [17, 46237], [1, 31733], [4, 12915], [15, 7797]]},
+        {"n": "Highlands and Islands List 3", "r": 69, "w": 2, "p": [[2, 67343], [5, 46616], [17, 46237], [1, 31733], [4, 12915], [15, 7797]]},
+        {"n": "Highlands and Islands List 4", "r": 69, "w": 2, "p": [[2, 67343], [5, 46616], [17, 46237], [1, 31733], [4, 12915], [15, 7797]]},
+        {"n": "Highlands and Islands List 5", "r": 69, "w": 17, "p": [[2, 67343], [5, 46616], [17, 46237], [1, 31733], [4, 12915], [15, 7797]]},
+        {"n": "Highlands and Islands List 6", "r": 69, "w": 2, "p": [[2, 67343], [5, 46616], [17, 46237], [1, 31733], [4, 12915], [15, 7797]]},
+        {"n": "Highlands and Islands List 7", "r": 69, "w": 1, "p": [[2, 67343], [5, 46616], [17, 46237], [1, 31733], [4, 12915], [15, 7797]]}
+      ]
+    },
+    "polls": {
+      "constituency": {"8": 28.26, "1": 17.83, "4": 5.55, "5": 13.4, "17": 4.77, "2": 27.32, "15": 4.21},
+      "list": {"8": 26.14, "1": 18.63, "4": 3.06, "5": 9.69, "17": 14.16, "2": 24.63, "15": 7.76}
+    },
+    "parties": [
+      {"id": 1, "key": "labour"},
+      {"id": 2, "key": "reform"},
+      {"id": 4, "key": "conservative"},
+      {"id": 5, "key": "libdems"},
+      {"id": 6, "key": "green"},
+      {"id": 7, "key": "other"},
+      {"id": 8, "key": "snp"},
+      {"id": 9, "key": "dup"},
+      {"id": 13, "key": "sinnfein"},
+      {"id": 15, "key": "others"},
+      {"id": 17, "key": "scottishgreens"}
+    ],
+    "prediction": {
+      "schema": "pf-results-v4",
+      "seats": [
+        {"n": "Glasgow 1", "r": 68, "w": 8, "p": [[8, 11650], [2, 6602], [1, 6414], [15, 1221], [17, 635], [5, 472], [4, 398]]},
+        {"n": "Glasgow 2", "r": 68, "w": 1, "p": [[1, 7020], [5, 6925], [2, 5373], [17, 2310], [4, 1893], [15, 916], [8, 497]]},
+        {"n": "Glasgow 3", "r": 68, "w": 8, "p": [[8, 13793], [2, 10718], [1, 1591], [5, 1268], [15, 932], [4, 438], [17, 93]]},
+        {"n": "Glasgow 4", "r": 68, "w": 8, "p": [[8, 9365], [2, 7711], [1, 3123], [15, 2108], [5, 1593], [17, 1089], [4, 725]]},
+        {"n": "Glasgow List 1", "r": 68, "w": 2, "p": [[8, 101448], [2, 44556], [1, 39637], [4, 22262], [15, 21898], [17, 15634], [5, 4564]]},
+        {"n": "Glasgow List 2", "r": 68, "w": 4, "p": [[8, 101448], [2, 44556], [1, 39637], [4, 22262], [15, 21898], [17, 15634], [5, 4564]]},
+        {"n": "Glasgow List 3", "r": 68, "w": 8, "p": [[8, 101448], [2, 44556], [1, 39637], [4, 22262], [15, 21898], [17, 15634], [5, 4564]]},
+        {"n": "Glasgow List 4", "r": 68, "w": 1, "p": [[8, 101448], [2, 44556], [1, 39637], [4, 22262], [15, 21898], [17, 15634], [5, 4564]]},
+        {"n": "Glasgow List 5", "r": 68, "w": 2, "p": [[8, 101448], [2, 44556], [1, 39637], [4, 22262], [15, 21898], [17, 15634], [5, 4564]]},
+        {"n": "Glasgow List 6", "r": 68, "w": 8, "p": [[8, 101448], [2, 44556], [1, 39637], [4, 22262], [15, 21898], [17, 15634], [5, 4564]]},
+        {"n": "Glasgow List 7", "r": 68, "w": 8, "p": [[8, 101448], [2, 44556], [1, 39637], [4, 22262], [15, 21898], [17, 15634], [5, 4564]]},
+        {"n": "Highlands and Islands 1", "r": 69, "w": 2, "p": [[2, 5671], [5, 5647], [1, 3399], [17, 3258], [4, 2200], [15, 876], [8, 384]]},
+        {"n": "Highlands and Islands 2", "r": 69, "w": 5, "p": [[5, 7646], [2, 5343], [1, 4789], [17, 1544], [4, 1489], [15, 884], [8, 389]]},
+        {"n": "Highlands and Islands 3", "r": 69, "w": 8, "p": [[8, 9162], [1, 6131], [2, 5440], [4, 2326], [17, 629], [15, 583], [5, 0]]},
+        {"n": "Highlands and Islands 4", "r": 69, "w": 8, "p": [[8, 10077], [2, 7705], [5, 4817], [1, 3779], [4, 1837], [15, 927], [17, 310]]},
+        {"n": "Highlands and Islands List 1", "r": 69, "w": 17, "p": [[2, 62396], [17, 45462], [1, 41492], [5, 37005], [8, 14179], [15, 12106], [4, 0]]},
+        {"n": "Highlands and Islands List 2", "r": 69, "w": 2, "p": [[2, 62396], [17, 45462], [1, 41492], [5, 37005], [8, 14179], [15, 12106], [4, 0]]},
+        {"n": "Highlands and Islands List 3", "r": 69, "w": 2, "p": [[2, 62396], [17, 45462], [1, 41492], [5, 37005], [8, 14179], [15, 12106], [4, 0]]},
+        {"n": "Highlands and Islands List 4", "r": 69, "w": 1, "p": [[2, 62396], [17, 45462], [1, 41492], [5, 37005], [8, 14179], [15, 12106], [4, 0]]},
+        {"n": "Highlands and Islands List 5", "r": 69, "w": 17, "p": [[2, 62396], [17, 45462], [1, 41492], [5, 37005], [8, 14179], [15, 12106], [4, 0]]},
+        {"n": "Highlands and Islands List 6", "r": 69, "w": 5, "p": [[2, 62396], [17, 45462], [1, 41492], [5, 37005], [8, 14179], [15, 12106], [4, 0]]},
+        {"n": "Highlands and Islands List 7", "r": 69, "w": 1, "p": [[2, 62396], [17, 45462], [1, 41492], [5, 37005], [8, 14179], [15, 12106], [4, 0]]}
+      ],
+      "swings": {
+        "constituency": {
+          "68": {"1": -5.562319978051484, "2": 13.765319772284116, "4": -5.691267135032384, "5": -3.6786913195567177, "8": 1.7850889208971488, "15": 1.7525497516093949, "17": -1.0306800121500732},
+          "69": {"1": -5.562319978051484, "2": 13.765319772284116, "4": -5.691267135032384, "5": -3.6786913195567177, "8": 1.7850889208971488, "15": 1.7525497516093949, "17": -1.0306800121500732}
+        },
+        "list": {
+          "68": {"1": 6.210651087992632, "2": 0.11120464896107052, "4": -10.311491069749547, "5": -3.073892521415093, "8": 7.2220917298726235, "15": 2.49954967242419, "17": 1.4118864519141177},
+          "69": {"1": 6.210651087992632, "2": 0.11120464896107052, "4": -10.311491069749547, "5": -3.073892521415093, "8": 7.2220917298726235, "15": 2.49954967242419, "17": 1.4118864519141177}
+        }
+      }
+    },
+    "oldLink": {
+      "payload": "eyJlIjoxLCJyIjpbWyJjIiwiZ2xhc2dvdyIsInNucCIsMzMuMDM0NSwxXSxbImMiLCJnbGFzZ293IiwibGFib3VyIiwxNi45ODA5LDFdLFsiYyIsImdsYXNnb3ciLCJjb25zZXJ2YXRpdmUiLDMuMjMxOSwxXSxbImMiLCJnbGFzZ293IiwibGliZGVtcyIsOS41OTgzLDFdLFsiYyIsImdsYXNnb3ciLCJzY290dGlzaGdyZWVucyIsMy44NjE2LDFdLFsiYyIsImdsYXNnb3ciLCJyZWZvcm0iLDI4LjQ0ODcsMV0sWyJjIiwiaGlnaGxhbmRzYW5kaXNsYW5kcyIsInNucCIsMjAuNTc5NiwxXSxbImMiLCJoaWdobGFuZHNhbmRpc2xhbmRzIiwibGFib3VyIiwxOC42MTEzLDFdLFsiYyIsImhpZ2hsYW5kc2FuZGlzbGFuZHMiLCJjb25zZXJ2YXRpdmUiLDguMDc0NywxXSxbImMiLCJoaWdobGFuZHNhbmRpc2xhbmRzIiwibGliZGVtcyIsMTguNjIzNiwxXSxbImMiLCJoaWdobGFuZHNhbmRpc2xhbmRzIiwic2NvdHRpc2hncmVlbnMiLDUuOTAzOCwxXSxbImMiLCJoaWdobGFuZHNhbmRpc2xhbmRzIiwicmVmb3JtIiwyNC44NDQyLDFdLFsibCIsImdsYXNnb3ciLCJzbnAiLDQwLjU3OTQsMV0sWyJsIiwiZ2xhc2dvdyIsImxhYm91ciIsMTUuODU0OSwxXSxbImwiLCJnbGFzZ293IiwiY29uc2VydmF0aXZlIiw4LjkwNDgsMV0sWyJsIiwiZ2xhc2dvdyIsImxpYmRlbXMiLDEuODI1NiwxXSxbImwiLCJnbGFzZ293Iiwic2NvdHRpc2hncmVlbnMiLDYuMjUzNiwxXSxbImwiLCJnbGFzZ293IiwicmVmb3JtIiwxNy44MjI1LDFdLFsibCIsImhpZ2hsYW5kc2FuZGlzbGFuZHMiLCJzbnAiLDYuNjY4MSwxXSxbImwiLCJoaWdobGFuZHNhbmRpc2xhbmRzIiwibGFib3VyIiwxOS41MTI4LDFdLFsibCIsImhpZ2hsYW5kc2FuZGlzbGFuZHMiLCJjb25zZXJ2YXRpdmUiLDAsMV0sWyJsIiwiaGlnaGxhbmRzYW5kaXNsYW5kcyIsImxpYmRlbXMiLDE3LjQwMjcsMV0sWyJsIiwiaGlnaGxhbmRzYW5kaXNsYW5kcyIsInNjb3R0aXNoZ3JlZW5zIiwyMS4zNzk4LDFdLFsibCIsImhpZ2hsYW5kc2FuZGlzbGFuZHMiLCJyZWZvcm0iLDI5LjM0MzUsMV1dLCJoIjoxfQ",
+      "winners": {"Glasgow 1": "snp", "Glasgow 2": "libdems", "Glasgow 3": "snp", "Glasgow 4": "snp", "Highlands and Islands 1": "libdems", "Highlands and Islands 2": "libdems", "Highlands and Islands 3": "snp", "Highlands and Islands 4": "snp", "Glasgow List 1": "reform", "Glasgow List 2": "conservative", "Glasgow List 3": "snp", "Glasgow List 4": "labour", "Glasgow List 5": "reform", "Glasgow List 6": "labour", "Glasgow List 7": "snp", "Highlands and Islands List 1": "scottishgreens", "Highlands and Islands List 2": "reform", "Highlands and Islands List 3": "reform", "Highlands and Islands List 4": "reform", "Highlands and Islands List 5": "scottishgreens", "Highlands and Islands List 6": "labour", "Highlands and Islands List 7": "labour"}
+    }
+  }
+}

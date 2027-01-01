@@ -22,7 +22,7 @@ import pytest
 from flask import Flask, Response
 from sqlalchemy import select, text
 
-from console.forms import FIRST_WESTMINSTER_RUN, DateRangeForm
+from console.forms import DateRangeForm
 from console.paths import (
     EXPORT_ELECTION_SCRIPT,
     REPO_ROOT,
@@ -31,14 +31,16 @@ from console.paths import (
 )
 from console.sections import WESTMINSTER_MAP_NAME
 from console.shared.model_job import MODEL_TIMEOUT_SECONDS
-from console.westminster import range_run
-from console.westminster.range_run import (
+from console.shared.range_run import (
+    RangePreview,
     TrackerBreak,
-    build_preview,
+    build_preview as build_shared_preview,
     duration_text,
     failed_dates_summary,
-    range_timeout_seconds,
+    model_command,
 )
+from console.westminster import range_run
+from console.westminster.range_run import FIRST_WESTMINSTER_RUN, WESTMINSTER_RANGE
 from core.db import Database
 from core.schema import Election, ElectionType
 from models.support import trends
@@ -47,7 +49,7 @@ from models.support.io import OutputPublicationError
 from models.support.persistence import output_dates, westminster_uns_scope
 from models.support.uncertainty import load_uncertainty_config
 from models.westminster import run_uns_model
-from models.westminster.poll_average import load_poll_average_config
+from models.westminster.run_uns_model import load_westminster_poll_average_config
 from tests.console_fixtures import (
     RecordingRunner,
     flashes,
@@ -130,6 +132,10 @@ def _dates(db: Database, world: WestminsterWorld) -> set[date]:
 
 def _form(start: str, end: str, **extra: Any) -> DateRangeForm:
     return DateRangeForm.model_validate({"start_date": start, "end_date": end, **extra})
+
+
+def build_preview(db: Database, form: DateRangeForm) -> RangePreview:
+    return build_shared_preview(db, form, WESTMINSTER_RANGE)
 
 
 def _open_preview(app: Flask, **query: str) -> tuple[str, str]:
@@ -357,7 +363,7 @@ class TestPreviewCounts:
         forbid_call(
             monkeypatch, "models.westminster.run_uns_model.run_simulation", "nothing"
         )
-        forbid_call(monkeypatch, "console.westminster.range_run.jobs.start_job", "-")
+        forbid_call(monkeypatch, "console.shared.range_run.jobs.start_job", "-")
 
         def files() -> dict[str, bytes]:
             return {
@@ -469,8 +475,12 @@ class TestTrackerBreak:
         self, db: Database, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         # Dates from 2025-03-05 are within 42 days of it, so get a shorter half-life.
-        near = replace(load_poll_average_config(), polling_day=date(2025, 4, 15))
-        monkeypatch.setattr(range_run, "load_poll_average_config", lambda: near)
+        near = replace(
+            load_westminster_poll_average_config(), polling_day=date(2025, 4, 15)
+        )
+        monkeypatch.setattr(
+            range_run, "load_westminster_poll_average_config", lambda: near
+        )
 
         preview = build_preview(db, _form(*RANGE.values()))
 
@@ -558,7 +568,7 @@ class TestRun:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         form = _form(*RANGE.values(), lookback_days="30", half_life_days="7.0")
-        command = range_run.model_command(form, dry_run=True)
+        command = model_command(UNS_MODEL_SCRIPT, form, dry_run=True)
         monkeypatch.setattr(sys, "argv", command[1:])
 
         args = run_uns_model.parse_args()
@@ -572,7 +582,7 @@ class TestRun:
     def test_a_window_of_zero_days_is_passed_on(self) -> None:
         form = _form(*RANGE.values(), lookback_days="0")
 
-        command = range_run.model_command(form, dry_run=False)
+        command = model_command(UNS_MODEL_SCRIPT, form, dry_run=False)
 
         assert command[-2:] == ["--lookback-days", "0"]
 
@@ -753,11 +763,13 @@ class TestRun:
 
     def test_the_time_limit_grows_with_the_range(self) -> None:
         assert MODEL_TIMEOUT_SECONDS == 1800
-        assert range_timeout_seconds(1) > MODEL_TIMEOUT_SECONDS
+        assert WESTMINSTER_RANGE.pace.timeout_seconds(1) > MODEL_TIMEOUT_SECONDS
         for days in (1, 30, 901):
             # At least three times the slowest date measured.
-            assert range_timeout_seconds(days) >= 3 * 33 * days
-            assert range_timeout_seconds(days + 1) > range_timeout_seconds(days)
+            assert WESTMINSTER_RANGE.pace.timeout_seconds(days) >= 3 * 33 * days
+            assert WESTMINSTER_RANGE.pace.timeout_seconds(
+                days + 1
+            ) > WESTMINSTER_RANGE.pace.timeout_seconds(days)
 
 
 class TestFailedDates:

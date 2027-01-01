@@ -14,20 +14,18 @@ from __future__ import annotations
 
 import dataclasses
 import itertools
-import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 
 from flask import Blueprint, render_template
-from sqlalchemy import select
 
 from console.db import get_db
-from console.sections import WESTMINSTER_MAP_NAME
+from console.shared.uncertainty.display import fmt
+from console.shared.uncertainty.routes import stored_status
 from console.westminster.uncertainty.export_preview import ExportPreview, export_preview
+from console.westminster.uncertainty.runs import WESTMINSTER_UNCERTAINTY
 from core.db import Database
-from core.schema import Map
 from models.support import (
     calibration as calibration_module,
     uncertainty as uncertainty_module,
@@ -40,12 +38,7 @@ from models.support.calibration import (
     load_calibration_report,
 )
 from models.support.monte_carlo import config_hash
-from models.support.persistence import (
-    UncertaintyStatus,
-    UncertaintyStoreError,
-    uncertainty_status,
-    westminster_uns_scope,
-)
+from models.support.persistence import UncertaintyStoreError
 from models.support.public_uncertainty import PublicUncertaintyError
 from models.support.uncertainty import (
     UncertaintyConfig,
@@ -55,39 +48,6 @@ from models.support.uncertainty import (
 from models.westminster import westminster_validation
 
 bp = Blueprint("uncertainty", __name__)
-
-
-def fmt(value: object, spec: str = ".2f") -> str:
-    """Format a report number, or "-" for anything that is not one.
-
-    The report is a file; a hand-edited or truncated value must not stop the
-    page rendering.
-    """
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return "-"
-    if not math.isfinite(value):
-        return "-"
-    result = format(value, spec)
-    # A value that rounds to zero reads as "0.00", never "-0.00".
-    if result.startswith("-") and float(result) == 0:
-        return result.removeprefix("-")
-    return result
-
-
-def round_display(value: object) -> object:
-    """Round nested diagnostic values for display without changing stored data."""
-    if isinstance(value, float):
-        return (round(value, 2) or 0.0) if math.isfinite(value) else "-"
-    if isinstance(value, dict):
-        return {key: round_display(item) for key, item in value.items()}
-    if isinstance(value, list | tuple):
-        return [round_display(item) for item in value]
-    return value
-
-
-# Registered by call rather than decorator: Flask's decorator is untyped, which
-# strict mypy rejects.
-bp.add_app_template_filter(round_display, "round_display")
 
 
 @dataclass(frozen=True, slots=True)
@@ -296,30 +256,6 @@ def exclusion_pivot(
     ]
 
 
-def status_line(status: UncertaintyStatus | None) -> str:
-    """Describe what the UNS model has stored, for the hub.
-
-    Args:
-        status: The scope's status, or None when the table is absent.
-
-    Returns:
-        One sentence, e.g. "3 runs have stored uncertainty; full detail on:
-        UNS 2026-10-14", or "...; no run holds full detail" when none does
-        (none stored yet, or the detailed run was deleted).
-    """
-    if status is None:
-        return (
-            "Stored uncertainty: table not migrated yet "
-            "(rebuild the database; the retired migration is "
-            "archive/migrate_add_model_uncertainty.py)."
-        )
-    count = status.stored_runs
-    runs = "1 run has" if count == 1 else f"{count} runs have"
-    if status.detail_run is None:
-        return f"{runs} stored uncertainty; no run holds full detail"
-    return f"{runs} stored uncertainty; full detail on: {status.detail_run.name}"
-
-
 def published_export(db: Database) -> tuple[ExportPreview | None, str | None]:
     """The hub's "Published export" panel: the preview, or why there is none.
 
@@ -341,20 +277,10 @@ def uncertainty_hub() -> str:
     """GET /westminster/uncertainty — Stored-run status and each view's link."""
     db = get_db()
     preview, preview_error = published_export(db)
-    with db.session() as session:
-        map_id = session.execute(
-            select(Map.id).where(Map.name == WESTMINSTER_MAP_NAME)
-        ).scalar_one_or_none()
-    if map_id is None:
-        stored = f"No {WESTMINSTER_MAP_NAME} map in the database."
-    else:
-        status = uncertainty_status(
-            Path(db.config.database_path), westminster_uns_scope(map_id)
-        )
-        stored = status_line(status)
     return render_template(
         "uncertainty_hub.html",
-        stored=stored,
+        pages=WESTMINSTER_UNCERTAINTY,
+        stored=stored_status(db, WESTMINSTER_UNCERTAINTY),
         preview=preview,
         preview_error=preview_error,
     )
@@ -387,6 +313,7 @@ def uncertainty_calibration() -> str:
     pooled: Mapping[str, Any] = {} if report is None else report["swing"]["pooled"]
     return render_template(
         "uncertainty_calibration.html",
+        pages=WESTMINSTER_UNCERTAINTY,
         config_path=config_path,
         config_present=config_path.exists(),
         config_error=config_error,
@@ -426,6 +353,7 @@ def uncertainty_validation() -> str:
             config_error = str(exc)
     return render_template(
         "uncertainty_validation.html",
+        pages=WESTMINSTER_UNCERTAINTY,
         report=report,
         error=error,
         config_error=config_error,

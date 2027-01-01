@@ -2,10 +2,11 @@
 
 Westminster, Holyrood and each US chamber list, inspect and delete their
 model-output elections through the same four routes, differing only in URL
-prefix, endpoint names, election type and wording. A section describes itself
+prefix, endpoint names, election type and wording, and in the detail page: what
+builds it (``build_detail``), its template (``detail_template``) and the
+uncertainty pages it links to (``uncertainty``). A section describes itself
 with an :class:`OutputsSpec` and :func:`register_outputs_routes` adds the
-routes to its blueprint. The shared ``model_outputs.html`` and
-``model_output_detail.html`` templates build URLs from the endpoint names the
+routes to its blueprint. The templates build URLs from the endpoint names the
 routes pass in, so each spec carries its own set.
 """
 
@@ -14,19 +15,34 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any, Protocol
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from werkzeug.wrappers import Response
 
-from console.sections import SECTIONS_BY_SLUG, Capability
 from console.shared.model_outputs import (
     build_output_detail_context,
     build_outputs_context,
     delete_model_output,
     delete_selected_model_outputs,
 )
+from console.shared.uncertainty.pages import UncertaintyPages
 from core.db import Database
 from core.schema import ElectionType
+
+
+class DetailBuilder(Protocol):
+    """What builds a detail page: :func:`build_output_detail_context` or its like."""
+
+    def __call__(
+        self,
+        db: Database,
+        *,
+        election_id: int,
+        election_type: ElectionType,
+        baseline_types: list[ElectionType],
+        page: int,
+    ) -> dict[str, Any] | None: ...
 
 
 @dataclass(frozen=True)
@@ -49,10 +65,12 @@ class OutputsSpec:
         heading: Heading of the list page.
         message_prefix: Leading words of flash messages (``""``,
             ``"Holyrood "``, ``"US House "``), placed before "model output".
-        section_slug: Slug in :data:`console.sections.SECTIONS_BY_SLUG` whose
-            uncertainty capability controls the detail page's links.
         trend_cache_path: Returns the shipped trend JSON for the list charts.
         get_db: Returns the database handle.
+        uncertainty: The section's uncertainty pages, which the detail page links to,
+            or None without them.
+        build_detail: Builds the detail page's context.
+        detail_template: The detail page.
     """
 
     url_prefix: str
@@ -64,9 +82,11 @@ class OutputsSpec:
     baseline_types: tuple[ElectionType, ...]
     heading: str
     message_prefix: str
-    section_slug: str
     trend_cache_path: Callable[[], Path]
     get_db: Callable[[], Database]
+    uncertainty: UncertaintyPages | None = None
+    build_detail: DetailBuilder = build_output_detail_context
+    detail_template: str = "model_output_detail.html"
 
 
 def register_outputs_routes(bp: Blueprint, spec: OutputsSpec) -> None:
@@ -113,7 +133,7 @@ def register_outputs_routes(bp: Blueprint, spec: OutputsSpec) -> None:
             page (int, optional): Page of the seat list (default 1, 50 per page).
         """
         page = request.args.get("page", default=1, type=int) or 1
-        context = build_output_detail_context(
+        context = spec.build_detail(
             spec.get_db(),
             election_id=election_id,
             election_type=spec.election_type,
@@ -124,11 +144,9 @@ def register_outputs_routes(bp: Blueprint, spec: OutputsSpec) -> None:
             flash(f"{noun[:1].upper()}{noun[1:]} #{election_id} not found.")
             return redirect(url_for(outputs_endpoint))
         return render_template(
-            "model_output_detail.html",
+            spec.detail_template,
             **context,
-            show_uncertainty_links=SECTIONS_BY_SLUG[spec.section_slug].has(
-                Capability.UNCERTAINTY
-            ),
+            uncertainty=spec.uncertainty,
             outputs_endpoint=outputs_endpoint,
             detail_endpoint=detail_endpoint,
         )

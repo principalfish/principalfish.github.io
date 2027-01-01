@@ -1,3 +1,13 @@
-<form method="post" action="{{ url_for('holyrood.holyrood_import_polls') }}" class="inline-form button-form">
+<form method="post" action="{{ url_for('holyrood.holyrood_import_polls') }}" class="form button-form"
+  onsubmit="return (event.submitter && event.submitter.name === 'preview') || !this.remove_unlisted.checked || confirm('Delete the stored polls the page no longer lists? Preview shows which they are.');">
+  <label class="checkbox">
+    <input type="checkbox" name="refresh" />
+    Update stored polls that differ from the page
+  </label>
+  <label class="checkbox">
+    <input type="checkbox" name="remove_unlisted" />
+    Delete stored polls the page no longer lists
+  </label>
   <button type="submit" class="button primary button-block">Import Scottish Polls</button>
+  <button type="submit" name="preview" value="1" class="button button-block">Preview Scottish poll import</button>
 </form>

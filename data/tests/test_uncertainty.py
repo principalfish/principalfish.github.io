@@ -161,6 +161,24 @@ class TestLoadUncertaintyConfig:
     def test_missing_file_gives_the_defaults(self, tmp_path: Path) -> None:
         assert load_uncertainty_config(tmp_path / "absent.json") == DEFAULTS
 
+    def test_a_required_file_that_is_missing_raises(self, tmp_path: Path) -> None:
+        with pytest.raises(UncertaintyConfigError, match="settings file not found"):
+            load_uncertainty_config(tmp_path / "absent.json", required=True)
+
+    def test_a_required_file_must_hold_every_setting(self, tmp_path: Path) -> None:
+        settings = dataclasses.asdict(DEFAULTS)
+        path = tmp_path / "uncertainty_config.json"
+        path.write_text(json.dumps(settings), encoding="utf-8")
+        assert load_uncertainty_config(path, required=True) == DEFAULTS
+
+        del settings["majority_threshold"]
+        path.write_text(json.dumps(settings), encoding="utf-8")
+
+        with pytest.raises(
+            UncertaintyConfigError, match="lacks settings: majority_threshold$"
+        ):
+            load_uncertainty_config(path, required=True)
+
     def test_round_trips_every_setting(self, tmp_path: Path) -> None:
         expected = UncertaintyConfig(**NON_DEFAULT_SETTINGS)  # type: ignore[arg-type]
         path = tmp_path / "uncertainty_config.json"

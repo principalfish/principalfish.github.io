@@ -19,7 +19,7 @@ import sqlite3
 from collections.abc import Iterable, Iterator, Mapping
 from contextlib import closing, contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from pathlib import Path
 
@@ -153,6 +153,11 @@ def westminster_uns_scope(map_id: int) -> OutputScope:
     return OutputScope("model_uns", map_id, "UNS")
 
 
+def holyrood_uns_scope(map_id: int) -> OutputScope:
+    """Return the Holyrood UNS model's output scope on ``map_id``."""
+    return OutputScope("holyrood_uns", map_id, "Holyrood UNS")
+
+
 def scoped_elections(
     conn: sqlite3.Connection, scope: OutputScope
 ) -> list[tuple[int, date]]:
@@ -193,15 +198,32 @@ def latest_scoped_run(
     return latest_run(scoped_elections(conn, scope))
 
 
-def latest_saved_run(sqlite_path: Path, scope: OutputScope) -> tuple[int, date] | None:
+def latest_saved_run(
+    sqlite_path: Path, scope: OutputScope, *, any_map: bool = False
+) -> tuple[int, date] | None:
     """Open ``sqlite_path`` and return the scope's latest dated run, or None.
 
     None also when the file does not exist (it is never created).
+
+    Args:
+        sqlite_path: The database file.
+        scope: The model and map whose runs count.
+        any_map: Count the model's runs on every map, not only the scope's.
     """
     if not sqlite_path.exists():
         return None
     with closing(sqlite3.connect(sqlite_path)) as conn:
-        return latest_scoped_run(conn, scope)
+        if not any_map:
+            return latest_scoped_run(conn, scope)
+        maps = conn.execute(
+            "SELECT DISTINCT map_id FROM elections WHERE type = ?",
+            (scope.election_type,),
+        ).fetchall()
+        return latest_run(
+            run
+            for (map_id,) in maps
+            for run in scoped_elections(conn, replace(scope, map_id=map_id))
+        )
 
 
 def _delete_range(

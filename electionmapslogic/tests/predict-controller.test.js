@@ -242,10 +242,11 @@ describe("ensurePredictSimulation", () => {
     expect(fetchJson).not.toHaveBeenCalled();
   });
 
-  it("fetches, parses, and returns the anchor election baseSeats", async () => {
+  it("fetches, parses, and returns the anchor election baseSeats, with no swings when it has none", async () => {
     configureAnchor("p_ok");
     fetchJson.mockResolvedValue(oneSeatResults);
-    const seats = await ensurePredictSimulation("p_ok");
+    const { seats, swings } = await ensurePredictSimulation("p_ok");
+    expect(swings).toBeNull();
     expect(seats).toHaveLength(1);
     expect(seats[0].winner).toBe("snp");
     expect(fetchJson).toHaveBeenCalledWith("data/results/r.json");
@@ -731,5 +732,129 @@ describe("activatePredictView Senate baseline overrides (2028 class 3)", () => {
     configureSenate("p_overridebadid", [{ seat: "Ohio", class: 3, baselineElectionId: "missing" }]);
     await runActivate();
     expect(fetchJson).not.toHaveBeenCalled();
+  });
+});
+
+describe("Holyrood's Predict page (shipped shell)", () => {
+  const { holyrood } = JSON.parse(
+    readFileSync(new URL("../../electionmaps/data/map-modes-shell.json", import.meta.url), "utf8"),
+  ).parliamentFeatures;
+  // One constituency and one list seat, with the parties' votes on each ballot.
+  const resultsOf = (constituency, list) => ({
+    seats: [
+      { n: "Glasgow A", r: "glasgow", w: "snp", p: Object.entries(constituency) },
+      { n: "Glasgow List 1", r: "glasgow", w: "labour", p: Object.entries(list) },
+    ],
+  });
+  const baseline = resultsOf({ snp: 600, labour: 400 }, { snp: 500, labour: 450, reform: 50 });
+  const forecast = resultsOf({ snp: 450, labour: 550 }, { snp: 300, labour: 400, reform: 300 });
+  let alert;
+
+  /** Opens the page, with an optional shared payload, and returns its action handlers. */
+  async function openPage(payload = "") {
+    vi.stubGlobal("window", {
+      alert,
+      location: { search: payload ? `?predict=${payload}` : "", pathname: "/electionmaps/" },
+      history: { replaceState: vi.fn() },
+    });
+    await activatePredictView();
+    return setPredictActionHandlers.mock.calls.at(-1)[0];
+  }
+
+  beforeEach(() => {
+    alert = vi.fn();
+    fetchJson.mockReset();
+    fetchJson.mockResolvedValue(forecast);
+    manifest.init({
+      parliamentFeatures: { holyrood },
+      elections: [
+        { id: "current-holyrood-prediction", mapId: 12, parliament: "holyrood", model: true },
+        { id: "2026-holyrood", mapId: 12, parliament: "holyrood" },
+      ],
+      files: {
+        elections: {
+          mapsById: { 12: "maps/m.topo.json" },
+          electionsById: { "current-holyrood-prediction": "results/forecast.json" },
+        },
+      },
+    });
+    state.currentParliament = "holyrood";
+    state.view = "predict";
+    state.currentElection = manifest.getElectionFromId("2026-holyrood");
+    state.comparisonElectionData = new ElectionData(baseline);
+    state.currentRegionLabelsByKey = new Map([["glasgow", "Glasgow"]]);
+    vi.spyOn(state, "setupMapData").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    state.predictModel = null;
+  });
+
+  it("is enabled, and starts from the 2026 result", () => {
+    expect(getPredictBaseElection()).toMatchObject({ id: "2026-holyrood" });
+    expect(state.view).toBe("predict");
+    expect(parliamentHasForecast("holyrood")).toBe(true);
+  });
+
+  it('"Use current forecast" loads both tabs', async () => {
+    const { apply } = await openPage();
+    await apply();
+
+    const model = state.predictModel;
+    const shares = (tab) => {
+      model.setActiveTab(tab);
+      return ["snp", "labour", "reform"].map((party) => model.getShare("glasgow", party));
+    };
+    expect(shares("constituency")).toEqual([45, 55, 0]);
+    expect(shares("list")).toEqual([30, 40, 30]);
+    expect(state.electionData.currentSeats[0].winner).toBe("labour");
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  it('"Use current forecast" projects from the swings the file carries', async () => {
+    const swings = {
+      constituency: { glasgow: { snp: -30, labour: 5, reform: 2 } },
+      list: { glasgow: { snp: -10, labour: 0, reform: 20 } },
+    };
+    fetchJson.mockResolvedValue({ ...forecast, swings });
+    // The loaded forecast is kept by parliament, so this one needs its own key.
+    manifest.parliamentFeatures.holyrood_swings = holyrood;
+    state.currentParliament = "holyrood_swings";
+    const { apply } = await openPage();
+    await apply();
+
+    const [constituency, list] = state.predictModel.ballots;
+    expect(state.predictModel.buildSwings(constituency).get("glasgow").get("snp")).toBe(-30);
+    expect(state.predictModel.buildSwings(list).get("glasgow").get("reform")).toBe(20);
+    expect(state.electionData.currentSeats[0].winner).toBe("labour");
+  });
+
+  it("opens a shared link on the tab it was shared from", async () => {
+    await openPage();
+    state.predictModel.setActiveTab("list");
+    const payload = state.predictModel.serialize();
+    await openPage(payload);
+
+    expect(state.predictModel.activeTab).toBe("list");
+  });
+
+  it.each([
+    ["constituency", "Glasgow (Constituency)"],
+    ["list", "Glasgow (List)"],
+  ])("refuses to submit a region over 100%% on the %s ballot", async (tab, label) => {
+    const { submit } = await openPage();
+    const model = state.predictModel;
+    model.setAggregateExpanded(true);
+    model.setActiveTab(tab);
+    model.setShare("glasgow", "snp", 90);
+    // The other tab is open when the reader submits.
+    model.setActiveTab(tab === "list" ? "constituency" : "list");
+    const shown = state.electionData;
+    submit();
+
+    expect(alert).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(label));
+    expect(state.electionData).toBe(shown);
   });
 });

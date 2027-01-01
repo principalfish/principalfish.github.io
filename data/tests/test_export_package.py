@@ -37,6 +37,7 @@ MODULES = sorted(
 )
 BARE_NAMES = [
     "export_elections",
+    "forecast_swings",
     "legacy",
     "manifest",
     "naming",

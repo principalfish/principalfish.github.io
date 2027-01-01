@@ -1,0 +1,241 @@
+{
+  "description": "Made-up Holyrood constituencies and regional list seats, whole-point swings for each ballot, and the result project_constituency_seats and project_list_seats give with the committed uncertainty_config.json. Each region's constituency baseline is the sum of its seats here, and others take the leftover swing. winners are in list seat order as the forecast numbers them; baselineWinners are deliberately not in D'Hondt order.",
+  "swings": {
+    "constituency": {
+      "glasgow": {
+        "snp": -14,
+        "labour": -2,
+        "conservative": -1,
+        "scottishgreens": 3,
+        "reform": 13
+      },
+      "highlandsandislands": {
+        "snp": -3,
+        "labour": 4,
+        "conservative": -8,
+        "libdems": -3,
+        "reform": 9
+      }
+    },
+    "list": {
+      "glasgow": {
+        "snp": -10,
+        "labour": -3,
+        "conservative": -4,
+        "libdems": -3,
+        "scottishgreens": 6,
+        "reform": 13
+      },
+      "highlandsandislands": {
+        "snp": -2,
+        "labour": 3,
+        "conservative": -12,
+        "libdems": 1,
+        "reform": 11
+      }
+    }
+  },
+  "constituencies": [
+    {
+      "seat": "Glasgow strong SNP",
+      "region": "glasgow",
+      "votes": {
+        "snp": 19800,
+        "labour": 9100,
+        "conservative": 2100,
+        "libdems": 900,
+        "scottishgreens": 1600,
+        "others": 700
+      },
+      "projected": {
+        "snp": 13749,
+        "labour": 8967,
+        "conservative": 1879,
+        "libdems": 959,
+        "scottishgreens": 2798,
+        "others": 1110,
+        "reform": 4737
+      }
+    },
+    {
+      "seat": "Glasgow marginal",
+      "region": "glasgow",
+      "votes": {
+        "snp": 14200,
+        "labour": 13600,
+        "conservative": 2600,
+        "libdems": 1200,
+        "scottishgreens": 2400,
+        "others": 500
+      },
+      "projected": {
+        "snp": 9158,
+        "labour": 13018,
+        "conservative": 2276,
+        "libdems": 1210,
+        "scottishgreens": 3464,
+        "others": 852,
+        "reform": 4522
+      }
+    },
+    {
+      "seat": "Glasgow weak SNP",
+      "region": "glasgow",
+      "votes": {
+        "snp": 5200,
+        "labour": 21500,
+        "conservative": 3900,
+        "libdems": 1500,
+        "scottishgreens": 900
+      },
+      "projected": {
+        "snp": 2775,
+        "labour": 19433,
+        "conservative": 3322,
+        "libdems": 1399,
+        "scottishgreens": 1762,
+        "reform": 4000,
+        "others": 308
+      }
+    },
+    {
+      "seat": "Highlands strong Conservative",
+      "region": "highlandsandislands",
+      "votes": {
+        "snp": 13100,
+        "labour": 2300,
+        "conservative": 17400,
+        "libdems": 2600,
+        "reform": 1500,
+        "others": 900
+      },
+      "projected": {
+        "snp": 12501,
+        "labour": 3983,
+        "conservative": 13241,
+        "libdems": 1619,
+        "reform": 5121,
+        "others": 1335
+      }
+    },
+    {
+      "seat": "Highlands weak SNP",
+      "region": "highlandsandislands",
+      "votes": {
+        "snp": 300,
+        "labour": 1100,
+        "conservative": 1900,
+        "libdems": 15800,
+        "reform": 600,
+        "others": 1200
+      },
+      "projected": {
+        "labour": 1853,
+        "conservative": 948,
+        "libdems": 14376,
+        "reform": 2375,
+        "others": 1349
+      }
+    },
+    {
+      "seat": "Highlands strong SNP",
+      "region": "highlandsandislands",
+      "votes": {
+        "snp": 21600,
+        "labour": 4200,
+        "conservative": 5100,
+        "libdems": 3300,
+        "reform": 1900,
+        "others": 400
+      },
+      "projected": {
+        "snp": 19954,
+        "labour": 5508,
+        "conservative": 3035,
+        "libdems": 2213,
+        "reform": 5046,
+        "others": 744
+      }
+    }
+  ],
+  "lists": [
+    {
+      "region": "glasgow",
+      "name": "Glasgow",
+      "votes": {
+        "snp": 41300,
+        "labour": 32600,
+        "conservative": 10900,
+        "libdems": 2700,
+        "scottishgreens": 11800,
+        "others": 4100
+      },
+      "baselineWinners": [
+        "conservative",
+        "labour",
+        "labour",
+        "scottishgreens",
+        "snp",
+        "snp",
+        "snp"
+      ],
+      "projected": {
+        "snp": 30840,
+        "labour": 29384,
+        "conservative": 6738,
+        "scottishgreens": 17934,
+        "others": 5114,
+        "reform": 13390
+      },
+      "winners": [
+        "scottishgreens",
+        "snp",
+        "reform",
+        "snp",
+        "labour",
+        "scottishgreens",
+        "snp"
+      ]
+    },
+    {
+      "region": "highlandsandislands",
+      "name": "Highlands and Islands",
+      "votes": {
+        "snp": 38700,
+        "labour": 11900,
+        "conservative": 24600,
+        "libdems": 13800,
+        "scottishgreens": 7600,
+        "reform": 3900,
+        "others": 2800
+      },
+      "baselineWinners": [
+        "conservative",
+        "conservative",
+        "labour",
+        "snp",
+        "snp",
+        "snp",
+        "snp"
+      ],
+      "projected": {
+        "snp": 36634,
+        "labour": 14999,
+        "conservative": 12204,
+        "libdems": 14833,
+        "scottishgreens": 7600,
+        "reform": 15263,
+        "others": 1767
+      },
+      "winners": [
+        "snp",
+        "reform",
+        "labour",
+        "snp",
+        "snp",
+        "reform",
+        "scottishgreens"
+      ]
+    }
+  ]
+}

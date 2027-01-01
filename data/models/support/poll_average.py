@@ -1,4 +1,4 @@
-"""How the Westminster poll average weighs polls by age and by pollster.
+"""How the UK poll averages, Westminster's and Holyrood's, weigh their polls.
 
 - **Age:** a poll's weight halves every half-life. The half-life is constant until a
   known polling day is near, then falls in a straight line, so that the average follows
@@ -6,7 +6,8 @@
 - **Pollster:** no pollster has more than a set share of an average's weight, so one
   that publishes often cannot set it alone.
 
-The settings are in ``poll_average_config.json``.
+Each parliament has its own settings, in the ``poll_average_config.json`` beside its
+model. There is no default file: a caller always says whose settings it wants.
 """
 
 from __future__ import annotations
@@ -14,15 +15,14 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-from collections.abc import Hashable, Mapping
+from collections import defaultdict
+from collections.abc import Callable, Hashable, Mapping, Sequence
 from dataclasses import asdict, dataclass, fields
 from datetime import date, timedelta
 from pathlib import Path
 
 from models.support.cli import validate_day_count, validate_half_life
 from models.support.polling import candidate_since
-
-POLL_AVERAGE_CONFIG_PATH = Path(__file__).with_name("poll_average_config.json")
 
 
 class PollAverageConfigError(ValueError):
@@ -46,7 +46,8 @@ class PollAverageConfig:
             1 switches the limit off.
         pollster_share_headroom: With too few pollsters to share the weight under that
             limit, the limit is this divided by their number.
-        polling_day: The next general election, or None while its date is not known.
+        polling_day: The next election to this parliament, or None while its date is
+            not known.
     """
 
     half_life_days: float
@@ -90,21 +91,19 @@ class PollAverageConfig:
         return asdict(self) | {"polling_day": None if day is None else day.isoformat()}
 
 
-def load_poll_average_config(path: Path | None = None) -> PollAverageConfig:
-    """Load the poll average settings.
+def load_poll_average_config(config_path: Path) -> PollAverageConfig:
+    """Load one parliament's poll average settings.
 
     The file must give every :class:`PollAverageConfig` field and nothing else, so that
     the values are written in one place only.
 
     Args:
-        path: The JSON file; :data:`POLL_AVERAGE_CONFIG_PATH` (read at call time) when
-            None.
+        config_path: The parliament's JSON file.
 
     Raises:
         PollAverageConfigError: The file cannot be read, is not a JSON object with
             exactly those keys, or holds a value of the wrong type or range.
     """
-    config_path = POLL_AVERAGE_CONFIG_PATH if path is None else path
     try:
         data = json.loads(config_path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as err:
@@ -211,6 +210,13 @@ def averaging_for(
         else validate_day_count(window_days, "polling window")
     )
     return half_life, window
+
+
+def automatic_window_days(
+    config: PollAverageConfig, half_life_days: float | None
+) -> Callable[[date], int]:
+    """The settings' polling window for a date, given any explicit half-life."""
+    return lambda as_of: averaging_for(as_of, config, half_life_days=half_life_days)[1]
 
 
 @dataclass(frozen=True, slots=True)
@@ -338,3 +344,24 @@ def cap_pollster_weights[PollsterKey: Hashable](
             key: weight * scale for key, weight in rest.items()
         }
     return capped
+
+
+def limited_poll_weights[PollsterKey: Hashable](
+    polls: Sequence[tuple[PollsterKey, float]], config: PollAverageConfig
+) -> list[float]:
+    """Each poll's weight in an average once no pollster is over the limit.
+
+    A pollster's polls keep their weights relative to each other.
+
+    Args:
+        polls: Each poll's pollster and positive weight.
+        config: The settings that hold the limit.
+    """
+    by_pollster: dict[PollsterKey, float] = defaultdict(float)
+    for pollster, weight in polls:
+        by_pollster[pollster] += weight
+    limited = cap_pollster_weights(by_pollster, config)
+    return [
+        weight * (limited[pollster] / by_pollster[pollster])
+        for pollster, weight in polls
+    ]

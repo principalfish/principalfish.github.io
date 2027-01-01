@@ -7,6 +7,7 @@ from flask import Blueprint
 from console.db import get_db
 from console.paths import UNS_TREND_CACHE_JSON
 from console.shared.outputs_routes import OutputsSpec, register_outputs_routes
+from console.westminster.uncertainty.runs import WESTMINSTER_UNCERTAINTY
 from core.schema import ElectionType
 
 WESTMINSTER_BASELINE_TYPES = (ElectionType.uk_general, ElectionType.by_election)
@@ -21,7 +22,7 @@ WESTMINSTER_OUTPUTS = OutputsSpec(
     baseline_types=WESTMINSTER_BASELINE_TYPES,
     heading="Westminster Model Outputs",
     message_prefix="",
-    section_slug="westminster",
+    uncertainty=WESTMINSTER_UNCERTAINTY,
     # Looked up per request, so a patched module global is honoured.
     trend_cache_path=lambda: UNS_TREND_CACHE_JSON,
     get_db=lambda: get_db(),

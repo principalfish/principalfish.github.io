@@ -7,12 +7,15 @@
       Computes a prediction for every date from the start to the end, using the polls up to that
       date. The next page shows what would be overwritten. Nothing runs until you choose to there.
     </p>
-    <form method="get" action="{{ url_for('range_run.preview') }}" class="form">
+    {%- if spec.form_note %}
+    <p>{{ spec.form_note }}</p>
+    {%- endif %}
+    <form method="get" action="{{ url_for(blueprint ~ '.preview') }}" class="form">
       <label for="start_date">First date <span class="arg-flag">(--start-date)</span></label>
-      <input id="start_date" type="date" name="start_date" value="{{ form_values.start_date }}" min="{{ earliest }}" max="{{ today }}" required>
+      <input id="start_date" type="date" name="start_date" value="{{ form_values.start_date }}" min="{{ earliest or '' }}" max="{{ today }}" required>
 
       <label for="end_date">Last date <span class="arg-flag">(--end-date)</span></label>
-      <input id="end_date" type="date" name="end_date" value="{{ form_values.end_date }}" min="{{ earliest }}" max="{{ today }}" required>
+      <input id="end_date" type="date" name="end_date" value="{{ form_values.end_date }}" min="{{ earliest or '' }}" max="{{ today }}" required>
 
       {{ select_field(lookback.name, "Days of polls to use for each date. A number here is used for every date.", lookback.flag, lookback.options, form_values[lookback.name], lookback.required) }}
       {{ select_field(half_life.name, "Days over which a poll's weight halves. A number here is used for every date, and an automatic window follows it.", half_life.flag, half_life.options, form_values[half_life.name], half_life.required) }}

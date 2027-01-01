@@ -1,7 +1,8 @@
 from pathlib import Path
+from typing import Self
 
 from dotenv import load_dotenv
-from pydantic import Field, computed_field
+from pydantic import Field, computed_field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Load .env from the repo root: two levels above this file's directory
@@ -32,6 +33,27 @@ class DatabaseConfig(BaseSettings):
         default="/home/philiph/dbs/simulations/westminster-latest.npz",
         validation_alias="SIMULATIONS_PATH",
     )
+    holyrood_simulations_path: str = Field(
+        default="/home/philiph/dbs/simulations/holyrood-latest.npz",
+        validation_alias="HOLYROOD_SIMULATIONS_PATH",
+    )
+
+    @model_validator(mode="after")
+    def _simulation_files_differ(self) -> Self:
+        """Keep each parliament's runs from replacing the other's raw simulations.
+
+        Checked here, so that neither model can start with one file for both.
+
+        Raises:
+            ValueError: The two settings lead to one file, by a link or by name.
+        """
+        westminster = Path(self.simulations_path).resolve()
+        if westminster == Path(self.holyrood_simulations_path).resolve():
+            raise ValueError(
+                "SIMULATIONS_PATH and HOLYROOD_SIMULATIONS_PATH must be different "
+                f"files, but both are {westminster}"
+            )
+        return self
 
     @computed_field  # type: ignore[prop-decorator]
     @property

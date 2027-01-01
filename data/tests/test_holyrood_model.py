@@ -7,21 +7,25 @@ import inspect
 import json
 import sqlite3
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
+from collections.abc import Collection
 from contextlib import closing
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import numpy as np
 import pytest
 
 from core.db import Database, ensure_elections_sqlite_schema
 from core.schema import Election, ElectionType, Party, Region
+from export.uncertainty import link_uncertainty_payload
 from models.holyrood import run_holyrood_uns_model as hmod
 from models.holyrood.run_holyrood_uns_model import (
-    _DEFAULT_HALF_LIFE_DAYS,
+    LIST_SEATS_PER_REGION,
+    HolyroodPollsError,
     HolyroodSimulationConfig,
     SeatRef,
     _election_name,
@@ -38,8 +42,13 @@ from models.holyrood.run_holyrood_uns_model import (
     dhondt_allocate_ordered,
     existing_trend_dates,
     group_list_seats_by_region,
+    load_holyrood_poll_average_config,
+    load_holyrood_uncertainty_config,
+    load_seat_refs,
     persist_projection,
     project_constituency_seats,
+    project_list_seats,
+    regional_constituency_shares,
     reset_existing_model_outputs,
     resolve_poll_shares,
     run_holyrood_projection,
@@ -49,8 +58,36 @@ from models.holyrood.run_holyrood_uns_model import (
     write_result_json,
 )
 from models.support.io import OutputPublicationError
-from models.support.polling import PollAggregation
+from models.support.poll_average import PollAverageConfigError
+from models.support.swing import (
+    fall_fraction,
+    proportional_fraction,
+    proportional_swing,
+    share_after_swing,
+)
+from models.support.uncertainty import UncertaintyConfig, UncertaintyConfigError
+from tests.data_guard import REPO_ROOT
 from tests.uk_fixtures import HolyroodWorld, add_poll_with_rows, seed_holyrood_world
+
+# The committed settings, read as a run reads them: a missing file fails every test here.
+SETTINGS = load_holyrood_uncertainty_config()
+RULE_OFF = replace(SETTINGS, proportional_fall_start=1.0, proportional_fall_full=2.0)
+POLL_AVERAGE = load_holyrood_poll_average_config()
+# For tests of age and pollster weights alone, with too few pollsters for the limit.
+NO_LIMIT = replace(POLL_AVERAGE, max_pollster_share=1.0)
+# The date of the baseline election that ``seed_holyrood_world`` adds.
+LAST_ELECTION = date(2026, 5, 7)
+
+
+def _config(**changes: Any) -> HolyroodSimulationConfig:
+    """A config for 2026-06-01 with May's polls, unless *changes* say otherwise."""
+    values: dict[str, Any] = {
+        "as_of_date": date(2026, 6, 1),
+        "since_date": date(2026, 5, 1),
+        "half_life_days": 30.0,
+    }
+    return HolyroodSimulationConfig(**(values | changes))
+
 
 # ── dhondt_allocate_ordered ───────────────────────────────────────────────────
 
@@ -138,8 +175,33 @@ class TestDhondtAllocateOrdered:
         )
         assert winners == []
 
+    def test_an_ineligible_party_wins_nothing_however_many_votes_it_has(self) -> None:
+        votes = {1: 900.0, 2: 600.0, 9: 5000.0}
+
+        winners = dhondt_allocate_ordered(votes, {}, 3, ineligible_party_ids={9})
+
+        assert winners == [1, 2, 1]
+        assert votes[9] == 5000.0
+
 
 # ── project_constituency_seats ────────────────────────────────────────────────
+
+
+def _project_constituencies(
+    seat_votes: dict[int, dict[int, float]],
+    swing_by_region_party: dict[int, dict[int, float]],
+    region_by_seat_id: dict[int, int | None],
+    *,
+    others_party_ids: Collection[int] = (),
+    config: UncertaintyConfig = SETTINGS,
+) -> list[dict[str, Any]]:
+    return project_constituency_seats(
+        seat_votes,
+        swing_by_region_party,
+        region_by_seat_id,
+        others_party_ids=others_party_ids,
+        config=config,
+    )
 
 
 class TestProjectConstituencySeats:
@@ -151,7 +213,7 @@ class TestProjectConstituencySeats:
             101: {1: 20000, 2: 15000, 3: 5000},  # party 1 wins
             102: {1: 10000, 2: 25000, 3: 8000},  # party 2 wins
         }
-        projected = project_constituency_seats(seat_votes, {}, {101: 10, 102: 20})
+        projected = _project_constituencies(seat_votes, {}, {101: 10, 102: 20})
         elected = {
             row["seat_id"]: row["party_id"] for row in projected if row["elected"]
         }
@@ -166,7 +228,7 @@ class TestProjectConstituencySeats:
         # Give party 2 a +10 pp swing — should flip to party 2
         swing = {999: {2: 10.0}}  # region 999
         region_by_seat_id: dict[int, int | None] = {101: 999}
-        projected = project_constituency_seats(seat_votes, swing, region_by_seat_id)
+        projected = _project_constituencies(seat_votes, swing, region_by_seat_id)
         elected = {
             row["seat_id"]: row["party_id"] for row in projected if row["elected"]
         }
@@ -176,7 +238,7 @@ class TestProjectConstituencySeats:
         """A party with a huge negative swing cannot go below zero share."""
         seat_votes: dict[int, dict[int, float]] = {101: {1: 100, 2: 50}}
         swing = {10: {1: -200.0}}  # far below zero
-        projected = project_constituency_seats(seat_votes, swing, {101: 10})
+        projected = _project_constituencies(seat_votes, swing, {101: 10})
         votes_for_1 = next(
             r["vote_total"]
             for r in projected
@@ -185,11 +247,314 @@ class TestProjectConstituencySeats:
         assert votes_for_1 == pytest.approx(0.0)
 
     def test_empty_seat_votes_produces_no_output(self) -> None:
-        assert project_constituency_seats({}, {}, {}) == []
+        assert _project_constituencies({}, {}, {}) == []
 
     def test_seat_with_zero_total_skipped(self) -> None:
         seat_votes: dict[int, dict[int, float]] = {101: {1: 0, 2: 0}}
-        assert project_constituency_seats(seat_votes, {}, {101: 1}) == []
+        assert _project_constituencies(seat_votes, {}, {101: 1}) == []
+
+
+# Two equal seats where party 1 has 40% and 10%, so 25% of the region, and party 9 has
+# 10% in one of them.
+RULE_SEATS: dict[int, dict[int, float]] = {
+    101: {1: 40.0, 2: 50.0, 9: 10.0},
+    102: {1: 10.0, 2: 90.0},
+}
+RULE_REGIONS: dict[int, int | None] = {101: 7, 102: 7}
+
+
+def _rule_votes(
+    swing: dict[int, float], config: UncertaintyConfig = SETTINGS
+) -> dict[tuple[int, int], float]:
+    """Votes by seat and party in RULE_SEATS after *swing*; party 9 is "Others"."""
+    rows = _project_constituencies(
+        RULE_SEATS, {7: swing}, RULE_REGIONS, others_party_ids={9}, config=config
+    )
+    return {(row["seat_id"], row["party_id"]): row["vote_total"] for row in rows}
+
+
+def _scaled(share: float, rest: float) -> float:
+    """*share* once it and the other parties' *rest* are scaled to sum to 100."""
+    return 100.0 * share / (share + rest)
+
+
+class TestConstituencySwingRule:
+    """Large falls are shared out by strength; everything else is flat."""
+
+    @pytest.mark.parametrize(
+        ("swing", "strong", "weak"),
+        [
+            pytest.param(-2.0, 38.0, 8.0, id="small-fall-flat"),
+            # 25% of the regional share is lost: half-way between the two rules.
+            pytest.param(-6.25, 40.0 - 8.125, 10.0 - 4.375, id="middling-fall-blended"),
+            # Half is lost, so each seat loses half.
+            pytest.param(-12.5, 20.0, 5.0, id="large-fall-proportional"),
+            pytest.param(12.5, 52.5, 22.5, id="rise-flat"),
+        ],
+    )
+    def test_a_seat_moves_as_the_shared_rule_says(
+        self, swing: float, strong: float, weak: float
+    ) -> None:
+        votes = _rule_votes({1: swing})
+
+        assert votes[101, 1] == pytest.approx(_scaled(strong, 60.0))
+        assert votes[102, 1] == pytest.approx(_scaled(weak, 90.0))
+        region = np.array([25.0])
+        fraction = proportional_fraction(
+            fall_fraction(np.array([True]), region, np.array([swing])),
+            SETTINGS.proportional_fall_start,
+            SETTINGS.proportional_fall_full,
+        ).item()
+        for seat, share in ((101, 40.0), (102, 10.0)):
+            shared_rule = share_after_swing(
+                share, swing, proportional_swing(share, 25.0, swing), fraction
+            )
+            assert votes[seat, 1] == pytest.approx(_scaled(shared_rule, 100.0 - share))
+
+    def test_each_region_has_its_own_baseline(self) -> None:
+        """The same swing is a small fall in one region and a large one in another."""
+        votes: dict[int, dict[int, float]] = {
+            101: {1: 60.0, 2: 40.0},
+            102: {1: 20.0, 2: 80.0},
+            201: {1: 10.0, 2: 90.0},
+            202: {1: 6.0, 2: 94.0},
+        }
+        regions: dict[int, int | None] = {101: 1, 102: 1, 201: 2, 202: 2}
+        swing = {1: -4.0}
+
+        rows = _project_constituencies(votes, {1: swing, 2: swing}, regions)
+
+        # Region 1 loses 4 of 40 points: flat. Region 2 loses half of 8: halved.
+        assert [row["vote_total"] for row in rows if row["party_id"] == 1] == (
+            pytest.approx(
+                [
+                    _scaled(56.0, 40.0),
+                    _scaled(16.0, 80.0),
+                    _scaled(5.0, 90.0),
+                    _scaled(3.0, 94.0),
+                ]
+            )
+        )
+
+    def test_the_regional_baseline_is_weighted_by_votes(self) -> None:
+        # 400 of 1,000 and 10 of 100 votes: 37.27% of the region, not 25%.
+        votes: dict[int, dict[int, float]] = {
+            101: {1: 400.0, 2: 600.0},
+            102: {1: 10.0, 2: 90.0},
+        }
+
+        rows = _project_constituencies(votes, {7: {1: -20.0}}, RULE_REGIONS)
+
+        share = 41000.0 / 1100.0
+        assert rows[0]["vote_total"] == pytest.approx(
+            10 * _scaled(40.0 * (1 - 20.0 / share), 60.0)
+        )
+
+    def test_a_seat_without_a_region_takes_no_part_in_the_swing(self) -> None:
+        # Counted in region 7, seat 103 would lift party 1 from 25% to 55% of it.
+        votes = {**RULE_SEATS, 103: {1: 170.0, 2: 30.0}}
+        regions = {**RULE_REGIONS, 103: None}
+
+        rows = _project_constituencies(
+            votes, {7: {1: -6.25}}, regions, others_party_ids={9}
+        )
+
+        projected = {(r["seat_id"], r["party_id"]): r["vote_total"] for r in rows}
+        assert projected.pop((103, 1)) == pytest.approx(170.0)
+        assert projected.pop((103, 2)) == pytest.approx(30.0)
+        assert projected == pytest.approx(_rule_votes({1: -6.25}))
+        assert regional_constituency_shares(votes, regions) == {
+            7: pytest.approx({1: 25.0, 2: 70.0, 9: 5.0})
+        }
+
+    def test_others_always_moves_flat(self) -> None:
+        # 5% of the region: losing 4 points would leave a named party 2% here.
+        votes = _rule_votes({9: -4.0})
+
+        assert votes[101, 9] == pytest.approx(_scaled(6.0, 90.0))
+
+    def test_a_party_new_to_the_region_gains_the_full_swing(self) -> None:
+        votes = _rule_votes({5: 8.0})
+
+        assert votes[101, 5] == pytest.approx(_scaled(8.0, 100.0))
+        assert votes[102, 5] == pytest.approx(_scaled(8.0, 100.0))
+
+    @pytest.mark.parametrize("swing", [-2.0, -6.25, -9.0, 12.5])
+    def test_the_rule_switched_off_is_flat(self, swing: float) -> None:
+        votes = _rule_votes({1: swing}, RULE_OFF)
+
+        assert votes[101, 1] == pytest.approx(_scaled(40.0 + swing, 60.0))
+        assert votes[102, 1] == pytest.approx(_scaled(10.0 + swing, 90.0))
+
+    def test_a_seat_left_with_no_votes_keeps_its_baseline(self) -> None:
+        rows = _project_constituencies(
+            {101: {1: 60.0, 2: 40.0}}, {7: {1: -90.0, 2: -90.0}}, {101: 7}
+        )
+
+        assert [(r["party_id"], r["vote_total"], r["elected"]) for r in rows] == [
+            (1, 60.0, True),
+            (2, 40.0, False),
+        ]
+
+
+# ── project_list_seats ────────────────────────────────────────────────────────
+
+
+class TestProjectListSeats:
+    """Regional list projection: a flat swing, then D'Hondt."""
+
+    def _project(
+        self, votes: dict[int, float], swing: dict[int, float]
+    ) -> tuple[list[int], dict[int, float]]:
+        """The winners in seat order, and the votes every list seat records."""
+        rows = project_list_seats(
+            {7: votes},
+            {},
+            {7: [SeatRef(seat, 7, f"Region List {seat}") for seat in (1, 2, 3)]},
+            {7: swing},
+            others_party_ids={9},
+        )
+        seats: dict[int, dict[int, float]] = defaultdict(dict)
+        for row in rows:
+            seats[row["seat_id"]][row["party_id"]] = row["vote_total"]
+        assert seats[1] == seats[2] == seats[3]
+        return [row["party_id"] for row in rows if row["elected"]], seats[1]
+
+    def test_others_wins_no_seat_but_keeps_its_votes(self) -> None:
+        winners, votes = self._project({1: 30.0, 2: 20.0, 9: 50.0}, {})
+
+        assert winners == [1, 2, 1]
+        assert votes == pytest.approx({1: 30.0, 2: 20.0, 9: 50.0})
+
+    def test_the_whole_region_moves_by_the_swing(self) -> None:
+        """Even a fall that would be proportional in a seat."""
+        _, votes = self._project({1: 60.0, 2: 40.0}, {1: -30.0, 2: 30.0})
+
+        assert votes == pytest.approx({1: 30.0, 2: 70.0})
+
+    def test_a_new_party_can_win_a_seat(self) -> None:
+        winners, votes = self._project({1: 60.0, 2: 40.0}, {1: -25.0, 5: 25.0})
+
+        assert votes == pytest.approx({1: 35.0, 2: 40.0, 5: 25.0})
+        assert winners == [2, 1, 5]
+
+
+# ── The 2026 result ───────────────────────────────────────────────────────────
+
+INPUTS_DIR = REPO_ROOT / "data" / "inputs" / "holyrood"
+
+
+def test_no_swing_reproduces_the_2026_result() -> None:
+    """The published 2026 votes elect the published 2026 members in every region."""
+    constituencies = _read_json(INPUTS_DIR / "holyrood-2026.json")
+    regions = _read_json(INPUTS_DIR / "holyrood-2026-list.json")
+    region_of = _read_json(INPUTS_DIR / "constituency_regions.json")["12"]["seats"]
+    region_ids = {name: number for number, name in enumerate(regions, start=1)}
+    seat_ids = {name: number for number, name in enumerate(constituencies, start=1)}
+    keys = sorted({key for region in regions.values() for key in region["regionVotes"]})
+    party_ids = {key: number for number, key in enumerate(keys, start=1)}
+    region_by_seat_id: dict[int, int | None] = {
+        seat_ids[name]: region_ids[region_of[name]] for name in constituencies
+    }
+    others = {party_ids["others"]}
+
+    const_rows = _project_constituencies(
+        {
+            seat_ids[name]: {
+                party_ids[key]: float(party["total"])
+                for key, party in seat["partyInfo"].items()
+            }
+            for name, seat in constituencies.items()
+        },
+        {},
+        region_by_seat_id,
+        others_party_ids=others,
+    )
+    list_rows = project_list_seats(
+        {
+            region_ids[name]: {
+                party_ids[key]: float(votes)
+                for key, votes in region["regionVotes"].items()
+            }
+            for name, region in regions.items()
+        },
+        collect_constituency_wins(const_rows, region_by_seat_id),
+        {
+            region_id: [
+                SeatRef(1000 * region_id + number, region_id, f"{name} List {number}")
+                for number in range(1, LIST_SEATS_PER_REGION + 1)
+            ]
+            for name, region_id in region_ids.items()
+        },
+        {},
+        others_party_ids=others,
+    )
+
+    winners = {
+        row["seat_id"]: keys[row["party_id"] - 1]
+        for row in const_rows
+        if row["elected"]
+    }
+    assert winners == {
+        seat_ids[name]: seat["seatInfo"]["current"]
+        for name, seat in constituencies.items()
+    }
+    list_winners: dict[int, Counter[str]] = defaultdict(Counter)
+    for row in list_rows:
+        if row["elected"]:
+            list_winners[row["seat_id"] // 1000][keys[row["party_id"] - 1]] += 1
+    assert len(regions) == 8
+    for name, region_id in region_ids.items():
+        assert dict(list_winners[region_id]) == regions[name]["seats"], name
+
+
+# ── Settings file ─────────────────────────────────────────────────────────────
+
+
+class TestHolyroodSettings:
+    """Holyrood's own settings file, without which nothing runs."""
+
+    def test_the_committed_file_is_westminsters_with_a_holyrood_majority(self) -> None:
+        models = REPO_ROOT / "data" / "models"
+        westminster = _read_json(models / "westminster" / "uncertainty_config.json")
+
+        assert _read_json(models / "holyrood" / "uncertainty_config.json") == {
+            **westminster,
+            "majority_threshold": 65,
+        }
+        assert SETTINGS.majority_threshold == 65
+
+    @pytest.mark.parametrize("problem", ["missing", "incomplete"])
+    def test_a_run_without_the_settings_is_an_error(
+        self,
+        db: Database,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        problem: str,
+    ) -> None:
+        world = seed_holyrood_world(db)
+        _seed_scenario_polls(db, world, constituency=True, list_ballot=True)
+        path = tmp_path / "uncertainty_config.json"
+        message = "settings file not found"
+        if problem == "incomplete":
+            path.write_text('{"proportional_fall_start": 0.1}', encoding="utf-8")
+            message = "lacks settings: .*majority_threshold"
+        monkeypatch.setattr(hmod, "HOLYROOD_UNCERTAINTY_CONFIG_PATH", path)
+
+        with pytest.raises(UncertaintyConfigError, match=message):
+            run_holyrood_simulation(db, _simulation_config(world))
+        # Not one failure a day, as an error inside the range would be.
+        with pytest.raises(UncertaintyConfigError, match=message):
+            run_retrospective(
+                db,
+                _retro_args(
+                    election_name=world.constituency_election_name,
+                    dry_run=True,
+                    continue_on_error=True,
+                ),
+            )
+        with pytest.raises(UncertaintyConfigError, match=message):
+            _run_main(monkeypatch, db, "--dry-run", *_baseline_argv(world))
 
 
 # ── collect_constituency_wins ─────────────────────────────────────────────────
@@ -422,7 +787,14 @@ def _fetch(
     the plain (pollster-weighted) mean unless a test sets its own half-life.
     """
     result = collect_holyrood_poll_shares(
-        db, world.map_id, suffix, _POLL_AS_OF, _POLL_SINCE, half_life_days
+        db,
+        world.map_id,
+        suffix,
+        _POLL_AS_OF,
+        _POLL_SINCE,
+        half_life_days,
+        last_election=LAST_ELECTION,
+        poll_average=NO_LIMIT,
     )
     latest = result.latest
     return (
@@ -512,7 +884,14 @@ class TestCollectHolyroodPollShares:
             )
 
         result = hmod.collect_holyrood_poll_shares(
-            db, world.map_id, suffix, _POLL_AS_OF, _POLL_SINCE, 7.0
+            db,
+            world.map_id,
+            suffix,
+            _POLL_AS_OF,
+            _POLL_SINCE,
+            7.0,
+            last_election=LAST_ELECTION,
+            poll_average=NO_LIMIT,
         )
 
         assert result.averages == {party: 0.0}
@@ -968,7 +1347,7 @@ class TestRunHolyroodProjection:
         """Zero swing: constituency projections match the baseline election winners."""
         _, const_e, p1, p2, _p3, _reg_a, _reg_b = self._build_scenario(db)
 
-        cfg = HolyroodSimulationConfig(
+        cfg = _config(
             constituency_election_name=const_e.name,
             swing_by_region_party={},
             dry_run=True,
@@ -988,7 +1367,7 @@ class TestRunHolyroodProjection:
         """Zero swing: total list seats allocated equals expected count."""
         _, const_e, _p1, _p2, _p3, _, _ = self._build_scenario(db)
 
-        cfg = HolyroodSimulationConfig(
+        cfg = _config(
             constituency_election_name=const_e.name,
             swing_by_region_party={},
             dry_run=True,
@@ -1010,7 +1389,7 @@ class TestRunHolyroodProjection:
         """
         _, const_e, p1, p2, p3, _, _ = self._build_scenario(db)
 
-        cfg = HolyroodSimulationConfig(
+        cfg = _config(
             constituency_election_name=const_e.name,
             swing_by_region_party={},
             dry_run=True,
@@ -1032,7 +1411,7 @@ class TestRunHolyroodProjection:
         """Seat summary contains correct constituency + list totals per party."""
         _, const_e, _p1, _p2, _p3, _, _ = self._build_scenario(db)
 
-        cfg = HolyroodSimulationConfig(
+        cfg = _config(
             constituency_election_name=const_e.name,
             swing_by_region_party={},
             dry_run=True,
@@ -1053,27 +1432,90 @@ class TestRunHolyroodProjection:
         assert con_data["constituency"] == 0
         assert con_data["list"] == 2
 
+    def test_the_run_takes_the_rule_from_its_settings(self, db: Database) -> None:
+        _, const_e, p1, _p2, _p3, reg_a, _reg_b = self._build_scenario(db)
+
+        def votes(uncertainty: UncertaintyConfig | None) -> list[float]:
+            # Party 1 loses 20 of its 50 points in region A.
+            cfg = _config(
+                constituency_election_name=const_e.name,
+                swing_by_region_party={reg_a.id: {p1.id: -20.0}},
+                uncertainty=uncertainty,
+            )
+            rows, _, _ = run_holyrood_projection(db, cfg)
+            return [row["vote_total"] for row in rows if row["party_id"] == p1.id][:2]
+
+        assert sorted(votes(None)) == pytest.approx(
+            # Two fifths of 33.3% and of 66.7% lost, at 30,000 votes a seat.
+            [300 * _scaled(20.0, 200.0 / 3), 300 * _scaled(40.0, 100.0 / 3)]
+        )
+        assert sorted(votes(SETTINGS)) == sorted(votes(None))
+        assert sorted(votes(RULE_OFF)) == pytest.approx(
+            [
+                300 * _scaled(100.0 / 3 - 20.0, 200.0 / 3),
+                300 * _scaled(200.0 / 3 - 20.0, 100.0 / 3),
+            ]
+        )
+
+    def test_others_moves_flat_in_the_constituencies_of_a_run(
+        self, db: Database
+    ) -> None:
+        """Even a fall that a named party would lose in proportion."""
+        world = seed_holyrood_world(db)
+        others = world.party_ids["Others"]
+        seat_name, seat_id = next(iter(world.constituency_seat_ids.items()))
+        region_id = next(
+            seat.region_id
+            for seat in load_seat_refs(db, world.map_id)
+            if seat.seat_name == seat_name
+        )
+        assert region_id is not None
+        # 25% of the seat's 40,000 votes and 14.3% of the region's 70,000.
+        db.add_vote(
+            world.constituency_election_id,
+            seat_id,
+            party_id=others,
+            vote_total=10000.0,
+        )
+        cfg = _config(
+            constituency_election_name=world.constituency_election_name,
+            swing_by_region_party={region_id: {others: -10.0}},
+        )
+
+        rows, _, _ = run_holyrood_projection(db, cfg)
+
+        votes = {(r["seat_id"], r["party_id"]): r["vote_total"] for r in rows}
+        # Flat leaves 15% of the seat; in proportion, 7.5% would be left.
+        assert votes[seat_id, others] == pytest.approx(400 * _scaled(15.0, 75.0))
+
+    def test_others_holds_no_list_seat_in_a_run(self, db: Database) -> None:
+        """The run finds "Others" by its name."""
+        world = seed_holyrood_world(db)
+        others = world.party_ids["Others"]
+        cfg = _config(
+            constituency_election_name=world.constituency_election_name,
+            list_swing_by_region_party={
+                region_id: {others: 100.0} for region_id in world.region_ids.values()
+            },
+        )
+
+        _, list_rows, summary = run_holyrood_projection(db, cfg)
+
+        # Half of the 2,400 regional votes, more than any party.
+        assert {r["vote_total"] for r in list_rows if r["party_id"] == others} == {
+            1200.0
+        }
+        assert "Others" not in summary
+        assert sum(row["elected"] for row in list_rows) == len(world.list_seat_ids)
+
     def test_missing_election_raises(self, db: Database) -> None:
         """ValueError raised if the named election does not exist."""
-        cfg = HolyroodSimulationConfig(
+        cfg = _config(
             constituency_election_name="No Such Election",
             dry_run=True,
         )
         with pytest.raises(ValueError, match="Constituency election not found"):
             run_holyrood_projection(db, cfg)
-
-
-# ── Parameter defaults ────────────────────────────────────────────────────────
-
-
-class TestParameterDefaults:
-    """Guard the Holyrood defaults that were aligned to Westminster/US."""
-
-    def test_default_half_life_is_30(self) -> None:
-        assert _DEFAULT_HALF_LIFE_DAYS == 30.0
-
-    def test_config_default_half_life_is_30(self) -> None:
-        assert HolyroodSimulationConfig().half_life_days == 30.0
 
 
 # ── constituency_national_vote_shares ─────────────────────────────────────────
@@ -1113,7 +1555,7 @@ class TestPersistProjection:
         map_id, const_e, p1, p2, p3, _, _ = TestRunHolyroodProjection()._build_scenario(
             db
         )
-        cfg = HolyroodSimulationConfig(
+        cfg = _config(
             constituency_election_name=const_e.name,
             swing_by_region_party={},
             dry_run=True,
@@ -1230,7 +1672,7 @@ class TestDatesToRunForCfg:
     """Gap-fill date selection for single-date runs."""
 
     def test_dry_run_returns_only_as_of(self) -> None:
-        cfg = HolyroodSimulationConfig(as_of_date=date(2026, 7, 5), dry_run=True)
+        cfg = _config(as_of_date=date(2026, 7, 5), dry_run=True)
         assert dates_to_run_for_cfg(cfg, map_id=1) == [date(2026, 7, 5)]
 
     def test_fills_calendar_gap(self, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1238,7 +1680,7 @@ class TestDatesToRunForCfg:
         monkeypatch.setattr(
             hmod, "existing_trend_dates", lambda *_a, **_k: {date(2026, 7, 1)}
         )
-        cfg = HolyroodSimulationConfig(as_of_date=date(2026, 7, 4), dry_run=False)
+        cfg = _config(as_of_date=date(2026, 7, 4), dry_run=False)
         assert dates_to_run_for_cfg(cfg, map_id=1) == [
             date(2026, 7, 2),
             date(2026, 7, 3),
@@ -1252,14 +1694,14 @@ class TestDatesToRunForCfg:
             "existing_trend_dates",
             lambda *_a, **_k: {date(2026, 7, 3), date(2026, 7, 4)},
         )
-        cfg = HolyroodSimulationConfig(as_of_date=date(2026, 7, 4), dry_run=False)
+        cfg = _config(as_of_date=date(2026, 7, 4), dry_run=False)
         assert dates_to_run_for_cfg(cfg, map_id=1) == [date(2026, 7, 4)]
 
     def test_no_prior_dates_returns_as_of(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setattr(hmod, "existing_trend_dates", lambda *_a, **_k: set())
-        cfg = HolyroodSimulationConfig(as_of_date=date(2026, 7, 4), dry_run=False)
+        cfg = _config(as_of_date=date(2026, 7, 4), dry_run=False)
         assert dates_to_run_for_cfg(cfg, map_id=1) == [date(2026, 7, 4)]
 
 
@@ -1488,6 +1930,9 @@ def _retro_args(**overrides: object) -> argparse.Namespace:
         "progress_every": 25,
         "dry_run": True,
         "election_name": "2021 Test Holyrood Election",
+        "simulations": 50,
+        "no_uncertainty": True,
+        "no_raw_sims": True,
     }
     base.update(overrides)
     return argparse.Namespace(**base)
@@ -1650,18 +2095,21 @@ class TestParseArgs:
             "output": None,
             "no_output": False,
             "poll_shares": None,
-            "half_life_days": 30.0,
+            "half_life_days": None,
             "dry_run": False,
             "as_of_days_back": 0,
-            "since_days_back": 30,
+            "since_days_back": None,
             "as_of_date": None,
             "since_date": None,
             "start_date": None,
             "end_date": None,
-            "lookback_days": 365,
+            "lookback_days": None,
             "reset_existing": True,
             "continue_on_error": False,
             "progress_every": 25,
+            "simulations": None,
+            "no_uncertainty": False,
+            "no_raw_sims": False,
         }
 
     def test_every_flag_is_parsed(self, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1695,6 +2143,10 @@ class TestParseArgs:
             "--continue-on-error",
             "--progress-every",
             "5",
+            "--simulations",
+            "200",
+            "--no-uncertainty",
+            "--no-raw-sims",
         )
 
         assert vars(args) == {
@@ -1714,6 +2166,9 @@ class TestParseArgs:
             "reset_existing": False,
             "continue_on_error": True,
             "progress_every": 5,
+            "simulations": 200,
+            "no_uncertainty": True,
+            "no_raw_sims": True,
         }
 
 
@@ -1752,12 +2207,15 @@ class TestBuildConfigFromArgs:
             since_date=date(2026, 5, 1),
             half_life_days=14.0,
             dry_run=True,
+            uncertainty=SETTINGS,
+            simulate=True,
         )
 
     @pytest.mark.parametrize(
         ("argv", "as_of_date", "since_date"),
         [
-            ([], date(2026, 6, 15), date(2026, 5, 16)),
+            # Neither given: a year, from the settings file.
+            ([], date(2026, 6, 15), date(2025, 6, 15)),
             (
                 ["--as-of-days-back", "2", "--since-days-back", "10"],
                 date(2026, 6, 13),
@@ -1786,6 +2244,10 @@ class TestBuildConfigFromArgs:
             since_date=since_date,
             half_life_days=30.0,
             dry_run=False,
+            uncertainty=SETTINGS,
+            simulate=True,
+            is_half_life_explicit=False,
+            is_window_explicit=bool(argv),
         )
 
     def test_since_after_as_of_raises(self, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1859,14 +2321,16 @@ def _touch_configured_database() -> Path:
     return configured
 
 
-def _seed_holyrood_polls(db: Database, world: HolyroodWorld) -> None:
-    """One constituency and one list poll, both ending on 2026-05-30."""
+def _seed_holyrood_polls(
+    db: Database, world: HolyroodWorld, fieldwork_end: date = date(2026, 5, 30)
+) -> None:
+    """One constituency and one list poll, both ending on *fieldwork_end*."""
     parties = world.party_ids
     add_poll_with_rows(
         db,
         map_id=world.map_id,
         pollster_identifier="test_holyrood",
-        fieldwork_end=date(2026, 5, 30),
+        fieldwork_end=fieldwork_end,
         national={
             parties["Scottish National Party"]: 40.0,
             parties["Labour"]: 35.0,
@@ -1877,7 +2341,7 @@ def _seed_holyrood_polls(db: Database, world: HolyroodWorld) -> None:
         db,
         map_id=world.map_id,
         pollster_identifier="test_holyrood_list",
-        fieldwork_end=date(2026, 5, 30),
+        fieldwork_end=fieldwork_end,
         national={
             parties["Scottish National Party"]: 35.0,
             parties["Labour"]: 30.0,
@@ -2019,7 +2483,7 @@ class TestDatabasePathAtCallTime:
         )
         world = seed_holyrood_world(db)
         _persist_stale_run(db, world, date(2026, 6, 1))
-        cfg = HolyroodSimulationConfig(as_of_date=date(2026, 6, 3), dry_run=False)
+        cfg = _config(as_of_date=date(2026, 6, 3), dry_run=False)
 
         assert dates_to_run_for_cfg(cfg, database_file(db), map_id=world.map_id) == [
             date(2026, 6, 2),
@@ -2042,7 +2506,7 @@ class TestDatabasePathAtCallTime:
         _seed_holyrood_polls(db, world)
         # A stale run for the same date, which the simulation must replace.
         _persist_stale_run(db, world, date(2026, 6, 1))
-        cfg = HolyroodSimulationConfig(
+        cfg = _config(
             constituency_election_name=world.constituency_election_name,
             as_of_date=date(2026, 6, 1),
             since_date=date(2026, 5, 1),
@@ -2111,6 +2575,7 @@ class TestDatabasePathAtCallTime:
         monkeypatch.setattr(hmod, "_DEFAULT_OUTPUT", output)
         monkeypatch.setattr(hmod, "_DEFAULT_META_OUTPUT", meta_output)
         world = seed_holyrood_world(db)
+        _seed_holyrood_polls(db, world, date(2026, 5, 28))
         _seed_holyrood_polls(db, world)
         _persist_stale_run(db, world, date(2026, 5, 28))
         monkeypatch.setattr(
@@ -2143,13 +2608,11 @@ class TestDatabasePathAtCallTime:
 #
 # Seat outcomes on the seeded world, with one poll per ballot:
 #
-# - zero swing: SNP 2 constituency + 4 list, Labour 2 + 0, Conservative 0 + 2;
 # - constituency poll only (SNP 70, Labour 30 against a 50/50 baseline): SNP
 #   takes all 4 constituencies; the list falls back to the same swing, giving
 #   SNP 4 and Conservative 2;
-# - list poll only (SNP 20, Labour 65, Conservative 15): constituencies as the
-#   baseline, and Labour takes all 6 list seats;
-# - both polls: SNP 4 constituencies, Labour 6 list seats.
+# - both polls (list: SNP 20, Labour 65, Conservative 15): SNP 4 constituencies,
+#   Labour 6 list seats.
 
 _CONSTITUENCY_SHARES = {"Scottish National Party": 70.0, "Labour": 30.0}
 _LIST_SHARES = {"Scottish National Party": 20.0, "Labour": 65.0, "Conservative": 15.0}
@@ -2157,18 +2620,9 @@ _SIM_AS_OF = date(2026, 6, 1)
 _SIM_SINCE = date(2026, 5, 1)
 _POLL_END = date(2026, 5, 30)
 
-_ZERO_SWING_SEATS = {
-    "Scottish National Party": {"constituency": 2, "list": 4, "total": 6},
-    "Labour": {"constituency": 2, "list": 0, "total": 2},
-    "Conservative": {"constituency": 0, "list": 2, "total": 2},
-}
 _CONSTITUENCY_ONLY_SEATS = {
     "Scottish National Party": {"constituency": 4, "list": 4, "total": 8},
     "Conservative": {"constituency": 0, "list": 2, "total": 2},
-}
-_LIST_ONLY_SEATS = {
-    "Scottish National Party": {"constituency": 2, "list": 0, "total": 2},
-    "Labour": {"constituency": 2, "list": 6, "total": 8},
 }
 _BOTH_BALLOTS_SEATS = {
     "Scottish National Party": {"constituency": 4, "list": 0, "total": 4},
@@ -2241,17 +2695,48 @@ def _seed_scenario_polls(
         )
 
 
+# Polls that share each region's three list seats out as Conservative, Labour,
+# Conservative, and the parties that hold List 1 to 3 at the last election.
+_REORDERED_LIST_SHARES = {
+    "Scottish National Party": 15.0,
+    "Labour": 40.0,
+    "Conservative": 45.0,
+}
+_LIST_WINNERS_IN_ORDER_WON = ("Conservative", "Labour", "Conservative")
+_LIST_HOLDERS = ("Labour", "Scottish National Party", "Conservative")
+# Labour and the Conservatives keep theirs; the Conservatives gain the SNP's.
+_LIST_WINNERS_BY_SEAT = ("Labour", "Conservative", "Conservative")
+
+
+def _seed_reordered_list_seats(db: Database, world: HolyroodWorld) -> None:
+    """Set the list seats' holders, and add polls whose winners are numbered anew."""
+    _seed_scenario_polls(db, world, constituency=True, list_ballot=False)
+    _add_holyrood_poll(
+        db, world, "scenario_holyrood_list", _POLL_END, _REORDERED_LIST_SHARES
+    )
+    with closing(sqlite3.connect(db.config.database_path)) as conn:
+        for name, seat_id in world.list_seat_ids.items():
+            holder = _LIST_HOLDERS[int(name[-1]) - 1]
+            cursor = conn.execute(
+                "UPDATE votes SET elected = 1 "
+                "WHERE election_id = ? AND seat_id = ? AND party_id = ?",
+                (world.list_election_id, seat_id, world.party_ids[holder]),
+            )
+            assert cursor.rowcount == 1
+        conn.commit()
+
+
 def _simulation_config(
     world: HolyroodWorld,
     *,
     dry_run: bool = True,
-    since_date: date | None = _SIM_SINCE,
 ) -> HolyroodSimulationConfig:
     """A single-date config for ``_SIM_AS_OF`` on the seeded world."""
     return HolyroodSimulationConfig(
         constituency_election_name=world.constituency_election_name,
         as_of_date=_SIM_AS_OF,
-        since_date=since_date,
+        since_date=_SIM_SINCE,
+        half_life_days=30.0,
         dry_run=dry_run,
     )
 
@@ -2311,7 +2796,7 @@ class TestRunHolyroodSimulation:
         for election, seat in [(baseline, const_seat), (list_baseline, list_seat)]:
             db.add_vote(election.id, seat.id, party_id=first.id, vote_total=5.4)
             db.add_vote(election.id, seat.id, party_id=second.id, vote_total=5.49)
-        cfg = HolyroodSimulationConfig(
+        cfg = _config(
             constituency_election_name=baseline.name,
             as_of_date=_SIM_AS_OF,
             since_date=_SIM_SINCE,
@@ -2324,7 +2809,8 @@ class TestRunHolyroodSimulation:
         assert next(row for row in raw_const if row["elected"])["party_id"] == second.id
         assert next(row for row in raw_list if row["elected"])["party_id"] == first.id
 
-        output = run_holyrood_simulation(db, cfg)
+        # No shares given by hand is no swing, and needs no polls.
+        output = run_holyrood_simulation(db, cfg, {})
 
         recorded = output.const_projected + output.list_projected
         assert output.seat_summary == raw_seats
@@ -2344,8 +2830,8 @@ class TestRunHolyroodSimulation:
         )
         trend = _read_json(outputs.trend)[0]["parties"]
         assert trend == {
-            str(first.id): {"s": 1, "v": 50.0},
-            str(second.id): {"s": 1, "v": 50.0},
+            str(first.id): {"s": 1, "v": 50.0, "lv": 50.0},
+            str(second.id): {"s": 1, "v": 50.0, "lv": 50.0},
         }
         payload = build_result_payload(
             output.const_projected,
@@ -2368,9 +2854,7 @@ class TestRunHolyroodSimulation:
     ) -> None:
         _guard_writes(tmp_path, monkeypatch, only_the_test_database)
         seed_holyrood_world(db)
-        cfg = HolyroodSimulationConfig(
-            constituency_election_name="Nope", as_of_date=_SIM_AS_OF
-        )
+        cfg = _config(constituency_election_name="Nope", as_of_date=_SIM_AS_OF)
 
         with pytest.raises(ValueError, match="^Baseline election not found: 'Nope'$"):
             run_holyrood_simulation(db, cfg)
@@ -2428,6 +2912,10 @@ class TestRunHolyroodSimulation:
         else:
             suffix = "_holyrood_list" if ballot == "list" else "_holyrood"
             _add_holyrood_poll(db, world, f"partial{suffix}", _POLL_END, shares)
+            if ballot == "list":
+                # As the baseline, so that only the list moves.
+                level = {"Scottish National Party": 50.0, "Labour": 50.0}
+                _add_holyrood_poll(db, world, "level_holyrood", _POLL_END, level)
         cfg = _simulation_config(world)
 
         output = run_holyrood_simulation(db, cfg, manual)
@@ -2452,15 +2940,8 @@ class TestRunHolyroodSimulation:
         ]
         assert labour_votes
         if explicit_zero:
-            if ballot == "list":
-                assert labour_votes == pytest.approx([0.0] * len(labour_votes))
-            else:
-                # A national -50 swing clips the 33.3% constituencies to zero;
-                # the 66.7% constituencies retain 16.7 points, normalized over
-                # SNP 33.3 + Labour 16.7 + Green 5 = 55 points at 30,000 turnout.
-                assert sorted(labour_votes) == pytest.approx(
-                    [0, 0, round(100000.0 / 11.0), round(100000.0 / 11.0)]
-                )
+            # Labour loses all of its share, so every seat does, strong or weak.
+            assert labour_votes == pytest.approx([0.0] * len(labour_votes))
         else:
             # SNP stays at its baseline; new Green support normalizes the retained
             # Labour votes by 100 / 105 rather than removing Labour entirely.
@@ -2497,22 +2978,14 @@ class TestRunHolyroodSimulation:
                 "Constituency Pollster",
             ),
             (
-                False,
-                True,
-                "db poll averages (constituency=no, list=yes)",
-                _LIST_ONLY_SEATS,
-                "List Pollster",
-            ),
-            (
                 True,
                 True,
                 "db poll averages (constituency=yes, list=yes)",
                 _BOTH_BALLOTS_SEATS,
                 "List Pollster",
             ),
-            (False, False, "zero swing (no polls found)", _ZERO_SWING_SEATS, None),
         ],
-        ids=["constituency-only", "list-only", "both", "no-polls"],
+        ids=["constituency-only", "both"],
     )
     def test_database_polls_set_each_ballot_swing(
         self,
@@ -2524,7 +2997,7 @@ class TestRunHolyroodSimulation:
         list_ballot: bool,
         mode: str,
         seats: dict[str, dict[str, int]],
-        latest_name: str | None,
+        latest_name: str,
     ) -> None:
         _guard_writes(tmp_path, monkeypatch, only_the_test_database)
         world = seed_holyrood_world(db)
@@ -2538,7 +3011,7 @@ class TestRunHolyroodSimulation:
         assert output.seat_summary == seats
         # Both ballots contribute; exact-date ties use the actual poll ID.
         assert output.latest_poll_name == latest_name
-        assert output.latest_poll_date == (_POLL_END if latest_name else None)
+        assert output.latest_poll_date == _POLL_END
         assert output.election_name == "Holyrood UNS 2026-06-01"
 
     @pytest.mark.parametrize("reverse", [False, True])
@@ -2589,36 +3062,6 @@ class TestRunHolyroodSimulation:
             _POLL_END,
         )
         assert output.mode == "db poll averages (constituency=yes, list=yes)"
-
-    def test_without_a_since_date_the_window_is_the_last_365_days(
-        self,
-        db: Database,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-        only_the_test_database: Path,
-    ) -> None:
-        _guard_writes(tmp_path, monkeypatch, only_the_test_database)
-        world = seed_holyrood_world(db)
-        _seed_scenario_polls(
-            db,
-            world,
-            constituency=True,
-            list_ballot=False,
-            fieldwork_end=_SIM_AS_OF - timedelta(days=365),
-        )
-        # One day older, and opposite: counting it would swing back to Labour.
-        _add_holyrood_poll(
-            db,
-            world,
-            "stale_holyrood",
-            _SIM_AS_OF - timedelta(days=366),
-            {"Scottish National Party": 0.0, "Labour": 100.0},
-        )
-
-        output = run_holyrood_simulation(db, _simulation_config(world, since_date=None))
-
-        assert output.seat_summary == _CONSTITUENCY_ONLY_SEATS
-        assert output.latest_poll_date == _SIM_AS_OF - timedelta(days=365)
 
     def test_excluded_parties_get_no_swing_on_either_ballot(
         self,
@@ -2717,15 +3160,23 @@ class TestRunHolyroodSimulation:
         election_id = _holyrood_uns_election_id(
             only_the_test_database, "Holyrood UNS 2026-06-01"
         )
-        # ``v`` is the constituency share: SNP 70, Labour 30 after the swing.
+        # ``v`` is the constituency share. SNP gains 20 points in every seat. Labour's 20
+        # are two fifths of its 50, so 33.3% becomes 20% and 66.7% becomes 40%. Scaled
+        # to sum to 100, Labour has 18.75% and 42.86%. ``lv`` is the polls' list share.
         assert _read_json(outputs.trend) == [
             {
                 "election_id": election_id,
                 "election_name": "Holyrood UNS 2026-06-01",
                 "as_of_date": "2026-06-01",
                 "parties": {
-                    str(parties["Scottish National Party"]): {"s": 4, "v": 70.0},
-                    str(parties["Labour"]): {"s": 6, "v": 30.0},
+                    str(parties["Scottish National Party"]): {
+                        "s": 4,
+                        "v": 69.2,
+                        "lv": 20.0,
+                    },
+                    str(parties["Labour"]): {"s": 6, "v": 30.8, "lv": 65.0},
+                    # Standing on the list alone.
+                    str(parties["Conservative"]): {"s": 0, "v": 0.0, "lv": 15.0},
                 },
             }
         ]
@@ -3048,7 +3499,7 @@ class TestMain:
         assert _election_names_and_votes(only_the_test_database) == before
         assert not outputs.prediction.exists()
 
-    def test_a_date_range_runs_the_retrospective_and_writes_no_prediction(
+    def test_a_date_range_runs_the_retrospective_and_writes_the_last_date(
         self,
         db: Database,
         tmp_path: Path,
@@ -3071,6 +3522,7 @@ class TestMain:
             "2026-06-02",
             "--lookback-days",
             "60",
+            "--no-uncertainty",
         )
 
         out = capsys.readouterr().out
@@ -3078,14 +3530,55 @@ class TestMain:
         assert _output_lines(out, "RESET") == [
             "RESET recomputing dates; previous results retained until replacement succeeds"
         ]
-        assert _summary(out)[4:] == ["SUCCESS=2 FAILED=0"]
+        assert _summary(out)[4:] == [
+            "SUCCESS=2 FAILED=0",
+            f"Wrote 10 seats → {outputs.prediction}",
+            f"Wrote meta → {outputs.meta}",
+        ]
         assert _holyrood_uns_run_order(only_the_test_database) == [
             "Holyrood UNS 2026-06-01",
             "Holyrood UNS 2026-06-02",
         ]
-        assert not outputs.prediction.exists()
-        assert not outputs.meta.exists()
+        assert _read_json(outputs.meta) == {
+            "latest_poll_snippet": "Latest poll used: List Pollster (2026-05-30)"
+        }
         assert outputs.configured.stat().st_size == 0
+
+    @pytest.mark.parametrize("label", ["Holyrood", "Holyrood list"])
+    def test_the_latest_poll_is_named_without_its_ballot_label(
+        self,
+        db: Database,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        only_the_test_database: Path,
+        label: str,
+    ) -> None:
+        outputs = _guard_writes(tmp_path, monkeypatch, only_the_test_database)
+        world = seed_holyrood_world(db)
+        _seed_scenario_polls(db, world, constituency=True, list_ballot=True)
+        _add_holyrood_poll(
+            db,
+            world,
+            "newest_holyrood_list" if label == "Holyrood list" else "newest_holyrood",
+            date(2026, 6, 2),
+            _LIST_SHARES if label == "Holyrood list" else _CONSTITUENCY_SHARES,
+            pollster_name=f"Ipsos (Scotland) ({label})",
+        )
+
+        _run_main(
+            monkeypatch,
+            db,
+            *_baseline_argv(world),
+            "--as-of-date",
+            "2026-06-02",
+            "--lookback-days",
+            "60",
+            "--no-uncertainty",
+        )
+
+        assert _read_json(outputs.meta) == {
+            "latest_poll_snippet": "Latest poll used: Ipsos (Scotland) (2026-06-02)"
+        }
 
     def test_as_of_is_capped_at_the_latest_poll_keeping_the_window_length(
         self,
@@ -3098,13 +3591,13 @@ class TestMain:
         outputs = _guard_writes(tmp_path, monkeypatch, only_the_test_database)
         world = seed_holyrood_world(db)
         # The list poll sets the cap (2026-05-30). The constituency poll ends on
-        # 2026-05-09: inside the 21-day window only once it shifts back 11 days.
+        # 2026-05-10: inside the 21-day window only once it shifts back 11 days.
         _seed_scenario_polls(db, world, constituency=False, list_ballot=True)
         _add_holyrood_poll(
             db,
             world,
             "early_holyrood",
-            date(2026, 5, 9),
+            date(2026, 5, 10),
             _CONSTITUENCY_SHARES,
             pollster_name="Early Pollster",
         )
@@ -3143,6 +3636,13 @@ class TestMain:
         outputs = _guard_writes(tmp_path, monkeypatch, only_the_test_database)
         world = seed_holyrood_world(db)
         _seed_scenario_polls(db, world, constituency=True, list_ballot=True)
+        _seed_scenario_polls(
+            db,
+            world,
+            constituency=True,
+            list_ballot=True,
+            fieldwork_end=date(2026, 5, 27),
+        )
         # 2026-05-30 already ran, so the gap-fill returns only 05-28 and 05-29
         # and the current date is appended to run last.
         _persist_stale_run(db, world, date(2026, 5, 27))
@@ -3280,6 +3780,91 @@ class TestMain:
         assert not outputs.prediction.exists()
         assert not outputs.meta.exists()
 
+    def test_parties_keep_their_numbered_list_seats_in_the_votes_and_the_file(
+        self,
+        db: Database,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        only_the_test_database: Path,
+    ) -> None:
+        outputs = _guard_writes(tmp_path, monkeypatch, only_the_test_database)
+        world = seed_holyrood_world(db)
+        _seed_reordered_list_seats(db, world)
+
+        _run_main(
+            monkeypatch, db, *_baseline_argv(world), "--as-of-date", str(_POLL_END)
+        )
+
+        expected = {
+            name: world.party_ids[_LIST_WINNERS_BY_SEAT[int(name[-1]) - 1]]
+            for name in world.list_seat_ids
+        }
+        assert expected != {
+            name: world.party_ids[_LIST_WINNERS_IN_ORDER_WON[int(name[-1]) - 1]]
+            for name in world.list_seat_ids
+        }
+        published = {
+            seat["n"]: seat["w"] for seat in _read_json(outputs.prediction)["seats"]
+        }
+        election_id = _holyrood_uns_election_id(
+            only_the_test_database, f"Holyrood UNS {_POLL_END}"
+        )
+        stored = {
+            vote.seat_id: vote.party_id
+            for vote in db.get_votes_for_election(election_id)
+            if vote.elected
+        }
+        assert {name: published[name] for name in expected} == expected
+        assert {
+            name: stored[seat_id] for name, seat_id in world.list_seat_ids.items()
+        } == expected
+
+    @pytest.mark.parametrize("has_list_polls", [True, False])
+    @pytest.mark.parametrize("extra", [(), ("--no-uncertainty",)])
+    def test_the_prediction_file_carries_the_swings_of_each_ballot(
+        self,
+        db: Database,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        only_the_test_database: Path,
+        has_list_polls: bool,
+        extra: tuple[str, ...],
+    ) -> None:
+        outputs = _guard_writes(tmp_path, monkeypatch, only_the_test_database)
+        world = seed_holyrood_world(db)
+        _seed_scenario_polls(db, world, constituency=True, list_ballot=has_list_polls)
+        linked: list[object] = []
+        real = link_uncertainty_payload
+
+        def link(payload: Any, document: Any) -> Any:
+            linked.append(payload.get("swings"))
+            return real(payload, document)
+
+        monkeypatch.setattr(hmod, "link_uncertainty_payload", link)
+
+        _run_main(
+            monkeypatch,
+            db,
+            *_baseline_argv(world),
+            "--as-of-date",
+            str(_POLL_END),
+            *extra,
+        )
+
+        swings = _read_json(outputs.prediction)["swings"]
+        # The fingerprint is taken with the swings in place.
+        assert linked == [swings]
+        assert swings.keys() == {"constituency", "list"}
+        for ballot, party, swing in (
+            ("constituency", "Scottish National Party", 20.0),
+            ("constituency", "Labour", -20.0),
+            # 1200 of the 2400 list votes, or the constituency swing without polls.
+            ("list", "Scottish National Party", -30.0 if has_list_polls else 20.0),
+        ):
+            assert swings[ballot].keys() == {str(r) for r in world.region_ids.values()}
+            for row in swings[ballot].values():
+                assert row[str(world.party_ids[party])] == pytest.approx(swing)
+
     def test_manual_poll_shares_run_once_uncapped_with_an_empty_snippet(
         self,
         db: Database,
@@ -3317,36 +3902,6 @@ class TestMain:
         assert _read_json(outputs.meta) == {"latest_poll_snippet": ""}
         assert outputs.configured.stat().st_size == 0
 
-    def test_without_polls_the_date_is_not_capped(
-        self,
-        db: Database,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-        capsys: pytest.CaptureFixture[str],
-        only_the_test_database: Path,
-    ) -> None:
-        outputs = _guard_writes(tmp_path, monkeypatch, only_the_test_database)
-        world = seed_holyrood_world(db)
-
-        _run_main(
-            monkeypatch,
-            db,
-            *_baseline_argv(world),
-            "--as-of-date",
-            "2026-06-10",
-            "--since-date",
-            "2026-05-20",
-        )
-
-        out = capsys.readouterr().out
-        assert "CAPPING" not in out
-        assert "(zero swing (no polls found))" in out
-        assert _holyrood_uns_run_order(only_the_test_database) == [
-            "Holyrood UNS 2026-06-10"
-        ]
-        assert _read_json(outputs.meta) == {"latest_poll_snippet": ""}
-        assert outputs.configured.stat().st_size == 0
-
     def test_a_missing_baseline_raises_before_writing(
         self,
         db: Database,
@@ -3380,7 +3935,7 @@ class TestContributingEndpointCaps:
     @pytest.mark.parametrize(
         "rejection", ["rowless", "zero_weight", "wrong_ballot", "regional_only"]
     )
-    @pytest.mark.parametrize("duration", [0, 7])
+    @pytest.mark.parametrize("duration", [3, 7])
     def test_stale_list_poll_caps_after_rejected_and_future_endpoints(
         self,
         db: Database,
@@ -3400,8 +3955,7 @@ class TestContributingEndpointCaps:
             cfg: HolyroodSimulationConfig,
             manual_poll_shares: dict[int, float] | None = None,
             *,
-            poll_aggregations: tuple[PollAggregation[int], PollAggregation[int]]
-            | None = None,
+            poll_aggregations: hmod.BallotAggregations | None = None,
         ) -> hmod.HolyroodRunOutput:
             captured.append((cfg.since_date, cfg.as_of_date))
             return original(
@@ -3415,9 +3969,16 @@ class TestContributingEndpointCaps:
             db,
             map_id=world.map_id,
             pollster_identifier="old_holyrood_list",
-            fieldwork_end=date(2025, 3, 8),
+            fieldwork_end=date(2026, 5, 20),
             national={snp: 0},
             pollster_name="Old list",
+        )
+        add_poll_with_rows(
+            db,
+            map_id=world.map_id,
+            pollster_identifier="older_holyrood",
+            fieldwork_end=date(2026, 5, 17),
+            national={snp: 0},
         )
         add_poll_with_rows(
             db,
@@ -3453,14 +4014,188 @@ class TestContributingEndpointCaps:
         )
         out = capsys.readouterr().out
         assert (
-            "CAPPING as_of_date from 2026-06-30 to latest poll date 2025-03-08" in out
+            "CAPPING as_of_date from 2026-06-30 to latest poll date 2026-05-20" in out
         )
-        assert "(db poll averages (constituency=no, list=yes))" in out
+        assert "(db poll averages (constituency=yes, list=yes))" in out
         assert captured == [
-            (date(2025, 3, 8) - timedelta(days=duration), date(2025, 3, 8))
+            (date(2026, 5, 20) - timedelta(days=duration), date(2026, 5, 20))
         ]
 
-    def test_unusable_polls_do_not_cap_the_requested_date(
+
+_OLD_SHARES = {"Scottish National Party": 0.0, "Labour": 100.0}
+_ANY_WINDOW = [
+    [],
+    ["--since-date", "2020-01-01"],
+    ["--since-days-back", "5000"],
+]
+_ANY_WINDOW_IDS = ["automatic", "since-date", "since-days-back"]
+
+
+def _clear_election_date(db: Database, world: HolyroodWorld) -> None:
+    with db.session() as session:
+        election = session.get(Election, world.constituency_election_id)
+        assert election is not None
+        election.election_date = None
+
+
+def _capture_configs(monkeypatch: pytest.MonkeyPatch) -> list[HolyroodSimulationConfig]:
+    """Every config the simulation is run with, which it still runs."""
+    captured: list[HolyroodSimulationConfig] = []
+    original = hmod.run_holyrood_simulation
+
+    def capture(
+        db: Database, cfg: HolyroodSimulationConfig, *args: Any, **kwargs: Any
+    ) -> hmod.HolyroodRunOutput:
+        captured.append(cfg)
+        return original(db, cfg, *args, **kwargs)
+
+    monkeypatch.setattr(hmod, "run_holyrood_simulation", capture)
+    return captured
+
+
+def _snp_swing(swings: dict[int, dict[int, float]], world: HolyroodWorld) -> float:
+    return swings[world.region_ids["Glasgow"]][
+        world.party_ids["Scottish National Party"]
+    ]
+
+
+class TestOnlyPollsSinceTheLastElection:
+    """A poll counts only if its fieldwork began after the baseline election."""
+
+    @pytest.mark.parametrize("suffix", ["_holyrood", "_holyrood_list"])
+    @pytest.mark.parametrize(
+        ("start", "end", "counts"),
+        [
+            (date(2026, 5, 1), date(2026, 5, 6), False),
+            (date(2026, 5, 5), date(2026, 5, 20), False),
+            (LAST_ELECTION, date(2026, 5, 20), False),
+            (LAST_ELECTION + timedelta(days=1), date(2026, 5, 20), True),
+        ],
+        ids=["before", "straddling", "began-on-the-day", "began-the-day-after"],
+    )
+    def test_the_first_day_of_fieldwork_decides(
+        self,
+        db: Database,
+        suffix: str,
+        start: date,
+        end: date,
+        counts: bool,
+    ) -> None:
+        world = seed_holyrood_world(db)
+        labour = world.party_ids["Labour"]
+        poll = add_poll_with_rows(
+            db,
+            map_id=world.map_id,
+            pollster_identifier=f"a{suffix}",
+            fieldwork_start=start,
+            fieldwork_end=end,
+            national={labour: 40.0},
+        )
+
+        result = collect_holyrood_poll_shares(
+            db,
+            world.map_id,
+            suffix,
+            _POLL_AS_OF,
+            date(2000, 1, 1),
+            30.0,
+            last_election=LAST_ELECTION,
+            poll_average=POLL_AVERAGE,
+        )
+
+        assert [c.poll_id for c in result.contributors] == ([poll.id] if counts else [])
+        assert result.averages == ({labour: 40.0} if counts else {})
+
+    @pytest.mark.parametrize(
+        "window",
+        [
+            *(["--as-of-date", "2026-06-01", *argv] for argv in _ANY_WINDOW),
+            ["--start-date", "2026-06-01", "--end-date", "2026-06-01"],
+            [
+                *("--start-date", "2026-06-01", "--end-date", "2026-06-01"),
+                *("--lookback-days", "5000"),
+            ],
+        ],
+        ids=[*_ANY_WINDOW_IDS, "range-automatic", "range-lookback-days"],
+    )
+    def test_no_window_brings_back_an_earlier_poll(
+        self,
+        db: Database,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        only_the_test_database: Path,
+        window: list[str],
+    ) -> None:
+        _guard_writes(tmp_path, monkeypatch, only_the_test_database)
+        world = seed_holyrood_world(db)
+        _seed_scenario_polls(db, world, constituency=True, list_ballot=True)
+        for suffix in ("_holyrood", "_holyrood_list"):
+            # Ending the day before the election, and across it.
+            for end in (LAST_ELECTION - timedelta(days=1), date(2026, 5, 9)):
+                _add_holyrood_poll(db, world, f"old{suffix}", end, _OLD_SHARES)
+        captured = _capture_configs(monkeypatch)
+
+        _run_main(monkeypatch, db, *_baseline_argv(world), "--dry-run", *window)
+
+        [cfg] = captured
+        assert cfg.since_date < LAST_ELECTION
+        assert _snp_swing(cfg.swing_by_region_party, world) == pytest.approx(20.0)
+        assert _snp_swing(cfg.list_swing_by_region_party, world) == pytest.approx(-30.0)
+
+    @pytest.mark.parametrize("list_ballot", [False, True], ids=["no-polls", "list"])
+    @pytest.mark.parametrize("old_poll", [False, True], ids=["", "old-poll"])
+    @pytest.mark.parametrize("window", _ANY_WINDOW, ids=_ANY_WINDOW_IDS)
+    def test_no_constituency_poll_is_an_error_and_writes_nothing(
+        self,
+        db: Database,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        only_the_test_database: Path,
+        list_ballot: bool,
+        old_poll: bool,
+        window: list[str],
+    ) -> None:
+        outputs = _guard_writes(tmp_path, monkeypatch, only_the_test_database)
+        world = seed_holyrood_world(db)
+        _seed_scenario_polls(db, world, constituency=False, list_ballot=list_ballot)
+        if old_poll:
+            _add_holyrood_poll(
+                db, world, "old_holyrood", date(2026, 5, 9), _CONSTITUENCY_SHARES
+            )
+        # Leaves dates to fill, which must not be written either.
+        _persist_stale_run(db, world, date(2026, 5, 27))
+        before = _election_names_and_votes(only_the_test_database)
+        message = (
+            "^No constituency polls to average: none ended between .* with fieldwork "
+            r"that began after the last election \(2026-05-07\)$"
+        )
+
+        with pytest.raises(HolyroodPollsError, match=message):
+            _run_main(
+                monkeypatch,
+                db,
+                *_baseline_argv(world),
+                "--as-of-date",
+                "2026-06-01",
+                *window,
+            )
+        with pytest.raises(HolyroodPollsError, match=message):
+            run_holyrood_simulation(db, _simulation_config(world, dry_run=False))
+        with pytest.raises(HolyroodPollsError, match=message):
+            run_retrospective(
+                db,
+                _retro_args(
+                    start_date="2026-06-01",
+                    end_date="2026-06-01",
+                    election_name=world.constituency_election_name,
+                    dry_run=False,
+                ),
+            )
+
+        assert _election_names_and_votes(only_the_test_database) == before
+        assert not outputs.prediction.exists()
+
+    def test_a_date_to_fill_that_has_no_polls_is_skipped(
         self,
         db: Database,
         tmp_path: Path,
@@ -3469,45 +4204,310 @@ class TestContributingEndpointCaps:
         only_the_test_database: Path,
     ) -> None:
         _guard_writes(tmp_path, monkeypatch, only_the_test_database)
-        captured: list[tuple[date | None, date]] = []
-        original = hmod.run_holyrood_simulation
+        world = seed_holyrood_world(db)
+        _seed_scenario_polls(db, world, constituency=True, list_ballot=True)
+        _persist_stale_run(db, world, date(2026, 5, 28))
 
-        def capture(
-            db: Database,
-            cfg: HolyroodSimulationConfig,
-            manual_poll_shares: dict[int, float] | None = None,
-            *,
-            poll_aggregations: tuple[PollAggregation[int], PollAggregation[int]]
-            | None = None,
-        ) -> hmod.HolyroodRunOutput:
-            captured.append((cfg.since_date, cfg.as_of_date))
-            return original(
-                db, cfg, manual_poll_shares, poll_aggregations=poll_aggregations
+        _run_main(monkeypatch, db, *_baseline_argv(world), "--as-of-date", "2026-05-30")
+
+        assert _holyrood_uns_run_order(only_the_test_database) == [
+            "Holyrood UNS 2026-05-28",
+            "Holyrood UNS 2026-05-30",
+        ]
+        [skipped] = _output_lines(capsys.readouterr().out, "SKIPPED")
+        assert skipped.startswith(
+            "SKIPPED as_of=2026-05-29: No constituency polls to average"
+        )
+
+    def test_a_baseline_without_a_date_is_an_error(
+        self,
+        db: Database,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        only_the_test_database: Path,
+    ) -> None:
+        _guard_writes(tmp_path, monkeypatch, only_the_test_database)
+        world = seed_holyrood_world(db)
+        _seed_scenario_polls(db, world, constituency=True, list_ballot=True)
+        _clear_election_date(db, world)
+        argv = [*_baseline_argv(world), "--dry-run"]
+        message = "has no election_date"
+
+        with pytest.raises(HolyroodPollsError, match=message):
+            _run_main(monkeypatch, db, *argv)
+        with pytest.raises(HolyroodPollsError, match=message):
+            run_holyrood_simulation(db, _simulation_config(world))
+        capsys.readouterr()
+        # Once, not one failure a day.
+        with pytest.raises(HolyroodPollsError, match=message):
+            run_retrospective(
+                db,
+                _retro_args(
+                    election_name=world.constituency_election_name,
+                    continue_on_error=True,
+                ),
+            )
+        assert "ERROR" not in capsys.readouterr().out
+
+        # Shares given by hand use no polls, so they need no date.
+        _run_main(monkeypatch, db, *argv, "--poll-shares", '{"snp": 40}')
+
+
+class TestPollAverageSettings:
+    """The runs take the poll average from Holyrood's own settings file."""
+
+    @staticmethod
+    def _write(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, text: str) -> None:
+        path = tmp_path / "poll_average_config.json"
+        path.write_text(text, encoding="utf-8")
+        monkeypatch.setattr(hmod, "HOLYROOD_POLL_AVERAGE_CONFIG_PATH", path)
+
+    @pytest.mark.parametrize("is_range", [False, True], ids=["single", "range"])
+    @pytest.mark.parametrize("is_explicit", [False, True], ids=["file", "flags"])
+    def test_every_kind_of_run_takes_the_file_unless_given_a_value(
+        self,
+        db: Database,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        only_the_test_database: Path,
+        is_range: bool,
+        is_explicit: bool,
+    ) -> None:
+        _guard_writes(tmp_path, monkeypatch, only_the_test_database)
+        world = seed_holyrood_world(db)
+        _seed_scenario_polls(db, world, constituency=True, list_ballot=True)
+        settings = POLL_AVERAGE.to_json() | {
+            "half_life_days": 9.0,
+            "window_half_lives": 2.0,
+            "min_window_days": 5,
+            # Two weeks after the run, so a third of the way from 4 days back up to 9.
+            "polling_day": "2026-06-13",
+        }
+        self._write(tmp_path, monkeypatch, json.dumps(settings))
+        captured = _capture_configs(monkeypatch)
+        argv = ["--as-of-date", "2026-05-30"]
+        if is_range:
+            argv = ["--start-date", "2026-05-30", "--end-date", "2026-05-30"]
+        if is_explicit:
+            argv += ["--half-life-days", "3"]
+            argv += (
+                ["--lookback-days", "20"]
+                if is_range
+                else ["--since-date", "2026-05-10"]
             )
 
-        monkeypatch.setattr(hmod, "run_holyrood_simulation", capture)
-        world = seed_holyrood_world(db)
-        add_poll_with_rows(
-            db,
-            map_id=world.map_id,
-            pollster_identifier="empty_holyrood",
-            fieldwork_end=date(2026, 6, 20),
-            national={},
+        _run_main(monkeypatch, db, *_baseline_argv(world), "--dry-run", *argv)
+
+        [cfg] = captured
+        half_life = 3.0 if is_explicit else 4.0 + 5.0 * 14 / 42
+        window = 20 if is_explicit else 12
+        assert cfg.half_life_days == pytest.approx(half_life)
+        assert cfg.since_date == date(2026, 5, 30) - timedelta(days=window)
+        assert (cfg.is_half_life_explicit, cfg.is_window_explicit) == (
+            is_explicit,
+            is_explicit,
         )
+        assert cfg.poll_average.min_window_days == 5
+
+    def test_no_pollster_passes_the_limit_on_either_ballot(
+        self,
+        db: Database,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        only_the_test_database: Path,
+    ) -> None:
+        _guard_writes(tmp_path, monkeypatch, only_the_test_database)
+        world = seed_holyrood_world(db)
+        for suffix in ("_holyrood", "_holyrood_list"):
+            for name, share in [("busy", 60.0)] * 6 + [(x, 20.0) for x in "abcd"]:
+                # Only two of the five pollsters report the Conservatives.
+                conservative = {"busy": 10.0, "a": 50.0}.get(name)
+                shares = {"Scottish National Party": share, "Labour": 30.0}
+                if conservative is not None:
+                    shares["Conservative"] = conservative
+                _add_holyrood_poll(db, world, f"{name}{suffix}", _POLL_END, shares)
+        cfg = _simulation_config(world)
+
+        run_holyrood_simulation(db, cfg)
+
+        # Six of ten polls, held to a quarter of the weight: 60 x 1/4 + 20 x 3/4 = 30,
+        # not 44. The baseline is 50 on both ballots.
+        for swings in (cfg.swing_by_region_party, cfg.list_swing_by_region_party):
+            assert _snp_swing(swings, world) == pytest.approx(-20.0)
+        # The limit is worked out for each party. With two pollsters it is 62.5%, so the
+        # Conservatives average 10 x 5/8 + 50 x 3/8 = 25. The weights of the other
+        # parties' polls would make it 27.1. The baseline is none of the constituency
+        # vote, and 500 of every 2,400 list votes.
+        for swings, baseline in (
+            (cfg.swing_by_region_party, 0.0),
+            (cfg.list_swing_by_region_party, 100 * 500 / 2400),
+        ):
+            swing = swings[world.region_ids["Glasgow"]][world.party_ids["Conservative"]]
+            assert swing == pytest.approx(25.0 - baseline)
+
+    def _write_polling_day_on_30_june(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        settings = POLL_AVERAGE.to_json() | {
+            "half_life_days": 30.0,
+            "polling_day_half_life_days": 4.0,
+            "speed_up_days": 42,
+            "window_half_lives": 4.0,
+            "min_window_days": 21,
+            "polling_day": "2026-06-30",
+        }
+        self._write(tmp_path, monkeypatch, json.dumps(settings))
+
+    @pytest.mark.parametrize(
+        ("flags", "half_lives", "windows"),
+        [
+            # 23, 22 and 21 days before polling day.
+            ([], [4 + 26 * 23 / 42, 4 + 26 * 22 / 42, 17.0], [73, 71, 68]),
+            # An explicit half-life holds for every date, and sets the window.
+            (["--half-life-days", "10"], [10.0] * 3, [40] * 3),
+            # An explicit window leaves the half-life automatic.
+            (
+                ["--since-date", "2026-05-13"],
+                [4 + 26 * 23 / 42, 4 + 26 * 22 / 42, 17.0],
+                [30] * 3,
+            ),
+        ],
+        ids=["automatic", "half-life", "window"],
+    )
+    def test_a_known_polling_day_speeds_up_each_date_on_its_own(
+        self,
+        db: Database,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        only_the_test_database: Path,
+        flags: list[str],
+        half_lives: list[float],
+        windows: list[int],
+    ) -> None:
+        _guard_writes(tmp_path, monkeypatch, only_the_test_database)
+        self._write_polling_day_on_30_june(tmp_path, monkeypatch)
+        world = seed_holyrood_world(db)
+        # One pollster, so the limit does not apply and only age sets the weights.
+        for suffix in ("_holyrood", "_holyrood_list"):
+            for day, share in ((date(2026, 5, 30), 70.0), (date(2026, 6, 9), 40.0)):
+                _add_holyrood_poll(
+                    db,
+                    world,
+                    f"scenario{suffix}",
+                    day,
+                    {"Scottish National Party": share, "Labour": 30.0},
+                )
+        _persist_stale_run(db, world, date(2026, 6, 6))
+        captured = _capture_configs(monkeypatch)
+
+        # The run is asked for on 12 June; the latest poll moves it to the 9th.
         _run_main(
             monkeypatch,
             db,
             *_baseline_argv(world),
             "--as-of-date",
-            "2026-06-30",
-            "--since-date",
-            "2026-06-01",
-            "--dry-run",
-            "--no-output",
+            "2026-06-12",
+            *flags,
         )
-        out = capsys.readouterr().out
-        assert "CAPPING" not in out
-        assert captured == [(date(2026, 6, 1), date(2026, 6, 30))]
+
+        assert [cfg.as_of_date for cfg in captured] == [
+            date(2026, 6, day) for day in (7, 8, 9)
+        ]
+        assert [cfg.half_life_days for cfg in captured] == pytest.approx(half_lives)
+        assert [(cfg.as_of_date - cfg.since_date).days for cfg in captured] == windows
+        # The capped date reuses averages collected while finding the latest poll. The
+        # older poll is ten days old by then, and the baseline is 50 on both ballots.
+        capped = captured[-1]
+        older = 0.5 ** (10 / half_lives[-1])
+        expected = (70.0 * older + 40.0) / (older + 1.0) - 50.0
+        for swings in (capped.swing_by_region_party, capped.list_swing_by_region_party):
+            assert _snp_swing(swings, world) == pytest.approx(expected)
+
+    def test_a_retrospective_range_speeds_up_date_by_date(
+        self,
+        db: Database,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        only_the_test_database: Path,
+    ) -> None:
+        _guard_writes(tmp_path, monkeypatch, only_the_test_database)
+        self._write_polling_day_on_30_june(tmp_path, monkeypatch)
+        world = seed_holyrood_world(db)
+        _seed_scenario_polls(
+            db,
+            world,
+            constituency=True,
+            list_ballot=True,
+            fieldwork_end=date(2026, 6, 20),
+        )
+        captured = _capture_configs(monkeypatch)
+        argv = [
+            *_baseline_argv(world),
+            "--start-date",
+            "2026-06-29",
+            "--end-date",
+            "2026-07-01",
+            "--dry-run",
+        ]
+
+        _run_main(monkeypatch, db, *argv)
+        _run_main(
+            monkeypatch, db, *argv, "--lookback-days", "60", "--half-life-days", "15"
+        )
+
+        # The day before polling day, polling day, and the day after, which ignores it.
+        assert [cfg.as_of_date for cfg in captured] == [
+            date(2026, 6, 29),
+            date(2026, 6, 30),
+            date(2026, 7, 1),
+        ] * 2
+        assert [cfg.half_life_days for cfg in captured] == pytest.approx(
+            [4 + 26 / 42, 4.0, 30.0, 15.0, 15.0, 15.0]
+        )
+        assert [(cfg.as_of_date - cfg.since_date).days for cfg in captured] == [
+            21,
+            21,
+            120,
+            60,
+            60,
+            60,
+        ]
+
+    @pytest.mark.parametrize("missing", [None, *POLL_AVERAGE.to_json()])
+    def test_a_missing_file_or_setting_is_an_error(
+        self,
+        db: Database,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        missing: str | None,
+    ) -> None:
+        world = seed_holyrood_world(db)
+        _seed_scenario_polls(db, world, constituency=True, list_ballot=True)
+        if missing is None:
+            path = tmp_path / "absent.json"
+            monkeypatch.setattr(hmod, "HOLYROOD_POLL_AVERAGE_CONFIG_PATH", path)
+            message = "cannot read .*absent.json"
+        else:
+            settings = POLL_AVERAGE.to_json()
+            del settings[missing]
+            self._write(tmp_path, monkeypatch, json.dumps(settings))
+            message = f"missing or unknown settings: {missing}$"
+        flags = ["--half-life-days", "30", "--since-date", "2026-05-08"]
+
+        with pytest.raises(PollAverageConfigError, match=message):
+            _simulation_config(world)
+        for argv in ([], flags):
+            with pytest.raises(PollAverageConfigError, match=message):
+                _run_main(monkeypatch, db, "--dry-run", *_baseline_argv(world), *argv)
+        with pytest.raises(PollAverageConfigError, match=message):
+            run_retrospective(
+                db,
+                _retro_args(
+                    election_name=world.constituency_election_name,
+                    continue_on_error=True,
+                ),
+            )
 
 
 def test_retrospective_publishes_committed_first_date_after_middle_failure(
@@ -3518,6 +4518,7 @@ def test_retrospective_publishes_committed_first_date_after_middle_failure(
 ) -> None:
     outputs = _guard_writes(tmp_path, monkeypatch, only_the_test_database)
     world = seed_holyrood_world(db)
+    _seed_scenario_polls(db, world, constituency=True, list_ballot=True)
     args = _retro_args(
         start_date="2026-06-01",
         end_date="2026-06-03",

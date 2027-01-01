@@ -10,12 +10,15 @@
 {% if replay_error %}<p class="alert">{{ replay_error }}</p>{% endif %}
 {% set region = reference.region if reference
     else labels.seats.get(seat_id, {}).get('region') %}
-<p><a href="{{ url_for('uncertainty_runs.budget', election_id=run.election_id) }}#region-{{ region }}">Regional error budget</a></p>
+<p><a href="{{ url_for(pages.runs ~ '.budget', election_id=run.election_id) }}#{{ "constituency-" if pages.has_list_ballot }}region-{{ region }}">Regional error budget</a></p>
 <div class="table-wrap">
   <table>
     <thead>
       <tr>
         <th scope="col">Party</th>
+        {%- if pages.has_list_ballot %}
+        <th class="num" scope="col">Central votes</th>
+        {%- endif %}
         <th class="num" scope="col">Central share</th>
         <th class="num" scope="col">Simulated share interval</th>
         <th class="num" scope="col">Wins / probability</th>
@@ -28,6 +31,9 @@
         {% set item = mapping(outcomes.get(party|string)) %}
         <tr>
           <td>{{ labels.parties.get(party|string, party) }}</td>
+          {%- if pages.has_list_ballot %}
+          <td class="num">{{ fmt(central.get('votes', {}).get(party|string, 0), ',.0f') }}</td>
+          {%- endif %}
           <td class="num">{{ fmt(central.get('shares', {}).get(party|string, 0)) }}</td>
           <td class="num">{{ item.get('v', 'Below compact storage threshold; interval not retained')|round_display }}</td>
           <td class="num">{{ wins[k] }} / {{ fmt(100 * wins[k] / draws.count, '.2f') }}%</td>
@@ -40,6 +46,16 @@
 <h3>Flips compared with the central winner</h3>
 {% include '_uncertainty_comparison.html' %}
 <p>Exact explanations for sampled flips: {% for index in comparison.indices[:20] %}<a href="{{
-  url_for('uncertainty_explorer.simulation_seat', index=index, seat_id=seat_id,
+  url_for(pages.explorer ~ '.simulation_seat', index=index, seat_id=seat_id,
           election_id=run.election_id) }}">#{{ index }}</a> {% else %}no flips{% endfor %}</p>
-</section>{% endif %}{% endblock %}
+</section>{% if count %}
+<section class="card">
+  <h3>How the central forecast reaches its result</h3>
+  <p>The same working as a simulation's, with every error at zero. D is the central swing, and the
+    fall fraction and the rule's fraction follow from it. x = baseline + D + swing-type adjustment, then
+    the shares are scaled to 100%. The polls behind the swing are in the
+    <a href="{{ url_for(pages.runs ~ '.budget', election_id=run.election_id) }}">error budget</a>.</p>
+{% include '_uncertainty_decomposition.html' %}
+</section>
+{% include '_uncertainty_to_list_seats.html' %}
+{% endif %}{% endif %}{% endblock %}

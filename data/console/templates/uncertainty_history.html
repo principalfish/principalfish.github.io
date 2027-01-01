@@ -15,27 +15,39 @@
         <th scope="col">Party</th>
         <th class="num" scope="col">Majority</th>
         <th class="num" scope="col">Largest</th>
-        <th class="num" scope="col">Vote interval</th>
+        <th class="num" scope="col">{{ "Constituency vote interval" if pages.has_list_ballot else "Vote interval" }}</th>
+        {%- if pages.has_list_ballot %}
+        <th class="num" scope="col">List vote interval</th>
+        {%- endif %}
         <th class="num" scope="col">Seat interval</th>
         <th scope="col">Config</th>
       </tr>
     </thead>
     <tbody>
 {% for record in runs %}
+{%- if not record.has_summary %}
+      <tr>
+        <td><a href="{{ url_for(pages.runs ~ '.results', election_id=record.election_id) }}">{{ record.name }}</a></td>
+        <td colspan="8">Stored no ranges, only its central projection.</td>
+      </tr>
+{%- endif %}
 {% for party, item in ordered_parties(record.stored.national.get('parties'), seat_totals.get(record.election_id, {})) %}
       <tr>
-        <td><a href="{{ url_for('uncertainty_runs.results', election_id=record.election_id) }}">{{ record.name }}</a></td>
+        <td><a href="{{ url_for(pages.runs ~ '.results', election_id=record.election_id) }}">{{ record.name }}</a></td>
         <td class="num">{{ fmt(record.stored.national.get('hung', 0) * 100, '.1f') }}%</td>
         <td>{{ labels.parties.get(party, party) }}</td>
         <td class="num">{{ fmt(item.get('pm', 0) * 100, '.1f') }}%</td>
         <td class="num">{{ fmt(item.get('pl', 0) * 100, '.1f') }}%</td>
         <td class="num">{{ item.get('v', '-')|round_display }}</td>
+        {%- if pages.has_list_ballot %}
+        <td class="num">{{ mapping(record.stored.national.get('list_vote')).get(party, '-')|round_display }}</td>
+        {%- endif %}
         <td class="num">{{ item.get('s', '-')|round_display }}</td>
         <td><small>{{ record.stored.national.get('config_hash', '-') }}</small></td>
       </tr>
 {% endfor %}
 {% else %}
-      <tr><td colspan="8">No stored runs in this date range.</td></tr>
+      <tr><td colspan="{{ 9 if pages.has_list_ballot else 8 }}">No stored runs in this date range.</td></tr>
 {% endfor %}
     </tbody>
   </table></div>

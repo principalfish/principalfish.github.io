@@ -1,14 +1,14 @@
 {
   "Central Scotland and Lothians West": {
     "regionVotes": {
-      "snp": 144244,
-      "labour": 76025,
-      "conservative": 62819,
-      "green": 25682,
-      "libdems": 10952,
-      "others": 10082,
-      "alba": 5419,
-      "reform": 673
+      "snp": 152792,
+      "labour": 77420,
+      "conservative": 63261,
+      "green": 21349,
+      "others": 10514,
+      "libdems": 7376,
+      "alba": 5710,
+      "reform": 678
     },
     "seats": {},
     "constituencySeatsWon": {
@@ -17,61 +17,61 @@
   },
   "South Scotland": {
     "regionVotes": {
-      "snp": 152321,
-      "conservative": 118844,
-      "labour": 67355,
-      "green": 20877,
-      "others": 12672,
-      "libdems": 12180,
-      "alba": 4599,
-      "reform": 822
+      "snp": 151258,
+      "conservative": 123007,
+      "labour": 62998,
+      "green": 19500,
+      "others": 12948,
+      "libdems": 12184,
+      "alba": 4355,
+      "reform": 875
     },
     "seats": {},
     "constituencySeatsWon": {
-      "snp": 8,
+      "snp": 7,
       "conservative": 3
     }
   },
   "Glasgow": {
     "regionVotes": {
-      "snp": 128906,
-      "labour": 71315,
-      "conservative": 35642,
-      "green": 34762,
-      "others": 11424,
-      "libdems": 5852,
-      "alba": 5206,
-      "reform": 523
+      "snp": 127801,
+      "labour": 71173,
+      "conservative": 35400,
+      "green": 35367,
+      "others": 11458,
+      "libdems": 5916,
+      "alba": 5036,
+      "reform": 529
     },
     "seats": {},
     "constituencySeatsWon": {
-      "snp": 9
+      "snp": 8
     }
   },
   "West Scotland": {
     "regionVotes": {
-      "snp": 159542,
-      "labour": 87333,
-      "conservative": 85680,
-      "green": 28242,
-      "libdems": 13966,
-      "others": 12267,
-      "alba": 6388,
-      "reform": 631
+      "snp": 160809,
+      "labour": 88012,
+      "conservative": 85485,
+      "green": 27677,
+      "libdems": 13874,
+      "others": 12198,
+      "alba": 6576,
+      "reform": 624
     },
     "seats": {},
     "constituencySeatsWon": {
-      "snp": 6,
-      "conservative": 1,
-      "labour": 1
+      "snp": 8,
+      "labour": 1,
+      "conservative": 1
     }
   },
   "Highlands and Islands": {
     "regionVotes": {
-      "snp": 96431,
-      "conservative": 60778,
-      "libdems": 26770,
-      "labour": 22712,
+      "snp": 96433,
+      "conservative": 60779,
+      "libdems": 26771,
+      "labour": 22713,
       "green": 17729,
       "others": 10121,
       "alba": 3828,
@@ -85,19 +85,18 @@
   },
   "Edinburgh and Lothians East": {
     "regionVotes": {
-      "snp": 128194,
-      "conservative": 76904,
-      "labour": 67390,
-      "green": 41643,
-      "libdems": 23892,
-      "others": 11087,
-      "alba": 5311,
-      "reform": 733
+      "snp": 120547,
+      "conservative": 72736,
+      "labour": 69816,
+      "green": 47314,
+      "libdems": 27489,
+      "others": 10464,
+      "alba": 5246,
+      "reform": 678
     },
     "seats": {},
     "constituencySeatsWon": {
-      "snp": 7,
-      "labour": 1,
+      "snp": 8,
       "libdems": 1
     }
   },
@@ -108,14 +107,14 @@
       "labour": 52626,
       "green": 28654,
       "libdems": 25489,
-      "others": 7855,
-      "alba": 5893,
+      "others": 7875,
+      "alba": 5873,
       "reform": 808
     },
     "seats": {},
     "constituencySeatsWon": {
-      "libdems": 1,
-      "snp": 8
+      "snp": 8,
+      "libdems": 1
     }
   },
   "North East Scotland": {
@@ -124,7 +123,7 @@
       "conservative": 110555,
       "labour": 41062,
       "green": 22735,
-      "libdems": 18051,
+      "libdems": 18050,
       "others": 11719,
       "alba": 8269,
       "reform": 1056

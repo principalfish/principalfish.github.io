@@ -291,7 +291,7 @@ describe.skipIf(!JSDOM)("actual poll tracker view", () => {
     await view.activatePollTrackerMode();
     const [choices, range] = document.querySelector(".maps-polltracker-controls").children;
     expect(range.getAttribute("aria-label")).toBe("Poll tracker date range");
-    const [views, box] = choices.children;
+    const [views, box, ballots] = choices.children;
     expect([...views.children].map((label) => label.textContent.trim())).toEqual([
       "Seats",
       "Votes",
@@ -304,6 +304,112 @@ describe.skipIf(!JSDOM)("actual poll tracker view", () => {
       return box.hidden;
     });
     expect(boxHidden).toEqual([false, false, true, true]);
+    // Westminster has one ballot, so no switch between two.
+    for (const name of ["seats", "votes", "chances", "majority"]) {
+      choose("view", name);
+      expect(ballots.hidden).toBe(true);
+    }
+  });
+
+  describe("with a list ballot", () => {
+    /** The forty runs with a list vote, and its range on Labour alone. */
+    const twoBallots = () =>
+      history().map((run) => {
+        const { 20: labour, 21: conservative } = run.parties;
+        return {
+          ...run,
+          parties: {
+            20: { ...labour, lv: 31, lvl: 28, lvh: 55 },
+            21: { ...conservative, lv: 22 },
+          },
+        };
+      });
+    beforeEach(() => fetchJson.mockResolvedValue(twoBallots()));
+    const latest = () => lines().map(([, , value]) => value);
+
+    it("says the seat lines count both ballots' seats", async () => {
+      await view.activatePollTrackerMode();
+      tickUncertainty();
+      expect(note().textContent).toMatch(
+        /^Seat lines show the seats each party wins, constituency and list together\./,
+      );
+    });
+
+    it("switches Votes between the ballots, opening on Constituency", async () => {
+      await view.activatePollTrackerMode();
+      const offered = ["seats", "votes", "chances", "majority"].map((name) => {
+        choose("view", name);
+        return !isHidden("mapsPollTrackerBallotSwitch");
+      });
+      expect(offered).toEqual([false, true, false, false]);
+      choose("view", "votes");
+      expect(chosen("ballot")).toBe("constituency");
+      expect(latest()).toEqual([38, 27]);
+      choose("ballot", "list");
+      expect(latest()).toEqual([31, 22]);
+      // Seats and chances cover both ballots, and the choice is still there on return.
+      choose("view", "seats");
+      expect(latest()).toEqual([320, 180]);
+      choose("view", "votes");
+      expect(chosen("ballot")).toBe("list");
+      expect(latest()).toEqual([31, 22]);
+      choose("ballot", "constituency");
+      expect(latest()).toEqual([38, 27]);
+      choose("ballot", "list");
+      await view.activatePollTrackerMode();
+      choose("view", "votes");
+      expect(chosen("ballot")).toBe("constituency");
+      expect(latest()).toEqual([38, 27]);
+    });
+
+    it("draws the chosen ballot's own ranges, in the bands and the tooltip", async () => {
+      await view.activatePollTrackerMode();
+      tickUncertainty();
+      choose("view", "votes");
+      expect(bandCounts()).toEqual([0, 2]);
+      choose("ballot", "list");
+      expect(bandCounts()).toEqual([0, 1]);
+      expect(document.querySelector(".maps-polltracker-band--votes").__data__.at(-1)).toEqual([
+        28, 55,
+      ]);
+      document
+        .querySelector('#mapsPollTrackerChartWrap path[stroke="transparent"]')
+        .dispatchEvent(
+          new window.MouseEvent("mousemove", { clientX: 300, clientY: 100, bubbles: true }),
+        );
+      expect(document.querySelector(".maps-polltracker-tooltip").textContent).toMatch(
+        /Vote %: 31\.00%\s*90% vote range: 28\.00–55\.00%/,
+      );
+    });
+
+    it("hides Uncertainty on a list ballot stored without ranges", async () => {
+      const runs = twoBallots();
+      for (const run of runs) {
+        delete run.parties[20].lvl;
+        delete run.parties[20].lvh;
+      }
+      fetchJson.mockResolvedValue(runs);
+      await view.activatePollTrackerMode();
+      tickUncertainty();
+      choose("view", "votes");
+      expect(isHidden("mapsPollTrackerUncertaintyToggle")).toBe(false);
+      choose("ballot", "list");
+      expect(isHidden("mapsPollTrackerUncertaintyToggle")).toBe(true);
+      expect(bandCounts()).toEqual([0, 0]);
+      expect(note().hidden).toBe(true);
+      expect(latest()).toEqual([31, 22]);
+    });
+
+    it("shows a tracker without a list ballot its one vote, whatever was chosen before", async () => {
+      await view.activatePollTrackerMode();
+      choose("view", "votes");
+      choose("ballot", "list");
+      fetchJson.mockResolvedValue(history());
+      await view.activatePollTrackerMode();
+      choose("view", "votes");
+      expect(isHidden("mapsPollTrackerBallotSwitch")).toBe(true);
+      expect(latest()).toEqual([38, 27]);
+    });
   });
 
   it("lists only the chosen metric in the tooltip, with its range only while ticked", async () => {

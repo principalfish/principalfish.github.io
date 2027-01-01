@@ -95,7 +95,8 @@ function draw(seats, { election = {}, view = "election", uncertainty = { parties
   const { state, ElectionData } = stateModule;
   state.view = view;
   state.currentElection = { id: "e", name: "E", mapId: 1, model: true, ...election };
-  state.setMapData(mapData(seats.map(({ n }) => n)));
+  // List seats are in the results but not on the map.
+  state.setMapData(mapData(seats.map(({ n }) => n).filter((name) => !/ List \d+$/.test(name))));
   state.electionData = new ElectionData({ seats });
   state.electionData.uncertainty = uncertainty && { national: uncertainty, regions: {} };
   state.setupMapData();
@@ -219,6 +220,35 @@ describe("shade by certainty", () => {
     change("mapsFilterMajorityMin", "99");
     expect(new Set(Object.values(fills()))).toEqual(new Set([FILTERED]));
     expect(rows().map((row) => row.length)).toEqual([3, 3, 3, 3]);
+  });
+
+  it("places the region key against the map alone, away from the notes below it", () => {
+    const area = document.getElementById("mapsViewport").parentElement;
+    expect(area.className).toBe("maps-map-area");
+    expect([...area.children].map((child) => child.id)).toEqual(["mapsRegionCard", "mapsViewport"]);
+  });
+
+  it("shades the constituencies and leaves list seats out of the box, map and legend", () => {
+    const list = (n, winner) => ({ n: `Glasgow List ${n}`, r: "r", w: winner, p: [[winner, 9]] });
+    // List seats alone would put Green first and Labour last.
+    const lists = [4, 4, 4, 4, 2, 2].map((winner, i) => list(i + 1, winner));
+    const constituencies = [seat("A", 2, 0.95), seat("B", 1, 0.95), seat("C", 1, 0.8)];
+    draw([...lists, ...constituencies]);
+    expect($("mapsCertaintyCard").hidden).toBe(false);
+    tick();
+    expect(fills()).toMatchObject({ A: REFORM, B: LABOUR, C: "#eb406c" });
+    const surest = () =>
+      [...$("mapsCertaintyLegend").querySelectorAll("li:first-child span > span")].map(
+        (swatch) => swatch.style.background,
+      );
+    const both = ["rgb(228, 0, 59)", "rgb(18, 182, 207)"];
+    expect(surest()).toEqual(both);
+    // Green won list seats only, so its filter leaves no seat on the map coloured.
+    change("mapsFilterParty", "green");
+    expect(surest()).toEqual(both);
+    // A constituency without its winner's chance still hides the box.
+    draw([...lists, ...constituencies, { ...seat("D", 1, 0.9), u: undefined }]);
+    expect($("mapsCertaintyCard").hidden).toBe(true);
   });
 
   it("keeps the zoom, the selected seat and its open popup", () => {

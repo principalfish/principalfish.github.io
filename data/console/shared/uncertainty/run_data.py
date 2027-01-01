@@ -1,22 +1,18 @@
-"""Read-only presentation of stored Westminster simulation summaries."""
+"""Read-only presentation of stored model runs and their simulation summaries."""
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from sqlalchemy import func, select
 
-from console.sections import WESTMINSTER_MAP_NAME
 from core.db import Database
-from core.schema import Election, ElectionType, Map, Party, Region, Seat, Vote
-from models.support.persistence import (
-    StoredUncertainty,
-    load_uncertainty,
-    westminster_uns_scope,
-)
+from core.schema import Election, ElectionType, Party, Region, Seat, Vote
+from models.support.persistence import OutputScope, StoredUncertainty, load_uncertainty
 
 
 def mapping(value: object) -> dict[str, Any]:
@@ -51,31 +47,51 @@ def projected_seat_totals(
 
 @dataclass(frozen=True)
 class RunRecord:
+    """One stored run.
+
+    Attributes:
+        election_id: The run's election.
+        name: The election's name.
+        as_of: The run's date.
+        stored: Its simulation summary, with empty blocks if it stored none.
+        has_summary: Whether it stored one.
+    """
+
     election_id: int
     name: str
     as_of: date
     stored: StoredUncertainty
+    has_summary: bool = True
 
 
-def stored_runs(db: Database) -> list[RunRecord]:
-    """Return scoped runs newest first, including pruned national-only runs."""
+def stored_runs(
+    db: Database, scope: OutputScope, *, include_without_summary: bool = False
+) -> list[RunRecord]:
+    """Return a model's runs newest first, including pruned national-only runs.
+
+    Args:
+        db: The database.
+        scope: The model and map.
+        include_without_summary: Also return runs that stored no simulation summary.
+    """
     with db.session() as session:
         elections = session.execute(
-            select(Election.id, Election.name, Election.map_id)
-            .join(Map)
-            .where(
-                Map.name == WESTMINSTER_MAP_NAME,
-                Election.type == ElectionType.model_uns,
+            select(Election.id, Election.name).where(
+                Election.map_id == scope.map_id,
+                Election.type == ElectionType(scope.election_type),
             )
         ).all()
     runs = []
-    for election_id, name, map_id in elections:
-        day = westminster_uns_scope(map_id).date_from_name(name)
+    for election_id, name in elections:
+        day = scope.date_from_name(name)
         if day is None:
             continue
         stored = load_uncertainty(Path(db.config.database_path), election_id)
         if stored is not None:
             runs.append(RunRecord(election_id, name, day, stored))
+        elif include_without_summary:
+            empty = StoredUncertainty(election_id, {}, None, None)
+            runs.append(RunRecord(election_id, name, day, empty, has_summary=False))
     return sorted(runs, key=lambda run: (run.as_of, run.election_id), reverse=True)
 
 
@@ -100,49 +116,79 @@ def names(db: Database) -> dict[str, Any]:
         }
 
 
-def central_results(db: Database, election_id: int) -> dict[str, Any]:
+class ProjectedVote(NamedTuple):
+    """One party's stored result in one seat."""
+
+    seat_id: int
+    seat_name: str
+    region_id: int | None
+    party_id: int | None
+    votes: float
+    elected: bool
+
+
+def projected_votes(db: Database, election_id: int) -> list[ProjectedVote]:
     """Read the persisted central projection, not a fresh model calculation."""
     with db.session() as session:
         rows = session.execute(
             select(
                 Vote.seat_id,
+                Seat.seat_name,
+                Seat.region_id,
                 Vote.party_id,
                 Vote.vote_total,
                 Vote.elected,
-                Seat.region_id,
             )
             .join(Seat)
             .where(Vote.election_id == election_id)
         ).all()
+    return [
+        ProjectedVote(seat, name, region, party, count or 0, bool(elected))
+        for seat, name, region, party, count, elected in rows
+    ]
+
+
+def _percentages(votes: dict[str, float]) -> dict[str, float]:
+    total = sum(votes.values())
+    return {party: 100 * v / total if total else 0 for party, v in votes.items()}
+
+
+def tally(rows: Iterable[ProjectedVote]) -> dict[str, Any]:
+    """Add up seats and votes, nationally and by region. Every row's votes count."""
     seats: dict[str, Any] = {}
     totals: dict[str, int] = {}
     regional: dict[str, dict[str, int]] = {}
     votes: dict[str, float] = {}
-    for seat, party, count, elected, region in rows:
-        key = str(party)
-        entry = seats.setdefault(str(seat), {"votes": {}, "winner": None})
-        entry["votes"][key] = entry["votes"].get(key, 0) + (count or 0)
-        votes[key] = votes.get(key, 0) + (count or 0)
-        if elected:
-            entry["winner"] = key
-            totals[key] = totals.get(key, 0) + 1
-            regional.setdefault(str(region), {})[key] = (
-                regional.get(str(region), {}).get(key, 0) + 1
-            )
+    regional_votes: dict[str, dict[str, float]] = {}
+    for row in rows:
+        party, region = str(row.party_id), str(row.region_id)
+        entry = seats.setdefault(str(row.seat_id), {"votes": {}, "winner": None})
+        for block in (
+            entry["votes"],
+            votes,
+            regional_votes.setdefault(region, {}),
+        ):
+            block[party] = block.get(party, 0) + row.votes
+        if row.elected:
+            entry["winner"] = party
+            for won in (totals, regional.setdefault(region, {})):
+                won[party] = won.get(party, 0) + 1
     for entry in seats.values():
-        total = sum(entry["votes"].values())
-        entry["shares"] = {
-            p: 100 * v / total if total else 0 for p, v in entry["votes"].items()
-        }
-    total_vote = sum(votes.values())
+        entry["shares"] = _percentages(entry["votes"])
     return {
         "seats": seats,
         "totals": totals,
         "regions": regional,
-        "vote": {
-            p: 100 * v / total_vote if total_vote else 0 for p, v in votes.items()
+        "vote": _percentages(votes),
+        "region_votes": {
+            region: _percentages(block) for region, block in regional_votes.items()
         },
     }
+
+
+def central_results(db: Database, election_id: int) -> dict[str, Any]:
+    """A run's central projection where each seat has votes of its own."""
+    return tally(projected_votes(db, election_id))
 
 
 def competitive_seats(
@@ -218,15 +264,20 @@ def budget_groups(run: RunRecord, labels: dict[str, Any]) -> list[dict[str, Any]
                 and party in established
                 and cell.get("baseline_share", 0) <= 0
             )
-            group["cells"].append(
-                {
-                    "party": party,
-                    "values": cell,
-                    "ineligible": ineligible,
-                    "pollsters": pollster_shares(cell.get("polls")),
-                }
-            )
+            group["cells"].append(budget_cell(party, cell, ineligible=ineligible))
     return groups
+
+
+def budget_cell(
+    party: str, values: dict[str, Any], *, ineligible: bool = False
+) -> dict[str, Any]:
+    """One party's row of an error budget table."""
+    return {
+        "party": party,
+        "values": values,
+        "ineligible": ineligible,
+        "pollsters": pollster_shares(values.get("polls")),
+    }
 
 
 @dataclass(frozen=True)

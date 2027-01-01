@@ -134,19 +134,34 @@
     },
     "holyrood": {
       "features": [
+        "predict",
+        "pollTracker",
         "postcode"
-      ],
-      "hiddenElectionIds": [
-        "current-holyrood-prediction"
       ],
       "predictAnchorElectionId": "current-holyrood-prediction",
       "predictBaselineElectionId": "2026-holyrood",
       "nextElectionYear": 2031,
       "nextElectionDate": null,
       "nextElectionLabel": "Holyrood election",
+      "polltrackerDataPath": "results/holyrood-trends.json",
+      "uncertaintyDataPath": "results/holyrood-prediction-uncertainty.json",
+      "creditsUrl": "credits.html#holyrood",
+      "forecastSourceNote": "Sources: polls listed on Wikipedia, Boundaries Scotland (edited).",
+      "polltrackerDefaultParties": [
+        8,
+        1,
+        4,
+        17,
+        2,
+        5
+      ],
       "predict": {
         "model": "ams",
-        "title": "User Input (constituency swing + D'Hondt list)",
+        "title": "User Input (forecast swing rule)",
+        "swingRule": {
+          "proportionalFallStart": 0.1,
+          "proportionalFallFull": 0.4
+        },
         "modelledPartyKeys": [
           "snp",
           "labour",

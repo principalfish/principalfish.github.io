@@ -32,7 +32,7 @@ from models.support.monte_carlo import (
 from models.support.persistence import UncertaintyStoreError, load_uncertainty
 from models.support.uncertainty import UncertaintyConfig, UncertaintyError
 from models.westminster import run_uns_model as runner
-from models.westminster.poll_average import load_poll_average_config
+from models.westminster.run_uns_model import load_westminster_poll_average_config
 from tests.uk_fixtures import WestminsterWorld, add_poll_with_rows
 
 DAY = date(2026, 6, 10)
@@ -84,7 +84,7 @@ def _aggregate(db: Database, world: WestminsterWorld) -> Any:
         {},
         {},
         baseline=None,
-        poll_average=load_poll_average_config(),
+        poll_average=load_westminster_poll_average_config(),
         uncertainty=SETTINGS,
     )
 
@@ -224,7 +224,7 @@ def test_ashcroft_normalises_before_averaging_and_uses_actual_decided_n(
         {},
         {},
         baseline=None,
-        poll_average=load_poll_average_config(),
+        poll_average=load_westminster_poll_average_config(),
     )
     assert deterministic.averages == aggregation.averages
 
@@ -783,7 +783,7 @@ def test_published_averages_weight_area_figures_with_regional_ones(
         baseline=runner.load_region_baseline(
             db, world.map_id, world.baseline_election_id
         ),
-        poll_average=load_poll_average_config(),
+        poll_average=load_westminster_poll_average_config(),
         uncertainty=SETTINGS,
     )
     published = aggregation.published_averages
@@ -868,7 +868,7 @@ def test_the_stored_budget_says_how_polls_were_weighed(
     assert stored["is_window_explicit"] is False
     assert (stored["half_life_days"], stored["window_days"]) == (10.0, 30)
     assert (stored["since"], stored["as_of"]) == ("2026-05-11", "2026-06-10")
-    assert stored["settings"] == load_poll_average_config().to_json()
+    assert stored["settings"] == load_westminster_poll_average_config().to_json()
     assert stored["identity"]
 
 

@@ -1,0 +1,27 @@
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Region</th>
+          <th scope="col">Party</th>
+          <th class="num" scope="col">Central Δ</th>
+          <th class="num" scope="col">Applied national (SD; z; 1 in N)</th>
+          <th class="num" scope="col">Regional (SD; z; 1 in N)</th>
+          <th class="num" scope="col">Effective polling swing</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in regional_errors %}
+          <tr>
+            <td>{{ labels.regions.get(row.region, row.region) }}</td>
+            <td>{{ labels.parties.get(row.party, row.party) }}{% if row.exclusion %}<br>{{ row.exclusion }}{% endif %}</td>
+            <td class="num">{{ fmt(row.swing) }}</td>
+            {% for term in [row.national, row.regional] %}
+              <td class="num">{{ fmt(term.value) }} ({{ fmt(term.sd) }}; {{ fmt(term.z) }}; {{ fmt(term.one_in, '.1f') }})</td>
+            {% endfor %}
+            <td class="num">{{ fmt(row.effective) }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>

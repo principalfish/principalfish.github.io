@@ -125,6 +125,7 @@ def test_holyrood_ignores_output_targets_when_not_publishing(
                 "2026-05-30",
                 "--end-date",
                 "2026-05-30",
+                "--no-output",
                 "--output",
                 str(only_the_test_database),
             ]
@@ -151,8 +152,8 @@ def test_holyrood_ignores_output_targets_when_not_publishing(
     assert not outputs.prediction.exists()
 
 
-@pytest.mark.parametrize("mode", ["default", "explicit", "preview"])
-@pytest.mark.parametrize("target", ["prediction", "meta"])
+@pytest.mark.parametrize("mode", ["default", "explicit", "preview", "range"])
+@pytest.mark.parametrize("target", ["prediction", "meta", "uncertainty"])
 @pytest.mark.parametrize("invalid", ["database", "hardlink", "directory"])
 def test_holyrood_rejects_invalid_outputs_before_any_write(
     db: Database,
@@ -166,8 +167,13 @@ def test_holyrood_rejects_invalid_outputs_before_any_write(
     outputs = holy._guard_writes(tmp_path, monkeypatch, only_the_test_database)
     world = seed_holyrood_world(db)
     holy._seed_scenario_polls(db, world, constituency=True, list_ballot=True)
-    seed_files([outputs.trend, outputs.prediction, outputs.meta], True)
-    destination = outputs.prediction if target == "prediction" else outputs.meta
+    ranges = outputs.prediction.with_name("holyrood-prediction-uncertainty.json")
+    seed_files([outputs.trend, outputs.prediction, outputs.meta, ranges], True)
+    destination = {
+        "prediction": outputs.prediction,
+        "meta": outputs.meta,
+        "uncertainty": ranges,
+    }[target]
     destination.unlink()
     if invalid == "database":
         destination.symlink_to(only_the_test_database)
@@ -179,12 +185,13 @@ def test_holyrood_rejects_invalid_outputs_before_any_write(
     before_files = file_snapshot(tmp_path / "results")
     argv = [
         *holy._baseline_argv(world),
-        "--as-of-date",
-        "2026-05-30",
-        "--since-date",
-        "2026-05-01",
+        *(
+            ["--start-date", "2026-05-30", "--end-date", "2026-05-30"]
+            if mode == "range"
+            else ["--as-of-date", "2026-05-30", "--since-date", "2026-05-01"]
+        ),
     ]
-    if mode != "default":
+    if mode in ("explicit", "preview"):
         argv.extend(["--output", str(outputs.prediction)])
     if mode == "preview":
         argv.append("--dry-run")
@@ -319,12 +326,13 @@ def test_holyrood_default_dry_run_preserves_all_outputs(
     )
     world = seed_holyrood_world(db)
     holy._seed_scenario_polls(db, world, constituency=True, list_ballot=True)
-    holy._seed_holyrood_run(db, world, date(2026, 5, 29))
+    for day in (29, 30):
+        holy._seed_holyrood_run(db, world, date(2026, 5, day))
     seed_files([outputs.trend, outputs.prediction, outputs.meta], existing)
     before_db = database_snapshot(only_the_test_database)
     before_files = file_snapshot(tmp_path / "results")
     argv = (
-        ["--start-date", "2026-05-29", "--end-date", "2026-05-30", "--reset-existing"]
+        ["--start-date", "2026-05-30", "--end-date", "2026-05-31", "--reset-existing"]
         if mode == "retrospective"
         else ["--as-of-date", "2026-05-30", "--since-date", "2026-05-01"]
     )
@@ -494,6 +502,7 @@ def test_holyrood_explicit_preview_paths_and_no_output_precedence(
         assert set(file_snapshot(preview.parent)) == {
             "scratch.json",
             "scratch-meta.json",
+            *([] if manual else ["scratch-uncertainty.json"]),
         }
         assert json.loads(preview.read_text())["schema"] == "pf-results-v4"
         snippet = json.loads(preview.with_name("scratch-meta.json").read_text())[

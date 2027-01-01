@@ -119,9 +119,14 @@ The rules:
   those sections.
 - `forecast` applies to Westminster (the latest UNS simulation) and President only.
   For **Holyrood** the script prints a note and writes nothing: the Holyrood model run
-  itself writes `results/holyrood-prediction.json` and its meta file, even when its
+  itself writes `results/holyrood-prediction.json` and its meta and
+  [ranges](models.md#ranges-for-holyrood) files, unless it is older than the latest
+  stored run. It does so even when its
   console form's **Export when done** is unticked, and the export only keeps the
-  manifest entry. For **House** and **Senate** it prints a note and writes nothing
+  manifest entry. A full export, `--sections holyrood` or `--content forecast` also
+  refreshes that entry's credit line; `--sections holyrood` with only `forecast`, or
+  only `metadata,forecast`, does not.
+  For **House** and **Senate** it prints a note and writes nothing
   while `EXPORT_US_CHAMBER_FORECASTS` is off. When that leaves nothing to do, it
   prints `Nothing to export for this selection.`
 - The first line printed is the scope (`Export scope: sections=… content=…`).

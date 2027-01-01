@@ -38,13 +38,9 @@ from models.support.monte_carlo import (
     build_simulation_inputs,
     run_simulations,
 )
+from models.support.poll_average import PollAverageConfig, averaging_for
 from models.support.uncertainty import UncertaintyConfig, load_uncertainty_config
 from models.westminster.poll_areas import KNOWN_AREAS, RegionBaseline
-from models.westminster.poll_average import (
-    PollAverageConfig,
-    averaging_for,
-    load_poll_average_config,
-)
 from models.westminster.regional_correction import correct_regional_averages
 from models.westminster.run_uns_model import (
     PARTY_ID_ALIASES,
@@ -52,6 +48,7 @@ from models.westminster.run_uns_model import (
     build_poll_simulation_inputs,
     collect_poll_shares,
     compute_region_diffs,
+    load_westminster_poll_average_config,
     project_seat_votes,
 )
 
@@ -182,7 +179,7 @@ class BacktestSettings:
         """Today's production settings, at the backtest's simulation count."""
         return cls(
             replace(load_uncertainty_config(), simulations=SIMULATIONS),
-            replace(load_poll_average_config(), polling_day=None),
+            replace(load_westminster_poll_average_config(), polling_day=None),
         )
 
     def to_json(self) -> dict[str, object]:

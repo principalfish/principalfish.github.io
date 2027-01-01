@@ -64,7 +64,7 @@ describe("uncertainty lines", () => {
     const shell = readFileSync(new URL("../shell.html", import.meta.url), "utf8");
     // The footer follows the map viewport, inside the map stage.
     expect(shell).toMatch(
-      /<\/svg>\s*<\/div>\s*(<!--[\s\S]*?-->\s*)?<p id="mapsMapFooter" class="maps-map-footer" hidden><\/p>/,
+      /<\/svg>\s*<\/div>\s*<\/div>\s*(<!--[\s\S]*?-->\s*)?<p id="mapsMapFooter" class="maps-map-footer" hidden><\/p>/,
     );
     const header = shell.match(
       /data-sort-key="seats"[^>]*>Seats<\/th>\s*(<th id="mapsVoteTotalsRangeHeader"[^>]*>90% range<\/th>)\s*<th class="comparison-col">±<\/th>/,

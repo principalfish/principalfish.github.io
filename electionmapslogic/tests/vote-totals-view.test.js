@@ -19,7 +19,11 @@ try {
   /* Without jsdom the browser suites below are skipped. */
 }
 
-const shell = readFileSync(new URL("../shell.html", import.meta.url), "utf8");
+// The page's own header holds the title and subtitle the engine renders into.
+const pageHeader = `<header class="maps-header"><h1 class="maps-title"></h1>
+  <p id="mapsSubtitle" class="maps-subtitle"></p>
+  <p id="mapsElectionCountdown" hidden></p></header>`;
+const shell = pageHeader + readFileSync(new URL("../shell.html", import.meta.url), "utf8");
 
 /**
  * Stored simulations for Labour and Reform nationally and in London. Each party's uniform-swing
@@ -50,6 +54,24 @@ function payload() {
       },
     },
   };
+}
+
+/**
+ * The same with each ballot's ranges, as a Holyrood run stores them. Green is below the floor of
+ * London's block, so it has no row there, but has list votes.
+ */
+function twoBallotPayload() {
+  const stored = payload();
+  Object.assign(stored.national, {
+    constituency_seats: { 1: [31, 33, 35], 2: [0, 1, 4], 6: [0, 0, 0] },
+    list_seats: { 1: [0, 3, 6], 2: [11, 13, 17], 6: [7, 8, 9] },
+  });
+  Object.assign(stored.regions[17], {
+    constituency_seats: { 1: [5, 6, 7], 2: [0, 0, 1], 6: [0, 0, 0] },
+    list_seats: { 1: [0, 0, 0], 2: [2, 3, 4], 6: [0, 1, 2] },
+    list_vote: { 1: [30.2, 38.1], 2: [20, 27.5], 6: [4.4, 9.6] },
+  });
+  return stored;
 }
 
 /** The map count: Labour 300, Reform 109, Green 3 (Green has no stored simulations). */
@@ -129,6 +151,11 @@ describe.skipIf(!JSDOM)("actual vote totals table", () => {
   let module;
   let state;
   let renderVoteTotals;
+  let initRegionTable;
+  let refreshOpenSeatPopup;
+  let renderHeader;
+  let renderSeatPopup;
+  let store;
   beforeEach(async () => {
     vi.resetModules();
     dom = new JSDOM(shell, { url: "http://localhost/electionmaps/" });
@@ -159,13 +186,17 @@ describe.skipIf(!JSDOM)("actual vote totals table", () => {
     state.currentParliament = "westminster";
     state.currentElection = { model: true, mapId: 2 };
     state.electionData = new module.ElectionData({ seats: [], uncertaintyId: "saved-run" });
-    state.electionData.uncertainty = decodeUncertainty(
-      payload(),
-      "saved-run",
-      (party) => module.manifest.resolvePartyRef(party),
-      module.manifest.regionsById,
-    );
-    ({ renderVoteTotals } = await import("../dom.js"));
+    store = (stored) => {
+      state.electionData.uncertainty = decodeUncertainty(
+        stored,
+        "saved-run",
+        (party) => module.manifest.resolvePartyRef(party),
+        module.manifest.regionsById,
+      );
+    };
+    store(payload());
+    ({ renderVoteTotals, initRegionTable, refreshOpenSeatPopup, renderHeader, renderSeatPopup } =
+      await import("../dom.js"));
   });
   afterEach(() => {
     dom?.window.close();
@@ -287,6 +318,149 @@ describe.skipIf(!JSDOM)("actual vote totals table", () => {
     ]);
     expect(table().flat().join(" ")).not.toMatch(/[–—]/);
     expect(describedBy()).toBe("mapsSenateForecastComparison mapsUncertaintyBasis");
+  });
+
+  it("shows each ballot's own seat ranges on its tab, for Scotland and for one region", () => {
+    store(twoBallotPayload());
+    const ranges = {
+      all: {
+        all: ["199–359", "114–130", "—"],
+        constituency: ["31–35", "0–4", "0–0"],
+        list: ["0–6", "11–17", "7–9"],
+      },
+      london: {
+        all: ["40–55", "2–9", "—"],
+        constituency: ["5–7", "0–1", "0–0"],
+        list: ["0–0", "2–4", "0–2"],
+      },
+    };
+    for (const [region, tabs] of Object.entries(ranges)) {
+      state.mapFilters.region = region;
+      for (const [mode, expected] of Object.entries(tabs)) {
+        state.voteTotals.mode = mode;
+        renderVoteTotals(summary, comparison);
+        expect(header()).toEqual(RANGE_HEADER);
+        expect(table().map((row) => row[2])).toEqual(expected);
+      }
+    }
+    state.mapFilters.gainsOnly = true;
+    renderVoteTotals(summary, comparison);
+    expect(header()).toEqual(PLAIN_HEADER);
+  });
+
+  it("keeps the note on constituency contests off the List tab", () => {
+    store(twoBallotPayload());
+    const note = () => document.getElementById("mapsUncertaintySeatsNote");
+    const expectNote = (shown) => {
+      expect(note().hidden).toBe(!shown);
+      expect(describedBy().includes("mapsUncertaintySeatsNote")).toBe(shown);
+    };
+    renderHeader("Result");
+    for (const mode of ["all", "list", "constituency", "list", "all"]) {
+      state.voteTotals.mode = mode;
+      renderVoteTotals(summary, comparison);
+      expect(header()).toEqual(RANGE_HEADER);
+      expectNote(mode !== "list");
+    }
+    // The footer drawn afresh with the List tab open.
+    state.voteTotals.mode = "list";
+    renderHeader("Result");
+    expect(note().hidden).toBe(true);
+  });
+
+  it("shows ranges on the All tab only for a run stored without each ballot's", () => {
+    for (const region of ["all", "london"]) {
+      state.mapFilters.region = region;
+      for (const mode of ["all", "constituency", "list", "all"]) {
+        state.voteTotals.mode = mode;
+        renderVoteTotals(summary, comparison);
+        const shown = mode === "all";
+        expect(header()).toEqual(shown ? RANGE_HEADER : PLAIN_HEADER);
+        expect(document.querySelectorAll("#mapsVoteTotalsBody .seat-range-col")).toHaveLength(
+          shown ? 3 : 0,
+        );
+      }
+    }
+  });
+
+  describe("region list popup", () => {
+    const rows = () =>
+      [...document.querySelectorAll("#mapsSeatPopupList .maps-popup-row")].map((row) =>
+        [row.querySelector(".maps-popup-name"), ...row.querySelector(".maps-popup-values").children]
+          .map((node) => node.textContent)
+          .join(" | "),
+      );
+    const PLAIN_ROWS = [
+      "Labour | 50.00% | 0 seats",
+      "Reform UK | 40.00% | 1 seat",
+      "Green | 10.00% | 1 seat",
+    ];
+    const RANGE_ROWS = [
+      "Labour | 50.00% | 0 seats | (30.2–38.1%) · 0–0 seats",
+      "Reform UK | 40.00% | 1 seat | (20–27.5%) · 2–4 seats",
+      "Green | 10.00% | 1 seat | (4.4–9.6%) · 0–2 seats",
+    ];
+    const open = () => {
+      state.listRegionSummary = new Map([
+        [
+          "london",
+          {
+            seatsByParty: { reform: 1, green: 1 },
+            votesByParty: { labour: 50, reform: 40, green: 10 },
+          },
+        ],
+      ]);
+      initRegionTable();
+      document.querySelector(".maps-region-table-row").click();
+    };
+
+    it("shows each party's list vote and list seat range, even one with no row in the block", () => {
+      store(twoBallotPayload());
+      open();
+      expect(rows()).toEqual(RANGE_ROWS);
+    });
+
+    it("shows none for a run without them, a real election or a prediction", () => {
+      open();
+      expect(rows()).toEqual(PLAIN_ROWS);
+      store(twoBallotPayload());
+      state.currentElection.model = false;
+      open();
+      expect(rows()).toEqual(PLAIN_ROWS);
+      state.currentElection.model = true;
+      state.view = "predict";
+      open();
+      expect(rows()).toEqual(PLAIN_ROWS);
+    });
+
+    it("gives way to a seat's popup, which a refresh then keeps", () => {
+      state.setElectionDataFromSeats([
+        new module.Seat({
+          seat: "Testtown",
+          region: "london",
+          winner: "labour",
+          votes: { labour: 9 },
+        }),
+      ]);
+      const title = () => document.getElementById("mapsSeatPopupTitle").textContent;
+      open();
+      expect(title()).toContain("List Vote");
+      renderSeatPopup("Testtown");
+      refreshOpenSeatPopup();
+      expect(title()).toBe("Testtown");
+    });
+
+    it("gains the ranges when they arrive after it was opened, and stays closed once closed", () => {
+      state.electionData.uncertainty = null;
+      open();
+      expect(rows()).toEqual(PLAIN_ROWS);
+      store(twoBallotPayload());
+      refreshOpenSeatPopup();
+      expect(rows()).toEqual(RANGE_ROWS);
+      document.getElementById("mapsSeatPopup").hidden = true;
+      refreshOpenSeatPopup();
+      expect(document.getElementById("mapsSeatPopup").hidden).toBe(true);
+    });
   });
 
   describe("without stored simulations the table is unchanged", () => {

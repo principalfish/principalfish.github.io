@@ -25,8 +25,9 @@ export function renderUncertaintyBasis(container, summary) {
 }
 
 /**
- * Append the note on reading a party's seats beside its 90% range, hidden while the totals table
- * has no range column. The table names it in aria-describedby by its id while it shows.
+ * Append the note on reading a party's seats beside its 90% range, hidden while it does not apply
+ * to the totals table (see seatsNoteApplies in uncertainty.js). The table names it in
+ * aria-describedby by its id while it shows.
  */
 export function renderUncertaintySeatsNote(container, summary, hidden) {
   if (!summary) return;

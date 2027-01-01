@@ -38,7 +38,8 @@ export function decodeSeatUncertainty(value, resolveParty) {
 
 /**
  * Decode public identifiers once, when a matching summary arrives. Only what the page shows is
- * kept: each party's seat range and its majority and largest-party chances. The file's simulated
+ * kept: each party's seat range and its majority and largest-party chances, and, where the file
+ * has them, its ranges on each ballot (null where it does not). The file's simulated
  * mean seats are left behind, because every seat number on the page is the map count.
  */
 export function decodeUncertainty(payload, identity, resolveParty, regionsById) {
@@ -53,6 +54,15 @@ export function decodeUncertainty(payload, identity, resolveParty, regionsById) 
     !payload.national?.parties
   )
     return null;
+  /** One figure's ranges by party, or null when the file does not have it. */
+  function decodeRanges(ranges, length, max) {
+    if (!ranges) return null;
+    return Object.fromEntries(
+      Object.entries(ranges)
+        .filter(([, range]) => validRange(range, length, max))
+        .map(([id, range]) => [resolveParty(id), [...range]]),
+    );
+  }
   function decodeBlock(block) {
     const parties = {};
     for (const [id, row] of Object.entries(block?.parties || {})) {
@@ -63,7 +73,13 @@ export function decodeUncertainty(payload, identity, resolveParty, regionsById) 
         pl: finite(row.pl, 0, 1) ? row.pl : null,
       };
     }
-    return { parties, hung: finite(block?.hung, 0, 1) ? block.hung : null };
+    return {
+      parties,
+      hung: finite(block?.hung, 0, 1) ? block.hung : null,
+      constituencySeats: decodeRanges(block?.constituency_seats, 3),
+      listSeats: decodeRanges(block?.list_seats, 3),
+      listVote: decodeRanges(block?.list_vote, 2, 100),
+    };
   }
   const national = decodeBlock(payload.national);
   if (!Object.keys(national.parties).length) return null;
@@ -118,14 +134,21 @@ export function certaintyColour(colour, chance) {
   return mixWithWhite(colour, CERTAINTY_STEPS.find((step) => chance >= step.min).strength);
 }
 
+/** The seats with a place on the map: list seats have none, and no chance of their own. */
+export function seatsOnMap(seats) {
+  return seats.filter((seat) => !seat.isListSeat());
+}
+
 /**
- * Whether the map can be shaded by certainty: a saved run whose called seats all carry their
- * winner's chance, coloured by winner rather than as a choropleth. A run missing any of those
- * chances is not offered, because no step would be true of the seat without one.
+ * Whether the map can be shaded by certainty: a saved run whose called seats on the map all carry
+ * their winner's chance, coloured by winner rather than as a choropleth. A run missing any of
+ * those chances is not offered, because no step would be true of the seat without one.
  */
 export function certaintyAvailable(state) {
   if (!activeUncertainty(state) || state.choroplethConfig?.enabled) return false;
-  const called = state.electionData.currentSeats.filter((seat) => seat.fillKind() === "called");
+  const called = seatsOnMap(state.electionData.currentSeats).filter(
+    (seat) => seat.fillKind() === "called",
+  );
   return called.length > 0 && called.every((seat) => seat.u[seat.winner]);
 }
 
@@ -136,16 +159,24 @@ export function certaintyShown(state) {
 
 // --- totals ---
 
+/** Each totals tab's seat ranges by party, from a decoded block. */
+const TAB_SEAT_RANGES = {
+  all: (block) =>
+    Object.fromEntries(Object.entries(block.parties).map(([party, row]) => [party, row.s])),
+  constituency: (block) => block.constituencySeats,
+  list: (block) => block.listSeats,
+};
+
 /**
- * Whole-country and exactly-one-region totals have stored seat ranges; arbitrary slices, and a
- * region stored with no party rows, do not.
+ * The seat ranges of the open totals tab by party, each `[lo, median, hi]`. Whole-country and
+ * exactly-one-region totals have them stored; arbitrary slices do not, nor does a run or region
+ * stored without the tab's figures, and these give null.
  */
-export function uncertaintyForTotals(state) {
+export function seatRangesForTotals(state) {
   const summary = activeUncertainty(state);
   const filters = state.mapFilters;
   if (
     !summary ||
-    state.voteTotals.mode !== "all" ||
     filters.party !== "all" ||
     filters.secondParty !== "all" ||
     filters.majorityMin !== 0 ||
@@ -156,7 +187,16 @@ export function uncertaintyForTotals(state) {
   )
     return null;
   const block = filters.region === "all" ? summary.national : summary.regions[filters.region];
-  return block && Object.keys(block.parties).length ? block : null;
+  const ranges = block && TAB_SEAT_RANGES[state.voteTotals.mode]?.(block);
+  return ranges && Object.keys(ranges).length ? ranges : null;
+}
+
+/**
+ * Whether the note on reading Seats beside its range applies to the open totals tab. It explains
+ * close constituency contests, so not on the List tab: those seats are shared out by D'Hondt.
+ */
+export function seatsNoteApplies(state) {
+  return state.voteTotals.mode !== "list" && seatRangesForTotals(state) !== null;
 }
 
 export function uncertaintyNumber(value) {
@@ -195,6 +235,19 @@ export function formatProbability(value) {
 export function seatUncertaintyText(band) {
   if (!band) return "";
   return `(${uncertaintyRange(band.slice(0, 2))}%) · win ${formatProbability(band[2])}`;
+}
+
+/**
+ * A party's list vote and list seat ranges in one region, e.g. "(18.2–27.4%) · 2–4 seats", from
+ * the region's decoded block. "" where the run has neither. Text only.
+ */
+export function listUncertaintyText(block, party) {
+  const vote = block?.listVote?.[party];
+  const seats = block?.listSeats?.[party];
+  return [
+    ...(vote ? [`(${uncertaintyRange(vote)}%)`] : []),
+    ...(seats ? [`${uncertaintyRange(seats)} seats`] : []),
+  ].join(" · ");
 }
 
 // --- headline ---

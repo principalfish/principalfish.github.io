@@ -623,6 +623,11 @@ export class Seat {
     return listSeatRegexFor(state.mapConfig?.listSeatPattern).test(seat?.seat || "");
   }
 
+  /** Whether this is a regional list seat; see {@link Seat.isList}. */
+  isListSeat() {
+    return Seat.isList(this);
+  }
+
   // ── Seat data utilities ────────────────────────────────────────────────────
 
   /**
@@ -1610,7 +1615,7 @@ class AppState {
       // bare parliament-tab clicks land on the most relevant view rather than an arbitrary
       // historical election. Fall back to the manifest default, then the first in the list.
       // Hidden elections are skipped here so a bare tab click never lands on one (the anchor
-      // itself may be hidden, e.g. Holyrood's forecast — it stays the predict-engine seed but
+      // itself may be hidden: it then stays the predict-engine seed but
       // must not be the default view); an explicit ?election= id above still resolves them.
       const hidden = new Set(manifest.hiddenElectionIds(this.currentParliament));
       const visibleElections = parliamentElections.filter((e) => !hidden.has(e.id));

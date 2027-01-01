@@ -180,10 +180,36 @@ def days_field(name: str, flag: str, choices: Mapping[str, object]) -> RunFormFi
     return RunFormField(name, flag, day_options(cast("list[int]", choices[name])))
 
 
-def half_life_field(choices: Mapping[str, object]) -> RunFormField:
-    """The half-life field, fed by ``choices['half_life_days']``."""
-    values = cast("list[float]", choices["half_life_days"])
-    return RunFormField("half_life_days", "--half-life-days", half_life_options(values))
+def automatic_averaging_fields(
+    choices: Mapping[str, object], *, half_life_days: float, window_days: int
+) -> tuple[RunFormField, RunFormField]:
+    """The window and half-life fields of a model with a poll average settings file.
+
+    The first option of each is blank and leaves the value to that file.
+
+    Args:
+        choices: Holds the other options, ``since_days_back`` and ``half_life_days``.
+        half_life_days: The file's half-life for a run dated today, for the label.
+        window_days: The file's window for a run dated today, for the label.
+    """
+    windows = day_options(cast("list[int]", choices["since_days_back"]))
+    half_lives = half_life_options(cast("list[float]", choices["half_life_days"]))
+    window = RunFormOption("", f"Automatic ({window_days} days today)")
+    half_life = RunFormOption("", f"Automatic ({half_life_days:.1f} days today)")
+    return (
+        RunFormField(
+            "since_days_back",
+            "--since-days-back",
+            [window, *windows],
+            required=False,
+        ),
+        RunFormField(
+            "half_life_days",
+            "--half-life-days",
+            [half_life, *half_lives],
+            required=False,
+        ),
+    )
 
 
 def dry_run_field(choices: Mapping[str, object]) -> RunFormField:

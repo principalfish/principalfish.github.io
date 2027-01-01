@@ -388,7 +388,7 @@ function expectLegend(title) {
   const map = $("mapsViewport");
   expect(map.contains(legend)).toBe(true);
   for (const id of ["mapsSourceNote", "mapsMapFooter"]) {
-    expect($("mapsViewport").parentElement.contains($(id))).toBe(true);
+    expect(map.closest("section").contains($(id))).toBe(true);
     expect(map.contains($(id))).toBe(false);
   }
   expect($("mapsSourceNote").hidden).toBe(false);

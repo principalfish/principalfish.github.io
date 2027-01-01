@@ -42,6 +42,11 @@ def validate_date_range(start_date: date, end_date: date) -> None:
         raise ValueError("--end-date must be on or after --start-date")
 
 
+def has_explicit_window(args: argparse.Namespace) -> bool:
+    """Whether a single-date run was given its polling window."""
+    return bool(args.since_date) or args.since_days_back is not None
+
+
 def single_date_window(
     args: argparse.Namespace,
     today: date,

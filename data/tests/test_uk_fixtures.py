@@ -31,9 +31,9 @@ from importers.polls.westminster.registry import IMPORTERS
 from models.holyrood.run_holyrood_uns_model import (
     BASELINE_ELECTION_NAME as HOLYROOD_BASELINE_ELECTION_NAME,
     HolyroodSimulationConfig,
-    _is_list_seat,
     run_holyrood_projection,
 )
+from models.support.seat_names import is_list_seat
 from models.westminster.run_uns_model import (
     BASELINE_ELECTION_NAME as WESTMINSTER_BASELINE_ELECTION_NAME,
     PARTY_ID_ALIASES,
@@ -386,11 +386,11 @@ class TestSeedHolyroodWorld:
     def test_list_seats_are_recognised_and_constituencies_are_not(
         self, db: Database
     ) -> None:
-        """List seats satisfy _is_list_seat; constituency seats do not."""
+        """List seats satisfy is_list_seat; constituency seats do not."""
         world = seed_holyrood_world(db)
 
-        assert all(_is_list_seat(name) for name in world.list_seat_ids)
-        assert not any(_is_list_seat(name) for name in world.constituency_seat_ids)
+        assert all(is_list_seat(name) for name in world.list_seat_ids)
+        assert not any(is_list_seat(name) for name in world.constituency_seat_ids)
         assert len(world.list_seat_ids) == HOLYROOD_LIST_SEATS_PER_REGION * len(
             world.region_ids
         )
@@ -422,7 +422,10 @@ class TestSeedHolyroodWorld:
         """Each region: SNP and Labour hold one seat each; list goes SNP, Con, SNP."""
         world = seed_holyrood_world(db)
         cfg = HolyroodSimulationConfig(
-            constituency_election_name=world.constituency_election_name
+            as_of_date=date(2026, 6, 1),
+            since_date=date(2026, 5, 8),
+            half_life_days=30.0,
+            constituency_election_name=world.constituency_election_name,
         )
 
         _, _, summary = run_holyrood_projection(db, cfg)

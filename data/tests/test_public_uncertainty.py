@@ -184,6 +184,50 @@ class TestPublicDocument:
         for private in PRIVATE_VALUES:
             assert private not in text
 
+    def test_ranges_by_ballot_are_added_where_stored(self) -> None:
+        before: Any = document()
+        stored, stored_regions = national(), regions()
+        seats = {"10": [0, 0, 0], "2": [3, 4, 6]}
+        # A national list vote belongs to the trend file.
+        stored |= {"constituency_seats": seats, "list_seats": seats}
+        stored["list_vote"] = {"2": [20.0, 30.0]}
+        # Party 10 has no row in region 13.
+        stored_regions["13"] |= {
+            "constituency_seats": seats,
+            "list_seats": seats,
+            "list_vote": {"10": [0.21, 0.48], "2": [20.04, 30.06]},
+            "list_count": {"winners": [2]},
+        }
+
+        result: Any = publish(stored, stored_regions)
+
+        ballots = {"constituency_seats": seats, "list_seats": seats}
+        assert result["national"] == before["national"] | ballots
+        assert result["regions"] == before["regions"] | {
+            "13": before["regions"]["13"]
+            | ballots
+            | {"list_vote": {"2": [20.0, 30.1], "10": [0.2, 0.5]}}
+        }
+        assert list(result["national"]["list_seats"]) == ["2", "10"]
+
+    @pytest.mark.parametrize(
+        ("field", "value", "message"),
+        [
+            ("list_seats", {"2": [4, 3, 6]}, "list_seats.2: .*out of order"),
+            ("constituency_seats", {"2": [3, 6]}, r"constituency_seats.2: .*median"),
+            ("list_vote", {"2": [30.0, 20.0]}, "list_vote.2: .*share interval"),
+            ("list_seats", {"Labour": [0, 0, 0]}, "integers"),
+            ("list_seats", None, "expected an object"),
+        ],
+    )
+    def test_malformed_ranges_by_ballot_are_refused(
+        self, field: str, value: object, message: str
+    ) -> None:
+        stored = regions()
+        stored["13"][field] = value
+        with pytest.raises(PublicUncertaintyError, match=rf"regions\.13\..*{message}"):
+            publish(national(), stored)
+
     def test_input_is_not_modified(self) -> None:
         stored, stored_regions = national(), regions()
         before = copy.deepcopy((stored, stored_regions))

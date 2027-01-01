@@ -7,6 +7,7 @@ registered from :mod:`console.holyrood.outputs`.
 from __future__ import annotations
 
 import sys
+from datetime import date
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask.typing import ResponseReturnValue
@@ -27,11 +28,11 @@ from console.shared.run_form import (
     EXPORT_CHECKBOX_NAME,
     RunForm,
     RunFormField,
+    automatic_averaging_fields,
     days_field,
     dry_run_field,
     election_options,
     export_checkbox,
-    half_life_field,
     ticked,
 )
 from console.shared.run_log import section_context
@@ -43,6 +44,12 @@ from console.shared.runner import (
 from console.us.models import model_run_slot
 from core.db import Database
 from core.schema import Election, ElectionType, Map
+from models.holyrood.run_holyrood_uns_model import load_holyrood_poll_average_config
+from models.support.poll_average import averaging_for
+
+# The choices the run pages offer for a number of days and for the half-life.
+DAY_WINDOWS = (0, 1, 3, 7, 14, 21, 30, 45, 60, 90, 120, 180, 365)
+HALF_LIVES = (7.0, 14.0, 21.0, 30.0, 45.0, 60.0, 90.0)
 
 bp = Blueprint("holyrood", __name__)
 register_outputs(bp)
@@ -50,11 +57,15 @@ register_outputs(bp)
 
 @bp.route("/holyrood/polls/import", methods=["POST"])
 def holyrood_import_polls() -> ResponseReturnValue:
-    """POST /holyrood/polls/import — Import new Holyrood polls from Wikipedia.
+    """POST /holyrood/polls/import — Import Holyrood polls from Wikipedia.
 
-    Imports both the constituency and regional-list ballots. Idempotent — the
-    importer skips polls already in the database. Running the projection model
-    and exporting are now separate steps (see ``run_holyrood_model``).
+    Imports both the constituency and regional-list ballots, each in its own
+    transaction, and shows how the page compares with the stored polls. Stored
+    polls are left alone unless the form ticks ``refresh`` (update them from the
+    page) or ``remove_unlisted`` (delete those the page no longer has). The
+    form's Preview button (``preview``) shows the comparison and writes nothing.
+    Running the projection model and exporting are separate steps (see
+    ``run_holyrood_model``).
 
     The import holds the console's run slot while it runs, so it is refused,
     not queued, while a background job runs.
@@ -67,6 +78,18 @@ def holyrood_import_polls() -> ResponseReturnValue:
     if not HOLYROOD_IMPORT_SCRIPT.exists():
         flash(f"Script not found: {HOLYROOD_IMPORT_SCRIPT}")
         return redirect(url_for("home.home"))
+
+    options = ticked(request.form, "refresh", "remove_unlisted")
+    preview = "preview" in request.form
+    flags = [
+        flag
+        for flag, chosen in (
+            ("--dry-run", preview),
+            ("--refresh", options["refresh"]),
+            ("--remove-unlisted", options["remove_unlisted"]),
+        )
+        if chosen
+    ]
 
     combined_stdout: list[str] = []
     combined_stderr: list[str] = []
@@ -82,7 +105,7 @@ def holyrood_import_polls() -> ResponseReturnValue:
         ]:
             with section_context("holyrood", "import"):
                 result = run_python_script(
-                    HOLYROOD_IMPORT_SCRIPT, *extra_args, timeout=300
+                    HOLYROOD_IMPORT_SCRIPT, *extra_args, *flags, timeout=300
                 )
             combined_stdout.append(f"=== {label} ===\n{result.stdout}")
             if result.stderr:
@@ -92,8 +115,10 @@ def holyrood_import_polls() -> ResponseReturnValue:
                 break
 
     return render_command_result(
-        title="Import Scottish Polls",
-        command="holyrood_wikipedia_import.py (constituency + list)",
+        title="Preview Scottish Poll Import" if preview else "Import Scottish Polls",
+        command=" ".join(
+            ["holyrood_wikipedia_import.py", *flags, "(constituency + list)"]
+        ),
         stdout="\n".join(combined_stdout),
         stderr="\n".join(combined_stderr),
         return_code=return_code,
@@ -123,8 +148,6 @@ def _choices_for_holyrood_model_form(db: Database) -> dict[str, object]:
             .order_by(Election.year.desc(), Election.name.asc())
         ).all()
 
-    day_window_options = [0, 1, 3, 7, 14, 21, 30, 45, 60, 90, 120, 180, 365]
-
     return {
         "election_options": [
             {
@@ -134,9 +157,9 @@ def _choices_for_holyrood_model_form(db: Database) -> dict[str, object]:
             }
             for election, map_row in election_rows
         ],
-        "as_of_days_back": day_window_options,
-        "since_days_back": day_window_options,
-        "half_life_days": [7.0, 14.0, 21.0, 30.0, 45.0, 60.0, 90.0],
+        "as_of_days_back": list(DAY_WINDOWS),
+        "since_days_back": list(DAY_WINDOWS),
+        "half_life_days": list(HALF_LIVES),
         "dry_run_options": [
             {"value": "true", "label": "Yes (preview only — writes nothing)"},
             {
@@ -164,11 +187,11 @@ def _holyrood_model_arg_explanations() -> list[dict[str, str]]:
         },
         {
             "flag": "--since-days-back",
-            "description": "How many days back from today to include polls from (window start).",
+            "description": "How many days back from today to include polls from (window start). Automatic takes it from Holyrood's poll_average_config.json: a year, unless a half-life chosen here needs longer. No window brings back a poll whose fieldwork began on or before the last election.",
         },
         {
             "flag": "--half-life-days",
-            "description": "Time-decay half-life for poll weighting. Lower values favor more recent polls.",
+            "description": "Time-decay half-life for poll weighting. Lower values favor more recent polls. Automatic takes it from Holyrood's poll_average_config.json, which shortens it as polling day approaches; a value here is used for every date.",
         },
         {
             "flag": "--dry-run",
@@ -179,13 +202,16 @@ def _holyrood_model_arg_explanations() -> list[dict[str, str]]:
 
 _FORECAST_FILE_HELP = (
     "The Holyrood model run writes results/holyrood-prediction.json (and its "
-    "meta file) itself, even with this unticked; the export only keeps its "
-    "manifest entry."
+    "meta and ranges files) itself, even with this unticked, unless it is older than "
+    "the latest stored run; the export only keeps its manifest entry."
 )
 
 
 def _holyrood_run_form(choices: dict[str, object]) -> RunForm:
     """Describe the Holyrood model run form's fields from the dropdown choices."""
+    half_life_days, window_days = averaging_for(
+        date.today(), load_holyrood_poll_average_config()
+    )
     return RunForm(
         title="Run Holyrood Model",
         action_endpoint="holyrood.run_holyrood_model",
@@ -193,8 +219,9 @@ def _holyrood_run_form(choices: dict[str, object]) -> RunForm:
         fields=[
             RunFormField("election_name", "--election-name", election_options(choices)),
             days_field("as_of_days_back", "--as-of-days-back", choices),
-            days_field("since_days_back", "--since-days-back", choices),
-            half_life_field(choices),
+            *automatic_averaging_fields(
+                choices, half_life_days=half_life_days, window_days=window_days
+            ),
             dry_run_field(choices),
         ],
         checkboxes=[export_checkbox(_FORECAST_FILE_HELP)],
@@ -218,8 +245,8 @@ def run_holyrood_model_form() -> str:
         form_values={
             "election_name": default_election,
             "as_of_days_back": "0",
-            "since_days_back": "30",
-            "half_life_days": "30.0",
+            "since_days_back": "",
+            "half_life_days": "",
             "dry_run": "true",
             EXPORT_CHECKBOX_NAME: "on",
         },
@@ -236,8 +263,10 @@ def run_holyrood_model() -> ResponseReturnValue:
     Form parameters:
         election_name (str): Baseline holyrood_general election providing seat-level votes.
         as_of_days_back (int, >=0): Poll cut-off offset from today in days.
-        since_days_back (int, >=as_of_days_back): How far back in days to include polls from.
-        half_life_days (float, >0): Time-decay half-life for poll weighting.
+        since_days_back (int, >=as_of_days_back, optional): How far back in days to
+            include polls from. Blank leaves the window to the model's settings.
+        half_life_days (float, >0, optional): Time-decay half-life for poll weighting.
+            Blank leaves it to the model's settings.
         dry_run (str): 'true' to preview without writing; 'false' to commit.
         export_when_done (checkbox): With 'on', a successful non-dry run is followed
             by the full static export; unticked, the model runs alone. A dry run
@@ -281,11 +310,12 @@ def run_holyrood_model() -> ResponseReturnValue:
         form.election_name,
         "--as-of-days-back",
         str(form.as_of_days_back),
-        "--since-days-back",
-        str(form.since_days_back),
-        "--half-life-days",
-        str(form.half_life_days),
     ]
+    # A flag is a fixed value for every date, so a blank choice must leave it out.
+    if form.since_days_back is not None:
+        command += ["--since-days-back", str(form.since_days_back)]
+    if form.half_life_days is not None:
+        command += ["--half-life-days", str(form.half_life_days)]
     if form.dry_run:
         # Preview: write nothing (no DB rows, no prediction JSON).
         command += ["--dry-run", "--no-output"]

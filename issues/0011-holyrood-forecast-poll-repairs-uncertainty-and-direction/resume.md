@@ -25,7 +25,7 @@ Pieces 1 to 11 are committed and pushed (last `eb7c3965`), and master with the 1
 - 2026-12-30 — Choropleth legend beside the region key, and starting piece 12 → "loks good approve continue" (this piece only; no live steps)
 
 ## The pending decision (exact)
-None. Piece 14 is committed (`9090ca7b`), master merged (`5e3165c8`), CI green. Piece 15 (correct the 2026 results) is started (Phil, 2027-01-01: "A"); its live steps L5, L6 and L7 each need their own go-ahead. Before piece 16 (credits), put its remaining defaults to Phil: a Holyrood section on the existing page, linking Wikipedia's two polling pages, a source line under the forecast, Westminster's wording for each election's line, and the attribution years.
+Piece 15 is built, reviewed and rehearsed on a scratch copy; nothing committed, no live step run. Waiting on Phil: the four open wording findings (`findings.md`), Mid Scotland and Fife's Others (10,508, Wikipedia's Advance UK figure; the official spreadsheet gives 10,498), and the go-ahead for L5. Commit after L7, with the exported files.
 
 ## Next
 Piece 15 (correct the 2026 results), then 16 (credits, on PR 99's credits page). PR 99 is merged and in this branch.

@@ -230,3 +230,17 @@
 | round | coverage | low | test | verified | fixed | `data/tests/test_export_manifest.py:381` | Nothing compared the committed manifest with the shell, so a missed re-export could pass |
 | round | correctness | low | defect | dropped | - | `electionmapslogic/dom.js:1906` | Past result pages mark list gains by slot name (outside this change; the forecast is right) |
 | round | verify | low | defect | noticed | accepted | `electionmapslogic/state.js:807` | On past results the gains-only filter compares list seats by slot name: 2026 marks 41 against 24 real gains, 2021 7 against 5, 2016 40 against 18 |
+
+## piece 15 · 2027-01-01 · The 2026 result matches the official figures
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | docs | medium | docs | verified | fixed | `data/inputs/holyrood/holyrood-2026-sources.json:2` | The file called every total official; none was found for Mid Scotland and Fife's |
+| round | coverage | low | test | verified | fixed | `data/tests/test_holyrood_2026_official_figures.py:80` | Nothing pinned the West Scotland figures chosen over the official spreadsheet |
+| round | docs | low | docs | verified | fixed | `data/docs/database.md:176` | The re-import steps did not say the site is unchanged until a rerun and an export |
+| round | coverage | medium | test | dropped | - | `data/tests/test_holyrood_2026_official_figures.py:118` | Winners and seat totals unpinned (`test_holyrood_inputs.py` already pins them) |
+| round | docs | low | docs | dropped | - | `data/inputs/holyrood/holyrood-2026-sources.json:10` | Jim Halfpenny's name not from Wikipedia (it was; only the figure was missing) |
+| re-check | docs | low | docs | verified | open | `data/inputs/holyrood/holyrood-2026-sources.json` (`regions.source.method`) | The stated rule omits that Mid Scotland and Fife's Advance UK figure is from Wikipedia |
+| re-check | docs | low | docs | verified | open | `data/docs/database.md:172` | "official figures" and "official sources disagree" overstate that one figure |
+| re-check | docs | low | docs | verified | open | `data/tests/test_holyrood_2026_official_figures.py` | `..._where_official_sources_disagree` covers a choice that is not between official sources |
+| re-check | verify | low | docs | noticed | open | `data/tests/test_holyrood_2026_official_figures.py` | `..._adds_up_to_its_official_total`: one region's total is not official |

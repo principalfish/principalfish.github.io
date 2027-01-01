@@ -57,3 +57,19 @@ Recorded: `data/docs/database.md` (repo github.com/chrishanretty/sp2026_notional
 ## The credits page
 
 `electionmaps/credits.html` has a `ul#sources` list and a `ul#licences` list, Westminster only. `data/tests/test_credits_page.py` fixes exactly four source entries and their text. The line under the map needs a stored note; its "Full credits" link needs `creditsUrl`, which only Westminster has. Changing a stored election's note is a live database write, and the Holyrood importer has no notes-only mode.
+
+## Settled by piece 15 (2027-01-01)
+
+2026. Na h-Eileanan an Iar's Others is 159: the council's declaration has six candidates and no Duncan MacPherson, whose 139 are regional list votes. East Kilbride's Tim Kelly is Reform UK on the declaration (the Parliament page says Independent). Two regional list figures were also wrong: North East Liberal Democrats 25,980 for 25,380, South Scotland others 12,561 for 12,544. The official spreadsheet (SPICe, `Election-2026-tools-data-2.xlsx`) has errors of its own in four regions; returning officers' figures override it. No official source was found for Mid Scotland and Fife's total (286,018) or Advance UK's 467 (spreadsheet: 457).
+
+2011 to 2021, reported only; no winner or seat total changes. Official sources: parliament.scot constituency pages; Electoral Management Board spreadsheets for 2016 and 2021 lists (https://www.emb.scot/downloads/file/370/final-results-data, https://www.emb.scot/downloads/file/815/spe21-full-votes-and-seats-by-party-candidate); the Parliament's education slides for 2011 lists (https://www.parliament.scot/-/media/files/education/regional_results.pptx).
+
+| Year | Constituency, named parties | Seats whose Others differs | List totals |
+|-|-|-|-|
+| 2011 | 4 differ | 48 of 73 | SNP in Highlands and Islands 85,028 for 85,082; Others short in 7 of 8 regions |
+| 2016 | all match | 30 of 73 | all match |
+| 2021 | all match | 62 of 73 | Lothian Others 12,196 for 12,246 |
+
+2011's four: Cunninghame North Conservative, ours (4,032) is right by the declaration; Eastwood Liberal Democrat, ours (835) and Stirling SNP, ours (14,858) look right; Renfrewshire South Labour, the Parliament's 12,933 looks right against our 12,943. Others is unreliable for these years: we store figures where the Parliament lists no minor candidate, and one candidate's votes where there were several.
+
+Also seen, unused by the importer: the 2011 to 2021 list files' `constituencySeatsWon` put one West Scotland constituency under South Scotland.

@@ -25,7 +25,7 @@ Pieces 1 to 11 are committed and pushed (last `eb7c3965`), and master with the 1
 - 2026-12-30 — Choropleth legend beside the region key, and starting piece 12 → "loks good approve continue" (this piece only; no live steps)
 
 ## The pending decision (exact)
-Piece 16 (credits) is built and reviewed, uncommitted in the builder's worktree. The planner read the diff and checked that the review copy on port 8765 matches it. Phil read the credits and approved them (2027-01-01: "looks good, approve"). L8 is with the builder: back up to `~/dbs/elections-before-l8`, then the importer with `--notes-only --include-remapped`, which writes five source notes and no votes. L9 (export; only `map-modes.json` should change) and the commit each follow on their own go-ahead. Two tests of the committed `map-modes.json` fail until L9, as expected.
+Phil approved piece 16's wording as built and L8 is done (2027-01-01). Waiting on Phil: the go-ahead for L9 (export), then the commit, each its own. Uncommitted in the builder's worktree.
 
 ## Next
 Piece 15 (correct the 2026 results), then 16 (credits, on PR 99's credits page). PR 99 is merged and in this branch.

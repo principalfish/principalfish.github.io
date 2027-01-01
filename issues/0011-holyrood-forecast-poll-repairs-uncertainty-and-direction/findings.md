@@ -247,3 +247,13 @@
 | manual | user | low | docs | verified | fixed | `data/inputs/holyrood/holyrood-2026-sources.json` | Phil's yes to L5 also covered fixing the four wording findings: the list rule names its exception |
 | manual | user | low | docs | verified | fixed | `data/docs/database.md` | The same: "official" no longer covers the one figure with no official source |
 | manual | user | low | docs | verified | fixed | `data/tests/test_holyrood_2026_official_figures.py` | The same: two tests renamed (`..._where_sources_disagree`, `..._to_its_recorded_total`) |
+
+## piece 16 · 2027-01-01 · Credits for the Holyrood elections
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | coverage | medium | test | verified | fixed | `data/tests/test_export_manifest.py` | No test that every Holyrood entry of the committed menu has its line |
+| round | docs | medium | docs | verified | fixed | `data/docs/export.md:126` | The export selections that refresh the forecast's line were misstated, there and in `map-modes.md` (correctness raised it too) |
+| round | coverage | low | test | verified | fixed | `data/tests/test_export_sections.py` | No test ran `--content forecast`, which refreshes the line |
+| round | docs | low | cleanup | verified | fixed | `data/tests/test_credits_page.py:132` | A test name said the page covers no other maps |
+| round | correctness | low | test | dropped | - | `data/tests/test_credits_page.py` | The line-against-page check matches substrings (each entry's full text and links are pinned elsewhere) |

@@ -25,7 +25,7 @@ Pieces 1 to 11 are committed and pushed (last `eb7c3965`), and master with the 1
 - 2026-12-30 — Choropleth legend beside the region key, and starting piece 12 → "loks good approve continue" (this piece only; no live steps)
 
 ## The pending decision (exact)
-None. Piece 15 is committed (7375c8f1). Piece 16 (credits) is with the builder since 2027-01-01, wording agreed in `plan.md`. Next for Phil: reading the credits page and the line under each map (remind Phil to check the credit), then L8 and L9, each with its own go-ahead.
+Piece 16 (credits) is built, checked and rehearsed, uncommitted. Waiting on Phil: reading the credits page and the line under each map (review copy on port 8765), then L8 (write the source notes) and L9 (export), each its own go-ahead. Commit after L9, with the exported manifest.
 
 ## Next
 Piece 15 (correct the 2026 results), then 16 (credits, on PR 99's credits page). PR 99 is merged and in this branch.

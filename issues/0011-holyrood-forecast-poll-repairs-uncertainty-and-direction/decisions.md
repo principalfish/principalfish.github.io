@@ -51,6 +51,7 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **Piece 12 is approved as it is.** (Phil, 2026-12-31, after trying the page: "looks good")
 - **"Use current forecast" uses the forecast's own swings, as a new piece before go-live.** (Phil, 2026-12-31: "cant we use the same process", then "Yes, do both") The run saves the swings it used and the button loads them. Shared code: Westminster follows when its prediction file carries swings. The same piece orders the forecast's list winners so only real gains are marked. The plan is now 15 pieces: 13 this one, 14 go live, 15 credits.
 - **Piece 13 is approved once its two wording points are fixed.** (Phil, 2027-01-01: "Fix both, then commit")
+- **L2, the import of this cycle's polls, may run.** (Phil, 2027-01-01: "Run the import") The importer's date gap (a range with both years is read as its first day; a date with no year is skipped silently) is fixed later, apart from this branch. L3 and L4 still need their own go-ahead.
 
 ## Open
 None.

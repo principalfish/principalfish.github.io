@@ -18,8 +18,8 @@
 - Piece 1's diff: "Approve with rewrap"; committed as 0bca2c0b (2027-01-01)
 - Piece 2 may start: "go ahead" (2027-01-01)
 - Piece 2's diff: "Approve with test fix" (`m: 240` in `dom-uncalled.test.js`), after being told the predict page keeps the combined-Others majority (2027-01-01)
+- Piece 3 may start, and its zero row appears in filtered views too: "Start, all views" (2027-01-01)
 
 ## Open
-- Piece 3: does the zero row also appear when a filter is on (recommended), or only in the unfiltered table?
 
 ## Assumed

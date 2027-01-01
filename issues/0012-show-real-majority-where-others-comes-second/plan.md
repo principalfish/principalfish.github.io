@@ -91,10 +91,10 @@ Read the source majority at export. Rejected:
 
 3. Show losses of parties that did not stand again
    - Files: `electionmapslogic/dom.js` (`renderVoteTotals`), both bundles, `electionmapslogic/tests/vote-totals-view.test.js`
-   - What: when there is a comparison, add a row with no seats and no votes for each party that won seats in the comparison and has no row now. Parties that won no seats last time are not added. Sorting, `hiddenVoteTotalsParties` and the seven-row limit work as for any row, so these usually sit under "Show all".
+   - What: when there is a comparison, add a row with no seats and no votes for each party that won seats in the comparison and has no row now. Parties that won no seats last time are not added. The rule also applies when a filter is on, to the seats in view (Phil, 2027-01-01). Sorting, `hiddenVoteTotalsParties` and the seven-row limit work as for any row, so these usually sit under "Show all".
    - Depends on: none (after 2, because both rebuild the bundles)
-   - Acceptance: 2010 lists Respect and Health Concern at -1 each, 1997 lists the Ulster Popular Unionist Party at -1, and 1972 US President lists the independent's losses. No other comparison gains a row.
-   - Tests: a party that won seats and is gone gets a row with its seat and vote losses; one that had votes but no seats does not; a hidden party stays hidden; no comparison adds nothing; the committed 2010 and 1997 pages show the rows
+   - Acceptance: 2010 lists Respect and Health Concern at -1 each, 1997 lists the Ulster Popular Unionist Party at -1, and 1972 US President lists the independent's losses. No other comparison gains a row, unfiltered or in a single region. In a region, those rows appear only where the seats were: London, West Midlands, Northern Ireland; East South Central, West South Central and South Atlantic.
+   - Tests: a party that won seats and is gone gets a row with its seat and vote losses; one that had votes but no seats does not; a hidden party stays hidden; no comparison adds nothing; a region filter shows the row in the party's region and not in another; a Senate comparison gains none; the committed 2010 and 1997 pages show the rows
 
 4. Re-export the Westminster results
    - Files: `electionmaps/data/results/uk-general-{1992,1997,2001,2005,2010,2019,2024}.json`, `electionmaps/data/results/current-parliament.json`, `data/tests/test_exported_westminster_seats.py`

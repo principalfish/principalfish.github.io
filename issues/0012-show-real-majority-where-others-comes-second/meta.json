@@ -4,12 +4,12 @@
   "title": "Show the real majority where Others comes second",
   "mode": "bug",
   "state": "building",
-  "branch": "show-real-majority-where-others-comes-second",
+  "branch": "claude/show-real-majority-where-others-comes-second-e2c1e3",
   "base": "master",
   "gh_issue": 100,
   "build_model": "claude-opus-5-6",
   "created": "2027-01-01 08:52",
-  "updated": "2027-01-01 19:06",
+  "updated": "2027-01-01 19:07",
   "done": null,
   "local": [
     {
@@ -17,6 +17,16 @@
       "name": "local_b3dd5a95-f44d-4aa0-9bfe-4c6b97433c86",
       "added": "2027-01-01 19:06",
       "note": "builder: show-real-majority-where-others-comes-second"
+    },
+    {
+      "kind": "worktree",
+      "name": "/home/philiph/workspace/principalfish.github.io/.claude/worktrees/show-real-majority-where-others-comes-second-e2c1e3",
+      "added": "2027-01-01 19:07"
+    },
+    {
+      "kind": "branch",
+      "name": "claude/show-real-majority-where-others-comes-second-e2c1e3",
+      "added": "2027-01-01 19:07"
     }
   ]
 }

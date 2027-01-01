@@ -114,3 +114,5 @@ To drive the pages without a browser, see the engine README.
   bundles too. Build one after the other, in either order. This plan does not need its `m` and `ru` keys.
 - Louisiana's 5th district in 2026 still waits for its December runoff file. A later refresh of that
   year keeps the candidates, because the converter writes them.
+- Before live step A, tell the Holyrood planner chat (issue 0011) if it is still open: restoring its
+  backup of 2027-01-01 (`~/dbs/elections-before-l3`) would lose this import.

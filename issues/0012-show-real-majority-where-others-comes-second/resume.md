@@ -2,7 +2,7 @@
 
 ## Where we are
 The plan and GitHub issue 100's text are approved (Phil, 2027-01-01: "Approve both"). State `planned`. No branch, no builder.
-State checks: `python3 ~/.claude/lib/planner.py meta 0012` shows `planned` and no branch.
+State checks: `python3 ~/.claude/lib/planner.py meta 0012` shows `planned`; `git branch -a --list "*show-real-majority*"` prints nothing (the branch in the meta is only the default name).
 
 ## The pending decision (exact)
 None. The build waits for PR 98 to merge: `gh pr view 98 --json state,mergedAt`.

@@ -25,11 +25,11 @@ All sixteen pieces are committed and pushed (last `f80156b5`), live steps L1 to 
 - 2026-12-30 — Choropleth legend beside the region key, and starting piece 12 → "loks good approve continue" (this piece only; no live steps)
 
 ## The pending decision (exact)
-Delete this issue's database backups (asked 2027-01-01). Recommended: delete `~/dbs/elections-before-l2`, `-l3`, `-l5`, `-l6` and `-l8` (4 GB; each holds only the database copy, its archive and lock or SQLite side files), and keep `-l1`, the state before any of this issue's writes, until PR 98 is merged. The other `elections-before-*` folders are not this issue's. Westminster's report is done (`330c5797`, Phil: "Yes, do all three").
+None. Waiting for Phil to run `/publish`.
 
 ## Next
-1. Ask Phil about deleting the backup folders `~/dbs/elections-before-l1`, `-l2`, `-l3`, `-l5`, `-l6`, `-l8`.
-2. `planner.py cost <slug> --save`, then `/publish`. Phil merges.
+1. `planner.py cost <slug> --save`, then `/publish`. Phil merges.
+2. After the merge, ask Phil about deleting `~/dbs/elections-before-l1`, the one backup kept (the other five were deleted 2027-01-01, Phil: "Delete the five").
 3. Offer as later work: the stale paragraph in `data/docs/westminster-uncertainty.md` (12/20 against the report's 14/20), and the three Holyrood faults in `todo.md`.
 
 L1 was run 2026-12-29 07:53 and checked read-only by the planner: 288 polls from the 2026 page, 29 with corrected figures, 286 sample sizes filled, 669 and 798 gone, no other table changed. Backup: `~/dbs/elections-before-l1/` (archive plus a plain copy, about 840 MB); keep until piece 6 has used the repaired polls, then ask Phil before deleting. Undo restores the whole database: `ELECTIONS_ARCHIVE_DIR=~/dbs/elections-before-l1 ./election_data/bin/python scripts/backup_db.py restore`, but it would also lose anything written since.

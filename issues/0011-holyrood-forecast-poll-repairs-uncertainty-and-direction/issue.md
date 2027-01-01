@@ -12,7 +12,7 @@ The site's Holyrood forecast is hidden, has no ranges, and is built on polls tha
 
 ## Plan
 
-_2027-01-01 · 14 of 16 pieces done, stored polls repaired · regions corrected in the database · up to date with master · this cycle's polls imported · daily forecasts built · forecast on the branch · up to date with master · piece 15 in progress_
+_2027-01-01 · 14 of 16 pieces done, stored polls repaired · regions corrected in the database · up to date with master · this cycle's polls imported · daily forecasts built · forecast on the branch · up to date with master · corrected 2026 results waiting for the go-ahead to import_
 
 - [x] **1/16 Read the Wikipedia tables properly** · 5c4de288
   Read merged cells and footnoted headings correctly, and warn when a poll looks wrong.
@@ -42,7 +42,7 @@ _2027-01-01 · 14 of 16 pieces done, stored polls repaired · regions corrected 
   Save the swings each forecast used so the Predict page can load them, and mark only list seats a party really gained.
 - [x] **14/16 Go live** · 9090ca7b
   Import this cycle's polls, build the daily forecasts since 26 June 2026 and publish.
-- [ ] **15/16 Correct the 2026 results** · in progress
-  Fix five constituency figures and two missing candidates from official sources, then rebuild the forecast on them.
+- [ ] **15/16 Correct the 2026 results** · waiting on you
+  Fix five constituency figures, two list totals and three minor-candidate entries from official sources, then rebuild the forecast on them.
 - [ ] **16/16 Credits for the Holyrood elections** · not started
   Say where each election's results, map and polls come from, on the credits page that PR #99 adds.

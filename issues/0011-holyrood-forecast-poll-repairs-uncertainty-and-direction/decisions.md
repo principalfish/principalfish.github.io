@@ -68,6 +68,7 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **The credits are approved after Phil's manual review, and L8 (saving the five source lines) may run.** (Phil, 2027-01-01: "looks good, approve") L9 and the commit still need their own go-ahead.
 - **`/review self` runs once piece 16 is finished.** (Phil, 2027-01-01: "then run the full review") Not taken as a go-ahead for L9 or the commit.
 - **L9 (the last export) may run, and piece 16 may be committed and pushed if the export changes only `map-modes.json` and the full checks pass.** (Phil, 2027-01-01: "Yes, if checks pass")
+- **`/review self` starts as soon as piece 16 is committed, without asking again.** (Phil, 2027-01-01: "once that is done, start the full review") Westminster's validation report therefore moves to after the review's fixes, since a fix to the shared forecast code would make it out of date again. It still needs its own go-ahead.
 
 ## Open
 None.

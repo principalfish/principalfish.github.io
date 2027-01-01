@@ -157,3 +157,4 @@
 - 2027-01-01 18:56 · holyrood-forecast-poll-repairs-uncertainty-and-direction (0011) · review → ready
 - 2027-01-01 18:56 · holyrood-forecast-poll-repairs-uncertainty-and-direction (0011) · PR 98 description final
 - 2027-01-01 19:01 · holyrood-forecast-poll-repairs-uncertainty-and-direction (0011) · merged → done
+- 2027-01-01 19:03 · holyrood-forecast-poll-repairs-uncertainty-and-direction (0011) · session local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8 removed

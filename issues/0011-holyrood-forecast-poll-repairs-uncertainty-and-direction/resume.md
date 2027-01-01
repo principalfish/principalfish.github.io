@@ -25,7 +25,7 @@ Pieces 1 to 11 are committed and pushed (last `eb7c3965`), and master with the 1
 - 2026-12-30 — Choropleth legend beside the region key, and starting piece 12 → "loks good approve continue" (this piece only; no live steps)
 
 ## The pending decision (exact)
-None. Piece 13 is committed and pushed (`09b54e25`). The planner briefs Phil on piece 14 (go live); nothing in it starts without a go-ahead, and L2, L3 and L4 each need their own.
+Piece 13 is committed as `09b54e25`. Piece 14 (go live) is briefed; Phil to say whether to run L2 (back up, dry run, import this cycle's polls), and whether the importer's date gap is fixed first or later. The gap: a date range with both years ("28 Dec 2026 – 3 Jan 2027") is read as its first day only, and a date with no year is skipped silently; no row on the page is written either way on 2027-01-01. Recommended: import now, fix later. L3 and L4 each need their own go-ahead.
 
 ## Next
 14 (go live), 15 (credits, on PR 99's credits page). PR 99 is merged and in this branch.

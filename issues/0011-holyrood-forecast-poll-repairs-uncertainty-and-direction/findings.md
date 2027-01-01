@@ -222,3 +222,11 @@
 | re-check | correctness | trivial | cleanup | verified | fixed | `data/tests/test_forecast_swings.py:6` | A docstring line is 101 columns |
 | manual | user | trivial | docs | verified | fixed | `data/tests/test_console_holyrood_uncertainty.py:475` | Phil asked for both wording findings fixed before the commit ("Fix both, then commit") |
 | manual | user | trivial | cleanup | verified | fixed | `data/tests/test_forecast_swings.py:6` | The same, for the over-long docstring line |
+
+## piece 14 · 2027-01-01 · Go live
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | coverage | low | test | verified | fixed | `data/tests/test_export_manifest.py:381` | Nothing compared the committed manifest with the shell, so a missed re-export could pass |
+| round | correctness | low | defect | dropped | - | `electionmapslogic/dom.js:1906` | Past result pages mark list gains by slot name (outside this change; the forecast is right) |
+| round | verify | low | defect | noticed | open | `electionmapslogic/state.js:807` | On past results the gains-only filter compares list seats by slot name: 2026 marks 41 against 24 real gains, 2021 7 against 5, 2016 40 against 18 |

@@ -12,7 +12,7 @@ The site's Holyrood forecast is hidden, has no ranges, and is built on polls tha
 
 ## Plan
 
-_2027-01-01 · 13 of 15 pieces done, stored polls repaired · regions corrected in the database · up to date with master · this cycle's polls imported · forecasts waiting for the go-ahead_
+_2027-01-01 · 13 of 15 pieces done, stored polls repaired · regions corrected in the database · up to date with master · this cycle's polls imported · daily forecasts built · export waiting for the go-ahead_
 
 - [x] **1/15 Read the Wikipedia tables properly** · 5c4de288
   Read merged cells and footnoted headings correctly, and warn when a poll looks wrong.

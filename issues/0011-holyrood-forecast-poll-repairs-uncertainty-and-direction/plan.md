@@ -235,7 +235,7 @@ Rejected:
 - [x] 13. The forecast button gives the forecast's seats
 - [x] 14. Forecast live on the branch (L2, L3, L4)
 - [x] 15. The 2026 result matches the official figures (L5, L6, L7)
-- [ ] 16. Every Holyrood election credited (L8, L9)
+- [x] 16. Every Holyrood election credited (L8, L9)
 
 ## Verification
 
@@ -301,3 +301,4 @@ After each piece: `./check.sh` from the repo root, `git diff --check`, and `npm 
 - Piece 15 committed as `7375c8f1` and pushed (2027-01-01, Phil: "Commit and push").
 - Piece 16, paused before L8 (2027-01-01). The 2026 map's coastline origin is unrecorded, so the page says "Constituency boundaries". ONS's licence page requires the OS line but does not define its year; 2021, the boundaries' year, is used. Ballot Box Scotland states no reuse terms on its about pages and is not credited. Two tests of the committed `map-modes.json` fail until L8 and L9. Rehearsed on copies: L8 changes `source_note` on five elections only; L9 changes `map-modes.json` only.
 - Live step L8 done 2027-01-01 12:51 (Phil: "looks good, approve"). `source_note` set on the five Holyrood constituency elections (4503, 100001, 100002, 100003, 100015); against the backup nothing else differs in any table. Backup, read back before the write: `~/dbs/elections-before-l8/elections-2027-01-01-125034.db.gz`. L9 not run.
+- Live step L9 done 2027-01-01 (Phil: "Yes, if checks pass"). Only `map-modes.json` changed: six Holyrood source notes and the two Holyrood settings, byte for byte the rehearsed file; the database was not written. `./check.sh` passes (pytest 8994, Vitest 1879). Piece 16 committed as `f80156b5` and pushed.

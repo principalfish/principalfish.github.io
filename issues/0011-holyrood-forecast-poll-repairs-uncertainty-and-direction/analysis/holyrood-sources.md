@@ -14,6 +14,20 @@
 
 The Parliament's page also gives the Moray figures. The errors match Wikipedia's 2026 results list, which `data/archive/scrape_holyrood_2026.py` reads, so a rescrape would bring them back. The forecast's baseline uses them.
 
+Checked again by the planner (2027-01-01) from the same pages: all five are right. In Moray and Uddingston the candidates plus rejected papers add up to the council's total votes cast, and all three majorities agree.
+
+### "Others" in 2026 (planner's check, against parliament.scot)
+
+The 366-of-371 comparison leaves Others out. 70 of 73 constituencies agree; these do not:
+
+| Seat | Stored Others | parliament.scot | Why |
+|-|-|-|-|
+| Moray | 210 | 316 | Les Durance (Advance UK, 106) is missing; the council lists him too |
+| Renfrewshire North and Cardonald | none | 610 | Jim Halfpenny (TUSC) is missing |
+| Na h-Eileanan an Iar | 298 | 159 | One candidate, two figures; not settled, needs the council's declaration |
+
+parliament.scot also calls East Kilbride's Tim Kelly (5,683) an Independent; stored as Reform UK. Not settled, needs the council's declaration.
+
 ## Results
 
 | Election | Recorded | Confirmed | Not recorded |

@@ -4,14 +4,16 @@
 - Linked to the existing GitHub issue 100; no new one is opened (2027-01-01)
 - No database write, import, model rerun, export into the repo or publication without Phil's go-ahead at the time (2027-01-01)
 - Triage: present, as described; see `assessment.md` (2027-01-01)
+- Phil accepted all six recommendations, "Yes, draft the plan" (2027-01-01):
+  - The export writes the real majority and the runner-up's party only where Others is second and the source shows a different runner-up, and only when the source figure passes the vote check; the page uses them when present
+  - By-elections: a replaced result drops the old majority, and the runner-up is worked out from the individual candidates
+  - A short note in the popup of these seats
+  - A seat-changes row, as its own piece, for any party that won seats last time but has none now
+  - The US is a separate issue; this fix's format is one the US can share
+  - Plan now, build after PR 98 merges
+- 2019 (changed boundaries) and the current prediction stay as they are: no data for a real runner-up (2027-01-01)
 
 ## Open
-- The fix. Recommended: the export writes `m` (real majority) and `ru` (runner-up's party) only where Others is second and the source majority shows a different runner-up; the page uses them when present
-- Wording in the popup, which would still show an Others bar that doesn't match the majority. Recommended: a short note on these seats
-- US scope. Recommended: a separate issue, since it needs a converter change and a re-import; this fix's keys are chosen so the US can use them
-- The missing seat-changes row. Recommended: in, as its own piece, for parties that won seats last time
-- Order against PR 98. Recommended: plan now, build after it merges
+- Phil's approval of the issue text and plan
 
 ## Assumed
-- 2019 (changed boundaries) and the current prediction stay as they are: no source for a real runner-up
-- By-elections: where several "Others" candidates are stored, work out the runner-up from them, so a future by-election can't repeat the fault

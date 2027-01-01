@@ -25,7 +25,7 @@ Pieces 1 to 11 are committed and pushed (last `eb7c3965`), and master with the 1
 - 2026-12-30 — Choropleth legend beside the region key, and starting piece 12 → "loks good approve continue" (this piece only; no live steps)
 
 ## The pending decision (exact)
-L2 is done and checked read-only by the planner (2027-01-01): 12 polls added (ids 2286 to 2297), 1092 and 1093 corrected, no other table changed. Backup: `~/dbs/elections-before-l2/` (archive plus plain copy, about 840 MB). Phil to say whether to run L3: back up to `~/dbs/elections-before-l3`, then the daily forecasts from 2026-06-26 to the run day. L4 needs its own go-ahead after that. CI's Python job is red on every branch since New Year from five US Senate tests; the orchestrator is fixing them.
+L2 is done and checked read-only by the planner (2027-01-01): 12 polls added (ids 2286 to 2297), 1092 and 1093 corrected, no other table changed. Backup: `~/dbs/elections-before-l2/` (archive plus plain copy, about 840 MB). L3 is running (Phil, 2027-01-01: "Run the forecasts"): back up to `~/dbs/elections-before-l3`, then the daily forecasts from 2026-06-26 to the run day. L4 needs its own go-ahead after that. CI's Python job is red on every branch since New Year from five US Senate tests; the orchestrator is fixing them.
 
 ## Next
 14 (go live), 15 (credits, on PR 99's credits page). PR 99 is merged and in this branch.

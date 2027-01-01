@@ -143,3 +143,7 @@ pages without a browser, see the engine README.
   gain rows by the same rule; Phil was told about the filter ones, and they stay.
 - Piece 4 trial export from 54547a8e (2027-01-01, scratch only): 8 files differ, 50 seats gain `m` and
   `ru` (3, 1, 3, 5, 2, 3, 17 and 16 in Current Parliament), nothing else differs. It takes about 1s.
+- Piece 4's export ran on 2027-01-01 on the go-ahead "Run the export": identical to the trial (8 files,
+  50 seats, only `m` and `ru` added). The 34-seat table moved to `data/tests/runner_up_seats.py`, shared
+  with the new committed-data test. A by-election in one of the 16 Current Parliament seats, or one that
+  brings its own pair, will fail that test until its expected list is updated.

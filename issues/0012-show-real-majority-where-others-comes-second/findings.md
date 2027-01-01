@@ -27,3 +27,8 @@
 |-|-|-|-|-|-|-|-|
 | round | coverage | low | test | verified | fixed | `electionmapslogic/tests/dom-historic-westminster.test.js:284` | The committed-page test only looked at the expected parties, so a stray loss row would pass and the 2005 case asserted nothing |
 | round | coverage | low | test | dropped | - | `electionmapslogic/tests/vote-totals-view.test.js:543` | Only the region filter is tested — dropped: it takes the same path as the other filters, and the plan asks for a region filter |
+
+## piece 4 · 2027-01-01 · Re-export the Westminster results
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|

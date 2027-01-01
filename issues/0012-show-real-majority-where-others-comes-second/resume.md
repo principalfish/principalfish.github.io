@@ -1,19 +1,16 @@
 # Resume point — read this first
 
 ## Where we are
-State `building`. Pieces 1 (0bca2c0b), 2 (49699ab0) and 3 (54547a8e) are committed and on draft PR 103. Piece 4 has not
-started. Builder: `local_b3dd5a95-f44d-4aa0-9bfe-4c6b97433c86`, worktree
-`.claude/worktrees/show-real-majority-where-others-comes-second-e2c1e3`.
-Trial exports by the builder and this chat agree: 8 files, 50 seats, only `m` and `ru` added.
+Builder in worktree `.claude/worktrees/show-real-majority-where-others-comes-second-e2c1e3`, branch `claude/show-real-majority-where-others-comes-second-e2c1e3`.
+Pieces 1 to 3 are committed and pushed (54547a8e). Piece 4 is exported, tested, checked and reviewed, and **not committed**: 8 result files, 2 edited tests and the new `data/tests/runner_up_seats.py`.
 
 ## The pending decision (exact)
-None. Phil gave the go-ahead for the export ("Run the export"); the builder is running piece 4.
+Phil does piece 4's manual review and approves the diff, or asks for changes.
 
 ## What the next session does
-When the builder reports: `planner.py ingest 0012`, check the diff is the 8 files and the new test, then give Phil the
-review briefing with the manual review first. Relay approval only when Phil says they tried the pages. Then the all-done
-recap, `planner.py cost <slug> --save`, and suggest `/review self`.
+On Phil's approval quoted by the planner chat: commit piece 4 (stage the untracked test module by name), push, tick checkpoint 4, run the changed-lines coverage against origin/master, set state `review`, report.
 
 ## Don't
-- Approve the diff without Phil's words.
-- Touch issue 0011 or the US majorities issue: other chats own them. The US build follows this one's merge.
+- Commit before that approval.
+- Run the export again, or write to the database.
+- Touch issue 0011 or issue 0013.

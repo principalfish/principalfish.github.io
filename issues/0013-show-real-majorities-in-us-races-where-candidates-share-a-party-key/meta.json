@@ -6,9 +6,9 @@
   "state": "investigating",
   "branch": "show-real-majorities-in-us-races-where-candidates-share-a-party-key",
   "base": "master",
-  "gh_issue": null,
+  "gh_issue": 101,
   "build_model": null,
   "created": "2027-01-01 09:01",
-  "updated": "2027-01-01 09:01",
+  "updated": "2027-01-01 09:41",
   "done": null
 }

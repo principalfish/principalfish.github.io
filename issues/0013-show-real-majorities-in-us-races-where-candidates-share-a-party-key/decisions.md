@@ -10,9 +10,9 @@
 - Source for 2020, 2022 and 2024: official figures. FiveThirtyEight's file is used to find the numbers, each is checked against the Clerk of the House or the state, and the official source is credited (Phil, 2027-01-01)
 - Route: through the database, one row per candidate in the affected races, with a backup and a re-import of the ten House and Senate elections (Phil, 2027-01-01)
 - Popup: each candidate with their own share; these popups lose the change since last time (Phil, 2027-01-01)
+- Issue text and plan approved, with the assumptions below: "approve the plan and open the GitHub issue" (Phil, 2027-01-01)
 
 ## Open
-- Phil's approval of the issue text and plan
 
 ## Assumed
 - Only the affected races get individual candidates; every other race stays as it is

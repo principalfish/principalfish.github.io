@@ -11,3 +11,18 @@ The fix keeps each candidate separate in those races. The seat popup will list e
 The New York Times files for 2020, 2022 and 2024 are no longer available to us, so candidate votes for those years come from the Clerk of the House's official statistics, and from Alaska's own count for its 2022 ranked-choice final round. The map's source line will say so.
 
 Work starts after PR #98 merges.
+
+## Plan
+
+_2027-01-01 · 0 of 5 pieces done · now: waiting for PR #98 to merge_
+
+- [ ] **1/5 Converter keeps the candidates** · not started
+  Each candidate stays separate in the races where adding them together changes the top two.
+- [ ] **2/5 Importer and export carry them** · not started
+  The database holds one row per candidate in those races, and the results files list them.
+- [ ] **3/5 Candidate votes in the input files** · not started
+  All 73 races get their candidates' votes, from official figures for 2020, 2022 and 2024.
+- [ ] **4/5 Popup note** · not started
+  "Same-party contest: votes combined" becomes "Same-party contest".
+- [ ] **5/5 Re-import and re-export** · not started
+  The corrected results reach the database and the site's files, with a test that checks all 73 races.

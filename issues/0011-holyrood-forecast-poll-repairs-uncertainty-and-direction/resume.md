@@ -25,7 +25,7 @@ Pieces 1 to 11 are committed and pushed (last `eb7c3965`), and master with the 1
 - 2026-12-30 — Choropleth legend beside the region key, and starting piece 12 → "loks good approve continue" (this piece only; no live steps)
 
 ## The pending decision (exact)
-L8 is done (2027-01-01 12:51) and checked by the planner against `~/dbs/elections-before-l8/`: only the five source notes changed. The credits are approved but uncommitted. L9 (export; only `map-modes.json` should change) and the commit are with the builder (Phil, 2027-01-01: "Yes, if checks pass"). Once it is committed and checked, start `/review self` straight away (Phil: "once that is done, start the full review"). After the review's fixes: regenerate Westminster's `uncertainty_validation_report.json` on a scratch copy (own go-ahead; the builder is finding the command and the time).
+None yet. All sixteen pieces are committed; piece 16 is f80156b5, checked by the planner. `/review self` is starting (Phil, 2027-01-01: "once that is done, start the full review"); Phil picks which findings are fixed and the builder applies them. After the fixes: regenerate Westminster's `uncertainty_validation_report.json` on a scratch copy (own go-ahead; the builder is rehearsing it), then ask about the backup folders, `planner.py cost <slug> --save` and `/publish`.
 
 ## Next
 Piece 15 (correct the 2026 results), then 16 (credits, on PR 99's credits page). PR 99 is merged and in this branch.

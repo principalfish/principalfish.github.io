@@ -1,16 +1,16 @@
 # Resume point — read this first
 
 ## Where we are
-Builder in worktree `.claude/worktrees/show-real-majority-where-others-comes-second-e2c1e3`, branch `claude/show-real-majority-where-others-comes-second-e2c1e3`.
-Piece 1 is committed (0bca2c0b) and pushed. Phil approved it: "Approve with rewrap".
+State `building`. Piece 1 is committed and pushed (0bca2c0b). Piece 2 has Phil's go-ahead ("go ahead", 2027-01-01).
+Builder: `local_b3dd5a95-f44d-4aa0-9bfe-4c6b97433c86`, worktree
+`.claude/worktrees/show-real-majority-where-others-comes-second-e2c1e3`. The draft PR is `meta.pr`.
 
 ## The pending decision (exact)
-Whether to start piece 2 (use the keys on the page). The planner chat briefs Phil and relays the go-ahead.
+None. The builder reports here with a question or piece 2's diff for Phil's approval.
 
 ## What the next session does
-On the piece 2 go-ahead quoted by the planner chat: build piece 2 as in `plan.md`.
+`planner.py ingest 0012`, check the branch against the report, then give Phil the review briefing.
 
 ## Don't
-- Start piece 2 without its own go-ahead.
-- Export into the repo (piece 4) without Phil's go-ahead at the time.
-- Touch issue 0011 or issue 0013.
+- Approve a diff, start piece 3, or export into the repo (piece 4) without Phil's words.
+- Touch issue 0011 or the US majorities issue: other chats own them. The US build follows this one's merge.

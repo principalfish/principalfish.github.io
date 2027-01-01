@@ -102,11 +102,11 @@ The table is built only from parties with a row in the election shown (`summary.
 
 ## Plan
 
-_2027-01-01 · 0 of 4 pieces done · now: waiting on review of piece 1_
+_2027-01-01 · 1 of 4 pieces done · now: piece 2 in progress_
 
-- [ ] **1/4 Export the real majority and runner-up** · waiting on you
+- [x] **1/4 Export the real majority and runner-up** · 0bca2c0b
   The export works out the real runner-up where "Others" is second, and drops it when a by-election replaces the result.
-- [ ] **2/4 Use them on the page** · not started
+- [ ] **2/4 Use them on the page** · in progress
   The popup, majority filter and second-place filter use the real figures, and the popup gets its note.
 - [ ] **3/4 Show losses of parties that did not stand again** · not started
   The vote totals table gets a row for each party that won seats last time and has none now.

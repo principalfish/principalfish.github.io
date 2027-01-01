@@ -15,6 +15,8 @@
 - Issue text and plan approved, with one manual review, in piece 4: "Approve both" (2027-01-01)
 - The US issue is planned in its own chat, which Phil started (2027-01-01)
 - This issue is built and merged first, then the US issue (0013), with no overlap: "ok lets just do sequentially" (2027-01-01)
+- Piece 1's diff: "Approve with rewrap"; committed as 0bca2c0b (2027-01-01)
+- Piece 2 may start: "go ahead" (2027-01-01)
 
 ## Open
 

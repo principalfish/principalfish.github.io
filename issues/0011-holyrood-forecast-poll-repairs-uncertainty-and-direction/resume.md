@@ -1,7 +1,7 @@
 # Resume point — read this first
 
 ## Where we are
-All sixteen pieces are committed and pushed (last `f80156b5`), live steps L1 to L9 are done, and draft PR 98 passes its checks. Review 01 is done (`reviews/01-2027-01-01.md`) and its fixes are committed and pushed (`8d35ef3f`). Westminster's report is not yet regenerated.
+All sixteen pieces are committed and pushed (last `f80156b5`), live steps L1 to L9 are done, and draft PR 98 passes its checks. Review 01 is done (`reviews/01-2027-01-01.md`) and its fixes are committed and pushed (`8d35ef3f`). Westminster's report is regenerated from the scratch copy, committed and pushed (`330c5797`).
 
 ## How it got here — decisions already answered, in order
 1. 2026-12-28 — What the site shows → forecast with ranges, and a poll tracker
@@ -25,10 +25,10 @@ All sixteen pieces are committed and pushed (last `f80156b5`), live steps L1 to 
 - 2026-12-30 — Choropleth legend beside the region key, and starting piece 12 → "loks good approve continue" (this piece only; no live steps)
 
 ## The pending decision (exact)
-Regenerate Westminster's validation report on the branch, then commit and push it (asked 2027-01-01). Details are in step 1 below. The review fixes were approved ("Commit and push") and are on origin as `8d35ef3f`.
+Westminster's validation report is regenerated, committed and pushed (`330c5797`, asked 2027-01-01). The review fixes were approved ("Commit and push") and are on origin as `8d35ef3f`.
 
 ## Next
-1. Regenerate Westminster's `uncertainty_validation_report.json` (own go-ahead). Rehearsed: 83 seconds, no result changes, only four source hashes, the numpy version and the report hash. From `data/` in the worktree: `./election_data/bin/python models/westminster/validate_westminster_uncertainty.py --database <the builder's scratch copy, scratchpad/wv/elections.db>`.
+1. Done: Westminster's `uncertainty_validation_report.json` regenerated (`330c5797`).
 2. Ask Phil about deleting the backup folders `~/dbs/elections-before-l1`, `-l2`, `-l3`, `-l5`, `-l6`, `-l8`.
 3. `planner.py cost <slug> --save`, then `/publish`. Phil merges.
 4. Offer as later work: the stale paragraph in `data/docs/westminster-uncertainty.md` (12/20 against the report's 14/20), and the three Holyrood faults in `todo.md`.

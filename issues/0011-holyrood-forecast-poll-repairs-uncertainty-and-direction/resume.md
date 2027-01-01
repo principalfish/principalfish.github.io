@@ -28,7 +28,7 @@ Pieces 1 to 11 are committed and pushed (last `eb7c3965`), and master with the 1
 None. Piece 14 is committed (`9090ca7b`), master merged (`5e3165c8`), CI green. Piece 15 (correct the 2026 results) is started (Phil, 2027-01-01: "A"); its live steps L5, L6 and L7 each need their own go-ahead. Before piece 16 (credits), put its remaining defaults to Phil: a Holyrood section on the existing page, linking Wikipedia's two polling pages, a source line under the forecast, Westminster's wording for each election's line, and the attribution years.
 
 ## Next
-15 (credits, on PR 99's credits page). PR 99 is merged and in this branch.
+Piece 15 (correct the 2026 results), then 16 (credits, on PR 99's credits page). PR 99 is merged and in this branch.
 
 At the end of the branch: regenerate Westminster's `uncertainty_validation_report.json`, with its own go-ahead.
 

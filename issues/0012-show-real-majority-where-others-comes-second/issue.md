@@ -102,7 +102,7 @@ The table is built only from parties with a row in the election shown (`summary.
 
 ## Plan
 
-_2027-01-01 · 3 of 4 pieces done · now: waiting on review of piece 4_
+_2027-01-01 · 4 of 4 pieces done · now: all done, in review_
 
 - [x] **1/4 Export the real majority and runner-up** · 0bca2c0b
   The export works out the real runner-up where "Others" is second, and drops it when a by-election replaces the result.
@@ -110,5 +110,5 @@ _2027-01-01 · 3 of 4 pieces done · now: waiting on review of piece 4_
   The popup, majority filter and second-place filter use the real figures, and the popup gets its note.
 - [x] **3/4 Show losses of parties that did not stand again** · 54547a8e
   The vote totals table gets a row for each party that won seats last time and has none now.
-- [ ] **4/4 Re-export the Westminster results** · waiting on you
+- [x] **4/4 Re-export the Westminster results** · 7261adab
   The corrected figures reach the site's files, with a test that checks all 34 seats.

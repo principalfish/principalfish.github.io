@@ -1,16 +1,16 @@
 # Resume point — read this first
 
 ## Where we are
-The plan and GitHub issue 100's text are approved (Phil, 2027-01-01: "Approve both"). State `planned`. No branch, no builder.
-PR 98 is merged and the plan is checked against 2731dc94 (see `plan.md` Notes). Local `master` matches `origin/master`.
-Phil to the orchestrator chat, 2027-01-01: "holyrood is merged, tell the next appropriate issue to start".
+State `building`. The builder (`local_b3dd5a95-f44d-4aa0-9bfe-4c6b97433c86`) is on piece 1, in the worktree
+`.claude/worktrees/show-real-majority-where-others-comes-second-e2c1e3`, cut from `master` at 2731dc94.
+Go-ahead: Phil, "Start piece 1" (2027-01-01). It covers piece 1 only.
 
 ## The pending decision (exact)
-Phil has the piece 1 briefing and is asked, in this chat, whether to start the builder.
+None. The builder reports here with a question or piece 1's diff for Phil's approval.
 
 ## What the next session does
-On Phil's yes here: start the builder (planner skill, "Starting the builder"), `track` it, set state `building`, update the GitHub checklist.
+`planner.py ingest 0012`, check the branch against the report, then give Phil the review briefing.
 
 ## Don't
-- Export into the repo (piece 4) without Phil's go-ahead at the time.
+- Approve a diff, start piece 2, or export into the repo (piece 4) without Phil's words.
 - Touch issue 0011 or the US majorities issue: other chats own them.

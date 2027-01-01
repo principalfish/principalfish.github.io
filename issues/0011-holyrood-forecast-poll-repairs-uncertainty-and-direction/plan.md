@@ -204,9 +204,16 @@ Rejected:
    - What: every Holyrood election shows a source line under the map with a "Full credits" link, and the credits page covers them: results, boundaries, the polls behind the forecast, and what was edited. Chris Hanretty's credit for the 2021 result on the 2026 boundaries stays, and joins the page.
    - Settle before it starts: whether Holyrood goes on the same credits page or its own (the builder recommends a Holyrood section on the same page, with its title and intro widened and `test_credits_page.py` updated); where the 2011, 2016, 2021 and 2026 results and the boundary shapes came from, as the input files record no source; how to credit Hanretty's repository, which states no licence.
    - Settled by Phil on 2027-01-01: the 2011, 2016 and 2021 results came from Wikipedia, and it is credited; the 2026 map credits Boundaries Scotland and nothing more is done ("Just credit it"); Chris Hanretty is credited and not asked for permission ("Just credit him"). The credit claims no licence or permission.
+   - Agreed wording (Phil, 2027-01-01: "Start as recommended"). Lines under the map, each with the "Full credits" link:
+     - 2011, 2016, 2021: "Sources: Wikipedia, ONS (edited)."
+     - 2021 on the 2026 boundaries: "2021 votes on the 2026 boundaries: estimate by Chris Hanretty. Map: Boundaries Scotland (edited)."
+     - 2026: "Sources: Scottish Parliament, returning officers, Boundaries Scotland (edited)."
+     - Forecast: "Sources: polls listed on Wikipedia, Boundaries Scotland (edited)." (Westminster's forecast has none; a deliberate difference.)
+   - Agreed credits page: a Holyrood section on the existing page, with its title and intro widened. It gives the full 2026 sources (candidate names and one list figure from Wikipedia), links Wikipedia's two polling pages and says the polls are the pollsters' own, and carries the Scottish Parliament's licence sentence. Attribution years: 2021 for the older map, 2025 for the 2026 map, whose credit covers only the boundaries.
+   - Source notes are written by a notes-only mode of the importer, so L8 rewrites no votes.
    - Depends on: 15, and PR 99 merged
    - Acceptance: every Holyrood election in the menu has a source line that agrees with the credits page, and every source is checked, not guessed.
-   - Tests: the credits page against the stored notes; the link for each Holyrood election; no line for the forecast unless the page has one for it.
+   - Tests: the credits page against the stored notes; the link for each Holyrood election; the forecast's line too; the notes-only mode changes no votes.
    - Manual review: Phil reads the credits page and the line under each map.
    - **Live steps,** each with its own go-ahead: **L8** back up, then write the source notes; **L9** export again.
 

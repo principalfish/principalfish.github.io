@@ -20,3 +20,10 @@
 | round | correctness | low | defect | dropped | - | `electionmapslogic/state.js:757` | The note's vote count would be too high where the winner's total is merged — dropped: only the US could produce it, which is a separate issue, and no file has `ru` there |
 | re-check | coverage | low | test | verified | fixed | `electionmapslogic/tests/dom-uncalled.test.js:292` | Nit: the new fixture's `m: 320` is a majority the export rule could never produce |
 | manual | user | - | test | - | fixed | `electionmapslogic/tests/dom-uncalled.test.js:292` | Test fixture fix asked for with the approval |
+
+## piece 3 · 2027-01-01 · Show losses of parties that did not stand again
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | coverage | low | test | verified | fixed | `electionmapslogic/tests/dom-historic-westminster.test.js:284` | The committed-page test only looked at the expected parties, so a stray loss row would pass and the 2005 case asserted nothing |
+| round | coverage | low | test | dropped | - | `electionmapslogic/tests/vote-totals-view.test.js:543` | Only the region filter is tested — dropped: it takes the same path as the other filters, and the plan asks for a region filter |

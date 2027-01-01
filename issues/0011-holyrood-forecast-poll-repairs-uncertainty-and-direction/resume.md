@@ -25,7 +25,12 @@ Pieces 1 to 11 are committed and pushed (last `eb7c3965`), and master with the 1
 - 2026-12-30 — Choropleth legend beside the region key, and starting piece 12 → "loks good approve continue" (this piece only; no live steps)
 
 ## The pending decision (exact)
-None. Piece 15 is committed and pushed (`7375c8f1`). Piece 16 (credits) is not started: its wording questions go to Phil first; its live steps L8 and L9 each need their own go-ahead.
+Piece 15 is committed and pushed as 7375c8f1. Phil to say whether to start piece 16 (credits) with these recommended answers:
+1. Lines under the maps: 2011, 2016, 2021 "Sources: Wikipedia, ONS (edited)."; 2021 on the 2026 boundaries keeps Hanretty's sentence and adds "Map: Boundaries Scotland (edited)."; 2026 "Sources: Scottish Parliament, returning officers, Boundaries Scotland (edited)."; each with the "Full credits" link.
+2. The forecast gets a line too, "Sources: polls listed on Wikipedia, Boundaries Scotland (edited).", though Westminster's has none.
+3. A Holyrood section on the existing credits page, title and intro widened; it has the full 2026 sources (candidate names and one list figure from Wikipedia), links Wikipedia's two polling pages, says the polls are the pollsters' own, and has the Scottish Parliament's licence sentence.
+4. Attribution years: 2021 for the older map, 2025 for the 2026 map. The 2026 credit claims only the boundaries, as the coastline's origin is unrecorded.
+Build note: L8 uses a new notes-only mode in the importer, so no votes are rewritten.
 
 ## Next
 Piece 15 (correct the 2026 results), then 16 (credits, on PR 99's credits page). PR 99 is merged and in this branch.

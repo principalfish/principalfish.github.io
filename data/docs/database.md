@@ -167,6 +167,26 @@ Both Holyrood importers have a `--dry-run` that writes nothing: the seat importe
 the seats `--refresh` would move, and the election importer's compares the files with the
 stored votes.
 
+### The 2026 Holyrood result
+
+`holyrood-2026.json` and `holyrood-2026-list.json` in `inputs/holyrood/` hold official
+figures, bar one in Mid Scotland and Fife with no official source found.
+`holyrood-2026-sources.json` beside them records where each comes from, what was corrected
+and where sources disagree. The tests compare the files with the totals recorded there, so
+change them together.
+
+To import the result again, keeping its election and seat ids, [back up](#backups), check
+what would change, then run it:
+
+```bash
+./election_data/bin/python importers/results/holyrood/import_holyrood_elections.py --only-year 2026 --refresh --dry-run
+./election_data/bin/python importers/results/holyrood/import_holyrood_elections.py --only-year 2026 --refresh
+```
+
+That changes only the database. Forecasts start from this result, so then
+[rerun the Holyrood model](models.md) and [export](export.md), or the site keeps the old
+figures.
+
 ### The 2021 Holyrood result on the 2026 boundaries
 
 `holyrood-2021-2026boundaries.json` and `holyrood-2021-2026boundaries-list.json` in

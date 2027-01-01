@@ -429,8 +429,7 @@ def test_list_dry_run_writes_no_rows(db: Database, files: Path) -> None:
 )
 def test_missing_constituency_file_hints(db: Database, files: Path, spec: Spec) -> None:
     map_row, _ = _world(db)
-    hint = "archive/scrape_holyrood_2026" if spec.year == 2026 else "check it out"
-    with pytest.raises(FileNotFoundError, match=hint):
+    with pytest.raises(FileNotFoundError, match="check it out"):
         importer.import_constituency_results(db, spec, map_row, {}, False, False)
 
 

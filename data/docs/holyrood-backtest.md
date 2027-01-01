@@ -139,7 +139,7 @@ The other 36, back to 2020-05-05, have 1.4% between them. Weights are for the SN
 | Reform UK | 17 | 17 | 15 to 25 | yes | 17 | 16 to 19 | yes |
 | Scottish Greens | 15 | 14 | 10 to 19 | yes | 13 | 12 to 16 | yes |
 | Conservative | 12 | 10 | 7 to 16 | yes | 12 | 11 to 14 | yes |
-| Liberal Democrats | 10 | 9 | 6 to 14 | yes | 8 | 8 to 11 | yes |
+| Liberal Democrats | 10 | 9 | 6 to 14 | yes | 8 | 7 to 11 | yes |
 
 From the polls: 4 seats and 9 constituencies wrong. From the votes: 4 and 9.
 
@@ -151,9 +151,9 @@ Percent of the vote, on the constituency ballot (C) and the list (L):
 |-|-|-|-|-|-|-|-|-|
 | Scottish National Party | 47.7 | 37.2 | 38.2 | -1.0 | 40.3 | 26.9 | 27.2 | -0.3 |
 | Labour | 21.6 | 18.2 | 19.2 | -1.0 | 17.9 | 15.6 | 16.0 | -0.4 |
-| Reform UK | 0.0 | 17.6 | 15.8 | +1.8 | 0.2 | 18.7 | 16.6 | +2.1 |
+| Reform UK | 0.0 | 17.6 | 15.8 | +1.9 | 0.2 | 18.7 | 16.6 | +2.0 |
 | Conservative | 21.9 | 11.4 | 11.8 | -0.4 | 23.5 | 11.3 | 11.8 | -0.5 |
-| Liberal Democrats | 6.9 | 11.2 | 11.4 | -0.1 | 5.1 | 10.1 | 9.4 | +0.7 |
+| Liberal Democrats | 6.9 | 11.2 | 11.4 | -0.1 | 5.1 | 10.1 | 9.4 | +0.8 |
 | Scottish Greens | 1.3 | 2.1 | 2.3 | -0.2 | 8.1 | 14.4 | 14.0 | +0.4 |
 | Alba Party | 0.0 | 0.7 (ignored) | 0.0 |  | 1.7 | 1.2 (ignored) | 0.0 |  |
 | Others | 0.6 | 2.4 | 1.4 | +1.1 | 3.2 | 3.4 | 5.0 | -1.6 |

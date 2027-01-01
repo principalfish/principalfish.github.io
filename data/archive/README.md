@@ -51,5 +51,6 @@ Idempotent one-offs that upgraded an existing database to a schema or data chang
 - `backfill_poll_bases.py`, `repair_poll_records.py`, `repair_regional_poll_rows.py`,
   `reset_us_poll_matchups.py`, with `poll_sources.py` (their shared fetch helpers): data
   repairs run once against the live database.
-- `scrape_holyrood_2026.py`: wrote the 2026 Holyrood result files under
-  `inputs/holyrood/`, which are committed.
+- `scrape_holyrood_2026.py`: first wrote the 2026 Holyrood result files under
+  `inputs/holyrood/`. The committed files have since been corrected to official figures,
+  so don't write its output over them.

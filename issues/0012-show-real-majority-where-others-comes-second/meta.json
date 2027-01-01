@@ -6,7 +6,7 @@
   "state": "investigating",
   "branch": "show-real-majority-where-others-comes-second",
   "base": "master",
-  "gh_issue": null,
+  "gh_issue": 100,
   "build_model": null,
   "created": "2027-01-01 08:52",
   "updated": "2027-01-01 08:52",

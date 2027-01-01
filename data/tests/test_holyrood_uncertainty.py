@@ -875,6 +875,25 @@ def test_an_excluded_partys_polls_are_stored_but_not_its_average() -> None:
     assert row["combined_sd"] == 0
 
 
+@pytest.mark.parametrize("ballot", ["constituency", "list"])
+def test_an_excluded_partys_regions_say_why_its_polls_are_ignored(ballot: str) -> None:
+    green, labour = PARTIES["green"], PARTIES["labour"]
+    cfg, ballots, inputs = _forecast(excluded_party_ids=[green])
+    run = run_two_ballot_simulations(inputs, CONFIG, 1)
+
+    _, regions = _payload(
+        _ranges(cfg, ballots, inputs, run, excluded_party_ids=[green])
+    )
+
+    assert regions
+    for region in regions.values():
+        rows = region["budget"][ballot]
+        assert rows[str(green)]["polling_exclusion"] == evidence.NOT_STANDING
+        assert rows[str(green)]["poll_average"] is None
+        assert "polling_exclusion" not in rows[str(labour)]
+        assert rows[str(labour)]["poll_average"] is not None
+
+
 # ── Excluded parties ──────────────────────────────────────────────────────────
 
 

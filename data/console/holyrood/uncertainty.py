@@ -32,8 +32,9 @@ from console.shared.uncertainty.run_data import (
     tally,
 )
 from core.db import Database
-from models.holyrood.run_holyrood_uns_model import is_list_seat
+from models.holyrood.run_holyrood_uns_model import site_pollster_name
 from models.support.persistence import UncertaintyStoreError, holyrood_uns_scope
+from models.support.seat_names import is_list_seat
 
 bp = Blueprint("holyrood_uncertainty", __name__)
 
@@ -160,7 +161,10 @@ def newest_poll(ballots: Mapping[str, Any]) -> dict[str, Any] | None:
         for ballot in ballots.values()
         for poll_id, poll in mapping(mapping(ballot).get("polls")).items()
     ]
-    return max(polls, key=lambda item: item[:3])[3] if polls else None
+    if not polls:
+        return None
+    latest: Mapping[str, Any] = max(polls, key=lambda item: item[:3])[3]
+    return dict(latest) | {"pollster": site_pollster_name(latest["pollster"])}
 
 
 def _shared_average(row: Mapping[str, Any]) -> dict[str, Any]:

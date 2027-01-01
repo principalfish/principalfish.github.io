@@ -25,6 +25,7 @@ from export.forecast_swings import (
     swings_block,
 )
 from models.holyrood import run_holyrood_uns_model as hmod
+from models.support.seat_names import is_list_seat
 from models.support.uncertainty import load_uncertainty_config
 from models.westminster import run_uns_model
 from tests.data_guard import REPO_ROOT
@@ -105,7 +106,7 @@ def _holyrood_baseline(case: dict[str, Any]) -> hmod.HolyroodBaseline:
         number: {party: float(total) for party, total in seat["p"]}
         for number, seat in enumerate(case["baseline"]["seats"])
     }
-    list_seats = [seat for seat in seats if hmod.is_list_seat(seat.seat_name)]
+    list_seats = [seat for seat in seats if is_list_seat(seat.seat_name)]
     list_ids = {seat.id for seat in list_seats}
     return hmod.HolyroodBaseline(
         constituency_votes={n: row for n, row in votes.items() if n not in list_ids},
@@ -196,7 +197,7 @@ def test_the_page_fixture_has_the_hard_cases() -> None:
                         dict(seat["p"])
                         for seat in case["baseline"]["seats"]
                         if str(seat["r"]) == region
-                        and hmod.is_list_seat(seat["n"]) == (ballot == LIST_BALLOT)
+                        and is_list_seat(seat["n"]) == (ballot == LIST_BALLOT)
                     ]
                 ).items()
             ), (parliament, ballot)

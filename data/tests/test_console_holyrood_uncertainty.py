@@ -623,6 +623,25 @@ def test_a_party_not_standing_has_no_average_anywhere(
         assert '<td class="num">- / ' in row
 
 
+def test_the_budget_page_names_the_newest_pollster_as_the_site_does(
+    app: Flask, db: Database, polled: HolyroodWorld, model: _Model
+) -> None:
+    newest = AS_OF + timedelta(days=1)
+    holy._add_holyrood_poll(
+        db,
+        polled,
+        "newest_holyrood_list",
+        newest,
+        holy._LIST_SHARES,
+        pollster_name="Ipsos (Holyrood list)",
+    )
+    model.run(newest)
+
+    body = _words(_get(app, f"{HUB}/budget"))
+
+    assert f"Newest poll counted: Ipsos, whose fieldwork ended on {newest}." in body
+
+
 # ── Single simulations ────────────────────────────────────────────────────────
 
 SIMS = f"{HUB}/sims"
@@ -933,6 +952,24 @@ def test_the_list_errors_are_the_list_ballots_own(
         assert f"({fmt(cell['regional_sd'])};" in row[4]
 
 
+def test_a_simulation_says_why_a_party_not_standing_has_no_error(
+    app: Flask,
+    polled: HolyroodWorld,
+    model: _Model,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(hmod, "EXCLUDED_PARTIES", {CONSERVATIVE})
+    model.run(AS_OF)
+
+    body = _get(app, f"{SIMS}/7")
+
+    rows = [row for row in body.split("<tr>") if evidence.NOT_STANDING in row]
+    # Every region, on each ballot, and no other party.
+    regions = len(model.records[0].stored.regions or {})
+    assert len(rows) == 2 * regions
+    assert all(f"<td>{CONSERVATIVE}<br>" in row for row in rows)
+
+
 def test_unknown_simulations_and_seats_are_reported(
     app: Flask, polled: HolyroodWorld, model: _Model
 ) -> None:
@@ -1160,6 +1197,21 @@ def test_history_has_the_list_vote_and_filters_by_date(
     assert f'<td class="num">{list_vote[str(polled.party_ids[SNP])]}</td>' in body
     assert f"/results/{later.election_id}" in body
     assert f"/results/{earlier.election_id}" not in body
+
+
+@pytest.mark.parametrize("query", ["since={later}&until={earlier}", "since=x"])
+def test_history_dates_that_cannot_be_used_filter_nothing(
+    app: Flask, polled: HolyroodWorld, model: _Model, query: str
+) -> None:
+    model.run(AS_OF, AS_OF + timedelta(days=1))
+    later, earlier = model.records
+    query = query.format(later=later.as_of, earlier=earlier.as_of)
+
+    body = _get(app, f"{HUB}/history?{query}")
+
+    assert "Use valid dates" in body
+    for run in (later, earlier):
+        assert f"/results/{run.election_id}" in body
 
 
 # ── Run over a range of dates ─────────────────────────────────────────────────

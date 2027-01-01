@@ -447,7 +447,9 @@ def uncertainty_payload(
             },
         },
     }
-    budgets = {name: _region_rows(ballot) for name, ballot in _named_ballots(ranges)}
+    budgets = {
+        name: _region_rows(ballot, ranges) for name, ballot in _named_ballots(ranges)
+    }
     regions: dict[str, object] = {}
     for region in ranges.inputs.constituency.simulation.region_ids:
         count = ranges.list_counts[region]
@@ -605,7 +607,9 @@ def _region_polling_sd(ballot: _Ballot, k: int) -> float:
     )
 
 
-def _region_rows(ballot: _Ballot) -> dict[int, dict[str, object]]:
+def _region_rows(
+    ballot: _Ballot, ranges: HolyroodRanges
+) -> dict[int, dict[str, object]]:
     """Each party's swing and errors in each region."""
     inputs, errors, sds = ballot.inputs.simulation, ballot.scales.errors, ballot.sds
     sampling_sd = ballot.scales.sampling_sd
@@ -642,6 +646,11 @@ def _region_rows(ballot: _Ballot) -> dict[int, dict[str, object]]:
                 "swing_type_sd": float(central.spread[0, r, k]),
                 "region_turnout_weight": float(sds.region_weights[r]),
             }
+            | (
+                {"poll_average": None, "polling_exclusion": NOT_STANDING}
+                if party in ranges.excluded_party_ids
+                else {}
+            )
             for k, party in enumerate(inputs.party_ids)
         }
         for r, region in enumerate(inputs.region_ids)

@@ -31,9 +31,9 @@ from importers.polls.westminster.registry import IMPORTERS
 from models.holyrood.run_holyrood_uns_model import (
     BASELINE_ELECTION_NAME as HOLYROOD_BASELINE_ELECTION_NAME,
     HolyroodSimulationConfig,
-    is_list_seat,
     run_holyrood_projection,
 )
+from models.support.seat_names import is_list_seat
 from models.westminster.run_uns_model import (
     BASELINE_ELECTION_NAME as WESTMINSTER_BASELINE_ELECTION_NAME,
     PARTY_ID_ALIASES,

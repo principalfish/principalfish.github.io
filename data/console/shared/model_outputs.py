@@ -20,7 +20,7 @@ from console.shared.trends import load_trend_entries, trend_entry_as_of_date
 from core.db import Database
 from core.electoral_votes import allocation_year, get_electoral_votes
 from core.schema import Election, ElectionType, Map, Party, Region, Seat, Vote
-from models.holyrood.run_holyrood_uns_model import is_list_seat
+from models.support.seat_names import is_list_seat
 
 FALLBACK_COLOURS = [
     "#1d4ed8",

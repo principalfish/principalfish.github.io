@@ -48,7 +48,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 import shlex
 import sqlite3
 from collections.abc import Collection, Iterator, Mapping
@@ -82,6 +81,7 @@ from models.support.public_uncertainty import (
     TrendUncertainty,
     trend_uncertainty,
 )
+from models.support.seat_names import is_list_seat
 
 
 class TrendEntry(TypedDict):
@@ -138,9 +138,6 @@ TREND_MODELS = {
 # The models that store simulations, whose tracker line ends on the latest run and breaks
 # where summaries start, stop or were made differently.
 _SIMULATED_TYPES = frozenset({"model_uns", "holyrood_uns"})
-
-# Holyrood's regional list seats, by name.
-_LIST_SEAT = re.compile(r"\bList\s+\d+$", re.IGNORECASE)
 
 
 def default_trend_path(model: str) -> Path:
@@ -213,7 +210,7 @@ def reconstruct_trends(sqlite_path: Path, scope: OutputScope) -> list[TrendEntry
         list_seat_by_region: dict[int, int] = {}
         if scope.election_type == "holyrood_uns":
             for seat_id, name, region_id in seats:
-                if region_id is not None and _LIST_SEAT.search(name):
+                if region_id is not None and is_list_seat(name):
                     list_seat_by_region.setdefault(region_id, seat_id)
         list_ballot = set(list_seat_by_region.values())
         ev_by_election: dict[int, dict[str, int]] = {}
@@ -270,8 +267,7 @@ def reconstruct_trends(sqlite_path: Path, scope: OutputScope) -> list[TrendEntry
                     seat_id,
                     int(
                         not (
-                            scope.election_type == "holyrood_uns"
-                            and _LIST_SEAT.search(name)
+                            scope.election_type == "holyrood_uns" and is_list_seat(name)
                         )
                     ),
                     id_by_name.get(parent_seat_name(name))

@@ -7,8 +7,8 @@ It is the primary model run after importing new Scottish polls from Wikipedia,
 and its output drives the "Current prediction" display on the election maps
 front-end.
 
-Typically invoked by the data pipeline server (server.py /holyrood/polls/import)
-immediately after poll import, or directly from the command line.
+Typically run from the data console's Holyrood model page after a poll import, or from
+the command line.
 
 
 Electoral system — AMS
@@ -147,12 +147,14 @@ single simulations from it.
 It does **not** touch ``map-modes.json``: the ``current-holyrood-prediction``
 entry is registered there once and preserved by ``export_elections.py`` (which is
 the single writer of the manifest).  Run the export after this script to refresh
-the static data; the data console's Holyrood route does this automatically.
+the static data; the data console's Holyrood runs do it themselves only when "Export
+when done" is ticked and the run is not a dry run.
 
 
 CLI usage
 ---------
-  # Default: fetch polls from DB, run model, write the prediction + meta files
+  # Default: fetch polls from DB, run the model, store the run and write its files
+  # (see Output)
   python data/models/holyrood/run_holyrood_uns_model.py
 
   # Override poll shares manually (bypasses DB poll averaging)
@@ -257,6 +259,7 @@ from models.support.polling import (
     select_poll_endpoint,
 )
 from models.support.public_uncertainty import SeatBand, public_document, seat_bands
+from models.support.seat_names import is_list_seat
 from models.support.summaries import recorded_vote_rows
 from models.support.swing import (
     fall_fraction,
@@ -350,8 +353,16 @@ EXCLUDED_PARTIES: set[str] = {"Alba Party"}
 # everywhere and, being no single party, has no list to win seats from.
 OTHERS_PARTY_NAME = "Others"
 
-_LIST_SEAT_RE = re.compile(r"\bList\s+\d+$", re.IGNORECASE)
 _LIST_SEAT_NUMBER_RE = re.compile(r"List\s+(\d+)$", re.IGNORECASE)
+
+
+# The poll importer's ballot label on a pollster's name, "Ipsos (Holyrood list)".
+_BALLOT_LABEL_RE = re.compile(r" \(Holyrood(?: list)?\)$")
+
+
+def site_pollster_name(name: str) -> str:
+    """A pollster's name as the site gives it, without the ballot label."""
+    return _BALLOT_LABEL_RE.sub("", name)
 
 
 # The constituency ballot's polls, then the list ballot's.
@@ -1098,11 +1109,6 @@ def project_list_seats(
 
 
 # ── Data loading ──────────────────────────────────────────────────────────────
-
-
-def is_list_seat(seat_name: str) -> bool:
-    """Return True if the seat name ends with 'List <N>' (case-insensitive)."""
-    return bool(_LIST_SEAT_RE.search(seat_name))
 
 
 def _list_seat_number(seat_name: str) -> int:
@@ -2454,7 +2460,7 @@ def publish_prediction(
     snippet = ""
     if output.latest_poll_name and output.latest_poll_date:
         snippet = (
-            f"Latest poll used: {output.latest_poll_name} "
+            f"Latest poll used: {site_pollster_name(output.latest_poll_name)} "
             f"({output.latest_poll_date.isoformat()})"
         )
     write_result_json({"latest_poll_snippet": snippet}, paths.meta)

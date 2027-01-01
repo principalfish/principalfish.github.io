@@ -177,14 +177,19 @@ def test_there_is_no_simulation_outside_the_run(
         replay_election(saved.draws, index)
 
 
+@pytest.mark.parametrize(
+    "version",
+    [
+        "models.support.two_ballot_replay.TWO_BALLOT_KERNEL_VERSION",
+        "models.support.simulation_replay.REPLAY_VERSION",
+    ],
+)
 def test_a_file_from_another_version_is_read_but_not_replayed(
-    run: TwoBallotRun, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    run: TwoBallotRun, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, version: str
 ) -> None:
     path = tmp_path / "draws.npz"
     _saved(run, path)
-    monkeypatch.setattr(
-        "models.support.two_ballot_replay.TWO_BALLOT_KERNEL_VERSION", "later"
-    )
+    monkeypatch.setattr(version, "later")
 
     draws = load_two_ballot_draws(path).draws
 
@@ -192,6 +197,20 @@ def test_a_file_from_another_version_is_read_but_not_replayed(
     np.testing.assert_array_equal(draws.seats, run.seats.sum(axis=1))
     with pytest.raises(SimulationFileError, match="replay unavailable"):
         replay_election(draws, 0)
+
+
+def test_inputs_that_differ_from_their_fingerprint_are_refused(
+    run: TwoBallotRun, tmp_path: Path
+) -> None:
+    path = tmp_path / "draws.npz"
+    _saved(run, path)
+    with np.load(path) as archive:
+        arrays = dict(archive)
+    arrays["link/sampling_correlation"] = arrays["link/sampling_correlation"] + 0.125
+    np.savez_compressed(path, **arrays)
+
+    with pytest.raises(SimulationFileError, match="do not match their fingerprint"):
+        load_two_ballot_draws(path)
 
 
 def test_list_winners_that_do_not_add_up_are_refused(

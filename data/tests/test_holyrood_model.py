@@ -3544,6 +3544,42 @@ class TestMain:
         }
         assert outputs.configured.stat().st_size == 0
 
+    @pytest.mark.parametrize("label", ["Holyrood", "Holyrood list"])
+    def test_the_latest_poll_is_named_without_its_ballot_label(
+        self,
+        db: Database,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        only_the_test_database: Path,
+        label: str,
+    ) -> None:
+        outputs = _guard_writes(tmp_path, monkeypatch, only_the_test_database)
+        world = seed_holyrood_world(db)
+        _seed_scenario_polls(db, world, constituency=True, list_ballot=True)
+        _add_holyrood_poll(
+            db,
+            world,
+            "newest_holyrood_list" if label == "Holyrood list" else "newest_holyrood",
+            date(2026, 6, 2),
+            _LIST_SHARES if label == "Holyrood list" else _CONSTITUENCY_SHARES,
+            pollster_name=f"Ipsos (Scotland) ({label})",
+        )
+
+        _run_main(
+            monkeypatch,
+            db,
+            *_baseline_argv(world),
+            "--as-of-date",
+            "2026-06-02",
+            "--lookback-days",
+            "60",
+            "--no-uncertainty",
+        )
+
+        assert _read_json(outputs.meta) == {
+            "latest_poll_snippet": "Latest poll used: Ipsos (Scotland) (2026-06-02)"
+        }
+
     def test_as_of_is_capped_at_the_latest_poll_keeping_the_window_length(
         self,
         db: Database,

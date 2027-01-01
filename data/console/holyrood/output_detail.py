@@ -11,7 +11,7 @@ from console.holyrood.uncertainty import ballot_results
 from console.shared.uncertainty.run_data import ProjectedVote, names, projected_votes
 from core.db import Database
 from core.schema import Election, ElectionType, Map, Vote
-from models.holyrood.run_holyrood_uns_model import is_list_seat
+from models.support.seat_names import is_list_seat
 
 
 def _baseline(

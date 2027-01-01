@@ -102,7 +102,7 @@ The table is built only from parties with a row in the election shown (`summary.
 
 ## Plan
 
-_2027-01-01 · 0 of 4 pieces done · now: waiting for PR #98 to merge_
+_2027-01-01 · 0 of 4 pieces done · now: PR #98 is merged; ready to start piece 1_
 
 - [ ] **1/4 Export the real majority and runner-up** · not started
   The export works out the real runner-up where "Others" is second, and drops it when a by-election replaces the result.

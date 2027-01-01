@@ -83,7 +83,7 @@ Read the source majority at export. Rejected:
    - Tests: a named runner-up (Luton North's figures); a runner-up inside Others (Slough's); a single Others candidate writes nothing; Others third writes nothing even where the source majority is wrong (Middlesbrough 2010's figures); an impossible source majority warns and writes nothing; several Others rows in the database, with the best one second and with a named party second; an uncalled seat writes nothing; a by-election removes the old pair, and brings its own when it has one; a missing source file is reported before any write; over the committed inputs, the rule picks exactly the 34 seats, with each one's majority and runner-up written out
 
 2. Use them on the page
-   - Files: `electionmapslogic/state.js`, `electionmapslogic/dom.js`, `electionmapslogic/features/predict.js`, both bundles, `electionmapslogic/tests/seat.test.js`, `predict.test.js`, a popup test
+   - Files: `electionmapslogic/state.js`, `electionmapslogic/dom.js`, `electionmapslogic/features/predict.js`, both bundles, `electionmapslogic/tests/seat.test.js`, `predict.test.js`, `uncalled-results.test.js` (one test compares the whole `statusNotes()` object), a popup test
    - What: `Seat` carries the majority and the runner-up's party through `fromRaw` and the constructor. `majorityStats()` and `#secondPlaceParty()` use them when present. `cloneBaselineSeat` blanks them, as it does `candidates`. `statusNotes()` gains a runner-up note, shown like the other status notes: "Others is several candidates. Runner-up: Conservative", or, when the runner-up is one of the Others, "Others is several candidates. Runner-up had 11,019 votes".
    - Depends on: 1 (the format)
    - Acceptance: with a file that has the keys, Slough shows 3,647 and the note, and the filters use the real figures; a seat without them is unchanged on both pages.
@@ -117,6 +117,12 @@ Read the source majority at export. Rejected:
 pages without a browser, see the engine README.
 
 ## Notes
-- PR 98 changes `state.js`, `dom.js`, `predict.js`, the README's seat-keys line, `_export_page`
-  and both bundles. This branch starts from `master` after it merges. Re-read those files then,
-  and check that nothing in this plan has moved.
+- PR 98 merged on 2027-01-01 (2731dc94), and the plan was checked against it. The seat class,
+  ranking, `cloneBaselineSeat`, `renderVoteTotals` rows, the README's seat-keys line,
+  `payload.py` and `missing_export_inputs` still work as described above.
+- A scratch export of the Westminster results from 2731dc94 is byte-identical to the committed
+  files, so piece 4's diff should hold only the new keys.
+- The zero rows in piece 3 were recounted on the new data: 2010, 1997 and 1972 US President only.
+  Holyrood gains none on either ballot. `ElectionSummary.summarize` folds `other` into `others`,
+  so the current prediction gains none either; a row must be built from the folded summaries, not
+  from raw winners.

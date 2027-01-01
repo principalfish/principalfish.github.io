@@ -2,7 +2,8 @@
 
 ## Settled
 - Separate from issue 0012 (Westminster), which another planner chat owns (2027-01-01)
-- Builds after PR 98 merges (2027-01-01)
+- Builds after PR 98 merges (2027-01-01); it merged that day (2731dc94)
+- Build order: issue 0012 first, then this one, once 0012's PR has merged. Phil, in issue 0012's planner chat, as relayed by that chat: "ok lets just do sequentially" (2027-01-01)
 - No database write, import, export into the repo or publication without Phil's go-ahead at the time (2027-01-01)
 - NYT's refusal (403) for 2020, 2022 and 2024 is not worked around (2027-01-01)
 - Triage: present, 73 races; see `assessment.md` (2027-01-01)

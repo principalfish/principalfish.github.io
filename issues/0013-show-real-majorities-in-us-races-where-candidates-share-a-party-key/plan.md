@@ -19,7 +19,7 @@ should be 925,480.
   official source is credited. NYT's refusal for those years is not worked around.
 - Through the database: one vote row per candidate in the affected races.
 - The popup lists each candidate; these popups lose the change since last time.
-- Separate from issue 0012, which another planner chat owns. Starts after PR 98 merges.
+- Separate from issue 0012, which another planner chat owns. Starts after 0012's PR merges (PR 98 has merged).
 - Every live step (import, export into the repo) needs Phil's go-ahead at the time.
 
 ### How it works today
@@ -60,7 +60,7 @@ Rejected:
    - Files: `data/importers/results/us/nyt/convert.py`, `data/tests/test_us_results_convert.py`
    - What: an affected race gains `"candidates": [{"name", "party", "total", "elected"}, ...]`, most votes first, leaving out candidates with no votes. `elected` marks the called winner only. `partyInfo` is unchanged. The module docstring describes the list and the rule.
    - Functions: `_seat()`, a new helper for the rule
-   - Depends on: PR 98 merged
+   - Depends on: issue 0012's PR merged
    - Acceptance: converting the 2018 and 2026 files adds `candidates` to exactly 14 and 18 races and changes no other seat data.
    - Tests: two independents behind a Republican (Idaho's figures); a same-party contest (California 2018's figures); a winner's party with a second candidate (Louisiana 1st 2026's figures); a third-placed party with two candidates gains nothing; an ordinary race gains nothing; an uncalled race whose leader's rival party has two candidates is affected, with no one elected; an unopposed race gains nothing
 
@@ -111,7 +111,7 @@ To drive the pages without a browser, see the engine README.
 - PR 98 changes `export_elections.py`, `state.js` and both bundles. Branch from `master` after it
   merges and re-read those files first.
 - Issue 0012 changes `payload.py`, `export_elections.py`, `state.js`, the engine README and both
-  bundles too. Build one after the other, in either order. This plan does not need its `m` and `ru` keys.
+  bundles too. Issue 0012 is built and merged first (Phil's decision). This plan does not need its `m` and `ru` keys.
 - Louisiana's 5th district in 2026 still waits for its December runoff file. A later refresh of that
   year keeps the candidates, because the converter writes them.
 - Before live step A, tell the Holyrood planner chat (issue 0011) if it is still open: restoring its

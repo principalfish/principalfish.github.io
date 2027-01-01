@@ -12,8 +12,9 @@
   - The US is a separate issue; this fix's format is one the US can share
   - Plan now, build after PR 98 merges
 - 2019 (changed boundaries) and the current prediction stay as they are: no data for a real runner-up (2027-01-01)
+- Issue text and plan approved, with one manual review, in piece 4: "Approve both" (2027-01-01)
+- The US issue is planned in its own chat, which Phil started (2027-01-01)
 
 ## Open
-- Phil's approval of the issue text and plan
 
 ## Assumed

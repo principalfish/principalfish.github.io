@@ -3,12 +3,12 @@
   "slug": "show-real-majority-where-others-comes-second",
   "title": "Show the real majority where Others comes second",
   "mode": "bug",
-  "state": "investigating",
+  "state": "planned",
   "branch": "show-real-majority-where-others-comes-second",
   "base": "master",
   "gh_issue": 100,
-  "build_model": null,
+  "build_model": "claude-opus-5-6",
   "created": "2027-01-01 08:52",
-  "updated": "2027-01-01 08:52",
+  "updated": "2027-01-01 09:02",
   "done": null
 }

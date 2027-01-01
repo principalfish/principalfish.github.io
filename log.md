@@ -149,3 +149,5 @@
 - 2027-01-01 08:52 · show-real-majority-where-others-comes-second (0012) · created (bug): Show the real majority where Others comes second
 - 2027-01-01 08:52 · show-real-majority-where-others-comes-second (0012) · GitHub issue #100
 - 2027-01-01 09:01 · show-real-majorities-in-us-races-where-candidates-share-a-party-key (0013) · created (bug): Show real majorities in US races where candidates share a party key
+- 2027-01-01 09:02 · show-real-majority-where-others-comes-second (0012) · investigating → planned
+- 2027-01-01 09:02 · show-real-majority-where-others-comes-second (0012) · build_model = claude-opus-5-6

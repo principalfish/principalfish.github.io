@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import json
+import re
 import sqlite3
 import sys
 from datetime import date
@@ -11,6 +12,7 @@ from pathlib import Path
 from typing import Protocol, cast
 
 import pytest
+from sqlalchemy import select
 
 from core.db import Database
 from core.schema import Election, ElectionType, Map, Party, Seat
@@ -23,7 +25,7 @@ class Spec(Protocol):
     list_file: str
     election_date: str
     map_name: str
-    source_note: str | None
+    source_note: str
 
 
 class Stats(Protocol):
@@ -739,7 +741,7 @@ def test_a_preview_of_a_result_with_no_votes_or_no_election(
     assert "Would create 10 seats" in output
 
 
-# ── The recast result's credit ────────────────────────────────────────────────
+# ── The results' credits ────────────────────────────────────────────────
 
 
 def _notes(db: Database, ids: dict[str, int]) -> dict[str, str | None]:
@@ -755,20 +757,32 @@ def _set_note(db: Database, election_id: int, note: str | None) -> None:
         session.get_one(Election, election_id).source_note = note
 
 
-def test_only_the_recast_spec_has_a_source_note() -> None:
-    assert [spec.source_note for spec in importer.REMAPPED_ELECTION_SPECS] == [
-        "2021 votes on the 2026 boundaries: estimate by Chris Hanretty."
-    ]
-    assert {spec.source_note for spec in importer.ELECTION_SPECS} == {None}
+def test_every_spec_has_its_source_note() -> None:
+    wikipedia = "Sources: Wikipedia, ONS (edited)."
+    specs = (*importer.ELECTION_SPECS, *importer.REMAPPED_ELECTION_SPECS)
+    assert {spec.name: spec.source_note for spec in specs} == {
+        "2011 Scottish Parliament Election": wikipedia,
+        "2016 Scottish Parliament Election": wikipedia,
+        "2021 Scottish Parliament Election": wikipedia,
+        "2026 Scottish Parliament Election": (
+            "Sources: Scottish Parliament, returning officers, "
+            "Boundaries Scotland (edited)."
+        ),
+        "2021 Scottish Parliament Election (2026 Boundaries)": (
+            "2021 votes on the 2026 boundaries: estimate by Chris Hanretty. "
+            "Map: Boundaries Scotland (edited)."
+        ),
+    }
 
 
-def test_a_new_recast_election_gets_the_note_and_the_others_do_not(
+def test_new_constituency_elections_get_their_notes_and_list_elections_none(
     db: Database, both_2021_results: tuple[Spec, dict[str, int]]
 ) -> None:
     recast, ids = both_2021_results
     assert len(ids) == 4
     assert _notes(db, ids) == {
         **dict.fromkeys(ids),
+        SPEC.name: SPEC.source_note,
         recast.name: recast.source_note,
     }
 
@@ -782,7 +796,7 @@ def test_refresh_stores_the_note_and_leaves_other_notes_alone(
     recast, ids = both_2021_results
     _set_note(db, ids[recast.name], None)
     _set_note(db, ids[SPEC.name], "kept")
-    options = ("--only-year", "2021", "--include-remapped", "--refresh")
+    options = ("--only-remapped", "--refresh")
     before = _dump(db)
     capsys.readouterr()
 
@@ -852,13 +866,146 @@ def test_a_result_stored_with_no_votes_gets_the_note_without_refresh(
     assert len(_votes(db, ids[recast.name])) == 3
 
 
-def test_a_preview_does_not_create_a_missing_database(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("option", ["--dry-run", "--notes-only"])
+def test_a_run_that_imports_nothing_does_not_create_a_missing_database(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, option: str
 ) -> None:
     missing = tmp_path / "missing.db"
     monkeypatch.setenv("DATABASE_PATH", str(missing))
 
     with pytest.raises(SystemExit, match="No database at"):
-        _run(monkeypatch, "--only-remapped", "--dry-run")
+        _run(monkeypatch, "--only-remapped", option)
 
     assert not missing.exists()
+
+
+# ── Writing the credits alone ─────────────────────────────────────────────────
+
+ALL_SPECS = (*importer.ELECTION_SPECS, *importer.REMAPPED_ELECTION_SPECS)
+
+
+@pytest.fixture()
+def noteless_db(db: Database, monkeypatch: pytest.MonkeyPatch) -> Database:
+    """Every Holyrood election with a vote and a list election, but no notes."""
+    monkeypatch.setenv("DATABASE_PATH", db.config.database_path)
+    party = db.add_party("Labour")
+    maps = {name: _world(db, name) for name in {spec.map_name for spec in ALL_SPECS}}
+    for spec in ALL_SPECS:
+        map_row, seats = maps[spec.map_name]
+        election = db.add_election(
+            map_row.id, spec.year, spec.name, ElectionType.holyrood_general
+        )
+        db.add_vote(election.id, seats[0].id, party_id=party.id, vote_total=5)
+        db.add_election(
+            map_row.id,
+            spec.year,
+            f"{spec.name} (List)",
+            ElectionType.holyrood_list,
+            parent_election_id=election.id,
+        )
+    # A table --notes-only doesn't need: it must not create it either.
+    with sqlite3.connect(db.config.database_path) as connection:
+        connection.execute("DROP TABLE poll_rows")
+    return db
+
+
+def _stored_notes(db: Database) -> dict[str, str]:
+    """The notes of the elections that have one."""
+    with db.session() as session:
+        return {
+            row.name: row.source_note
+            for row in session.scalars(select(Election))
+            if row.source_note is not None
+        }
+
+
+@pytest.mark.parametrize(
+    ("options", "written"),
+    [
+        ((), importer.ELECTION_SPECS),
+        (("--include-remapped",), ALL_SPECS),
+        (("--only-remapped",), importer.REMAPPED_ELECTION_SPECS),
+        (("--only-year", "2026"), importer.ELECTION_SPECS[3:]),
+        (
+            ("--only-year", "2021", "--include-remapped"),
+            (SPEC, *importer.REMAPPED_ELECTION_SPECS),
+        ),
+    ],
+)
+def test_notes_only_writes_the_selected_notes_and_nothing_else(
+    noteless_db: Database,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    options: tuple[str, ...],
+    written: tuple[Spec, ...],
+) -> None:
+    before = _dump(noteless_db)
+
+    _run(monkeypatch, "--notes-only", *options, "--dry-run")
+    assert _dump(noteless_db) == before
+    preview = capsys.readouterr().out
+    for spec in written:
+        assert f"{spec.name}\n  old: None\n  new: {spec.source_note}\n" in preview
+    assert preview.count("  new: ") == len(written)
+    assert "Dry-run mode: no database writes" in preview
+
+    _run(monkeypatch, "--notes-only", *options)
+    assert _stored_notes(noteless_db) == {
+        spec.name: spec.source_note for spec in written
+    }
+
+    # With the notes cleared, every table is as it was.
+    with noteless_db.session() as session:
+        for election in session.scalars(select(Election)):
+            election.source_note = None
+    assert _dump(noteless_db) == before
+
+
+def test_notes_only_replaces_an_old_note_and_leaves_a_current_one(
+    noteless_db: Database,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    ids = {spec.name: 0 for spec in ALL_SPECS}
+    for name in ids:
+        election = noteless_db.get_election_by_name(name)
+        assert election is not None
+        ids[name] = election.id
+    _set_note(noteless_db, ids[SPEC.name], "An old credit.")
+    options = ("--notes-only", "--only-year", "2021")
+
+    _run(monkeypatch, *options)
+    assert f"  old: An old credit.\n  new: {SPEC.source_note}" in (
+        capsys.readouterr().out
+    )
+    assert _stored_notes(noteless_db) == {SPEC.name: SPEC.source_note}
+
+    _run(monkeypatch, *options)
+    assert capsys.readouterr().out == f"{SPEC.name}: no change\n"
+
+
+@pytest.mark.parametrize("flags", [(), ("--dry-run",)])
+def test_notes_only_writes_nothing_if_an_election_is_missing(
+    noteless_db: Database, monkeypatch: pytest.MonkeyPatch, flags: tuple[str, ...]
+) -> None:
+    missing = ALL_SPECS[-1].name
+    with noteless_db.session() as session:
+        row = session.scalars(select(Election).where(Election.name == missing)).one()
+        row.name = "Another election"
+    before = _dump(noteless_db)
+
+    with pytest.raises(ValueError, match=re.escape(f"Not in the database: {missing}.")):
+        _run(monkeypatch, "--notes-only", "--include-remapped", *flags)
+
+    assert _dump(noteless_db) == before
+
+
+@pytest.mark.parametrize("flag", ["--refresh", "--skip-existing"])
+def test_notes_only_refuses_the_import_flags(
+    noteless_db: Database, monkeypatch: pytest.MonkeyPatch, flag: str
+) -> None:
+    before = _dump(noteless_db)
+    with pytest.raises(SystemExit) as stopped:
+        _run(monkeypatch, "--notes-only", flag)
+    assert stopped.value.code == 2
+    assert _dump(noteless_db) == before

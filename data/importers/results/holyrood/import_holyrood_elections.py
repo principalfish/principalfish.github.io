@@ -51,6 +51,7 @@ Usage:
     python importers/results/holyrood/import_holyrood_elections.py --skip-existing
     python importers/results/holyrood/import_holyrood_elections.py --only-remapped --refresh
     python importers/results/holyrood/import_holyrood_elections.py --refresh --dry-run
+    python importers/results/holyrood/import_holyrood_elections.py --notes-only
 """
 
 from __future__ import annotations
@@ -59,10 +60,12 @@ import argparse
 import json
 import re
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+from sqlalchemy import select
 
 from core.db import Database
 from core.schema import Election, ElectionType, Map, Party
@@ -74,6 +77,8 @@ MAP_NAME_CANDIDATES = ("Scottish Parliament Constituencies 2021",)
 FILES_DIR = Path(__file__).resolve().parents[3] / "inputs" / "holyrood"
 
 LIST_SEATS_PER_REGION = 7
+
+WIKIPEDIA_SOURCE_NOTE = "Sources: Wikipedia, ONS (edited)."
 
 # Maps party key (lowercase, no punctuation) → canonical full party name in DB
 PARTY_KEY_TO_NAME: dict[str, str] = {
@@ -107,9 +112,8 @@ class ElectionSpec:
         election_date: ISO date string for the election date.
         comparison_election_name: Name of the previous election for comparison,
             or None for the earliest election.
+        source_note: Credit for the results and the map, shown under the map.
         map_name: Name of the map the election's seats belong to.
-        source_note: Credit for where the results came from, shown under the map,
-            or None to leave the stored election's note alone.
     """
 
     year: int
@@ -118,8 +122,8 @@ class ElectionSpec:
     list_file: str
     election_date: str
     comparison_election_name: str | None
+    source_note: str
     map_name: str = "Scottish Parliament Constituencies 2021"
-    source_note: str | None = None
 
 
 # Maps constituency names as they appear in the JSON files → canonical ONS seat names.
@@ -137,6 +141,7 @@ ELECTION_SPECS: tuple[ElectionSpec, ...] = (
         list_file="holyrood-2011-list.json",
         election_date="2011-05-05",
         comparison_election_name=None,
+        source_note=WIKIPEDIA_SOURCE_NOTE,
     ),
     ElectionSpec(
         year=2016,
@@ -145,6 +150,7 @@ ELECTION_SPECS: tuple[ElectionSpec, ...] = (
         list_file="holyrood-2016-list.json",
         election_date="2016-05-05",
         comparison_election_name="2011 Scottish Parliament Election",
+        source_note=WIKIPEDIA_SOURCE_NOTE,
     ),
     ElectionSpec(
         year=2021,
@@ -153,6 +159,7 @@ ELECTION_SPECS: tuple[ElectionSpec, ...] = (
         list_file="holyrood-2021-list.json",
         election_date="2021-05-06",
         comparison_election_name="2016 Scottish Parliament Election",
+        source_note=WIKIPEDIA_SOURCE_NOTE,
     ),
     # 2026 is the first election fought on the new boundaries, so it lives on
     # the 2026 map alongside the remapped 2021 baseline below rather than on
@@ -164,6 +171,10 @@ ELECTION_SPECS: tuple[ElectionSpec, ...] = (
         list_file="holyrood-2026-list.json",
         election_date="2026-05-07",
         comparison_election_name="2021 Scottish Parliament Election (2026 Boundaries)",
+        source_note=(
+            "Sources: Scottish Parliament, returning officers, "
+            "Boundaries Scotland (edited)."
+        ),
         map_name="Scottish Parliament Constituencies 2026",
     ),
 )
@@ -178,8 +189,11 @@ REMAPPED_ELECTION_SPECS: tuple[ElectionSpec, ...] = (
         list_file="holyrood-2021-2026boundaries-list.json",
         election_date="2021-05-06",
         comparison_election_name=None,
+        source_note=(
+            "2021 votes on the 2026 boundaries: estimate by Chris Hanretty. "
+            "Map: Boundaries Scotland (edited)."
+        ),
         map_name="Scottish Parliament Constituencies 2026",
-        source_note="2021 votes on the 2026 boundaries: estimate by Chris Hanretty.",
     ),
 )
 
@@ -393,7 +407,7 @@ def import_constituency_results(
     """Import FPTP constituency results for one election.
 
     Creates an Election of type ``holyrood_general`` and inserts Vote rows. The
-    spec's source note, if it has one, is stored on that election.
+    spec's source note is stored on that election.
 
     When ``refresh`` is ``True`` and the election already has votes, the
     existing election row is reused (preserving its id and links) and its
@@ -464,7 +478,7 @@ def import_constituency_results(
         else:
             election = existing_election
             print(f"  Reusing empty existing election: {election.name}")
-        if spec.source_note is not None and election.source_note != spec.source_note:
+        if election.source_note != spec.source_note:
             with db.session() as session:
                 stored = session.get_one(Election, election.id)
                 stored.source_note = spec.source_note
@@ -543,8 +557,7 @@ def import_constituency_results(
             skip_existing=skip_existing,
             refresh=refresh,
         )
-        if spec.source_note is not None:
-            preview_source_note(db, spec.name, spec.source_note, refresh=refresh)
+        preview_source_note(db, spec.name, spec.source_note, refresh=refresh)
 
     if unknown_seats:
         print(f"  WARNING: {len(unknown_seats)} unmatched seats:")
@@ -727,6 +740,51 @@ def import_list_results(
     return stats
 
 
+def write_source_notes(
+    db: Database, specs: Sequence[ElectionSpec], *, dry_run: bool
+) -> None:
+    """Write only the source notes of ``specs``' stored constituency elections.
+
+    Prints old and new where they differ. All the notes are written together or, on
+    any error, none.
+
+    Args:
+        db: Database holding the elections.
+        specs: The elections to write notes for.
+        dry_run: Print the changes without making them.
+
+    Raises:
+        ValueError: If any of the elections is not in the database.
+    """
+    with db.session() as session:
+        stored = {
+            election.name: election
+            for election in session.scalars(
+                select(Election).where(
+                    Election.name.in_([spec.name for spec in specs]),
+                    Election.type == ElectionType.holyrood_general,
+                )
+            )
+        }
+        missing = [spec.name for spec in specs if spec.name not in stored]
+        if missing:
+            raise ValueError(
+                f"Not in the database: {', '.join(missing)}. No notes were written."
+            )
+        for spec in specs:
+            election = stored[spec.name]
+            if election.source_note == spec.source_note:
+                print(f"{spec.name}: no change")
+                continue
+            print(spec.name)
+            print(f"  old: {election.source_note}\n  new: {spec.source_note}")
+            if not dry_run:
+                election.source_note = spec.source_note
+
+    if dry_run:
+        print("Dry-run mode: no database writes")
+
+
 # ── Main ──────────────────────────────────────────────────────────────────────
 
 
@@ -774,7 +832,17 @@ def main() -> None:
         action="store_true",
         help="Print how the files differ from the stored results, and write nothing",
     )
+    parser.add_argument(
+        "--notes-only",
+        action="store_true",
+        help=(
+            "Write only the source notes of elections already in the database; "
+            "import nothing"
+        ),
+    )
     args = parser.parse_args()
+    if args.notes_only and (args.refresh or args.skip_existing):
+        parser.error("--notes-only cannot be used with --refresh or --skip-existing")
 
     available = () if args.only_remapped else ELECTION_SPECS
     if args.include_remapped or args.only_remapped:
@@ -784,12 +852,16 @@ def main() -> None:
         raise ValueError("No elections selected to import")
 
     db = Database()
-    if args.dry_run:
+    if args.dry_run or args.notes_only:
         # Connecting would create a missing file.
         if not Path(db.config.database_path).is_file():
             raise SystemExit(f"No database at {db.config.database_path}")
     else:
         db.create_tables()
+
+    if args.notes_only:
+        write_source_notes(db, specs, dry_run=args.dry_run)
+        return
 
     # Build a cache of map objects keyed by name
     map_cache: dict[str, Map] = {}

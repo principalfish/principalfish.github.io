@@ -5,10 +5,12 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+from typing import Any
 
 import pytest
 from bs4 import BeautifulSoup, Tag
 
+from importers.results.holyrood import import_holyrood_elections as holyrood
 from importers.results.westminster import convert_historic_results as converter
 
 PAGE_DIR = Path(__file__).resolve().parents[2] / "electionmaps"
@@ -127,13 +129,13 @@ def test_each_map_names_its_sources(
     assert lines[1].startswith(f"Results: {results}")
 
 
-def test_the_page_covers_no_other_maps(page: BeautifulSoup) -> None:
+def test_the_westminster_list_has_no_other_entries(page: BeautifulSoup) -> None:
     assert len(page.select("#sources > li")) == 4
 
 
-def _links(page: BeautifulSoup, label: str) -> dict[str, str]:
+def _links(page: BeautifulSoup, label: str, list_id: str = "sources") -> dict[str, str]:
     """Where each link of a map's sources goes, by its text."""
-    links = _item(page, "sources", label).select("a")
+    links = _item(page, list_id, label).select("a")
     return {_text(link): str(link["href"]) for link in links}
 
 
@@ -261,7 +263,8 @@ def test_the_page_introduces_every_election_it_covers(page: BeautifulSoup) -> No
     lead = page.select_one(".site-lead")
     assert description is not None and lead is not None
     for text in (str(description["content"]), " ".join(lead.get_text().split())):
-        assert "general elections since 1992 and the 2016 EU referendum" in text
+        assert "UK general elections since 1992, the 2016 EU referendum and" in text
+        assert "Scottish Parliament elections since 2011" in text
 
 
 def test_the_maps_link_to_the_page() -> None:
@@ -283,3 +286,209 @@ def test_the_page_links_back_to_the_maps_and_its_local_files_exist(
             continue
         root = PAGE_DIR.parent if url.startswith("/") else PAGE_DIR
         assert (root / url.lstrip("/")).exists(), url
+
+
+# ── The Scottish Parliament ───────────────────────────────────────────────────
+
+WIKI = "https://en.wikipedia.org/wiki/"
+NEW_BOUNDARIES = (
+    "Constituency boundaries: Boundaries Scotland, "
+    "Second Review of Scottish Parliament Boundaries."
+)
+NEW_BOUNDARIES_PAGE = (
+    "https://www.boundaries.scot/reviews/reviews-reviews-progress/"
+    "reviews-second-review-scottish-parliament-boundaries/"
+)
+HOLYROOD_ENTRIES: dict[str, tuple[list[str], dict[str, str]]] = {
+    "2011, 2016 and 2021": (
+        [f"Boundaries: {ONS}.", "Results: Wikipedia (2011, 2016, 2021)."],
+        {
+            ONS: (
+                "https://geoportal.statistics.gov.uk/datasets/"
+                "cac6a1b4229747c9ba0ec56070b53b88_0/about"
+            ),
+            **{
+                year: f"{WIKI}{year}_Scottish_Parliament_election"
+                for year in ("2011", "2016", "2021")
+            },
+        },
+    ),
+    "2021 on the 2026 boundaries": (
+        [
+            NEW_BOUNDARIES,
+            (
+                "Results: an estimate by Chris Hanretty, Notional results for the 2021 "
+                "Scottish Parliament Election (sp2026_notionals, commit 0ff3f940). His "
+                "constituency votes are unchanged. His list votes are added up by "
+                "region, and the list seats are worked out from them and the "
+                "constituency winners."
+            ),
+        ],
+        {
+            "Boundaries Scotland": NEW_BOUNDARIES_PAGE,
+            "Notional results for the 2021 Scottish Parliament Election": (
+                "https://chrishanretty.co.uk/posts/sp2026_notionals/"
+            ),
+            "sp2026_notionals": (
+                "https://github.com/chrishanretty/sp2026_notionals/tree/0ff3f940"
+            ),
+        },
+    ),
+    "2026": (
+        [
+            NEW_BOUNDARIES,
+            (
+                "Results: the Scottish Parliament, the Scottish Parliament Information "
+                "Centre and returning officers’ declarations. Candidate names, and one "
+                "list figure in Mid Scotland and Fife, are from Wikipedia."
+            ),
+        ],
+        {
+            "Boundaries Scotland": NEW_BOUNDARIES_PAGE,
+            "Scottish Parliament": (
+                "https://www.parliament.scot/msps/elections/2026-election-results"
+            ),
+            "Scottish Parliament Information Centre": (
+                "https://spice-spotlight.scot/wp-content/uploads/2026/05/"
+                "Election-2026-tools-data-2.xlsx"
+            ),
+            "one list figure in Mid Scotland and Fife": (
+                f"{WIKI}Mid_Scotland_and_Fife_(Scottish_Parliament_electoral_region)"
+            ),
+            "Wikipedia": f"{WIKI}2026_Scottish_Parliament_election",
+        },
+    ),
+    "Forecast": (
+        [
+            "Constituency boundaries: as for 2026.",
+            (
+                "Polls: as listed on Wikipedia (for the 2026 election, for the next "
+                "election). The polls are the pollsters’ own."
+            ),
+            "The forecast starts from the 2026 result.",
+        ],
+        {
+            "for the 2026 election": (
+                f"{WIKI}Opinion_polling_for_the_2026_Scottish_Parliament_election"
+            ),
+            "for the next election": (
+                f"{WIKI}Opinion_polling_for_the_next_Scottish_Parliament_election"
+            ),
+        },
+    ),
+}
+# The entry covering each stored election.
+HOLYROOD_ENTRY_BY_ELECTION = {
+    "2011 Scottish Parliament Election": "2011, 2016 and 2021",
+    "2016 Scottish Parliament Election": "2011, 2016 and 2021",
+    "2021 Scottish Parliament Election": "2011, 2016 and 2021",
+    "2021 Scottish Parliament Election (2026 Boundaries)": (
+        "2021 on the 2026 boundaries"
+    ),
+    "2026 Scottish Parliament Election": "2026",
+}
+HOLYROOD_LICENCES = {
+    ONS: (
+        (
+            "Source: Office for National Statistics licensed under the Open Government "
+            "Licence v.3.0. Contains OS data © Crown copyright and database right 2021."
+        ),
+        {"Open Government Licence v.3.0": OGL},
+    ),
+    "Boundaries Scotland": ("© Crown copyright 2025.", {}),
+    "Scottish Parliament": (
+        (
+            "Contains information licensed under the Scottish Parliament Copyright "
+            "Licence."
+        ),
+        {
+            "Scottish Parliament Copyright Licence": (
+                "https://www.parliament.scot/about/copyright"
+            )
+        },
+    ),
+    "Wikipedia": (
+        "CC BY-SA 4.0.",
+        {"CC BY-SA 4.0": "https://creativecommons.org/licenses/by-sa/4.0/"},
+    ),
+}
+
+
+def _holyrood_features() -> dict[str, Any]:
+    shell = json.loads(
+        (PAGE_DIR / "data" / "map-modes-shell.json").read_text(encoding="utf-8")
+    )
+    features: dict[str, Any] = shell["parliamentFeatures"]["holyrood"]
+    return features
+
+
+def _named_sources(note: str) -> list[str]:
+    """The sources a line under a Holyrood map names, as the page words them."""
+    recast = re.fullmatch(
+        r"2021 votes on the 2026 boundaries: (estimate by .+)\. Map: (.+) \(edited\)\.",
+        note,
+    )
+    if recast is not None:
+        return list(recast.groups())
+    match = re.fullmatch(r"Sources: (.+) \(edited\)\.", note)
+    assert match is not None, note
+    wording = {"ONS": ONS, "polls listed on Wikipedia": "as listed on Wikipedia"}
+    return [wording.get(name, name) for name in match[1].split(", ")]
+
+
+def test_the_holyrood_lists_have_exactly_these_entries(page: BeautifulSoup) -> None:
+    for list_id, labels in (
+        ("holyrood-sources", list(HOLYROOD_ENTRIES)),
+        ("holyrood-licences", [f"{label}:" for label in HOLYROOD_LICENCES]),
+    ):
+        items = page.select(f"#{list_id} > li")
+        assert [_text(item.strong) for item in items if item.strong] == labels
+
+
+@pytest.mark.parametrize("label", HOLYROOD_ENTRIES)
+def test_each_holyrood_entry_names_and_links_its_sources(
+    page: BeautifulSoup, label: str
+) -> None:
+    lines, links = HOLYROOD_ENTRIES[label]
+    item = _item(page, "holyrood-sources", label)
+    assert [_text(line) for line in item("p")] == lines
+    assert _links(page, label, "holyrood-sources") == links
+
+
+@pytest.mark.parametrize("label", HOLYROOD_LICENCES)
+def test_each_holyrood_source_gets_its_exact_licence(
+    page: BeautifulSoup, label: str
+) -> None:
+    credit, links = HOLYROOD_LICENCES[label]
+    item = _item(page, "holyrood-licences", f"{label}:")
+    assert _text(item) == f"{label}: {credit}"
+    assert _links(page, f"{label}:", "holyrood-licences") == links
+
+
+def test_each_holyrood_line_names_sources_of_its_entry(page: BeautifulSoup) -> None:
+    specs = (*holyrood.ELECTION_SPECS, *holyrood.REMAPPED_ELECTION_SPECS)
+    assert {spec.name for spec in specs} == HOLYROOD_ENTRY_BY_ELECTION.keys()
+    for spec in specs:
+        label = HOLYROOD_ENTRY_BY_ELECTION[spec.name]
+        text = _text(_item(page, "holyrood-sources", label))
+        for source in _named_sources(spec.source_note):
+            assert source in text, f"{spec.name}: {source}"
+
+
+def test_the_forecast_line_names_sources_of_its_entry(page: BeautifulSoup) -> None:
+    note = _holyrood_features()["forecastSourceNote"]
+    assert note == ("Sources: polls listed on Wikipedia, Boundaries Scotland (edited).")
+    # The forecast's boundaries are given as those of 2026.
+    text = " ".join(
+        _text(_item(page, "holyrood-sources", label)) for label in ("Forecast", "2026")
+    )
+    for source in _named_sources(note):
+        assert source in text
+
+
+def test_the_holyrood_maps_link_to_their_part_of_the_page(page: BeautifulSoup) -> None:
+    path, anchor = _holyrood_features()["creditsUrl"].split("#")
+    assert (PAGE_DIR / path).resolve() == PAGE_DIR / "credits.html"
+    heading = page.select_one(f"#{anchor}")
+    assert heading is not None
+    assert _text(heading) == "Scottish Parliament sources"

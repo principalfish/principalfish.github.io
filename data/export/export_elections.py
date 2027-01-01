@@ -203,7 +203,8 @@ def exportable_forecast_parliaments() -> frozenset[str]:
     the House and Senate forecasts only while :data:`EXPORT_US_CHAMBER_FORECASTS`
     is on (read at call time). Holyrood's forecast is never exported: the Holyrood
     model runner writes ``results/holyrood-prediction.json`` itself and the export
-    only keeps its manifest entry from one run to the next.
+    only keeps its manifest entry from one run to the next, refreshing its credit
+    (:func:`set_forecast_source_note`).
     """
     parliaments = {"westminster", "us_presidential"}
     if EXPORT_US_CHAMBER_FORECASTS:
@@ -409,6 +410,33 @@ def restore_held_back_entries(
     for slot, original in zip(slots, [e for e in held_back if e["id"] in present]):
         restored[slot] = original
     return restored
+
+
+def set_forecast_source_note(
+    entries: Sequence[dict[str, Any]], parliament_features: Mapping[str, Any]
+) -> list[dict[str, Any]]:
+    """Give Holyrood's forecast entry the credit its parliament's config holds.
+
+    The entry has no database row to hold a ``source_note``, so the credit is
+    ``forecastSourceNote`` under the parliament's ``parliamentFeatures``.
+
+    Args:
+        entries: The page's manifest entries.
+        parliament_features: The page shell's ``parliamentFeatures``.
+
+    Returns:
+        The entries, with the forecast's ``sourceNote`` replaced, or dropped if the
+        config has none. Other entries are returned as they are.
+    """
+    note = parliament_features.get("holyrood", {}).get("forecastSourceNote")
+    updated: list[dict[str, Any]] = []
+    for entry in entries:
+        if entry.get("type") == ElectionType.holyrood_uns.value:
+            entry = {k: v for k, v in entry.items() if k != "sourceNote"}
+            if note:
+                entry["sourceNote"] = note
+        updated.append(entry)
+    return updated
 
 
 def scope_map_modes(
@@ -2165,6 +2193,13 @@ def _export_page(
                 if parliament in scope.effective_parliaments
             },
             refresh_metadata=scope.metadata,
+        )
+    # After the held-back entries are restored: the Holyrood forecast is always one.
+    if scope is None or (
+        "holyrood" in scope.parliaments and "forecast" in scope.content
+    ):
+        manifest_entries = set_forecast_source_note(
+            manifest_entries, config.get("parliamentFeatures", {})
         )
     unmoded_map_ids = sorted(
         {

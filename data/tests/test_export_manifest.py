@@ -397,6 +397,33 @@ def test_committed_manifest_lists_the_holyrood_forecast_and_its_files() -> None:
     assert (UK_DATA_DIR / files["meta"]["holyrood"]).is_file()
 
 
+def test_committed_manifest_credits_every_holyrood_election() -> None:
+    """Each Holyrood entry of the exported menu has its line under the map."""
+    shell = _committed_uk_json("map-modes-shell.json")
+    wikipedia = "Sources: Wikipedia, ONS (edited)."
+
+    assert {
+        entry["id"]: entry.get("sourceNote")
+        for entry in _committed_uk_json("map-modes.json")["elections"]
+        if entry["parliament"] == "holyrood"
+    } == {
+        HOLYROOD_FORECAST_ID: shell["parliamentFeatures"]["holyrood"][
+            "forecastSourceNote"
+        ],
+        "2026-holyrood": (
+            "Sources: Scottish Parliament, returning officers, "
+            "Boundaries Scotland (edited)."
+        ),
+        "2021-holyrood-2026": (
+            "2021 votes on the 2026 boundaries: estimate by Chris Hanretty. "
+            "Map: Boundaries Scotland (edited)."
+        ),
+        "2021-holyrood": wikipedia,
+        "2016-holyrood": wikipedia,
+        "2011-holyrood": wikipedia,
+    }
+
+
 class TestSenateBaselineOverrides:
     """Per-seat baseline overrides pass through the export, cleaned but never expired."""
 

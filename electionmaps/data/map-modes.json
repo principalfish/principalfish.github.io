@@ -51,7 +51,8 @@
       "model": true,
       "mapId": 12,
       "parliament": "holyrood",
-      "comparisonElectionId": "2026-holyrood"
+      "comparisonElectionId": "2026-holyrood",
+      "sourceNote": "Sources: polls listed on Wikipedia, Boundaries Scotland (edited)."
     },
     {
       "id": "2026-holyrood",
@@ -59,6 +60,7 @@
       "type": "holyrood_general",
       "mapId": 12,
       "parliament": "holyrood",
+      "sourceNote": "Sources: Scottish Parliament, returning officers, Boundaries Scotland (edited).",
       "comparisonElectionId": "2021-holyrood-2026"
     },
     {
@@ -67,7 +69,7 @@
       "type": "holyrood_general",
       "mapId": 12,
       "parliament": "holyrood",
-      "sourceNote": "2021 votes on the 2026 boundaries: estimate by Chris Hanretty."
+      "sourceNote": "2021 votes on the 2026 boundaries: estimate by Chris Hanretty. Map: Boundaries Scotland (edited)."
     },
     {
       "id": "2021-holyrood",
@@ -75,6 +77,7 @@
       "type": "holyrood_general",
       "mapId": 11,
       "parliament": "holyrood",
+      "sourceNote": "Sources: Wikipedia, ONS (edited).",
       "comparisonElectionId": "2016-holyrood"
     },
     {
@@ -101,6 +104,7 @@
       "type": "holyrood_general",
       "mapId": 11,
       "parliament": "holyrood",
+      "sourceNote": "Sources: Wikipedia, ONS (edited).",
       "comparisonElectionId": "2011-holyrood"
     },
     {
@@ -122,7 +126,8 @@
       "name": "2011 Election",
       "type": "holyrood_general",
       "mapId": 11,
-      "parliament": "holyrood"
+      "parliament": "holyrood",
+      "sourceNote": "Sources: Wikipedia, ONS (edited)."
     },
     {
       "id": "2015-general",
@@ -317,6 +322,8 @@
       "nextElectionLabel": "Holyrood election",
       "polltrackerDataPath": "results/holyrood-trends.json",
       "uncertaintyDataPath": "results/holyrood-prediction-uncertainty.json",
+      "creditsUrl": "credits.html#holyrood",
+      "forecastSourceNote": "Sources: polls listed on Wikipedia, Boundaries Scotland (edited).",
       "polltrackerDefaultParties": [
         8,
         1,

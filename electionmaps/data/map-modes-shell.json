@@ -145,6 +145,8 @@
       "nextElectionLabel": "Holyrood election",
       "polltrackerDataPath": "results/holyrood-trends.json",
       "uncertaintyDataPath": "results/holyrood-prediction-uncertainty.json",
+      "creditsUrl": "credits.html#holyrood",
+      "forecastSourceNote": "Sources: polls listed on Wikipedia, Boundaries Scotland (edited).",
       "polltrackerDefaultParties": [
         8,
         1,

@@ -194,8 +194,7 @@ figures.
 is compared with. They are an estimate by Chris Hanretty, credited here as the source:
 [sp2026_notionals](https://github.com/chrishanretty/sp2026_notionals), commit `0ff3f940`,
 `outputs/consty_notionals.csv` and `outputs/list_notionals.csv`. The repository states no
-licence. The credit is also shown under the map: the importer stores it in the
-constituency election's `elections.source_note`, and it reaches the page at the next export.
+licence. The credit is also [shown under the map](#credit-lines-under-the-maps).
 
 - **Constituency votes** are his, unchanged. A party he gives no votes is left out.
 - **List votes** are his list-vote figure for each constituency (`list_notionals.csv`),
@@ -286,7 +285,7 @@ totals. The [credits page](../../electionmaps/credits.html) names the sources of
 for each map: update it only when a correction adds a source there or removes the last use of one
 (a test compares them).
 
-### Westminster credit lines
+### Credit lines under the maps
 
 The election importer holds the credit shown under each Westminster general election's map,
 and writes it with the results. The EU referendum's is
@@ -307,6 +306,22 @@ written.
 
 Never use `--refresh` on 2010 to 2024 just to write credits: it deletes those elections'
 votes and imports them again. `--notes-only` refuses it, and `--skip-existing` too.
+
+The Holyrood importer does the same for its elections, storing each credit in the
+constituency election's `elections.source_note`, and has its own `--notes-only`.
+`--include-remapped` adds the 2021 result on the 2026 boundaries:
+
+```bash
+./election_data/bin/python importers/results/holyrood/import_holyrood_elections.py \
+  --notes-only --include-remapped --dry-run
+./election_data/bin/python importers/results/holyrood/import_holyrood_elections.py \
+  --notes-only --include-remapped
+```
+
+The Holyrood forecast has no row to hold a credit: its line is `forecastSourceNote` in
+`electionmaps/data/map-modes-shell.json`. Every credit reaches the site at the next
+[export](export.md). The credits page lists the sources behind each Holyrood line, so change
+them together; a test compares them.
 
 ### Presidential electoral-vote allocations
 

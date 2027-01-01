@@ -1,6 +1,6 @@
 # Resume point — read this first
 
-Draft PR #98 is open with its final description; marking it ready and merging are Phil's. Nothing is pending.
+PR #98 is open, described and marked ready for review (2027-01-01); merging is Phil's. Nothing is pending.
 
 After the merge:
 1. Ask Phil about deleting `~/dbs/elections-before-l1`, the one backup kept (the other five were deleted 2027-01-01).

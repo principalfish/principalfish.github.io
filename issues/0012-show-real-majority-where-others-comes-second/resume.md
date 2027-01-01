@@ -1,20 +1,16 @@
 # Resume point — read this first
 
 ## Where we are
-State `building`. Pieces 1 (0bca2c0b), 2 (49699ab0) and 3 (54547a8e) are committed and on draft PR 103 (CI passing).
-Piece 4 is exported, tested, reviewed with nothing standing, and uncommitted in
-`.claude/worktrees/show-real-majority-where-others-comes-second-e2c1e3`.
-Builder: `local_b3dd5a95-f44d-4aa0-9bfe-4c6b97433c86`. The export matches this chat's own trial byte for byte.
+All four pieces are committed and pushed on `claude/show-real-majority-where-others-comes-second-e2c1e3` (0bca2c0b, 49699ab0, 54547a8e, 7261adab). State `review`.
+Changed-lines coverage: 98%, one line uncovered (see `plan.md` Notes).
 
 ## The pending decision (exact)
-None. Phil tried the pages and approved piece 4 ("Tried it, approved"); the builder is committing it and running coverage.
+The whole-branch review (`/review self`, from the planner chat), then publication. Phil has not asked for review fixes or test trimming.
 
 ## What the next session does
-Once the builder reports the commit: check it on origin, report it with its cost, tick the
-GitHub checklist, give the all-done recap with the builder's changed-lines coverage, run `planner.py cost <slug> --save`,
-and suggest `/review self show-real-majority-where-others-comes-second`. Phil asked why the branch is 1,200 lines; this
-chat offered to have that review look for tests to trim (`test_runner_up.py`, `vote-totals-view.test.js`).
+Apply only the review fixes the planner chat relays as Phil's choice.
 
 ## Don't
-- Approve the diff without Phil's words.
-- Touch issue 0011 or the US majorities issue: other chats own them. The US build follows this one's merge.
+- Start review fixes or trim tests unasked.
+- Export again or write to the database.
+- Touch issue 0011 or issue 0013.

@@ -2050,6 +2050,27 @@ describe("uncalled baseline seats", () => {
     expect(cloneBaselineSeat(split).candidateRows).toBeNull();
   });
 
+  it("a projected seat drops the real majority, the runner-up and their note", () => {
+    const base = new Seat({
+      seat: "A",
+      region: "south",
+      winner: "democrat",
+      votes: { democrat: 500, others: 300, republican: 200 },
+      runnerUp: { party: "republican", majority: 300 },
+    });
+    expect(base.majorityStats().raw).toBe(300);
+    const unswung = cloneBaselineSeat(base);
+    const swung = projectSeat(base, dropDem, models);
+    for (const seat of [unswung, swung]) {
+      expect(seat.runnerUp).toBeNull();
+      expect(seat.statusNotes().runnerUpNote).toBe("");
+    }
+    expect(unswung.majorityStats().raw).toBe(200);
+    // Republican 40%, Democrat 30%, Others 30%.
+    expect(swung.winner).toBe("republican");
+    expect(swung.majorityStats().raw).toBeCloseTo(100, 6);
+  });
+
   it('an uncalled seat tied for the lead takes the first-listed vote row, never "others"', () => {
     const tied = uncalled({ winner: null, votes: { democrat: 500, republican: 500 } });
     expect(tied.winner).toBeNull();

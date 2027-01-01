@@ -363,7 +363,8 @@ export class Seat {
    * @param {{seat: string, region: string, winner: (string|number), votes: object,
    *   called?: boolean, pctCounted?: (number|null), sameParty?: boolean, round?: (string|null),
    *   senateClass?: (number|null), previous?: ({winner?: (string|number), votes?: object}|null),
-   *   candidateRows?: (Array<{party: (string|number), votes: number, name?: string}>|null)}} input
+   *   candidateRows?: (Array<{party: (string|number), votes: number, name?: string}>|null),
+   *   runnerUp?: ({party: (string|number), majority: number}|null)}} input
    *   Normalised seat-shaped object. For raw JSON input, use {@link Seat.fromRaw} instead.
    *   The status fields are optional; a seat built without them is a called, ordinary result.
    */
@@ -402,6 +403,11 @@ export class Seat {
     // party has several rows (an export override splitting a merged same-party result); null
     // for every other seat. The popup lists these instead of the per-party rows.
     this.candidateRows = Seat.#normalizeCandidateRows(input?.candidateRows);
+    // The real runner-up's party and the winner's majority over them in votes, set only where the
+    // combined Others total is second but is several candidates, so ranking `votes` would give the
+    // wrong ones. Null for every other seat. It belongs to these votes: a copy of the seat with
+    // new votes must clear it.
+    this.runnerUp = Seat.#normalizeRunnerUp(input?.runnerUp);
     // Electoral College votes for this seat (presidential maps only); 0 otherwise.
     this.ev = Number(input?.ev) || 0;
     // Multi-member seats only (a seat that returns several members, each {party, name, up});
@@ -429,12 +435,24 @@ export class Seat {
   }
 
   /**
+   * Normalises a real runner-up record: the party ref becomes a party key.
+   * @param {{party?: (string|number), majority?: number}|null|undefined} runnerUp
+   * @returns {{party: string, majority: number}|null} Null unless both parts are present.
+   */
+  static #normalizeRunnerUp(runnerUp) {
+    if (!runnerUp?.party || !Number.isFinite(runnerUp.majority)) return null;
+    return { party: manifest.resolvePartyRef(runnerUp.party), majority: runnerUp.majority };
+  }
+
+  /**
    * Builds a Seat from a raw pf-results-v4 compact seat record.
    * @param {{n: string, r: (number|string), w: (number|string), p: Array<[number|string, number]>,
-   *   c?: boolean, pc?: number, sp?: boolean, rd?: string, cl?: number}} rawSeat - Optional keys
+   *   c?: boolean, pc?: number, sp?: boolean, rd?: string, cl?: number, m?: number,
+   *   ru?: (number|string)}} rawSeat - Optional keys
    *   `c` (false = uncalled), `pc` (percent counted), `sp` (same-party top candidates), `rd`
-   *   (decisive round), `cl` (Senate class, specials only) and `pv` (`{w?, p}`, the previous
-   *   same-class result of an off-cycle Senate seat) are absent on older payloads.
+   *   (decisive round), `cl` (Senate class, specials only), `pv` (`{w?, p}`, the previous
+   *   same-class result of an off-cycle Senate seat) and `m` with `ru` (the real majority in
+   *   votes and the runner-up's party) are absent where they do not apply.
    * @returns {Seat}
    */
   static fromRaw(rawSeat) {
@@ -446,6 +464,7 @@ export class Seat {
       candidates: Seat.#decodeCandidates(rawSeat?.p),
       u: rawSeat?.u,
       candidateRows: Seat.#decodeCandidateRows(rawSeat?.p),
+      runnerUp: { party: rawSeat?.ru, majority: rawSeat?.m },
       ev: rawSeat?.ev,
       members: rawSeat?.members,
       called: rawSeat?.c !== false,
@@ -655,15 +674,15 @@ export class Seat {
 
   /**
    * Returns { pct, raw } for the winning majority in this seat: pct as a percentage of total
-   * votes, raw as the vote margin between first and second place. A seat with individual
-   * `candidateRows` (a repeated party) measures the margin between its top two candidates, not
-   * its top two party totals.
+   * votes, raw as the vote margin between first and second place. A seat with a known real
+   * `runnerUp` uses its majority; one with individual `candidateRows` (a repeated party) measures
+   * the margin between its top two candidates, not its top two party totals.
    * @returns {{pct: number, raw: number}}
    */
   majorityStats() {
     const voteRows = this.#rankedRows();
     if (voteRows.length < 2) return { pct: 0, raw: 0 };
-    const marginVotes = voteRows[0].votes - voteRows[1].votes;
+    const marginVotes = this.runnerUp?.majority ?? voteRows[0].votes - voteRows[1].votes;
     if (this.turnout <= 0) return { pct: 0, raw: marginVotes };
     return { pct: (marginVotes / this.turnout) * 100, raw: marginVotes };
   }
@@ -703,8 +722,10 @@ export class Seat {
    *   - `uncalledTag`: "UNCALLED · 62.5% counted", or just "UNCALLED" when the counted share
    *     is unknown;
    *   - `samePartyNote`: set when the top candidates shared a party and their votes were merged;
-   *   - `roundNote`: set when a ranked-choice final round or a runoff decided the seat.
-   * @returns {{uncalledTag: string, samePartyNote: string, roundNote: string}}
+   *   - `roundNote`: set when a ranked-choice final round or a runoff decided the seat;
+   *   - `runnerUpNote`: set when the second-largest total, Others, is several candidates: names the
+   *     real runner-up's party, or gives their votes when they are one of the Others.
+   * @returns {{uncalledTag: string, samePartyNote: string, roundNote: string, runnerUpNote: string}}
    */
   statusNotes() {
     let uncalledTag = "";
@@ -720,7 +741,22 @@ export class Seat {
       roundNote: Object.hasOwn(DECISIVE_ROUND_LABELS, this.round)
         ? DECISIVE_ROUND_LABELS[this.round]
         : "",
+      runnerUpNote: this.#runnerUpNote(),
     };
+  }
+
+  /**
+   * The `runnerUpNote` of {@link Seat#statusNotes}.
+   * @returns {string}
+   */
+  #runnerUpNote() {
+    if (!this.runnerUp) return "";
+    const { party, majority } = this.runnerUp;
+    const runnerUp =
+      party === "others"
+        ? `Runner-up had ${formatInt((this.votes[this.winner] || 0) - majority)} votes`
+        : `Runner-up: ${manifest.labelParty(party)}`;
+    return `Others is several candidates. ${runnerUp}`;
   }
 
   /**
@@ -742,13 +778,14 @@ export class Seat {
 
   /**
    * Returns the party key of the second-place finisher in this seat, or null if fewer than two
-   * parties have votes. A seat with `candidateRows` takes the party of its second candidate.
+   * parties have votes. A seat with a known real `runnerUp` takes their party, and one with
+   * `candidateRows` the party of its second candidate.
    * @returns {string|null}
    */
   #secondPlaceParty() {
     const voteRows = this.#rankedRows();
     if (voteRows.length < 2) return null;
-    return voteRows[1].party;
+    return this.runnerUp?.party ?? voteRows[1].party;
   }
 
   /**

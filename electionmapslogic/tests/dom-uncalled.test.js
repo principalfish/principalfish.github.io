@@ -217,6 +217,25 @@ describe("renderSeatPopup", () => {
     expect(meta().textContent).not.toContain("Decided");
   });
 
+  it("shows the real majority and the runner-up note where Others is several candidates", () => {
+    const votes = { labour: 14666, others: 13468, conservative: 7457 };
+    load({
+      seats: [
+        rawSeat("Slough", "labour", votes, { m: 3647, ru: "others" }),
+        rawSeat("Ordinary", "labour", votes),
+      ],
+    });
+    dom.renderSeatPopup("Slough");
+    expect(meta().textContent).toContain("= 3,647");
+    const notes = [...meta().querySelectorAll(".maps-popup-status-note")];
+    expect(notes.map((note) => note.textContent)).toEqual([
+      "Others is several candidates. Runner-up had 11,019 votes",
+    ]);
+    dom.renderSeatPopup("Ordinary");
+    expect(meta().textContent).toContain("= 1,198");
+    expect(meta().querySelector(".maps-popup-status-note")).toBeNull();
+  });
+
   it("escapes candidate names", () => {
     load({
       seats: [{ n: "A", r: "r", w: "republican", p: [["republican", 5, "<img src=x onerror=1>"]] }],
@@ -255,6 +274,33 @@ describe("renderSeatPopup", () => {
     expect(block.querySelector("b")).toBeNull();
     // The regular result's rows are still there above it.
     expect(list().querySelectorAll(".maps-popup-row").length).toBe(4);
+  });
+
+  it("shows the runner-up note in a special's block where Others is several candidates", () => {
+    load({
+      seats: [rawSeat("Ohio", "republican", { republican: 55, democrat: 45 })],
+      specials: [
+        {
+          n: "Ohio",
+          cl: 3,
+          w: "republican",
+          p: [
+            ["republican", 500],
+            ["others", 300],
+            ["democrat", 200],
+          ],
+          m: 240,
+          ru: "others",
+        },
+      ],
+    });
+    dom.renderSeatPopup("Ohio");
+    const notes = [...list().querySelectorAll(".maps-popup-special .maps-popup-status-note")];
+    expect(notes.map((note) => note.textContent)).toEqual([
+      "Others is several candidates. Runner-up had 260 votes",
+    ]);
+    // The regular seat has no such note.
+    expect(meta().querySelector(".maps-popup-status-note")).toBeNull();
   });
 
   it("shows no special block for a state without one", () => {

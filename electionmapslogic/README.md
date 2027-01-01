@@ -42,7 +42,8 @@ never `comparisonElectionData.seatsByKey`, so that such an election shows no sea
 		- `m` and `ru`, always together: the real majority in votes and the runner-up's party id, where the party rows
 		  would give the wrong ones. Written only for a called Westminster general or by-election seat where the combined
 		  Others total is second but is several candidates and the real runner-up's votes are known; `ru` is Others when
-		  the runner-up is one of them. See [the rule](../data/docs/export.md#majorities-where-others-is-second)
+		  the runner-up is one of them. The popup's majority, the majority and second-place filters and a popup note
+		  use them. See [the rule](../data/docs/export.md#majorities-where-others-is-second)
 		- `ev`: Electoral College votes (presidential seats only)
 		- `c`: `false` for an uncalled seat (absent when called)
 		- `pc`: percent of the expected vote counted, to one decimal place; uncalled seats only, when known

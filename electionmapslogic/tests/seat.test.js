@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { Seat, state, manifest } from "../state.js";
+import { ElectionData, Seat, state, manifest } from "../state.js";
 
 describe("Seat.voteSharePct", () => {
   it("calculates share against the explicit turnout when present", () => {
@@ -202,5 +203,134 @@ describe("Seat.isByElectionSeat", () => {
   it("returns false when the seat is not in the set or the election has no by-elections", () => {
     expect(Seat.isByElectionSeat(seat, new Set(["B"]))).toBe(false);
     expect(Seat.isByElectionSeat(seat, null)).toBe(false);
+  });
+});
+
+describe("the real runner-up, where Others is several candidates (m and ru)", () => {
+  const useManifest = (page) =>
+    manifest.init(
+      JSON.parse(
+        readFileSync(new URL(`../../${page}/data/map-modes.json`, import.meta.url), "utf8"),
+      ),
+    );
+  beforeEach(() => useManifest("electionmaps"));
+  afterEach(() => manifest.init({ parties: [], partyKeyAliases: {} }));
+
+  // 2024 results. Party ids: 1 Labour, 2 Reform, 4 Conservative, 5 Lib Dem, 6 Green, 15 Others.
+  const sloughVotes = {
+    n: "Slough",
+    r: 13,
+    w: 1,
+    p: [
+      [1, 14666, "Tan Dhesi"],
+      [15, 13468, "Other"],
+      [4, 7457, "Moni Kaur Nanda"],
+      [2, 3352, "Robin Jackson"],
+      [5, 2060, "Chelsea Whyte"],
+      [6, 1873, "Julian Edmonds"],
+    ],
+  };
+  const slough = { ...sloughVotes, m: 3647, ru: 15 };
+  const lutonNorth = {
+    n: "Luton North",
+    r: 19,
+    w: 1,
+    p: [
+      [1, 14677, "Sarah Owen"],
+      [15, 8405, "Other"],
+      [4, 7167, "Jilleane Brown"],
+      [2, 4666, "James Fletcher"],
+      [6, 1940, "Ejel Khan"],
+      [5, 1890, "Sean Prendergast"],
+    ],
+    m: 7510,
+    ru: 4,
+  };
+  const SLOUGH_TURNOUT = 42876;
+  // The seat as the page holds it: parsed, then cloned into the working copy.
+  const load = (raw) => new ElectionData({ seats: [raw] }).currentSeats[0];
+  const passes = (seat, filter) =>
+    Seat.matchesPrimaryFilters(
+      seat,
+      null,
+      {
+        party: "all",
+        region: "all",
+        secondParty: "all",
+        majorityMin: 0,
+        majorityMax: 100,
+        gainsOnly: false,
+        upcoming: "all",
+        ...filter,
+      },
+      null,
+    );
+
+  it("Slough's majority is 3,647, not its lead of 1,198 over all the Others", () => {
+    const { pct, raw } = Seat.fromRaw(slough).majorityStats();
+    expect(raw).toBe(3647);
+    expect(pct).toBeCloseTo((3647 / SLOUGH_TURNOUT) * 100, 6);
+  });
+
+  it("the majority and the runner-up's party survive the clone into the working copy", () => {
+    expect(load(slough).runnerUp).toEqual({ party: "others", majority: 3647 });
+    expect(load(lutonNorth).runnerUp).toEqual({ party: "conservative", majority: 7510 });
+    expect(load(slough).majorityStats().raw).toBe(3647);
+  });
+
+  it("the second-place filter finds the real runner-up's party", () => {
+    expect(passes(load(lutonNorth), { secondParty: "conservative" })).toBe(true);
+    expect(passes(load(lutonNorth), { secondParty: "others" })).toBe(false);
+    expect(passes(load(slough), { secondParty: "others" })).toBe(true);
+    expect(passes(load(slough), { secondParty: "conservative" })).toBe(false);
+  });
+
+  it("the majority filter uses the real share", () => {
+    // 8.51%, against 2.79% over all the Others.
+    expect(passes(load(slough), { majorityMin: 8 })).toBe(true);
+    expect(passes(load(slough), { majorityMax: 5 })).toBe(false);
+  });
+
+  it("notes the runner-up's party, or their votes when they are one of the Others", () => {
+    expect(load(lutonNorth).statusNotes().runnerUpNote).toBe(
+      "Others is several candidates. Runner-up: Conservative",
+    );
+    expect(load(slough).statusNotes().runnerUpNote).toBe(
+      "Others is several candidates. Runner-up had 11,019 votes",
+    );
+  });
+
+  it("one key without the other is ignored", () => {
+    expect(load({ ...sloughVotes, m: 3647 }).runnerUp).toBeNull();
+    expect(load({ ...sloughVotes, ru: 4 }).runnerUp).toBeNull();
+  });
+
+  it("a UK seat without the keys keeps the figures its votes give", () => {
+    const seat = load(sloughVotes);
+    expect(seat.runnerUp).toBeNull();
+    expect(seat.majorityStats().raw).toBe(1198);
+    expect(seat.majorityStats().pct).toBeCloseTo((1198 / SLOUGH_TURNOUT) * 100, 6);
+    expect(passes(seat, { secondParty: "others" })).toBe(true);
+    expect(seat.statusNotes().runnerUpNote).toBe("");
+  });
+
+  it("a US seat without the keys keeps the figures its votes give", () => {
+    useManifest("uselectionmaps");
+    const partyId = (key) => manifest.parties.find((party) => party.key === key).id;
+    const seat = load({
+      n: "Utah",
+      r: "mountain",
+      w: partyId("republican"),
+      p: [
+        [partyId("republican"), 500],
+        [15, 300],
+        [partyId("democrat"), 200],
+      ],
+    });
+    expect(seat.runnerUp).toBeNull();
+    expect(seat.majorityStats()).toEqual({ pct: 20, raw: 200 });
+    expect(passes(seat, { secondParty: "others" })).toBe(true);
+    expect(passes(seat, { secondParty: "democrat" })).toBe(false);
+    expect(seat.statusNotes().runnerUpNote).toBe("");
   });
 });

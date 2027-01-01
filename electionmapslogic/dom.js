@@ -1608,7 +1608,7 @@ function popupDeltaBasis(seat, comparisonSeat) {
 /**
  * Builds the extra seat-popup block for a state's same-day special Senate election: a title
  * naming the Senate class, a status line (UNCALLED tag with the counted share, the winner or
- * current leader, and the same-party / decisive-round notes) and the special's vote-share
+ * current leader, and the same-party / decisive-round / runner-up notes) and the special's vote-share
  * rows. Candidate names and party labels come from external data, so every text node is set
  * through textContent or the escaping row builder.
  * @param {Seat} special - The special-election seat (see ElectionData.specials).
@@ -1642,6 +1642,7 @@ function buildSpecialPopupBlock(special) {
   }
   addMeta(notes.samePartyNote, "maps-popup-status-note");
   addMeta(notes.roundNote, "maps-popup-status-note");
+  addMeta(notes.runnerUpNote, "maps-popup-status-note");
   // A special's deltas and FROM tag are measured against its own previous result (`pv`). The
   // payload does not carry that election's year, so the popup shows them without a "vs year" label.
   const gainFrom = special.gainFromParty(special.previous?.winner ?? null);
@@ -1763,6 +1764,7 @@ export function renderSeatPopup(seatName) {
     ${showCounts ? `<span class="maps-popup-meta-item">Turnout: ${formatInt(seat.turnout)}</span>` : ""}
     ${statusNotes.samePartyNote ? `<span class="maps-popup-meta-item maps-popup-status-note">${escapeHtml(statusNotes.samePartyNote)}</span>` : ""}
     ${statusNotes.roundNote ? `<span class="maps-popup-meta-item maps-popup-status-note">${escapeHtml(statusNotes.roundNote)}</span>` : ""}
+    ${statusNotes.runnerUpNote ? `<span class="maps-popup-meta-item maps-popup-status-note">${escapeHtml(statusNotes.runnerUpNote)}</span>` : ""}
   `;
 
   // Build vote-share rows with comparison deltas. deltaBasis.deltaFor returns null when

@@ -102,9 +102,9 @@ The table is built only from parties with a row in the election shown (`summary.
 
 ## Plan
 
-_2027-01-01 · 0 of 4 pieces done · now: piece 1 in progress_
+_2027-01-01 · 0 of 4 pieces done · now: waiting on review of piece 1_
 
-- [ ] **1/4 Export the real majority and runner-up** · in progress
+- [ ] **1/4 Export the real majority and runner-up** · waiting on you
   The export works out the real runner-up where "Others" is second, and drops it when a by-election replaces the result.
 - [ ] **2/4 Use them on the page** · not started
   The popup, majority filter and second-place filter use the real figures, and the popup gets its note.

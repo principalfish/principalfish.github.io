@@ -20,5 +20,6 @@
 - Piece 2's diff: "Approve with test fix" (`m: 240` in `dom-uncalled.test.js`), after being told the predict page keeps the combined-Others majority (2027-01-01)
 
 ## Open
+- Piece 3: does the zero row also appear when a filter is on (recommended), or only in the unfiltered table?
 
 ## Assumed

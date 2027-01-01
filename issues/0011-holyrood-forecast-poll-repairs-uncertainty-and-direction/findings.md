@@ -272,5 +272,5 @@
 | round | coverage | low | test | verified | fixed | `data/models/support/two_ballot_replay.py:231` | The two-ballot fingerprint check never fires in a test |
 | round | verify | low | docs | noticed | fixed | `data/models/holyrood/run_holyrood_uns_model.py:145` | The header says the console always exports after a run; only when "export when done" is ticked and it is not a dry run |
 | manual | user | low | defect | noticed | fixed | `electionmaps/data/results/holyrood-prediction-meta.json:1` | The committed poll note still had the internal label; corrected to the text the next run would write |
-| re-check | common-mistakes | low | cleanup | verified | open | `data/models/holyrood/run_holyrood_uns_model.py:360` | The ballot labels are written by the importer and matched again by the model's pattern, linked only by a comment (importer tests pin both strings) |
+| re-check | common-mistakes | low | cleanup | verified | accepted | `data/models/holyrood/run_holyrood_uns_model.py:360` | The ballot labels are written by the importer and matched again by the model's pattern, linked only by a comment (importer tests pin both strings) |
 | re-check | common-mistakes | low | cleanup | dropped | - | `data/models/holyrood/run_holyrood_uns_model.py:356` | A second "List N" pattern extracts the seat number; not the duplicate reported, and unchanged |

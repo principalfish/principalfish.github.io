@@ -1,7 +1,7 @@
 # Resume point — read this first
 
 ## Where we are
-All sixteen pieces are committed and pushed (last `f80156b5`), live steps L1 to L9 are done, and draft PR 98 passes its checks. Review 01 is done (`reviews/01-2027-01-01.md`); the builder (session `local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8`) is applying the fixes.
+All sixteen pieces are committed and pushed (last `f80156b5`), live steps L1 to L9 are done, and draft PR 98 passes its checks. Review 01 is done (`reviews/01-2027-01-01.md`) and its fixes are committed and pushed (`8d35ef3f`). Westminster's report is not yet regenerated.
 
 ## How it got here — decisions already answered, in order
 1. 2026-12-28 — What the site shows → forecast with ranges, and a poll tracker

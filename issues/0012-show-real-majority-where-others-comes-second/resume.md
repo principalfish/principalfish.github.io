@@ -1,16 +1,16 @@
 # Resume point — read this first
 
 ## Where we are
-State `building`. The builder (`local_b3dd5a95-f44d-4aa0-9bfe-4c6b97433c86`) is on piece 1, in the worktree
-`.claude/worktrees/show-real-majority-where-others-comes-second-e2c1e3`, cut from `master` at 2731dc94.
-Go-ahead: Phil, "Start piece 1" (2027-01-01). It covers piece 1 only.
+Builder in worktree `.claude/worktrees/show-real-majority-where-others-comes-second-e2c1e3`, branch `claude/show-real-majority-where-others-comes-second-e2c1e3`, from 2731dc94.
+Piece 1 is written, checked and reviewed, and **not committed**: it waits for Phil's approval of the diff.
 
 ## The pending decision (exact)
-None. The builder reports here with a question or piece 1's diff for Phil's approval.
+Approve piece 1 as it is (one wrap nit open in `data/docs/export.md:189`, see `findings.md`), or ask for changes.
 
 ## What the next session does
-`planner.py ingest 0012`, check the branch against the report, then give Phil the review briefing.
+On Phil's approval quoted by the planner chat: fix or accept the nit as Phil says, commit piece 1, push, tick checkpoint 1, send the piece 2 look-ahead.
 
 ## Don't
-- Approve a diff, start piece 2, or export into the repo (piece 4) without Phil's words.
-- Touch issue 0011 or the US majorities issue: other chats own them.
+- Commit before that approval, or start piece 2 without its own go-ahead.
+- Export into the repo (piece 4) without Phil's go-ahead at the time.
+- Touch issue 0011 or issue 0013.

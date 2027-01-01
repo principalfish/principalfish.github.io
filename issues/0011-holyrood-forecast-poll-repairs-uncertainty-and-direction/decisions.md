@@ -54,6 +54,7 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **L2, the import of this cycle's polls, may run.** (Phil, 2027-01-01: "Run the import") The importer's date gap (a range with both years is read as its first day; a date with no year is skipped silently) is fixed later, apart from this branch. L3 and L4 still need their own go-ahead.
 - **The five US Senate tests that broke at New Year are fixed elsewhere, and ignored here for now.** (Phil, 2027-01-01: "tell the orchestrator to do it and ignore these tests for now") They are `TestSenateSpecialsEndToEnd` in `data/tests/test_us_model.py`. Any other failing test still counts.
 - **L3, the daily forecasts from 26 June 2026 to 1 January 2027, may run.** (Phil, 2027-01-01: "Run the forecasts") L4 still needs its own go-ahead.
+- **L4, turning the forecast on and exporting Holyrood into the worktree, may run.** (Phil, 2027-01-01: "Run the export") Nothing is committed until Phil has reviewed the pages.
 
 ## Open
 None.

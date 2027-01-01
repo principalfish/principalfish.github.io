@@ -25,7 +25,7 @@ Pieces 1 to 11 are committed and pushed (last `eb7c3965`), and master with the 1
 - 2026-12-30 — Choropleth legend beside the region key, and starting piece 12 → "loks good approve continue" (this piece only; no live steps)
 
 ## The pending decision (exact)
-L2 and L3 are done and checked read-only by the planner (2027-01-01). L3: 190 daily runs, 26 June 2026 to 1 January 2027 (ids 107289 to 107478), replacing the one of 24 August; nothing else in the database changed. Backups: `~/dbs/elections-before-l2/` and `~/dbs/elections-before-l3/`, about 840 MB each. Four result files are uncommitted in the builder's worktree. Phil to say whether to run L4: unhide the forecast in the manifest shell and export Holyrood into the worktree. Then Phil's manual review (and the reminder about Hanretty's credit) before the commit and push. CI's Python job is red on every branch since New Year from five US Senate tests; the orchestrator is fixing them.
+L2 and L3 are done and checked read-only by the planner (2027-01-01). L3: 190 daily runs, 26 June 2026 to 1 January 2027 (ids 107289 to 107478), replacing the one of 24 August; nothing else in the database changed. Backups: `~/dbs/elections-before-l2/` and `~/dbs/elections-before-l3/`, about 840 MB each. Four result files are uncommitted in the builder's worktree. L4 is with the builder (Phil, 2027-01-01: "Run the export"): unhide the forecast in the manifest shell and export Holyrood into the worktree. Then Phil's manual review (and the reminder about Hanretty's credit) before the commit and push. CI's Python job is red on every branch since New Year from five US Senate tests; the orchestrator is fixing them.
 
 ## Next
 14 (go live), 15 (credits, on PR 99's credits page). PR 99 is merged and in this branch.

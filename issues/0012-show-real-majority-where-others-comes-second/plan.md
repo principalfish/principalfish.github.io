@@ -108,7 +108,7 @@ Read the source majority at export. Rejected:
 ## Checkpoints
 - [x] 1. The scratch export changes exactly the 34 seats, and 16 in Current Parliament
 - [x] 2. Slough shows 3,647 with its note, from a file with the keys
-- [ ] 3. Respect, Health Concern and the Ulster Popular Unionists show their losses
+- [x] 3. Respect, Health Concern and the Ulster Popular Unionists show their losses
 - [ ] 4. Corrected files committed, and the pages tried by Phil
 
 ## Verification
@@ -138,3 +138,8 @@ pages without a browser, see the engine README.
   or null). The note also shows in the Senate special block, which no current data reaches.
   Projected seats drop the figure even with no swing applied, as planned; Phil was told.
 - Subagents run their own scripts by exact path only: a wildcard once ran another session's script.
+- Piece 3 committed as 54547a8e. Published elections gain rows only as the acceptance says. Party and
+  Gains filters (Holyrood included), Predict with extreme shares and the saved Senate forecast also
+  gain rows by the same rule; Phil was told about the filter ones, and they stay.
+- Piece 4 trial export from 54547a8e (2027-01-01, scratch only): 8 files differ, 50 seats gain `m` and
+  `ru` (3, 1, 3, 5, 2, 3, 17 and 16 in Current Parliament), nothing else differs. It takes about 1s.

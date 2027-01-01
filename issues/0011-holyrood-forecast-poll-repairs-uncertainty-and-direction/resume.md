@@ -25,7 +25,7 @@ Pieces 1 to 11 are committed and pushed (last `eb7c3965`), and master with the 1
 - 2026-12-30 — Choropleth legend beside the region key, and starting piece 12 → "loks good approve continue" (this piece only; no live steps)
 
 ## The pending decision (exact)
-Piece 15 (correct the 2026 results) is built, reviewed and rehearsed, uncommitted in the builder's worktree. The planner checked all ten new figures against official pages. L5 is with the builder (Phil, 2027-01-01: "Run the import"): (back up to `~/dbs/elections-before-l5`, re-import 2026); with it, the recommended defaults: fix four wording points, keep Mid Scotland and Fife's list Others at 10,508 (no official source for its Advance UK figure). L6 (forecasts again) and L7 (export) each need their own go-ahead; the commit comes after L7. 2011 to 2021 have smaller faults, mostly in Others, report only; recommended for later, in `todo.md`. Before piece 16 (credits), put its remaining defaults to Phil: a Holyrood section on the existing page, linking Wikipedia's two polling pages, a source line under the forecast, Westminster's wording for each election's line, and the attribution years.
+L5 is done (2027-01-01). Waiting on Phil: the go-ahead for L6 (rerun the daily forecasts), then L7 (export), each its own. Piece 15 is not committed: commit after L7, with the exported files.
 
 ## Next
 Piece 15 (correct the 2026 results), then 16 (credits, on PR 99's credits page). PR 99 is merged and in this branch.

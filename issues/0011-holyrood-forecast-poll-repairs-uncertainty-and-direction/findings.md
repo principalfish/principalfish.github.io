@@ -240,7 +240,10 @@
 | round | docs | low | docs | verified | fixed | `data/docs/database.md:176` | The re-import steps did not say the site is unchanged until a rerun and an export |
 | round | coverage | medium | test | dropped | - | `data/tests/test_holyrood_2026_official_figures.py:118` | Winners and seat totals unpinned (`test_holyrood_inputs.py` already pins them) |
 | round | docs | low | docs | dropped | - | `data/inputs/holyrood/holyrood-2026-sources.json:10` | Jim Halfpenny's name not from Wikipedia (it was; only the figure was missing) |
-| re-check | docs | low | docs | verified | open | `data/inputs/holyrood/holyrood-2026-sources.json` (`regions.source.method`) | The stated rule omits that Mid Scotland and Fife's Advance UK figure is from Wikipedia |
-| re-check | docs | low | docs | verified | open | `data/docs/database.md:172` | "official figures" and "official sources disagree" overstate that one figure |
-| re-check | docs | low | docs | verified | open | `data/tests/test_holyrood_2026_official_figures.py` | `..._where_official_sources_disagree` covers a choice that is not between official sources |
-| re-check | verify | low | docs | noticed | open | `data/tests/test_holyrood_2026_official_figures.py` | `..._adds_up_to_its_official_total`: one region's total is not official |
+| re-check | docs | low | docs | verified | fixed | `data/inputs/holyrood/holyrood-2026-sources.json` (`regions.source.method`) | The stated rule omits that Mid Scotland and Fife's Advance UK figure is from Wikipedia |
+| re-check | docs | low | docs | verified | fixed | `data/docs/database.md:172` | "official figures" and "official sources disagree" overstate that one figure |
+| re-check | docs | low | docs | verified | fixed | `data/tests/test_holyrood_2026_official_figures.py` | `..._where_official_sources_disagree` covers a choice that is not between official sources |
+| re-check | verify | low | docs | noticed | fixed | `data/tests/test_holyrood_2026_official_figures.py` | `..._adds_up_to_its_official_total`: one region's total is not official |
+| manual | user | low | docs | verified | fixed | `data/inputs/holyrood/holyrood-2026-sources.json` | Phil's yes to L5 also covered fixing the four wording findings: the list rule names its exception |
+| manual | user | low | docs | verified | fixed | `data/docs/database.md` | The same: "official" no longer covers the one figure with no official source |
+| manual | user | low | docs | verified | fixed | `data/tests/test_holyrood_2026_official_figures.py` | The same: two tests renamed (`..._where_sources_disagree`, `..._to_its_recorded_total`) |

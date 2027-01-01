@@ -25,7 +25,7 @@ The source files in `data/inputs/westminster/` do have a majority for each seat.
 
 ## The fix
 
-The export will add the real majority and the runner-up's party, only for seats where "Others" comes second and the real runner-up is someone else. The page uses them when they are there. The popup of these seats also says that "Others" is several candidates and who came second, because the "Others" bar won't match the corrected majority.
+The export will add the real majority and the runner-up's party, only for seats where "Others" comes second and is more than one candidate. The page uses them when they are there. The popup of these seats also says that "Others" is several candidates and who came second, because the "Others" bar won't match the corrected majority.
 
 The source majority is checked before it is used: the winner's votes less the majority must be the votes of a possible runner-up. All 34 seats pass.
 
@@ -96,7 +96,6 @@ In Bradford West the second row is one candidate, George Galloway, so the site's
 A party that won seats last time but didn't stand this time has no row in the vote totals table, so its losses are missing from the seat changes:
 - **2010:** Health Concern (1 seat) and Respect (1 seat)
 - **1997:** Ulster Popular Unionist Party (1 seat)
-
 - **1972 US President:** George Wallace (5 states won in 1968)
 
 The table is built only from parties with a row in the election shown (`summary.parties` in `electionmapslogic/dom.js`). It will add a row for any party that won seats last time and has none now. The current prediction does not have this gap.

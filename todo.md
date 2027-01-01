@@ -83,6 +83,9 @@ the third was recommended for later too.
   2011, 30 in 2016 and 62 in 2021. Renfrewshire South Labour 2011 looks 10 too high, and
   two list totals are out (Highlands and Islands SNP 2011, Lothian Others 2021). No winner or
   seat total changes. Details in issue 0011's `analysis/holyrood-sources.md`.
+- **Stale Westminster paragraph, for the same tidy-up.** `data/docs/westminster-uncertainty.md` (line 58 on)
+  says the committed report predates the per-party draw and covers 12 of 20 seat totals. The report
+  has had the newer method since before issue 0011, and covers 14 of 20.
 
 ## US forecasts: uncertainty and direction
 

@@ -1,8 +1,7 @@
 # Resume point — read this first
 
-PR #98 is open, described and marked ready for review (2027-01-01); merging is Phil's. Nothing is pending.
+PR #98 was merged on 2027-01-01 (`2731dc94`) and the site deployed. The builder session is archived, and its worktree and local branch are removed. The remote branch is Phil's to delete.
 
-After the merge:
-1. Ask Phil about deleting `~/dbs/elections-before-l1`, the one backup kept (the other five were deleted 2027-01-01).
-2. Offer as later work: the three Holyrood faults in `todo.md`, and the stale paragraph in `data/docs/westminster-uncertainty.md` (12/20 covered against the report's 14/20).
-3. Clean up the worktree, branches and builder session (`planner.py cleanup`), on Phil's yes.
+Waiting on Phil: whether to delete `~/dbs/elections-before-l1` (the last backup from this issue) and the builder's temporary folder under `/tmp/claude-1000/` (6.7 GB).
+
+Follow-ups are in `todo.md`: "Holyrood: three small faults to fix after issue 0011 merges", with the stale Westminster paragraph noted there too.

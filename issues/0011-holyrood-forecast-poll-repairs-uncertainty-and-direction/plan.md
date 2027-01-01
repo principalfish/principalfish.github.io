@@ -227,7 +227,7 @@ Rejected:
 - [x] 12. Predict 2031 matches the forecast's rule
 - [x] 13. The forecast button gives the forecast's seats
 - [x] 14. Forecast live on the branch (L2, L3, L4)
-- [ ] 15. The 2026 result matches the official figures (L5, L6, L7)
+- [x] 15. The 2026 result matches the official figures (L5, L6, L7)
 - [ ] 16. Every Holyrood election credited (L8, L9)
 
 ## Verification
@@ -291,3 +291,4 @@ After each piece: `./check.sh` from the repo root, `git diff --check`, and `npm 
 - Live step L5 done 2027-01-01 11:38 (Phil: "Run the import"). The ten changes and nothing else: only `votes` differs from the backup, for elections 100015 (415 rows to 416) and 101288 (392), ids and all 129 winners kept. Backup, read back before the write: `~/dbs/elections-before-l5/elections-2027-01-01-113657.db.gz`. Phil's yes also covered fixing the four wording findings and keeping Mid Scotland and Fife's list Others at 10,508, recorded as unofficial. L6 and L7 not run.
 - Live step L6 done 2027-01-01 11:45 to 11:47 (Phil: "Rerun the forecasts"). 190 dates, none failed; only Holyrood forecast runs differ from the backup (190 replaced, ids 107479 to 107668). No seat, winner or Scotland-wide party range moved. Three narrower seat ranges moved by one at one end (Reform UK's Scotland-wide constituency seats 0 to 2, now 0 to 3; SNP in region 67, 7 to 9, now 8 to 9; Lib Dems in region 74, 0 to 1, now 0 to 2), and some regional vote-share range ends by 0.1 or 0.2. Backup, read back before the run: `~/dbs/elections-before-l6/elections-2027-01-01-114518.db.gz`. On a scratch copy with the corrected 2026 file exported, the button matched the forecast in all 73 constituencies and 8 list regions. L7 not run.
 - Live step L7 done 2027-01-01 (Phil: "Run the export"). Only `holyrood-general-2026.json` changed, in the ten corrected figures; winners and seat totals the same; the database was not written. On the real files the button matches the forecast in all 73 constituencies and 8 list regions. `./check.sh` passes. Piece 15 paused for Phil's approval to commit.
+- Piece 15 committed as `7375c8f1` and pushed (2027-01-01, Phil: "Commit and push").

@@ -25,7 +25,7 @@ Pieces 1 to 11 are committed and pushed (last `eb7c3965`), and master with the 1
 - 2026-12-30 — Choropleth legend beside the region key, and starting piece 12 → "loks good approve continue" (this piece only; no live steps)
 
 ## The pending decision (exact)
-L5, L6 and L7 are done (2027-01-01) and checked by the planner. Piece 15 is finished but uncommitted in the builder's worktree: 14 files, only the ten corrected figures differ in `holyrood-general-2026.json`, full checks pass. Phil approved the commit and push (2027-01-01: "Commit and push"); the builder is committing. The planner asked for one addition to the commit message: the 139 list votes removed from Na h-Eileanan an Iar's Others. Then piece 16 (credits): put its remaining defaults to Phil first: a Holyrood section on the existing page, linking Wikipedia's two polling pages, a source line under the forecast, Westminster's wording for each election's line, and the attribution years.
+None. Piece 15 is committed and pushed (`7375c8f1`). Piece 16 (credits) is not started: its wording questions go to Phil first; its live steps L8 and L9 each need their own go-ahead.
 
 ## Next
 Piece 15 (correct the 2026 results), then 16 (credits, on PR 99's credits page). PR 99 is merged and in this branch.

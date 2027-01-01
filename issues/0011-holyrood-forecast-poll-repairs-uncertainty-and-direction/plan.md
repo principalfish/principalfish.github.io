@@ -213,7 +213,7 @@ Rejected:
 - [x] 10. Page checked with Holyrood data
 - [x] 11. Ranges by ballot equal the run's own simulations
 - [x] 12. Predict 2031 matches the forecast's rule
-- [ ] 13. The forecast button gives the forecast's seats
+- [x] 13. The forecast button gives the forecast's seats
 - [ ] 14. Forecast live on the branch (L2, L3, L4)
 - [ ] 15. Every Holyrood election credited (L5, L6)
 
@@ -267,4 +267,5 @@ After each piece: `./check.sh` from the repo root, `git diff --check`, and `npm 
 - 2026-12-31: piece 12 approved by Phil ("looks good"; "Yes, do both"). Its open point became piece 13, so go live is 14 and credits 15; earlier notes use the old numbers.
 - Piece 12 committed as `aa4a20e8` and pushed (2026-12-31, Phil: "looks good"; "Yes, do both" to committing it and making the forecast button exact next). Its button finding stays open in `findings.md`, for the new piece before go-live.
 - Piece 13, paused for approval (2026-12-31). Prediction files gain `swings` (ballot, region, party); shared links carry them under `f`. Outside the file list: a new `data/export/forecast_swings.py`, the console's export preview, Holyrood output page and `console.md`, `public_uncertainty.py`, the engine README. Accepted without a test: the zero-turnout early return in `predict.js`. Rehearsed on a fresh scratch copy: L2 as before, L3 wrote 189 dates, L4 changed the manifest and the five past result files; the button then gave the forecast's 73 constituencies and list seats, and the Current prediction page marked 7 list gains (38 before). Two list shares differ by 0.01 points between the two views.
-
+- Piece 13 committed as `09b54e25` and pushed (2027-01-01, Phil: "Fix both, then commit"). The two wording findings were fixed first; their tests, the lint and a docs re-check pass.
+- Go-live check (2027-01-01): master unmoved; the poll page has no 2027 table or polls; L3 to 2027-01-01 (190 dates, about 2 minutes) and L4 pass on the scratch copy. Noticed in the shared date parser: a range written with both years ("28 Dec 2026 – 3 Jan 2027") is read as its first day only, and a date with no year is skipped silently. No row on the page is written either way.

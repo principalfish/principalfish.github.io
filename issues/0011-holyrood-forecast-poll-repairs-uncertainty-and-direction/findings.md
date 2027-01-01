@@ -191,7 +191,7 @@
 
 | Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
 |-|-|-|-|-|-|-|-|
-| round | correctness | medium | defect | verified | open | `electionmapslogic/features/predict.js:1178` | "Use current forecast" can show other seats than the forecast, and not through rounding: it works back from the forecast's final regional shares. Today's and the rehearsed forecast match exactly |
+| round | correctness | medium | defect | verified | fixed | `electionmapslogic/features/predict.js:1178` | "Use current forecast" can show other seats than the forecast, and not through rounding: it works back from the forecast's final regional shares. Today's and the rehearsed forecast match exactly |
 | round | coverage, correctness | medium | test | verified | fixed | `electionmapslogic/tests/predict.test.js:524` | The forecast's seats were not asserted after loading; a large-falls case waits on the decision above |
 | round | coverage | low | test | verified | fixed | `electionmapslogic/tests/predict.test.js:481` | Editing one ballot was tested for the constituency tab only |
 | round | docs, correctness | low | docs | verified | fixed | `electionmapslogic/features/predict.js:1400` | A comment was left above unrelated code |
@@ -200,7 +200,7 @@
 | round | correctness | medium | defect | dropped | - | `electionmaps/data/results/holyrood-prediction.json` | The committed forecast is older than the seat rule: outside this change, replaced at L3 and L4 |
 | round | coverage | low | defect | dropped | - | `electionmaps/data/results/holyrood-prediction.json` | Duplicate of the line above, with wrong figures |
 | round | coverage | low | test | dropped | - | `data/tests/test_swing.py:416` | The loose check of `map-modes.json` is deliberate until the export |
-| re-check | verify | low | test | noticed | open | plan, piece 13 | Go-live acceptance does not compare "Use current forecast" with the new forecast |
+| re-check | verify | low | test | noticed | fixed | plan, piece 13 | Go-live acceptance does not compare "Use current forecast" with the new forecast |
 
 ## piece 13 · 2026-12-31 · "Use current forecast" gives the forecast exactly
 
@@ -218,5 +218,7 @@
 | round | coverage | low | test | verified | fixed | `electionmapslogic/features/predict.js:673` | No case for every party at 0, or for the console preview's swings line and size |
 | round | correctness | low | cleanup | verified | fixed | `electionmapslogic/features/predict.js:1138` | Edited comment lines ran past 100 columns |
 | round | correctness | low | cleanup | dropped | - | `electionmaps/data/map-modes.json` | The manifest lacks Holyrood's seat rule: the export that turns the page on brings it |
-| re-check | correctness | trivial | docs | verified | open | `data/tests/test_console_holyrood_uncertainty.py:475` | A test comment still calls a list seat's number only an order |
-| re-check | correctness | trivial | cleanup | verified | open | `data/tests/test_forecast_swings.py:6` | A docstring line is 101 columns |
+| re-check | correctness | trivial | docs | verified | fixed | `data/tests/test_console_holyrood_uncertainty.py:475` | A test comment still calls a list seat's number only an order |
+| re-check | correctness | trivial | cleanup | verified | fixed | `data/tests/test_forecast_swings.py:6` | A docstring line is 101 columns |
+| manual | user | trivial | docs | verified | fixed | `data/tests/test_console_holyrood_uncertainty.py:475` | Phil asked for both wording findings fixed before the commit ("Fix both, then commit") |
+| manual | user | trivial | cleanup | verified | fixed | `data/tests/test_forecast_swings.py:6` | The same, for the over-long docstring line |

@@ -9,4 +9,5 @@
 | round | correctness | low | defect | verified | fixed | `data/export/export_elections.py:1645` | `--dry-run --output-file` did not report a missing source file |
 | round | docs | low | docs | verified | fixed | `data/docs/export.md:185` | Docs and the `runner_up_fields` docstring implied a warning when Others is a single candidate |
 | round | docs | low | docs | verified | fixed | `data/export/runner_up.py:7` | Module docstring said every seat without the keys already has right party rows |
-| re-check | correctness | - | cleanup | verified | open | `data/docs/export.md:189` | The reworded paragraph's last line is 124 characters, not wrapped like the rest |
+| re-check | correctness | - | cleanup | verified | fixed | `data/docs/export.md:189` | The reworded paragraph's last line is 124 characters, not wrapped like the rest |
+| manual | user | - | cleanup | - | fixed | `data/docs/export.md:189` | Rewrap asked for with the approval |

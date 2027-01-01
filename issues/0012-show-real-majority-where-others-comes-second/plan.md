@@ -106,7 +106,7 @@ Read the source majority at export. Rejected:
    - Manual review: run `./server.sh` in the worktree and open the UK maps. In 2024, Slough (3,647), Luton North (Conservative second) and the second-place filter; in Current Parliament, Holborn and St Pancras (by-election, 3,364, no note); in 2010, the vote totals under "Show all".
 
 ## Checkpoints
-- [ ] 1. The scratch export changes exactly the 34 seats, and 16 in Current Parliament
+- [x] 1. The scratch export changes exactly the 34 seats, and 16 in Current Parliament
 - [ ] 2. Slough shows 3,647 with its note, from a file with the keys
 - [ ] 3. Respect, Health Concern and the Ulster Popular Unionists show their losses
 - [ ] 4. Corrected files committed, and the pages tried by Phil
@@ -126,3 +126,11 @@ pages without a browser, see the engine README.
   Holyrood gains none on either ballot. `ElectionSummary.summarize` folds `other` into `others`,
   so the current prediction gains none either; a row must be built from the folded summaries, not
   from raw winners.
+- Piece 1 committed as 0bca2c0b. The scratch export of the final code changed exactly the 34 seats
+  (1992 3, 1997 1, 2001 3, 2005 5, 2010 2, 2019 3, 2024 17) and 16 in Current Parliament, with no
+  warnings. `ru` is a party id (15 is Others). Keys are written only on called seats, always as a pair.
+- Piece 1 choices the plan left open: a general election the importer does not know works from its
+  candidate rows only; on an exact tie between the best Others candidate and the next party, `ru` is
+  Others; `--dry-run --output-file` prints the missing-source line itself, as it skips the input check.
+- Seen in passing, not part of this issue: the committed `uselectionmaps/data/map-modes.json` lacks
+  five parties that a scratch US export adds.

@@ -67,10 +67,11 @@ Found 2026-12-29 in issue 0011's piece 8 and older than it: a forecast run on th
 boundaries would replace the poll tracker's history. No ordinary run does that. (The
 prediction page's two faults that were listed here are now in issue 0011's piece 12.)
 
-## Holyrood: three small faults to fix after issue 0011 merges
+## Holyrood: four small follow-ups from issue 0011
 
-Found 2027-01-01 in issue 0011. Phil chose to leave the first two until after it;
-the third was recommended for later too.
+Found 2027-01-01 in issue 0011, which merged the same day (PR 98), so these can start.
+Nothing planned or started. Phil asked for them to be kept here. The orchestrator
+suggests the poll dates first, as polls across New Year could be arriving now.
 
 - **Gains on past results.** The Gains filter also marks list seats where only the order of
   a region's seats changed: 2026 marks 41 against 24 real gains, 2021 7 against 5, 2016 40
@@ -83,7 +84,7 @@ the third was recommended for later too.
   2011, 30 in 2016 and 62 in 2021. Renfrewshire South Labour 2011 looks 10 too high, and
   two list totals are out (Highlands and Islands SNP 2011, Lothian Others 2021). No winner or
   seat total changes. Details in issue 0011's `analysis/holyrood-sources.md`.
-- **Stale Westminster paragraph, for the same tidy-up.** `data/docs/westminster-uncertainty.md` (line 58 on)
+- **Stale Westminster paragraph.** `data/docs/westminster-uncertainty.md` (line 58 on)
   says the committed report predates the per-party draw and covers 12 of 20 seat totals. The report
   has had the newer method since before issue 0011, and covers 14 of 20.
 

@@ -1,16 +1,20 @@
 # Resume point — read this first
 
 ## Where we are
-Builder in worktree `.claude/worktrees/show-real-majority-where-others-comes-second-e2c1e3`, branch `claude/show-real-majority-where-others-comes-second-e2c1e3`.
-Pieces 1 to 3 are committed and pushed (54547a8e). Piece 4 is exported, tested, checked and reviewed, and **not committed**: 8 result files, 2 edited tests and the new `data/tests/runner_up_seats.py`.
+State `building`. Pieces 1 (0bca2c0b), 2 (49699ab0) and 3 (54547a8e) are committed and on draft PR 103 (CI passing).
+Piece 4 is exported, tested, reviewed with nothing standing, and uncommitted in
+`.claude/worktrees/show-real-majority-where-others-comes-second-e2c1e3`.
+Builder: `local_b3dd5a95-f44d-4aa0-9bfe-4c6b97433c86`. The export matches this chat's own trial byte for byte.
 
 ## The pending decision (exact)
-Phil does piece 4's manual review and approves the diff, or asks for changes.
+Phil has the piece 4 briefing: try the pages (`PORT=8010 ./server.sh` in the worktree), then approve the diff.
 
 ## What the next session does
-On Phil's approval quoted by the planner chat: commit piece 4 (stage the untracked test module by name), push, tick checkpoint 4, run the changed-lines coverage against origin/master, set state `review`, report.
+Relay approval only when Phil's words say they tried the pages. After the commit: report it with its cost, tick the
+GitHub checklist, give the all-done recap with the builder's changed-lines coverage, run `planner.py cost <slug> --save`,
+and suggest `/review self show-real-majority-where-others-comes-second`. Phil asked why the branch is 1,200 lines; this
+chat offered to have that review look for tests to trim (`test_runner_up.py`, `vote-totals-view.test.js`).
 
 ## Don't
-- Commit before that approval.
-- Run the export again, or write to the database.
-- Touch issue 0011 or issue 0013.
+- Approve the diff without Phil's words.
+- Touch issue 0011 or the US majorities issue: other chats own them. The US build follows this one's merge.

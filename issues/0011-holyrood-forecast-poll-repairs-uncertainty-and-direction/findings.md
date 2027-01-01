@@ -262,12 +262,15 @@
 
 | Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
 |-|-|-|-|-|-|-|-|
-| round | correctness | low | defect | verified | open | `data/models/holyrood/run_holyrood_uns_model.py:2455` | The latest-poll note on the page shows the internal label "Ipsos (Holyrood list)" |
-| round | correctness | low | defect | verified | open | `data/console/shared/uncertainty/explorer.py:95` | The single-simulation page never says "Not standing": Holyrood sets `polling_exclusion` on national rows only |
-| round | docs | low | docs | verified | open | `data/models/holyrood/run_holyrood_uns_model.py:10` | The header says the poll import route runs the model |
-| round | docs | low | docs | verified | open | `data/models/holyrood/run_holyrood_uns_model.py:155` | The usage comment leaves out the stored run, the ranges and the trends |
-| round | common-mistakes | low | cleanup | verified | open | `data/models/support/trends.py:143` | The list-seat pattern is written twice |
-| round | coverage | low | test | verified | open | `data/console/shared/uncertainty/routes.py:277` | Reversed or malformed history dates untested |
-| round | coverage | low | test | verified | open | `data/models/support/two_ballot_replay.py:216` | A changed shared `REPLAY_VERSION` untested |
-| round | coverage | low | test | verified | open | `data/models/support/two_ballot_replay.py:231` | The two-ballot fingerprint check never fires in a test |
-| round | verify | low | docs | noticed | open | `data/models/holyrood/run_holyrood_uns_model.py:145` | The header says the console always exports after a run; only when "export when done" is ticked and it is not a dry run |
+| round | correctness | low | defect | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:2455` | The latest-poll note on the page shows the internal label "Ipsos (Holyrood list)" |
+| round | correctness | low | defect | verified | fixed | `data/console/shared/uncertainty/explorer.py:95` | The single-simulation page never says "Not standing": Holyrood sets `polling_exclusion` on national rows only |
+| round | docs | low | docs | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:10` | The header says the poll import route runs the model |
+| round | docs | low | docs | verified | fixed | `data/models/holyrood/run_holyrood_uns_model.py:155` | The usage comment leaves out the stored run, the ranges and the trends |
+| round | common-mistakes | low | cleanup | verified | fixed | `data/models/support/trends.py:143` | The list-seat pattern is written twice |
+| round | coverage | low | test | verified | fixed | `data/console/shared/uncertainty/routes.py:277` | Reversed or malformed history dates untested |
+| round | coverage | low | test | verified | fixed | `data/models/support/two_ballot_replay.py:216` | A changed shared `REPLAY_VERSION` untested |
+| round | coverage | low | test | verified | fixed | `data/models/support/two_ballot_replay.py:231` | The two-ballot fingerprint check never fires in a test |
+| round | verify | low | docs | noticed | fixed | `data/models/holyrood/run_holyrood_uns_model.py:145` | The header says the console always exports after a run; only when "export when done" is ticked and it is not a dry run |
+| manual | user | low | defect | noticed | fixed | `electionmaps/data/results/holyrood-prediction-meta.json:1` | The committed poll note still had the internal label; corrected to the text the next run would write |
+| re-check | common-mistakes | low | cleanup | verified | open | `data/models/holyrood/run_holyrood_uns_model.py:360` | The ballot labels are written by the importer and matched again by the model's pattern, linked only by a comment (importer tests pin both strings) |
+| re-check | common-mistakes | low | cleanup | dropped | - | `data/models/holyrood/run_holyrood_uns_model.py:356` | A second "List N" pattern extracts the seat number; not the duplicate reported, and unchanged |

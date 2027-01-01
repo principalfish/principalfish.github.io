@@ -60,6 +60,7 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **The 2011, 2016 and 2021 Holyrood results came from Wikipedia.** (Phil, 2027-01-01, asked where they came from: "Wikipedia")
 - **The 2026 map: credit Boundaries Scotland and do nothing more.** (Phil, 2027-01-01: "Just credit it") Phil was told its terms allow free use only for personal use or within an organisation.
 - **Chris Hanretty's estimates: credit, without asking for permission.** (Phil, 2027-01-01: "Just credit him") Phil was told no licence is stated.
+- **L5, importing the corrected 2026 results, may run.** (Phil, 2027-01-01: "Run the import") With it, as Phil was told: the four wording points are fixed, and Mid Scotland and Fife's list Others stays at 10,508, recorded as unofficial. L6 and L7 still need their own go-ahead.
 
 ## Open
 None.

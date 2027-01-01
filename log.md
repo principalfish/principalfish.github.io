@@ -148,3 +148,4 @@
 - 2026-12-30 11:15 · show-uk-general-elections-back-to-1987-on-the-map (0010) · Display faults written up as GitHub issue 100; builder session, worktree and local branch removed
 - 2027-01-01 08:52 · show-real-majority-where-others-comes-second (0012) · created (bug): Show the real majority where Others comes second
 - 2027-01-01 08:52 · show-real-majority-where-others-comes-second (0012) · GitHub issue #100
+- 2027-01-01 09:01 · show-real-majorities-in-us-races-where-candidates-share-a-party-key (0013) · created (bug): Show real majorities in US races where candidates share a party key

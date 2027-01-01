@@ -1,15 +1,19 @@
 # Resume point — read this first
 
 ## Where we are
-Builder in worktree `.claude/worktrees/show-real-majority-where-others-comes-second-e2c1e3`, branch `claude/show-real-majority-where-others-comes-second-e2c1e3`.
-Pieces 1 (0bca2c0b), 2 (49699ab0) and 3 (54547a8e) are committed and pushed. Phil approved piece 3: "Approve piece 3".
+State `building`. Pieces 1 (0bca2c0b), 2 (49699ab0) and 3 (54547a8e) are committed and on draft PR 103. Piece 4 has not
+started. Builder: `local_b3dd5a95-f44d-4aa0-9bfe-4c6b97433c86`, worktree
+`.claude/worktrees/show-real-majority-where-others-comes-second-e2c1e3`.
+Trial exports by the builder and this chat agree: 8 files, 50 seats, only `m` and `ru` added.
 
 ## The pending decision (exact)
-Whether to run piece 4's live step, the export into the repo. The planner chat briefs Phil and relays his go-ahead.
+Phil has the live-step briefing: may the builder run, in its worktree's `data/`,
+`./election_data/bin/python export/export_elections.py --sections westminster --content results`?
 
 ## What the next session does
-On Phil's go-ahead quoted by the planner chat: run the export in `plan.md` piece 4, compare with the trial, write the test, check, review, pause for the manual review.
+On Phil's yes: relay it quoting them. The builder exports, compares with the trial, adds the test and runs the reviews,
+then comes back for the diff approval and the manual review (relay approval only when Phil says they tried the pages).
 
 ## Don't
-- Export into the repo without Phil's go-ahead at the time.
-- Touch issue 0011 or issue 0013.
+- Let the export run, or approve the diff, without Phil's words.
+- Touch issue 0011 or the US majorities issue: other chats own them. The US build follows this one's merge.

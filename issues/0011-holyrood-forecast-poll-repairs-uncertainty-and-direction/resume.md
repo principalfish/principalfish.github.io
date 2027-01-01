@@ -25,14 +25,13 @@ All sixteen pieces are committed and pushed (last `f80156b5`), live steps L1 to 
 - 2026-12-30 — Choropleth legend beside the region key, and starting piece 12 → "loks good approve continue" (this piece only; no live steps)
 
 ## The pending decision (exact)
-Commit and push the review 01 fixes (asked 2027-01-01). 14 files, uncommitted in the worktree; the planner read the diff and ran the 450 tests in the six changed test files (all pass); the builder's `check.sh` passed (9,004 pytest, 1,879 Vitest). Message: `fix(<slug>): review fixes — poll label, not-standing note, tests` (full text in the builder's request and its scratchpad). One low finding still stands: the importer writes the "(Holyrood list)" label and the model matches it again, linked only by a comment; builder and planner both recommend accepting it. The builder's request couldn't be delivered here, so the planner read it in the builder's chat; the user may also answer there.
+Regenerate Westminster's validation report on the branch, then commit and push it (asked 2027-01-01). Details are in step 1 below. The review fixes were approved ("Commit and push") and are on origin as `8d35ef3f`.
 
 ## Next
-1. Phil approves the fixes; the builder commits and pushes.
-2. Regenerate Westminster's `uncertainty_validation_report.json` (own go-ahead). Rehearsed: 83 seconds, no result changes, only four source hashes, the numpy version and the report hash. From `data/` in the worktree: `./election_data/bin/python models/westminster/validate_westminster_uncertainty.py --database <the builder's scratch copy, scratchpad/wv/elections.db>`.
-3. Ask Phil about deleting the backup folders `~/dbs/elections-before-l1`, `-l2`, `-l3`, `-l5`, `-l6`, `-l8`.
-4. `planner.py cost <slug> --save`, then `/publish`. Phil merges.
-5. Offer as later work: the stale paragraph in `data/docs/westminster-uncertainty.md` (12/20 against the report's 14/20), and the three Holyrood faults in `todo.md`.
+1. Regenerate Westminster's `uncertainty_validation_report.json` (own go-ahead). Rehearsed: 83 seconds, no result changes, only four source hashes, the numpy version and the report hash. From `data/` in the worktree: `./election_data/bin/python models/westminster/validate_westminster_uncertainty.py --database <the builder's scratch copy, scratchpad/wv/elections.db>`.
+2. Ask Phil about deleting the backup folders `~/dbs/elections-before-l1`, `-l2`, `-l3`, `-l5`, `-l6`, `-l8`.
+3. `planner.py cost <slug> --save`, then `/publish`. Phil merges.
+4. Offer as later work: the stale paragraph in `data/docs/westminster-uncertainty.md` (12/20 against the report's 14/20), and the three Holyrood faults in `todo.md`.
 
 L1 was run 2026-12-29 07:53 and checked read-only by the planner: 288 polls from the 2026 page, 29 with corrected figures, 286 sample sizes filled, 669 and 798 gone, no other table changed. Backup: `~/dbs/elections-before-l1/` (archive plus a plain copy, about 840 MB); keep until piece 6 has used the repaired polls, then ask Phil before deleting. Undo restores the whole database: `ELECTIONS_ARCHIVE_DIR=~/dbs/elections-before-l1 ./election_data/bin/python scripts/backup_db.py restore`, but it would also lose anything written since.
 

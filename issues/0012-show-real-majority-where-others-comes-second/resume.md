@@ -7,13 +7,13 @@ started. Builder: `local_b3dd5a95-f44d-4aa0-9bfe-4c6b97433c86`, worktree
 Trial exports by the builder and this chat agree: 8 files, 50 seats, only `m` and `ru` added.
 
 ## The pending decision (exact)
-Phil has the live-step briefing: may the builder run, in its worktree's `data/`,
-`./election_data/bin/python export/export_elections.py --sections westminster --content results`?
+None. Phil gave the go-ahead for the export ("Run the export"); the builder is running piece 4.
 
 ## What the next session does
-On Phil's yes: relay it quoting them. The builder exports, compares with the trial, adds the test and runs the reviews,
-then comes back for the diff approval and the manual review (relay approval only when Phil says they tried the pages).
+When the builder reports: `planner.py ingest 0012`, check the diff is the 8 files and the new test, then give Phil the
+review briefing with the manual review first. Relay approval only when Phil says they tried the pages. Then the all-done
+recap, `planner.py cost <slug> --save`, and suggest `/review self`.
 
 ## Don't
-- Let the export run, or approve the diff, without Phil's words.
+- Approve the diff without Phil's words.
 - Touch issue 0011 or the US majorities issue: other chats own them. The US build follows this one's merge.

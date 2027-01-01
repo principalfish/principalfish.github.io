@@ -30,7 +30,7 @@ never `comparisonElectionData.seatsByKey`, so that such an election shows no sea
 
 - Exported result payloads use compact schema `pf-results-v4`:
 	- top-level: `{"schema":"pf-results-v4","seats":[...]}`
-	- seat keys: `n` (seat name), `r` (region), `w` (winner), `e` (electorate), `m` (majority), `t` (turnout), `p` (party rows)
+	- seat keys: `n` (seat name), `r` (region), `w` (winner), `p` (party rows)
 	- party row: `[partyKey, total, name]`
 	- model run only, optional: `u` (per-party share range and win probability, aligned to `p`); top-level `swings` ([the swings it used](../electionmaps/data/map-modes.md#forecast-swings-swings))
 - The current Westminster model run also writes `results/prediction-uncertainty.json`
@@ -39,6 +39,10 @@ never `comparisonElectionData.seatsByKey`, so that such an election shows no sea
   Holyrood model run writes the same as `results/holyrood-prediction-uncertainty.json`.
   Only constituencies have `u`.
 	- optional seat keys, emitted only when they apply (older payloads have none of them):
+		- `m` and `ru`, always together: the real majority in votes and the runner-up's party id, where the party rows
+		  would give the wrong ones. Written only for a called Westminster general or by-election seat where the combined
+		  Others total is second but is several candidates and the real runner-up's votes are known; `ru` is Others when
+		  the runner-up is one of them. See [the rule](../data/docs/export.md#majorities-where-others-is-second)
 		- `ev`: Electoral College votes (presidential seats only)
 		- `c`: `false` for an uncalled seat (absent when called)
 		- `pc`: percent of the expected vote counted, to one decimal place; uncalled seats only, when known

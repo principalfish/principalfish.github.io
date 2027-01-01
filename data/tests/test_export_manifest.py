@@ -1022,6 +1022,7 @@ class TestUsResultsExport:
         )
         (tmp_path / "650map.json").write_text("{}", encoding="utf-8")
         (tmp_path / "2019election_new.json").write_text("{}", encoding="utf-8")
+        (tmp_path / "2019election.json").write_text("{}", encoding="utf-8")
         uk_root = tmp_path / "electionmaps" / "data"
 
         for path in (output_root / "maps").iterdir():
@@ -1184,6 +1185,7 @@ class TestMissingExportInputs:
         election = self._election(
             "2019 General Election", ElectionType.uk_general, 1, "westminster"
         )
+        (tmp_path / "2019election.json").write_text("{}", encoding="utf-8")
         missing = missing_export_inputs(
             {"electionmaps": [election]},
             {"electionmaps": tmp_path / "uk"},
@@ -1193,6 +1195,41 @@ class TestMissingExportInputs:
         assert missing == [
             f"map template {tmp_path / '650map.json'} (needed by '2019 General Election')"
         ]
+
+    def test_missing_source_results(self, tmp_path: Path) -> None:
+        election = self._election(
+            "2019 General Election", ElectionType.uk_general, 1, "westminster"
+        )
+        (tmp_path / "650map.json").write_text("{}", encoding="utf-8")
+        missing = missing_export_inputs(
+            {"electionmaps": [election]},
+            {"electionmaps": tmp_path / "uk"},
+            tmp_path,
+            single_election_mode=True,
+        )
+        assert missing == [
+            (
+                f"source results {tmp_path / '2019election.json'} "
+                "(needed by '2019 General Election')"
+            )
+        ]
+
+    def test_an_election_the_importer_does_not_know_needs_no_source(
+        self, tmp_path: Path
+    ) -> None:
+        election = self._election(
+            "2029 General Election", ElectionType.uk_general, 1, "westminster"
+        )
+        (tmp_path / "650map.json").write_text("{}", encoding="utf-8")
+        assert (
+            missing_export_inputs(
+                {"electionmaps": [election]},
+                {"electionmaps": tmp_path / "uk"},
+                tmp_path,
+                single_election_mode=True,
+            )
+            == []
+        )
 
     def test_by_election_is_skipped(self, tmp_path: Path) -> None:
         election = self._election(

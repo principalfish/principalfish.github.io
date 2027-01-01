@@ -134,6 +134,8 @@ def run_export(
     (legacy / "2019election_new.json").write_text(
         json.dumps(LEGACY_2019), encoding="utf-8"
     )
+    # The general election's source results, read for published majorities.
+    (legacy / "2024election.json").write_text("{}", encoding="utf-8")
     output_root.mkdir(parents=True, exist_ok=True)
     (output_root / "map-modes-shell.json").write_text(
         json.dumps(SHELL if shell is None else shell), encoding="utf-8"

@@ -43,6 +43,7 @@ BARE_NAMES = [
     "naming",
     "ordering",
     "payload",
+    "runner_up",
     "seat_overrides",
     "serialize",
     "uncertainty",

@@ -98,6 +98,7 @@ from export.payload import (
     senate_results_by_class,
     set_others_party_id,
 )
+from export.runner_up import load_source_majorities, source_results_path
 from export.seat_overrides import apply_seat_overrides, load_seat_overrides
 from export.serialize import (
     write_json,
@@ -1314,6 +1315,8 @@ def missing_export_inputs(
 
     - a non-Westminster map's pre-built ``maps/map-{id}.topo.json`` under its page root;
     - a Westminster map's legacy template under ``legacy_files_dir``;
+    - a Westminster general election's source results, for its published majorities,
+      also under ``legacy_files_dir``;
     - in a full export, each supplemental entry's prebuilt result file or legacy
       source file.
 
@@ -1330,14 +1333,15 @@ def missing_export_inputs(
 
     Returns:
         One description per missing file, empty when nothing is missing: map files
-        first (``"pre-built map <path> (needed by 'A', 'B')"`` or ``"map template
-        <path> (needed by …)"``), then ``"supplemental '<id>' file <path>"``.
+        and source results first (``"pre-built map <path> (needed by 'A', 'B')"``,
+        ``"map template <path> (needed by …)"`` or ``"source results <path> (needed
+        by …)"``), then ``"supplemental '<id>' file <path>"``.
 
     Raises:
         ValueError: If a Westminster election's map has no known template (see
             :func:`export.naming.choose_map_template_filename`).
     """
-    # Each missing map file is reported once, naming every election that needs it.
+    # Each missing file is reported once, naming every election that needs it.
     needed_by: dict[str, list[str]] = {}
     supplementals: list[str] = []
     for page_name, page_root in page_roots.items():
@@ -1357,6 +1361,12 @@ def missing_export_inputs(
                 kind = "map template"
             if not path.exists():
                 needed_by.setdefault(f"{kind} {path}", []).append(repr(election.name))
+            if election.type == ElectionType.uk_general:
+                results_path = source_results_path(election.name, legacy_files_dir)
+                if results_path is not None and not results_path.exists():
+                    needed_by.setdefault(f"source results {results_path}", []).append(
+                        repr(election.name)
+                    )
         if single_election_mode:
             continue
         for supplemental in SUPPLEMENTAL_LEGACY_ELECTIONS:
@@ -1379,10 +1389,10 @@ def missing_export_inputs(
                 supplementals.append(
                     f"supplemental {supplemental['id']!r} file {source_path}"
                 )
-    maps = [
+    election_files = [
         f"{item} (needed by {', '.join(names)})" for item, names in needed_by.items()
     ]
-    return maps + supplementals
+    return election_files + supplementals
 
 
 def export_pages(
@@ -1628,6 +1638,25 @@ def _export_page(
         if election.type == ElectionType.model_uns:
             published = model_uncertainty or ModelUncertaintyExport(None, None)
         election_statuses = seat_statuses_for_election(session, election.id)
+        source_majorities: dict[str, int] | None = None
+        if election.type == ElectionType.by_election:
+            # No source majority is needed: every candidate has a vote row.
+            source_majorities = {}
+        elif election.type == ElectionType.uk_general:
+            source_path = source_results_path(election.name, args.legacy_files_dir)
+            if source_path is None:
+                source_majorities = {}
+            elif args.dry_run and not source_path.exists():
+                # A dry run carries on without a missing file, as for the other inputs.
+                source_majorities = {}
+                if args.output_file:
+                    # export_pages' preflight, which reports it otherwise, was skipped.
+                    print(
+                        "Missing (a real export would fail): source results "
+                        f"{source_path} (needed by {election.name!r})"
+                    )
+            else:
+                source_majorities = load_source_majorities(source_path)
         result_payload = build_result_payload(
             seats,
             votes,
@@ -1635,6 +1664,7 @@ def _export_page(
             ev_by_unit=ev_by_unit,
             seat_uncertainty=published.seat_bands if published is not None else None,
             statuses=election_statuses,
+            source_majorities=source_majorities,
         )
         apply_seat_overrides(
             result_payload,
@@ -1701,6 +1731,7 @@ def _export_page(
                     "seat": seat_row.get("n"),
                     "winner": seat_row.get("w"),
                     "votes": compact_votes_to_dict(seat_row.get("p", [])),
+                    **{key: seat_row[key] for key in ("m", "ru") if key in seat_row},
                 }
                 for seat_row in result_payload.get("seats", [])
                 if seat_row.get("n")
@@ -1982,6 +2013,11 @@ def _export_page(
                             )
                             if float(v) > 0
                         ]
+                        # The replaced result's majority and runner-up go with it.
+                        for key in ("m", "ru"):
+                            seat_entry.pop(key, None)
+                            if key in change:
+                                seat_entry[key] = change[key]
 
             composite_payload = {
                 "schema": "pf-results-v4",

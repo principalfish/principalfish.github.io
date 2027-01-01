@@ -84,10 +84,10 @@ repository's page data directory on first use; the repository is not touched):
 `--current-simulation` (the UK page directory to write under) and is refused for the
 other modes.
 
-The export checks its inputs (pre-built maps, map templates, supplemental files) before
-writing anything: a real run with any missing fails with nothing written, and a dry run
-prints each as "Missing (a real export would fail): …" and carries on. A Westminster
-election on a map whose name is not in `WESTMINSTER_MAP_TEMPLATES`
+The export checks its inputs (pre-built maps, map templates, the general elections' source
+results, supplemental files) before writing anything: a real run with any missing fails
+with nothing written, and a dry run prints each as "Missing (a real export would fail): …"
+and carries on. A Westminster election on a map whose name is not in `WESTMINSTER_MAP_TEMPLATES`
 (`data/export/naming.py`) stops either run with an error.
 
 ## Filtered exports
@@ -175,6 +175,19 @@ election's payload, so export the parent instead.
 ## Manifest, results schema and Current Senate
 
 These live with the pages that use them: the [manifest contract](../../electionmapslogic/README.md#manifest-contract-used-by-webpage), the [results schema](../../electionmapslogic/README.md#results-schema) and the [Current Senate snapshot](../../uselectionmaps/README.md#current-senate-snapshot).
+
+## Majorities where Others is second
+
+The database holds one Others total per seat for a Westminster general election, so when
+that total is second it can hide who was really second. `data/export/runner_up.py` works it
+out from the seat's published majority in `data/inputs/westminster/<year>election.json`, or,
+for a by-election, from its candidates' own vote rows, and the seat gains `m` and `ru` (see
+the results schema). The source majority implies the runner-up's votes. If they equal the
+Others total, Others is a single candidate, the party rows are already right and nothing is
+added. If they equal the next party's votes, or lie between those and the Others total, they
+show who was second and the keys are written. Anything else doesn't fit the votes: the export
+prints a `WARNING` naming the seat and leaves the keys out. A by-election's result replaces both
+keys in Current Parliament.
 
 ## Topo output behavior
 

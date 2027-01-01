@@ -7,10 +7,10 @@ Piece 4 is exported, tested, reviewed with nothing standing, and uncommitted in
 Builder: `local_b3dd5a95-f44d-4aa0-9bfe-4c6b97433c86`. The export matches this chat's own trial byte for byte.
 
 ## The pending decision (exact)
-Phil has the piece 4 briefing: try the pages (`PORT=8010 ./server.sh` in the worktree), then approve the diff.
+None. Phil tried the pages and approved piece 4 ("Tried it, approved"); the builder is committing it and running coverage.
 
 ## What the next session does
-Relay approval only when Phil's words say they tried the pages. After the commit: report it with its cost, tick the
+Once the builder reports the commit: check it on origin, report it with its cost, tick the
 GitHub checklist, give the all-done recap with the builder's changed-lines coverage, run `planner.py cost <slug> --save`,
 and suggest `/review self show-real-majority-where-others-comes-second`. Phil asked why the branch is 1,200 lines; this
 chat offered to have that review look for tests to trim (`test_runner_up.py`, `vote-totals-view.test.js`).

@@ -21,6 +21,7 @@
 - Piece 3 may start, and its zero row appears in filtered views too: "Start, all views" (2027-01-01)
 - Piece 3's diff: "Approve piece 3", after being told that party and Gains filters also add loss rows, some for parties that did stand (Holyrood 2026 under Reform) (2027-01-01)
 - Piece 4 may start and run its export into the builder's worktree: "Run the export" (2027-01-01)
+- Piece 4's manual review and diff: "Tried it, approved" (2027-01-01)
 
 ## Open
 

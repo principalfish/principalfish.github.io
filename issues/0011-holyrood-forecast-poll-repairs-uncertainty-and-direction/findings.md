@@ -257,3 +257,17 @@
 | round | coverage | low | test | verified | fixed | `data/tests/test_export_sections.py` | No test ran `--content forecast`, which refreshes the line |
 | round | docs | low | cleanup | verified | fixed | `data/tests/test_credits_page.py:132` | A test name said the page covers no other maps |
 | round | correctness | low | test | dropped | - | `data/tests/test_credits_page.py` | The line-against-page check matches substrings (each entry's full text and links are pinned elsewhere) |
+
+## review 01 · 2027-01-01
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | correctness | low | defect | verified | open | `data/models/holyrood/run_holyrood_uns_model.py:2455` | The latest-poll note on the page shows the internal label "Ipsos (Holyrood list)" |
+| round | correctness | low | defect | verified | open | `data/console/shared/uncertainty/explorer.py:95` | The single-simulation page never says "Not standing": Holyrood sets `polling_exclusion` on national rows only |
+| round | docs | low | docs | verified | open | `data/models/holyrood/run_holyrood_uns_model.py:10` | The header says the poll import route runs the model |
+| round | docs | low | docs | verified | open | `data/models/holyrood/run_holyrood_uns_model.py:155` | The usage comment leaves out the stored run, the ranges and the trends |
+| round | common-mistakes | low | cleanup | verified | open | `data/models/support/trends.py:143` | The list-seat pattern is written twice |
+| round | coverage | low | test | verified | open | `data/console/shared/uncertainty/routes.py:277` | Reversed or malformed history dates untested |
+| round | coverage | low | test | verified | open | `data/models/support/two_ballot_replay.py:216` | A changed shared `REPLAY_VERSION` untested |
+| round | coverage | low | test | verified | open | `data/models/support/two_ballot_replay.py:231` | The two-ballot fingerprint check never fires in a test |
+| round | verify | low | docs | noticed | open | `data/models/holyrood/run_holyrood_uns_model.py:145` | The header says the console always exports after a run; only when "export when done" is ticked and it is not a dry run |

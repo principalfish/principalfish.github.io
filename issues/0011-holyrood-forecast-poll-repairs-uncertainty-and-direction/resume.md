@@ -1,7 +1,7 @@
 # Resume point — read this first
 
 ## Where we are
-Pieces 1 to 11 are committed and pushed (last `eb7c3965`), and master with the 1987 maps is merged in (`bfc3f360`). Live step L1 (with L1b) is done; draft PR 98 is open. The builder (session `local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8`) has a clean worktree and keeps the review copy of the site, on the merged code. State `building`.
+All sixteen pieces are committed and pushed (last `f80156b5`), live steps L1 to L9 are done, and draft PR 98 passes its checks. Review 01 is done (`reviews/01-2027-01-01.md`); the builder (session `local_4cd828c7-e1ee-42a2-aa18-dc95772dfad8`) is applying the fixes.
 
 ## How it got here — decisions already answered, in order
 1. 2026-12-28 — What the site shows → forecast with ranges, and a poll tracker
@@ -25,12 +25,14 @@ Pieces 1 to 11 are committed and pushed (last `eb7c3965`), and master with the 1
 - 2026-12-30 — Choropleth legend beside the region key, and starting piece 12 → "loks good approve continue" (this piece only; no live steps)
 
 ## The pending decision (exact)
-All 16 pieces are committed and pushed (last `f80156b5`); state `review`. Waiting on: Phil's go-ahead to regenerate Westminster's `uncertainty_validation_report.json`, then `/review self`, which Phil has asked for.
+Phil to say whether the fix round also includes: the three missing tests, the extra comment about exporting after a run, and writing the corrected latest-poll note into the committed `holyrood-prediction-meta.json`. The five chosen fixes are with the builder, which waits for this answer before its re-check and review request. Committing the fixes needs Phil's approval.
 
 ## Next
-Piece 15 (correct the 2026 results), then 16 (credits, on PR 99's credits page). PR 99 is merged and in this branch.
-
-At the end of the branch: regenerate Westminster's `uncertainty_validation_report.json`, with its own go-ahead.
+1. Phil approves the fixes; the builder commits and pushes.
+2. Regenerate Westminster's `uncertainty_validation_report.json` (own go-ahead). Rehearsed: 83 seconds, no result changes, only four source hashes, the numpy version and the report hash. From `data/` in the worktree: `./election_data/bin/python models/westminster/validate_westminster_uncertainty.py --database <the builder's scratch copy, scratchpad/wv/elections.db>`.
+3. Ask Phil about deleting the backup folders `~/dbs/elections-before-l1`, `-l2`, `-l3`, `-l5`, `-l6`, `-l8`.
+4. `planner.py cost <slug> --save`, then `/publish`. Phil merges.
+5. Offer as later work: the stale paragraph in `data/docs/westminster-uncertainty.md` (12/20 against the report's 14/20), and the three Holyrood faults in `todo.md`.
 
 L1 was run 2026-12-29 07:53 and checked read-only by the planner: 288 polls from the 2026 page, 29 with corrected figures, 286 sample sizes filled, 669 and 798 gone, no other table changed. Backup: `~/dbs/elections-before-l1/` (archive plus a plain copy, about 840 MB); keep until piece 6 has used the repaired polls, then ask Phil before deleting. Undo restores the whole database: `ELECTIONS_ARCHIVE_DIR=~/dbs/elections-before-l1 ./election_data/bin/python scripts/backup_db.py restore`, but it would also lose anything written since.
 

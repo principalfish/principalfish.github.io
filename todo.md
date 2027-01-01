@@ -106,3 +106,15 @@ section 6 and `overview.md`:
 - **Reuse the Westminster parts.** Phil wants the code to work across elections. Map
   shading, the swing rule (`swingRule`), ranges and tracker chances are shared code
   that turns on with the data or a manifest setting.
+
+## US results: wrong majorities where candidates were added together
+
+Added 2027-01-01 from issue 0012 (Phil accepted making it a separate issue). Nothing planned or
+started. The facts are in issue 0012's `assessment.md`, "US".
+
+`data/importers/results/us/nyt/convert.py` adds candidates with the same party key together, so
+the real runner-up never reaches the database. In 2018 and 2026, 17 House and Senate races show
+a wrong majority, and 15 more between two candidates of one party show 0. 2020, 2022 and 2024
+are unchecked: on 2027-01-01 NYT answered 403 for their files, and only 2026 is cached. The fix
+needs a converter change and a re-import. Issue 0012 gives results files optional keys for the
+real majority and runner-up (`m`, `ru`) that the US can use.

@@ -18,4 +18,5 @@
 |-|-|-|-|-|-|-|-|
 | round | coverage | low | test | verified | fixed | `electionmapslogic/dom.js:1645` | The runner-up note in the Senate special block had no test |
 | round | correctness | low | defect | dropped | - | `electionmapslogic/state.js:757` | The note's vote count would be too high where the winner's total is merged — dropped: only the US could produce it, which is a separate issue, and no file has `ru` there |
-| re-check | coverage | low | test | verified | open | `electionmapslogic/tests/dom-uncalled.test.js:292` | Nit: the new fixture's `m: 320` is a majority the export rule could never produce |
+| re-check | coverage | low | test | verified | fixed | `electionmapslogic/tests/dom-uncalled.test.js:292` | Nit: the new fixture's `m: 320` is a majority the export rule could never produce |
+| manual | user | - | test | - | fixed | `electionmapslogic/tests/dom-uncalled.test.js:292` | Test fixture fix asked for with the approval |

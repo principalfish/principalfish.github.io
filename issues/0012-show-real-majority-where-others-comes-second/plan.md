@@ -107,7 +107,7 @@ Read the source majority at export. Rejected:
 
 ## Checkpoints
 - [x] 1. The scratch export changes exactly the 34 seats, and 16 in Current Parliament
-- [ ] 2. Slough shows 3,647 with its note, from a file with the keys
+- [x] 2. Slough shows 3,647 with its note, from a file with the keys
 - [ ] 3. Respect, Health Concern and the Ulster Popular Unionists show their losses
 - [ ] 4. Corrected files committed, and the pages tried by Phil
 
@@ -134,3 +134,7 @@ pages without a browser, see the engine README.
   Others; `--dry-run --output-file` prints the missing-source line itself, as it skips the input check.
 - Seen in passing, not part of this issue: the committed `uselectionmaps/data/map-modes.json` lacks
   five parties that a scratch US export adds.
+- Piece 2 committed as 49699ab0. `Seat` holds the pair as one `runnerUp` field (`{party, majority}`
+  or null). The note also shows in the Senate special block, which no current data reaches.
+  Projected seats drop the figure even with no swing applied, as planned; Phil was told.
+- Subagents run their own scripts by exact path only: a wildcard once ran another session's script.

@@ -25,7 +25,7 @@ All sixteen pieces are committed and pushed (last `f80156b5`), live steps L1 to 
 - 2026-12-30 — Choropleth legend beside the region key, and starting piece 12 → "loks good approve continue" (this piece only; no live steps)
 
 ## The pending decision (exact)
-None yet. The builder is adding the three tests, the extra comment and the corrected label to the five fixes (Phil, 2027-01-01: "Yes, include them"), then re-checks and sends a review request. Committing needs Phil's approval.
+Commit and push the review 01 fixes (asked 2027-01-01). 14 files, uncommitted in the worktree; the planner read the diff and ran the 450 tests in the six changed test files (all pass); the builder's `check.sh` passed (9,004 pytest, 1,879 Vitest). Message: `fix(<slug>): review fixes — poll label, not-standing note, tests` (full text in the builder's request and its scratchpad). One low finding still stands: the importer writes the "(Holyrood list)" label and the model matches it again, linked only by a comment; builder and planner both recommend accepting it. The builder's request couldn't be delivered here, so the planner read it in the builder's chat; the user may also answer there.
 
 ## Next
 1. Phil approves the fixes; the builder commits and pushes.

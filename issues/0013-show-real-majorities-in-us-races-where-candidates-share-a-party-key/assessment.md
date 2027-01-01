@@ -44,7 +44,10 @@ matches its input.
 - **Against the Clerk of the House's official statistics** (`statistics2020.pdf`, `2022`, `2024`):
   the candidate figures appear in it for 40 of the 41 races. This looked for the numbers in the
   year's text, not beside each name. The exception is Alaska 2022, where the Clerk prints first-round
-  votes and the site uses the final round.
+  votes and the site uses the final round. Wikipedia gives the same final round as FiveThirtyEight
+  (136,330 and 117,534), citing the state's report,
+  `https://www.elections.alaska.gov/results/22GENR/US%20SEN.pdf`. That site refused a scripted
+  download (405), so a person has to open it.
 
 ## Source differences to handle
 - Candidate votes add up to our party totals except in three races: LA-05 2020 (1 vote), Alaska

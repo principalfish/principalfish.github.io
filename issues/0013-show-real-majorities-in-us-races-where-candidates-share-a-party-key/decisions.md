@@ -6,13 +6,17 @@
 - No database write, import, export into the repo or publication without Phil's go-ahead at the time (2027-01-01)
 - NYT's refusal (403) for 2020, 2022 and 2024 is not worked around (2027-01-01)
 - Triage: present, 73 races; see `assessment.md` (2027-01-01)
+- Scope: all 73 races, including the 37 same-party contests that show 0 (Phil, 2027-01-01)
+- Source for 2020, 2022 and 2024: official figures. FiveThirtyEight's file is used to find the numbers, each is checked against the Clerk of the House or the state, and the official source is credited (Phil, 2027-01-01)
+- Route: through the database, one row per candidate in the affected races, with a backup and a re-import of the ten House and Senate elections (Phil, 2027-01-01)
+- Popup: each candidate with their own share; these popups lose the change since last time (Phil, 2027-01-01)
 
 ## Open
-- Scope: all 73 races, or leave out the same-party contests?
-- Source for 2020, 2022 and 2024: FiveThirtyEight's candidate figures checked against the Clerk of the House?
-- Route: individual candidates in the database (re-import), or read from the input files at export?
-- Display: list the individual candidates in the popup, or keep party rows with issue 0012's `m` and `ru` keys?
+- Phil's approval of the issue text and plan
 
 ## Assumed
 - Only the affected races get individual candidates; every other race stays as it is
-- In the three races whose totals differ slightly, the certified candidate figures replace ours
+- In the three races whose totals differ slightly (LA-05 2020, Alaska 2022, Maine 2024), the official figures replace ours
+- The popup note "Same-party contest: votes combined" becomes "Same-party contest", because the votes are no longer combined
+- The source line under the 2020, 2022 and 2024 maps gains "Candidate votes in some seats: Clerk of the U.S. House.", with the Alaska Division of Elections added for Senate 2022
+- Popups keep their limit of eight rows, so Louisiana's 13 and 15 candidate Senate races show the top eight

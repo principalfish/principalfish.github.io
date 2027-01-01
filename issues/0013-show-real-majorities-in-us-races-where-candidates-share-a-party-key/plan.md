@@ -88,11 +88,11 @@ Rejected:
    - Tests: the note's wording; California 2018's figures give 925,480 and both names; the second-place filter finds it under Democrat; the majority filter uses the real share; Idaho's figures give 163,561
 
 5. Re-import and re-export
-   - Files: `uselectionmaps/data/results/us-{house,senate}-{2018,2020,2022,2024,2026}.json`, `uselectionmaps/data/map-modes.json` (source notes), a new test over the committed results
+   - Files: `uselectionmaps/data/results/us-{house,senate}-{2018,2020,2022,2024,2026}.json`, `uselectionmaps/data/map-modes.json` (source notes, five parties), a new test over the committed results
    - **Live step A, database,** with its own go-ahead: back up with `./election_data/bin/python scripts/backup_db.py` and stop anything using the database. Then, for each year and chamber, `./election_data/bin/python importers/results/us/nyt/cli.py import --year <year> --chamber <chamber> --refresh`, first with `--dry-run`. It replaces the votes and statuses of ten elections (and re-imports their Senate specials unchanged) and keeps election ids. Undo: `scripts/backup_db.py restore`.
    - **Live step B, export,** with its own go-ahead: `./election_data/bin/python export/export_elections.py --sections house,senate --content results`, first with `--output-base` and compared. It reads the database and writes only repo files. Undo: `git restore` on those files.
    - Depends on: 1, 2, 3, 4
-   - Acceptance: the dry run shows vote changes only in the three named races. The export changes the 73 seats in those ten files and the six source notes in `map-modes.json`, and nothing else. Anything more goes to Phil before the commit.
+   - Acceptance: the dry run shows vote changes only in the three named races. The export changes the 73 seats in those ten files and, in `map-modes.json`, the six source notes and five added parties (see Notes), and nothing else. Anything more goes to Phil before the commit.
    - Tests: the committed results give the 73 real majorities and runners-up; every other seat still has one row per party
    - Manual review: run `./server.sh` in the worktree and open the US maps. Senate 2026 Idaho (163,561) and Nebraska (43,662); Senate 2018 California (925,480, both names); House 2020 WA-10 (46,897); Senate 2022 Alaska; the second-place and majority filters; the source line under House 2020; and the 2028 Senate prediction page, which should look as it did.
 
@@ -112,6 +112,10 @@ To drive the pages without a browser, see the engine README.
   merges and re-read those files first.
 - Issue 0012 changes `payload.py`, `export_elections.py`, `state.js`, the engine README and both
   bundles too. Issue 0012 is built and merged first (Phil's decision). This plan does not need its `m` and `ru` keys.
+- The committed `uselectionmaps/data/map-modes.json` lacks five parties that the UK one has
+  (`healthconcern`, `referendum`, `respect`, `ukunionist`, `ulsterpopularunionist`; checked on
+  2027-01-01). The next US export adds them to its `parties` list, unrelated to this fix. Confirm in
+  the `--output-base` comparison.
 - Louisiana's 5th district in 2026 still waits for its December runoff file. A later refresh of that
   year keeps the candidates, because the converter writes them.
 - Before live step A, tell the Holyrood planner chat (issue 0011) if it is still open: restoring its

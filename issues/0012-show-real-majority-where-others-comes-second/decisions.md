@@ -14,6 +14,7 @@
 - 2019 (changed boundaries) and the current prediction stay as they are: no data for a real runner-up (2027-01-01)
 - Issue text and plan approved, with one manual review, in piece 4: "Approve both" (2027-01-01)
 - The US issue is planned in its own chat, which Phil started (2027-01-01)
+- This issue is built and merged first, then the US issue (0013), with no overlap: "ok lets just do sequentially" (2027-01-01)
 
 ## Open
 

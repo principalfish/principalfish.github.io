@@ -25,10 +25,10 @@ Pieces 1 to 11 are committed and pushed (last `eb7c3965`), and master with the 1
 - 2026-12-30 — Choropleth legend beside the region key, and starting piece 12 → "loks good approve continue" (this piece only; no live steps)
 
 ## The pending decision (exact)
-None. Piece 14 is approved (Phil, 2027-01-01: "Pages fine, do both"): the builder commits it, then merges master (`a87d51cf`, the US Senate test fix). L2, L3 and L4 are done. Backups: `~/dbs/elections-before-l2/` and `~/dbs/elections-before-l3/`, about 840 MB each. Next: brief Phil on piece 15 (credits) once the builder's look-ahead on the sources is in.
+Piece 14 is committed and pushed (`9090ca7b`, master merged as `5e3165c8`). The planner briefs Phil on piece 15 (credits); it does not start without a go-ahead.
 
 ## Next
-14 (go live), 15 (credits, on PR 99's credits page). PR 99 is merged and in this branch.
+15 (credits, on PR 99's credits page). PR 99 is merged and in this branch.
 
 At the end of the branch: regenerate Westminster's `uncertainty_validation_report.json`, with its own go-ahead.
 

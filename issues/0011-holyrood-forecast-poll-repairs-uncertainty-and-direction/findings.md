@@ -229,4 +229,4 @@
 |-|-|-|-|-|-|-|-|
 | round | coverage | low | test | verified | fixed | `data/tests/test_export_manifest.py:381` | Nothing compared the committed manifest with the shell, so a missed re-export could pass |
 | round | correctness | low | defect | dropped | - | `electionmapslogic/dom.js:1906` | Past result pages mark list gains by slot name (outside this change; the forecast is right) |
-| round | verify | low | defect | noticed | open | `electionmapslogic/state.js:807` | On past results the gains-only filter compares list seats by slot name: 2026 marks 41 against 24 real gains, 2021 7 against 5, 2016 40 against 18 |
+| round | verify | low | defect | noticed | accepted | `electionmapslogic/state.js:807` | On past results the gains-only filter compares list seats by slot name: 2026 marks 41 against 24 real gains, 2021 7 against 5, 2016 40 against 18 |

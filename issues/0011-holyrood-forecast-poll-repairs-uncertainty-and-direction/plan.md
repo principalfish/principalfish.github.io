@@ -214,7 +214,7 @@ Rejected:
 - [x] 11. Ranges by ballot equal the run's own simulations
 - [x] 12. Predict 2031 matches the forecast's rule
 - [x] 13. The forecast button gives the forecast's seats
-- [ ] 14. Forecast live on the branch (L2, L3, L4)
+- [x] 14. Forecast live on the branch (L2, L3, L4)
 - [ ] 15. Every Holyrood election credited (L5, L6)
 
 ## Verification
@@ -272,3 +272,4 @@ After each piece: `./check.sh` from the repo root, `git diff --check`, and `npm 
 - Live step L2 done 2027-01-01 (Phil: "Run the import"). 12 polls added (ids 2286 to 2291 constituency, 2292 to 2297 list); 1092 (Labour 17 to 19) and 1093 (Labour 17 to 18, Reform UK 18 to 17) corrected; only `polls` and `poll_rows` changed. Backup, read back before the write: `~/dbs/elections-before-l2/elections-2027-01-01-085936.db.gz`. L3 and L4 not run.
 - Live step L3 done 2027-01-01 (Phil: "Run the forecasts"). 190 dates (26 June 2026 to 1 January 2027), none failed; election ids 107289 to 107478 with ranges replace the one 2026-08-24 run (101292). Only `elections`, `votes` and `model_uncertainty` changed. Latest: SNP 53, Labour 21, Reform 16, Greens 15, Conservatives 14, Lib Dems 10. Button and forecast page agree seat for seat; 7 list gains marked. Backup, read back before the run: `~/dbs/elections-before-l3/elections-2027-01-01-090422.db.gz`. Four result files are changed in the builder's worktree and not committed (`holyrood-prediction-uncertainty.json` is new). L4 not run.
 - Live step L4 done 2027-01-01 (Phil: "Run the export"). Wrote `map-modes.json` and the five past Holyrood result files; the database was not written and no other page's data changed. The 2011, 2016, 2021 and 2026 files differ only in the moved regions; the 2021 recast on the 2026 boundaries also carries the figures re-imported at L1b (64, 31, 21, 9, 4). Piece 14 paused for Phil's manual review, nothing committed. The review copy matches the worktree.
+- Piece 14 committed as `9090ca7b` and pushed, then master (`a87d51cf`, the US Senate year fix) merged as `5e3165c8` (2027-01-01, Phil: "Pages fine, do both"). The Gains over-marking on past results and the date parser's both-years gap are left for later.

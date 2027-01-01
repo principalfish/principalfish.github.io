@@ -22,12 +22,14 @@
     {
       "kind": "worktree",
       "name": "/home/philiph/workspace/principalfish.github.io/.claude/worktrees/holyrood-forecast-poll-repairs-uncertainty-and-dir-f2b36c",
-      "added": "2026-12-28 22:04"
+      "added": "2026-12-28 22:04",
+      "removed": "2027-01-01 19:03"
     },
     {
       "kind": "branch",
       "name": "claude/holyrood-forecast-poll-repairs-uncertainty-and-dir-f2b36c",
-      "added": "2026-12-28 22:04"
+      "added": "2026-12-28 22:04",
+      "removed": "2027-01-01 19:03"
     }
   ],
   "pr": 98

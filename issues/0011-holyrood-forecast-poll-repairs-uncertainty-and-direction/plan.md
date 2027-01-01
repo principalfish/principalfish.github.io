@@ -187,16 +187,28 @@ Rejected:
    - Manual review: open the Holyrood page before it is pushed. **Remind Phil to check the credit too:** Chris Hanretty's name shows under the map on the 2021 result on the 2026 boundaries, and on no other Holyrood result. (Phil, 2026-12-29: "remind me to check the credit too once i do a manual check")
    - **Live steps,** each with its own go-ahead: **L2** back up, then import this cycle's polls, with the corrected August poll; **L3** run the daily forecasts, replacing the stored one; **L4** export into the repo, including every past Holyrood result, whose regions change with piece 7.
 
-15. Credits for the Holyrood elections
+15. Correct the 2026 results
+   - Files: `data/inputs/holyrood/holyrood-2026.json` (and `holyrood-2026-list.json` if its totals are wrong), `data/importers/results/holyrood/`, `data/docs/`; pytest; exported files at the end
+   - Asked for by Phil on 2027-01-01: "A - but curious how this happened. are we not importing these direct?" (A: fix before the credits). The 2026 file was scraped from Wikipedia's results list, whose editors mistyped five figures and left one candidate out and another without a figure. See `analysis/holyrood-sources.md`.
+   - What: make the official results the source of the 2026 constituency figures. Correct the five wrong figures; add the two missing candidates to Others (Moray's Les Durance, 106; Renfrewshire North and Cardonald's Jim Halfpenny, 610). Settle from the councils' declarations: Na h-Eileanan an Iar's Others (298 stored, 159 on parliament.scot, which leaves out Duncan MacPherson, 139, whom Wikipedia lists) and whether East Kilbride's Tim Kelly stood for Reform UK (parliament.scot says Independent). Check the 2026 regional list totals against official figures too. Record each figure's source beside the data, so a rescrape can't bring the errors back unseen.
+   - Notes: check, but don't change, the same things for 2011, 2016 and 2021: Others, list totals, and 2011's four unresolved differences. Report what is found; any change to those years is Phil's choice. A change to a winner or a seat total stops the piece and goes to Phil.
+   - Depends on: 14
+   - Acceptance: every 2026 constituency figure, Others included, matches an official source or has a recorded reason; winners and seat totals are unchanged; the forecast is rebuilt on the corrected result, and "Use current forecast" matches it seat for seat.
+   - Tests: the file against the official figures or totals for every constituency; the corrected seats by name; the importer on the corrected file, in a temporary database.
+   - Manual review: none planned. Phil sees the old and new figures, and how the forecast's seats move, before each live step.
+   - **Live steps,** each with its own go-ahead: **L5** back up, then import 2026 again; **L6** back up, then run the daily forecasts again; **L7** export Holyrood again.
+
+16. Credits for the Holyrood elections
    - Files: `electionmaps/credits.html`, `map-modes-shell.json` (`creditsUrl`), importer source notes, `data/tests/test_credits_page.py`, `data/docs/database.md`; exported files
    - Asked for by Phil on 2026-12-29: "we want credit like the 1987 has added for each", as the final piece, after PR 99 is merged and in this branch.
    - What: every Holyrood election shows a source line under the map with a "Full credits" link, and the credits page covers them: results, boundaries, the polls behind the forecast, and what was edited. Chris Hanretty's credit for the 2021 result on the 2026 boundaries stays, and joins the page.
    - Settle before it starts: whether Holyrood goes on the same credits page or its own (the builder recommends a Holyrood section on the same page, with its title and intro widened and `test_credits_page.py` updated); where the 2011, 2016, 2021 and 2026 results and the boundary shapes came from, as the input files record no source; how to credit Hanretty's repository, which states no licence.
-   - Depends on: 14, and PR 99 merged
+   - Settled by Phil on 2027-01-01: the 2011, 2016 and 2021 results came from Wikipedia, and it is credited; the 2026 map credits Boundaries Scotland and nothing more is done ("Just credit it"); Chris Hanretty is credited and not asked for permission ("Just credit him"). The credit claims no licence or permission.
+   - Depends on: 15, and PR 99 merged
    - Acceptance: every Holyrood election in the menu has a source line that agrees with the credits page, and every source is checked, not guessed.
    - Tests: the credits page against the stored notes; the link for each Holyrood election; no line for the forecast unless the page has one for it.
    - Manual review: Phil reads the credits page and the line under each map.
-   - **Live steps,** each with its own go-ahead: **L5** back up, then write the source notes; **L6** export again.
+   - **Live steps,** each with its own go-ahead: **L8** back up, then write the source notes; **L9** export again.
 
 ## Checkpoints
 - [x] 1. The 2026 page is read correctly
@@ -215,7 +227,8 @@ Rejected:
 - [x] 12. Predict 2031 matches the forecast's rule
 - [x] 13. The forecast button gives the forecast's seats
 - [x] 14. Forecast live on the branch (L2, L3, L4)
-- [ ] 15. Every Holyrood election credited (L5, L6)
+- [ ] 15. The 2026 result matches the official figures (L5, L6, L7)
+- [ ] 16. Every Holyrood election credited (L8, L9)
 
 ## Verification
 
@@ -273,3 +286,4 @@ After each piece: `./check.sh` from the repo root, `git diff --check`, and `npm 
 - Live step L3 done 2027-01-01 (Phil: "Run the forecasts"). 190 dates (26 June 2026 to 1 January 2027), none failed; election ids 107289 to 107478 with ranges replace the one 2026-08-24 run (101292). Only `elections`, `votes` and `model_uncertainty` changed. Latest: SNP 53, Labour 21, Reform 16, Greens 15, Conservatives 14, Lib Dems 10. Button and forecast page agree seat for seat; 7 list gains marked. Backup, read back before the run: `~/dbs/elections-before-l3/elections-2027-01-01-090422.db.gz`. Four result files are changed in the builder's worktree and not committed (`holyrood-prediction-uncertainty.json` is new). L4 not run.
 - Live step L4 done 2027-01-01 (Phil: "Run the export"). Wrote `map-modes.json` and the five past Holyrood result files; the database was not written and no other page's data changed. The 2011, 2016, 2021 and 2026 files differ only in the moved regions; the 2021 recast on the 2026 boundaries also carries the figures re-imported at L1b (64, 31, 21, 9, 4). Piece 14 paused for Phil's manual review, nothing committed. The review copy matches the worktree.
 - Piece 14 committed as `9090ca7b` and pushed, then master (`a87d51cf`, the US Senate year fix) merged as `5e3165c8` (2027-01-01, Phil: "Pages fine, do both"). The Gains over-marking on past results and the date parser's both-years gap are left for later.
+- 2027-01-01: correcting the 2026 results became piece 15 and credits piece 16; the live steps of the credits are now L8 and L9. Earlier notes use the old numbers.

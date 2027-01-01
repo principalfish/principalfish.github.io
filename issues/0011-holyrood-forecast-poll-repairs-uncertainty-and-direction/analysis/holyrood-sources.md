@@ -28,6 +28,8 @@ The 366-of-371 comparison leaves Others out. 70 of 73 constituencies agree; thes
 
 parliament.scot also calls East Kilbride's Tim Kelly (5,683) an Independent; stored as Reform UK. Not settled, needs the council's declaration.
 
+How it happened (planner's check, 2027-01-01): the scraper read Wikipedia's results list, which printed the same wrong figures that day. Two are swapped digits (13,821 as 13,281; 8,382 as 8,832), and Wikipedia's own pages for those two seats are right. It leaves Les Durance out, names Jim Halfpenny without a figure, and lists a second Na h-Eileanan an Iar candidate, Duncan MacPherson (139), whom parliament.scot leaves out: 159 + 139 = the 298 stored.
+
 ## Results
 
 | Election | Recorded | Confirmed | Not recorded |

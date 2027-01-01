@@ -56,6 +56,10 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **L3, the daily forecasts from 26 June 2026 to 1 January 2027, may run.** (Phil, 2027-01-01: "Run the forecasts") L4 still needs its own go-ahead.
 - **L4, turning the forecast on and exporting Holyrood into the worktree, may run.** (Phil, 2027-01-01: "Run the export") Nothing is committed until Phil has reviewed the pages.
 - **Piece 14 is approved after the manual review, and master is merged in after it.** (Phil, 2027-01-01: "Pages fine, do both") The Gains filter's fault on past Holyrood results is fixed later, apart from this branch; it is in `todo.md`. The five US Senate tests are no longer ignored once master is in.
+- **The wrong 2026 figures are corrected before the credits, as their own piece.** (Phil, 2027-01-01: "A - but curious how this happened. are we not importing these direct?") The plan is now 16 pieces: 15 this one, 16 credits. Each live step needs its own go-ahead.
+- **The 2011, 2016 and 2021 Holyrood results came from Wikipedia.** (Phil, 2027-01-01, asked where they came from: "Wikipedia")
+- **The 2026 map: credit Boundaries Scotland and do nothing more.** (Phil, 2027-01-01: "Just credit it") Phil was told its terms allow free use only for personal use or within an organisation.
+- **Chris Hanretty's estimates: credit, without asking for permission.** (Phil, 2027-01-01: "Just credit him") Phil was told no licence is stated.
 
 ## Open
 None.

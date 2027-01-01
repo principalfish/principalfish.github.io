@@ -6,10 +6,10 @@ nothing standing, and uncommitted in `.claude/worktrees/show-real-majority-where
 Builder: `local_b3dd5a95-f44d-4aa0-9bfe-4c6b97433c86`.
 
 ## The pending decision (exact)
-Phil has the piece 3 review briefing: approve the diff for commit and push.
+None. Phil approved piece 3's diff ("Approve piece 3"); the builder is committing and pushing it.
 
 ## What the next session does
-Relay Phil's words to the builder. After the commit: report it with its cost, tick the GitHub checklist, then brief
+Once the builder reports the commit: check it on origin, report it with its cost, tick the GitHub checklist, then brief
 piece 4, whose export into the repo is a live step with its own go-ahead and which has the manual review.
 
 ## Don't

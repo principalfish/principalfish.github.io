@@ -19,6 +19,7 @@
 - Piece 2 may start: "go ahead" (2027-01-01)
 - Piece 2's diff: "Approve with test fix" (`m: 240` in `dom-uncalled.test.js`), after being told the predict page keeps the combined-Others majority (2027-01-01)
 - Piece 3 may start, and its zero row appears in filtered views too: "Start, all views" (2027-01-01)
+- Piece 3's diff: "Approve piece 3", after being told that party and Gains filters also add loss rows, some for parties that did stand (Holyrood 2026 under Reform) (2027-01-01)
 
 ## Open
 

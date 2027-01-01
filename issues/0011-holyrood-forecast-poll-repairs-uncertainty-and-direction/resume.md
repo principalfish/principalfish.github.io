@@ -25,7 +25,7 @@ All sixteen pieces are committed and pushed (last `f80156b5`), live steps L1 to 
 - 2026-12-30 — Choropleth legend beside the region key, and starting piece 12 → "loks good approve continue" (this piece only; no live steps)
 
 ## The pending decision (exact)
-None. Waiting for Phil to run `/publish`.
+Approve the final PR description in `pr.md` (asked 2027-01-01, `/publish`'s strict pause). On approval: `gh pr edit 98`, set state=ready, log it, update issue.md's status line and GitHub issue 97, cut this file down.
 
 ## Next
 1. `planner.py cost <slug> --save`, then `/publish`. Phil merges.

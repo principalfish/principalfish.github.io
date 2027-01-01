@@ -3,7 +3,7 @@
   "slug": "show-real-majorities-in-us-races-where-candidates-share-a-party-key",
   "title": "Show real majorities in US races where candidates share a party key",
   "mode": "bug",
-  "state": "investigating",
+  "state": "planned",
   "branch": "show-real-majorities-in-us-races-where-candidates-share-a-party-key",
   "base": "master",
   "gh_issue": 101,

@@ -152,3 +152,4 @@
 - 2027-01-01 09:02 · show-real-majority-where-others-comes-second (0012) · investigating → planned
 - 2027-01-01 09:02 · show-real-majority-where-others-comes-second (0012) · build_model = claude-opus-5-6
 - 2027-01-01 09:41 · show-real-majorities-in-us-races-where-candidates-share-a-party-key (0013) · GitHub issue #101
+- 2027-01-01 09:41 · show-real-majorities-in-us-races-where-candidates-share-a-party-key (0013) · investigating → planned

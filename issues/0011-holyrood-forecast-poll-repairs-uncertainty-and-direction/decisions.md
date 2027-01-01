@@ -62,6 +62,7 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **Chris Hanretty's estimates: credit, without asking for permission.** (Phil, 2027-01-01: "Just credit him") Phil was told no licence is stated.
 - **L5, importing the corrected 2026 results, may run.** (Phil, 2027-01-01: "Run the import") With it, as Phil was told: the four wording points are fixed, and Mid Scotland and Fife's list Others stays at 10,508, recorded as unofficial. L6 and L7 still need their own go-ahead.
 - **L6, rerunning the daily forecasts on the corrected 2026 result, may run.** (Phil, 2027-01-01: "Rerun the forecasts") L7 still needs its own go-ahead.
+- **L7, exporting Holyrood with the corrected 2026 result, may run.** (Phil, 2027-01-01: "Run the export") Writes only the branch's site files. Committing piece 15 is a separate approval.
 
 ## Open
 None.

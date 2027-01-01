@@ -25,7 +25,7 @@ Pieces 1 to 11 are committed and pushed (last `eb7c3965`), and master with the 1
 - 2026-12-30 — Choropleth legend beside the region key, and starting piece 12 → "loks good approve continue" (this piece only; no live steps)
 
 ## The pending decision (exact)
-Piece 16 (credits) is built, checked and rehearsed, uncommitted. Waiting on Phil: reading the credits page and the line under each map (review copy on port 8765), then L8 (write the source notes) and L9 (export), each its own go-ahead. Commit after L9, with the exported manifest.
+Piece 16 (credits) is built and reviewed, uncommitted in the builder's worktree. The planner read the diff and checked that the review copy on port 8765 matches it. Waiting for Phil to read the line under each map and `electionmaps/credits.html#holyrood`, then to say whether L8 may run: back up to `~/dbs/elections-before-l8`, then the importer with `--notes-only --include-remapped`, which writes five source notes and no votes. L9 (export; only `map-modes.json` should change) and the commit each follow on their own go-ahead. Two tests of the committed `map-modes.json` fail until L9, as expected.
 
 ## Next
 Piece 15 (correct the 2026 results), then 16 (credits, on PR 99's credits page). PR 99 is merged and in this branch.

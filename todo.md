@@ -67,6 +67,18 @@ Found 2026-12-29 in issue 0011's piece 8 and older than it: a forecast run on th
 boundaries would replace the poll tracker's history. No ordinary run does that. (The
 prediction page's two faults that were listed here are now in issue 0011's piece 12.)
 
+## Holyrood: two small faults to fix after issue 0011 merges
+
+Found 2027-01-01 in issue 0011. Phil chose to leave both until after it.
+
+- **Gains on past results.** The Gains filter also marks list seats where only the order of
+  a region's seats changed: 2026 marks 41 against 24 real gains, 2021 7 against 5, 2016 40
+  against 18. The forecast and Predict 2031 are right.
+- **Poll dates across New Year.** The Wikipedia importer, shared with Westminster, reads
+  "28 Dec 2026 – 3 Jan 2027" as 28 December only, and skips a date with no year without a
+  warning. No Holyrood poll was written either way on 2027-01-01, but check every dry run's dates
+  until it is fixed.
+
 ## US forecasts: uncertainty and direction
 
 GitHub issue 96.

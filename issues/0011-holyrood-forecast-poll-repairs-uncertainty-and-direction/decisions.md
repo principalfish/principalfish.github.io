@@ -55,6 +55,7 @@ Evidence: `analysis/first-findings.md`, `analysis/trial-of-issue-92.md`.
 - **The five US Senate tests that broke at New Year are fixed elsewhere, and ignored here for now.** (Phil, 2027-01-01: "tell the orchestrator to do it and ignore these tests for now") They are `TestSenateSpecialsEndToEnd` in `data/tests/test_us_model.py`. Any other failing test still counts.
 - **L3, the daily forecasts from 26 June 2026 to 1 January 2027, may run.** (Phil, 2027-01-01: "Run the forecasts") L4 still needs its own go-ahead.
 - **L4, turning the forecast on and exporting Holyrood into the worktree, may run.** (Phil, 2027-01-01: "Run the export") Nothing is committed until Phil has reviewed the pages.
+- **Piece 14 is approved after the manual review, and master is merged in after it.** (Phil, 2027-01-01: "Pages fine, do both") The Gains filter's fault on past Holyrood results is fixed later, apart from this branch; it is in `todo.md`. The five US Senate tests are no longer ignored once master is in.
 
 ## Open
 None.

@@ -25,7 +25,7 @@ Pieces 1 to 11 are committed and pushed (last `eb7c3965`), and master with the 1
 - 2026-12-30 — Choropleth legend beside the region key, and starting piece 12 → "loks good approve continue" (this piece only; no live steps)
 
 ## The pending decision (exact)
-L5 and L6 are done (2027-01-01). Waiting on Phil: the go-ahead for L7 (export Holyrood). Piece 15 is not committed: commit after L7, with the exported and forecast files.
+L5 and L6 are done (2027-01-01) and checked by the planner against the backups in `~/dbs/elections-before-l5/` and `~/dbs/elections-before-l6/`: 190 daily forecasts replaced, nothing else changed, every predicted winner the same. Piece 15 is uncommitted in the builder's worktree. Phil to say whether to run L7, the Holyrood export (writes only files in the worktree, no database write; `holyrood-general-2026.json` should be the only one that changes). The commit comes after it, on its own approval. Before piece 16 (credits), put its remaining defaults to Phil: a Holyrood section on the existing page, linking Wikipedia's two polling pages, a source line under the forecast, Westminster's wording for each election's line, and the attribution years.
 
 ## Next
 Piece 15 (correct the 2026 results), then 16 (credits, on PR 99's credits page). PR 99 is merged and in this branch.

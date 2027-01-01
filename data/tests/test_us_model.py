@@ -2812,7 +2812,7 @@ class TestSenateSpecialElections:
             lambda payload: payload["mapModes"]["23"].pop("senateSpecialElections"),
         )
 
-        assert senate_special_elections(path) == ()
+        assert senate_special_elections(path, current_year=2026) == ()
 
     def test_a_missing_next_election_year_means_no_specials(
         self, tmp_path: Path
@@ -2851,7 +2851,8 @@ class TestSenateSpecialElections:
 
         assert (
             senate_special_elections(
-                _edit_shell(_shell_2026_cycle(tmp_path), next_cycle)
+                _edit_shell(_shell_2026_cycle(tmp_path), next_cycle),
+                current_year=2026,
             )
             == ()
         )
@@ -2875,6 +2876,32 @@ class TestSenateSpecialElections:
             special.seat
             for special in senate_special_elections(path, current_year=2024)
         ] == ["Florida", "Ohio"]
+
+    @pytest.mark.parametrize(
+        ("year", "seats"), [(2026, ["Florida", "Ohio"]), (2027, [])]
+    )
+    def test_the_cycle_is_judged_against_todays_year_by_default(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        year: int,
+        seats: list[str],
+    ) -> None:
+        # The runner passes no year, so this default decides its field.
+        from models.us import run_us_senate_model
+
+        class FakeDate:
+            @staticmethod
+            def today() -> date:
+                return date(year, 1, 1)
+
+        monkeypatch.setattr(run_us_senate_model, "date", FakeDate)
+
+        specials = run_us_senate_model.senate_special_elections(
+            _shell_2026_cycle(tmp_path)
+        )
+
+        assert [special.seat for special in specials] == seats
 
     def test_the_model_and_the_export_agree_on_one_shell(self, tmp_path: Path) -> None:
         # One rule, two readers: the runner's own filter and the export's, over
@@ -3686,7 +3713,8 @@ class TestSenateSpecialsEndToEnd:
                 shell,
                 lambda payload: payload["mapModes"]["23"].pop("senateSpecialElections"),
             )
-        specials = senate_special_elections(shell)
+        # The runner judges a cycle against today's year; this world is mid-2026.
+        specials = senate_special_elections(shell, current_year=2026)
         spec = UsModelSpec(
             map_name=SENATE_MAP,
             baseline_election_name="2020 US Senate Election",

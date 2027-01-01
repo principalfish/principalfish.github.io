@@ -1,0 +1,14 @@
+{
+  "id": 12,
+  "slug": "show-real-majority-where-others-comes-second",
+  "title": "Show the real majority where Others comes second",
+  "mode": "bug",
+  "state": "investigating",
+  "branch": "show-real-majority-where-others-comes-second",
+  "base": "master",
+  "gh_issue": null,
+  "build_model": null,
+  "created": "2027-01-01 08:52",
+  "updated": "2027-01-01 08:52",
+  "done": null
+}

@@ -146,3 +146,4 @@
 - 2026-12-30 11:13 · show-uk-general-elections-back-to-1987-on-the-map (0010) · session local_23c4e180-a9cf-4619-ab2d-c556354fbdf7 removed
 - 2026-12-30 11:13 · show-uk-general-elections-back-to-1987-on-the-map (0010) · cleanup: removed worktree /home/philiph/workspace/principalfish.github.io/.claude/worktrees/show-uk-general-elections-back-to-1987-on-the-map-e43f27, branch claude/show-uk-general-elections-back-to-1987-on-the-map-e43f27
 - 2026-12-30 11:15 · show-uk-general-elections-back-to-1987-on-the-map (0010) · Display faults written up as GitHub issue 100; builder session, worktree and local branch removed
+- 2027-01-01 08:52 · show-real-majority-where-others-comes-second (0012) · created (bug): Show the real majority where Others comes second

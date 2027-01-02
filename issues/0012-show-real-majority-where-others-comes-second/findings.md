@@ -32,3 +32,16 @@
 
 | Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
 |-|-|-|-|-|-|-|-|
+
+## review 01 · 2027-01-02
+
+| Phase | Check | Severity | Kind | Verdict | Outcome | Where | Finding |
+|-|-|-|-|-|-|-|-|
+| round | common-mistakes | low | test | verified | open | `data/tests/test_runner_up.py:213` | Parametrized over the importer's `ELECTION_SPECS`, so a removed spec silently drops that year |
+| round | coverage | low | test | verified | open | `data/export/export_elections.py:1648` | A general election the importer does not know is untested |
+| round | docs | low | docs | verified | open | `data/README.md:24` | `inputs/` is said to be read only by the importers; the export reads it too |
+| round | common-mistakes | low | cleanup | verified | open | `data/tests/runner_up_seats.py:9` | A mutable table shared by two test modules |
+| round | coverage | low | cleanup | verified | open | `data/tests/test_runner_up.py:93` | Ten redundant tests in three files, about 81 lines |
+| round | coverage | low | cleanup | dropped | - | `data/tests/test_export_manifest.py:1199` | Missing-source test called redundant — dropped: the only test of the check in single-election mode |
+| round | coverage | low | cleanup | dropped | - | `electionmapslogic/tests/vote-totals-view.test.js:553` | Own-region test called redundant — dropped: the only table-level region check on a same-map comparison |
+| round | coverage | low | cleanup | dropped | - | `electionmapslogic/tests/vote-totals-view.test.js:578` | Still-to-be-called test called redundant — dropped: the only test that an uncalled comparison seat is not kept |

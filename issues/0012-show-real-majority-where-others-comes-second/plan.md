@@ -150,7 +150,6 @@ pages without a browser, see the engine README.
 - Piece 4 committed as 7261adab, after Phil's manual review: "Tried it, approved".
 - All pieces done. Changed-lines coverage of the branch against origin/master: 98% (79 lines, 1
   uncovered: `data/export/export_elections.py:1648`, a general election the importer does not know).
-  Reason offered, not yet accepted by a coverage check: it hands on the same empty mapping as the
-  by-election path, which is tested, and every real Westminster export runs it for "2019 Election
-  (changed boundaries)", which gains no keys.
+  The reason first offered for leaving it was wrong and review 01 rejected it: a full export drops the
+  2019 changed-boundaries election before that line, so no full export runs it.
 - The coverage script runs pytest serially: 17.5 minutes, not the 2 to 3 that `project.md` says.

@@ -153,3 +153,6 @@ pages without a browser, see the engine README.
   The reason first offered for leaving it was wrong and review 01 rejected it: a full export drops the
   2019 changed-boundaries election before that line, so no full export runs it.
 - The coverage script runs pytest serially: 17.5 minutes, not the 2 to 3 that `project.md` says.
+- Review 01 fixes made (2027-01-02), awaiting Phil's approval: `:1648` is now run by a new test in
+  `test_runner_up.py` (9036 pytest, 1899 Vitest, 3 skipped). The full coverage run was not repeated.
+  The re-check left three low findings open, in `findings.md`.

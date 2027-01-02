@@ -6,8 +6,8 @@ Review 01 (whole branch, 2027-01-02, on 7261adab) has run: five checks and the v
 Builder: `local_b3dd5a95-f44d-4aa0-9bfe-4c6b97433c86`, kept for the review's fixes.
 
 ## In progress
-Phil chose "Fix all of them" (2027-01-02). The five findings are in `reviews/01-2027-01-02.md`, handed to the builder,
-which fixes them, runs the light re-check and pauses for Phil's review through this chat. Nothing is committed yet.
+The review 01 fixes are made in the builder's worktree and uncommitted; the checks pass. The light re-check left three
+low findings open (`findings.md`). The builder is paused for Phil's review through this chat.
 
 ## What the next session does
 Relay the builder's review request to Phil, and their answer back quoted. Once committed: update `reviews/01`, `review.md`,

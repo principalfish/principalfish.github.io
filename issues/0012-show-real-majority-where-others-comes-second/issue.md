@@ -102,7 +102,7 @@ The table is built only from parties with a row in the election shown (`summary.
 
 ## Plan
 
-_2027-01-01 · 4 of 4 pieces done · now: all done, in review_
+_2027-01-02 · 4 of 4 pieces done · now: reviewed, ready to publish_
 
 - [x] **1/4 Export the real majority and runner-up** · 0bca2c0b
   The export works out the real runner-up where "Others" is second, and drops it when a by-election replaces the result.
@@ -112,3 +112,4 @@ _2027-01-01 · 4 of 4 pieces done · now: all done, in review_
   The vote totals table gets a row for each party that won seats last time and has none now.
 - [x] **4/4 Re-export the Westminster results** · 7261adab
   The corrected figures reach the site's files, with a test that checks all 34 seats.
+- [x] **Review fixes (round 1)** · 5859e31f

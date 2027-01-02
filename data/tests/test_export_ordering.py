@@ -40,7 +40,14 @@ def _prepare_page(tmp_path: Path, map_ids: list[int]) -> Path:
     output_root = tmp_path / "page" / "data"
     for map_id in map_ids:
         _write_json(output_root / "maps" / f"map-{map_id}.topo.json", {})
-    for filename in ("650map.json", "650map_new.json", "2019election_new.json"):
+    for filename in (
+        "650map.json",
+        "650map_new.json",
+        "2017election.json",
+        "2019election.json",
+        "2019election_new.json",
+        "2024election.json",
+    ):
         _write_json(tmp_path / filename, {})
     return output_root
 

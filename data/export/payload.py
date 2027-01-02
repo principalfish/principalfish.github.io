@@ -13,6 +13,7 @@ from export.naming import (
     normalize_region_name,
     normalize_vote_total_value,
 )
+from export.runner_up import runner_up_fields
 from models.support.public_uncertainty import SeatBand
 
 OTHERS_PARTY_ID: int = 0
@@ -114,6 +115,7 @@ def build_result_payload(
     ev_by_unit: dict[str, int] | None = None,
     seat_uncertainty: Mapping[int, Mapping[int, SeatBand]] | None = None,
     statuses: Mapping[int, SeatStatus] | None = None,
+    source_majorities: Mapping[str, int] | None = None,
 ) -> dict[str, Any]:
     """Build a ``pf-results-v4`` result payload for a single election.
 
@@ -151,14 +153,20 @@ def build_result_payload(
             its leader; elected flags are ignored for it. When it has no leader
             (no positive votes, or the top two parties tied), ``w`` is omitted:
             nobody is ahead, and the front end must not show a winner.
+        source_majorities: Optional ``{seat_name: majority}`` from the election's
+            source file. When given, a called seat where Others is second gains ``m``
+            and ``ru`` if the real runner-up is known and had fewer votes than that
+            total (see :func:`export.runner_up.runner_up_fields`). Pass an empty mapping to
+            work it out from the candidates' own vote rows alone; ``None`` never adds
+            them.
 
     Returns:
         Dict with ``{"schema": "pf-results-v4", "seats": [...]}`` where
         each seat entry has keys ``n`` (name), ``r`` (region ID), ``w``
         (winner party ID), and ``p`` (list of ``[party_id, vote_total]``
         rows, optionally with a candidate name, sorted descending by votes,
-        zero-total parties excluded), plus the optional ``ev`` and status
-        fields. ``w`` is absent only for an uncalled seat with no leader. Seats
+        zero-total parties excluded), plus the optional ``m``, ``ru``, ``ev``
+        and status fields. ``w`` is absent only for an uncalled seat with no leader. Seats
         with no votes at all are omitted.
     """
     votes_by_seat: dict[int, list[Vote]] = defaultdict(list)
@@ -224,6 +232,23 @@ def build_result_payload(
         if shown_winner is not None:
             seat_entry["w"] = shown_winner
         seat_entry["p"] = compact_party_rows
+        if source_majorities is not None and (status is None or status.called):
+            seat_entry.update(
+                runner_up_fields(
+                    f"{seat.seat_name} ({election_year})"
+                    if election_year
+                    else seat.seat_name,
+                    shown_winner,
+                    compact_party_rows,
+                    [
+                        float(vote.vote_total or 0)
+                        for vote in seat_votes
+                        if party_id_for_vote(vote) == OTHERS_PARTY_ID
+                    ],
+                    OTHERS_PARTY_ID,
+                    source_majorities.get(seat.seat_name),
+                )
+            )
         # Electoral-vote weight for presidential seats; omitted elsewhere so the field
         # only appears where a tally needs it.
         # Presidential callers supply validated database allocation weights;

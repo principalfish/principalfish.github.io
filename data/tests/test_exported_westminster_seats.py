@@ -9,7 +9,10 @@ from typing import Any
 
 import pytest
 
-DATA_DIR = Path(__file__).resolve().parents[2] / "electionmaps" / "data"
+from tests.runner_up_seats import RUNNERS_UP
+
+REPO = Path(__file__).resolve().parents[2]
+DATA_DIR = REPO / "electionmaps" / "data"
 INPUTS = Path(__file__).resolve().parents[1] / "inputs" / "westminster"
 
 
@@ -162,3 +165,38 @@ def test_the_votes_and_winners_are_the_inputs(year: int) -> None:
     # One vote out in one seat is enough to fail.
     results["seats"][0]["p"][-1][1] += 1
     assert _exported_results(results) != expected
+
+
+def _runners_up(results: Any) -> dict[str, tuple[int | None, str | None]]:
+    """Each seat with a majority or a runner-up of its own: both, by seat name.
+
+    One without the other comes back with None in its place.
+    """
+    if not isinstance(results, dict):
+        return {}  # a trends file, which has no seats
+    keys = {party["id"]: party["key"] for party in MANIFEST["parties"]}
+    return {
+        seat["n"]: (seat.get("m"), keys.get(seat.get("ru")))
+        for seat in [*results.get("seats", []), *results.get("specials", [])]
+        if "m" in seat or "ru" in seat
+    }
+
+
+def test_only_the_known_seats_have_their_own_majority_and_runner_up() -> None:
+    found = {
+        path.name: seats
+        for page in ("electionmaps", "uselectionmaps")
+        for path in sorted((REPO / page / "data" / "results").glob("*.json"))
+        if (seats := _runners_up(json.loads(path.read_text(encoding="utf-8"))))
+    }
+    # A by-election with no Others in second place has replaced Holborn's 2024 result.
+    current = {
+        name: runner_up
+        for name, runner_up in RUNNERS_UP[2024].items()
+        if name != "Holborn and St Pancras"
+    }
+    assert len(current) == 16
+    assert found == {
+        **{f"uk-general-{year}.json": seats for year, seats in RUNNERS_UP.items()},
+        "current-parliament.json": current,
+    }

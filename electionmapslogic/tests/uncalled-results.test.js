@@ -61,7 +61,12 @@ describe("Seat status fields: parsing", () => {
     expect(seat.round).toBeNull();
     expect(seat.senateClass).toBeNull();
     expect(seat.fillKind()).toBe("called");
-    expect(seat.statusNotes()).toEqual({ uncalledTag: "", samePartyNote: "", roundNote: "" });
+    expect(seat.statusNotes()).toEqual({
+      uncalledTag: "",
+      samePartyNote: "",
+      roundNote: "",
+      runnerUpNote: "",
+    });
   });
 
   it("only c === false marks a seat uncalled", () => {

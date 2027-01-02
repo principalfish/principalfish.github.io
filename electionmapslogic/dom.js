@@ -700,6 +700,10 @@ function sortPartyRows(rows) {
  * normal render path need no arguments. Predict mode passes explicit summaries (projectedSummary /
  * baselineSummary) which differ from the filtered state values.
  *
+ * A party that won seats in the comparison and has no row in `summary` (it did not stand again, or a
+ * prediction leaves it no votes) gets a row with no seats and no votes, so that its losses show and
+ * the seat changes add up. One that won no seats there gets none.
+ *
  * Hidden parties (e.g. Alba on the Holyrood map) are read from state.mapConfig.hiddenVoteTotalsParties.
  *
  * @param {{parties: Array<object>, totalVotes: number}} [summary] - Summary to render; defaults to state.filteredSeatsSummary.
@@ -762,7 +766,11 @@ export function renderVoteTotals(
 
   const basis = deltaBasis ?? summary;
   const basisByParty = new Map(basis.parties.map((basisRow) => [basisRow.party, basisRow]));
-  const rows = summary.parties.map((partyRow) => {
+  const listedParties = new Set(summary.parties.map((partyRow) => partyRow.party));
+  const goneParties = [...comparisonByParty]
+    .filter(([party, { seats }]) => seats > 0 && !listedParties.has(party))
+    .map(([party]) => ({ party, seats: 0, votes: 0 }));
+  const rows = [...summary.parties, ...goneParties].map((partyRow) => {
     const votePct = summary.totalVotes > 0 ? (partyRow.votes / summary.totalVotes) * 100 : 0;
     const comparison = comparisonByParty.get(partyRow.party) || { seats: 0, votePct: 0 };
     const basisRow = basisByParty.get(partyRow.party) || { seats: 0, votes: 0 };
@@ -1608,7 +1616,7 @@ function popupDeltaBasis(seat, comparisonSeat) {
 /**
  * Builds the extra seat-popup block for a state's same-day special Senate election: a title
  * naming the Senate class, a status line (UNCALLED tag with the counted share, the winner or
- * current leader, and the same-party / decisive-round notes) and the special's vote-share
+ * current leader, and the same-party / decisive-round / runner-up notes) and the special's vote-share
  * rows. Candidate names and party labels come from external data, so every text node is set
  * through textContent or the escaping row builder.
  * @param {Seat} special - The special-election seat (see ElectionData.specials).
@@ -1642,6 +1650,7 @@ function buildSpecialPopupBlock(special) {
   }
   addMeta(notes.samePartyNote, "maps-popup-status-note");
   addMeta(notes.roundNote, "maps-popup-status-note");
+  addMeta(notes.runnerUpNote, "maps-popup-status-note");
   // A special's deltas and FROM tag are measured against its own previous result (`pv`). The
   // payload does not carry that election's year, so the popup shows them without a "vs year" label.
   const gainFrom = special.gainFromParty(special.previous?.winner ?? null);
@@ -1763,6 +1772,7 @@ export function renderSeatPopup(seatName) {
     ${showCounts ? `<span class="maps-popup-meta-item">Turnout: ${formatInt(seat.turnout)}</span>` : ""}
     ${statusNotes.samePartyNote ? `<span class="maps-popup-meta-item maps-popup-status-note">${escapeHtml(statusNotes.samePartyNote)}</span>` : ""}
     ${statusNotes.roundNote ? `<span class="maps-popup-meta-item maps-popup-status-note">${escapeHtml(statusNotes.roundNote)}</span>` : ""}
+    ${statusNotes.runnerUpNote ? `<span class="maps-popup-meta-item maps-popup-status-note">${escapeHtml(statusNotes.runnerUpNote)}</span>` : ""}
   `;
 
   // Build vote-share rows with comparison deltas. deltaBasis.deltaFor returns null when

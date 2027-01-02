@@ -244,6 +244,7 @@ def world(
     (legacy / "2019election_new.json").write_text(
         json.dumps(LEGACY_2019), encoding="utf-8"
     )
+    (legacy / "2024election.json").write_text("{}", encoding="utf-8")
 
     monkeypatch.setattr(export_elections, "Database", lambda: db)
     monkeypatch.setattr(

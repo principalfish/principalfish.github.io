@@ -149,7 +149,8 @@ export function buildBaselineShares(seats, modelledPartyKeys, aggregateConfig = 
 /**
  * Copies a baseline seat into the projection unswung. Used wherever a projection starts from,
  * or falls back to, the baseline as published (no swing to apply, or a seat that cannot be
- * swung). See {@link projectedStatus} for how a still-uncalled baseline seat is treated.
+ * swung). See {@link projectedStatus} for how a still-uncalled baseline seat is treated. What
+ * describes the baseline's individual candidates (names, rows, the real runner-up) is dropped.
  * @param {Seat} baseSeat
  * @param {object} [overrides] - Fields to replace on the copy.
  * @returns {Seat}
@@ -161,6 +162,7 @@ export function cloneBaselineSeat(baseSeat, overrides = {}) {
     ...overrides,
     candidates: {},
     candidateRows: null,
+    runnerUp: null,
   });
 }
 

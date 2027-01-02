@@ -159,6 +159,7 @@ function totals() {
     party: cells[0].textContent,
     seats: Number(cells[1].textContent),
     seatsChange: change(cells[2]),
+    votes: Number(cells[3].textContent.replaceAll(",", "")),
     shareChange: change(cells[5]),
   }));
 }
@@ -264,18 +265,42 @@ describe.each([
 });
 
 describe.each([
-  // unlisted: a known limit of the page. A party that won seats last time but has no votes now
-  // gets no row, so its loss isn't shown.
-  { year: 2010, previous: 2005, unlisted: ["Health Concern", "Respect"] },
-  { year: 2005, previous: 2001, unlisted: [] },
-  { year: 1997, previous: 1992, unlisted: ["Ulster Popular Unionist Party"] },
-])("$year compared with $previous, on another map", ({ year, previous, unlisted }) => {
+  // gone: each party that won seats last time and did not stand again, with the region it held.
+  {
+    year: 2010,
+    previous: 2005,
+    gone: { "Health Concern": "westmidlands", Respect: "london" },
+  },
+  { year: 2005, previous: 2001, gone: {} },
+  { year: 1997, previous: 1992, gone: { "Ulster Popular Unionist Party": "northernireland" } },
+])("$year compared with $previous, on another map", ({ year, previous, gone }) => {
   beforeAll(() => openElection(year), 60_000);
 
-  it("has a row for each of last time's winners, apart from the known gaps", () => {
-    const listed = new Set(totals().map(({ party }) => party));
-    const missing = Object.keys(PUBLISHED_SEATS[previous]).filter((party) => !listed.has(party));
-    expect(missing.sort()).toEqual(unlisted);
+  it("has a row for each of last time's winners", () => {
+    const listed = totals().map(({ party }) => party);
+    expect(listed).toEqual(expect.arrayContaining(Object.keys(PUBLISHED_SEATS[previous])));
+    expect(new Set(listed).size).toBe(listed.length);
+  });
+
+  it("shows the seat lost by each party that did not stand again, in its region only", () => {
+    const lost = () =>
+      totals()
+        .filter(({ votes }) => votes === 0)
+        .map(({ party, seats, seatsChange, shareChange }) => {
+          expect(shareChange).toBeLessThan(0);
+          return [party, seats, seatsChange];
+        })
+        .sort();
+    const losses = (parties) => parties.sort().map((party) => [party, 0, -1]);
+    expect(lost()).toEqual(losses(Object.keys(gone)));
+    const regions = [...$("mapsFilterRegion").options].map(({ value }) => value);
+    expect(regions).toEqual(expect.arrayContaining(Object.values(gone)));
+    for (const region of regions.filter((value) => value !== "all")) {
+      choose("mapsFilterRegion", region);
+      const here = Object.keys(gone).filter((party) => gone[party] === region);
+      expect([region, lost()]).toEqual([region, losses(here)]);
+    }
+    choose("mapsFilterRegion", "all");
   });
 
   it("shows the change in each listed party's total", () => {

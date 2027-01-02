@@ -6,9 +6,7 @@ Review 01 (whole branch, 2027-01-02, on 7261adab) has run: five checks and the v
 Builder: `local_b3dd5a95-f44d-4aa0-9bfe-4c6b97433c86`, kept for the review's fixes.
 
 ## In progress
-Phil approved the review 01 fixes: "Approve, fix A and B" (2027-01-02). A is the `data/docs/export.md:183` phrase, B ties
-the literal years to `ELECTION_SPECS`; C (the untested `next_id` guard) is accepted as it is. The builder adds A and B,
-reruns the checks, then commits and pushes everything as one commit.
+Nothing. The review 01 fixes are committed as 5859e31f and pushed to PR 103.
 
 ## What the next session does
 Check the builder's commit and CI. Then: update `reviews/01`, `review.md`,

@@ -153,6 +153,8 @@ pages without a browser, see the engine README.
   The reason first offered for leaving it was wrong and review 01 rejected it: a full export drops the
   2019 changed-boundaries election before that line, so no full export runs it.
 - The coverage script runs pytest serially: 17.5 minutes, not the 2 to 3 that `project.md` says.
-- Review 01 fixes made (2027-01-02), awaiting Phil's approval: `:1648` is now run by a new test in
-  `test_runner_up.py` (9036 pytest, 1899 Vitest, 3 skipped). The full coverage run was not repeated.
-  The re-check left three low findings open, in `findings.md`.
+- Review 01 fixes committed as 5859e31f on the words "Approve, fix A and B" (9037 pytest, 1899
+  Vitest, 3 skipped). `:1648` is now run by a test; the full coverage run was not repeated.
+- Accepted (re-check, low): no test pins the `next_id is not None` guard in `runner_up.py`. Only a
+  wrong published figure in a two-candidate seat would reach it. Left as is on the planner's advice;
+  Phil chose A and B only.

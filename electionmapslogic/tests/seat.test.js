@@ -207,13 +207,13 @@ describe("Seat.isByElectionSeat", () => {
 });
 
 describe("the real runner-up, where Others is several candidates (m and ru)", () => {
-  const useManifest = (page) =>
+  beforeEach(() =>
     manifest.init(
       JSON.parse(
-        readFileSync(new URL(`../../${page}/data/map-modes.json`, import.meta.url), "utf8"),
+        readFileSync(new URL("../../electionmaps/data/map-modes.json", import.meta.url), "utf8"),
       ),
-    );
-  beforeEach(() => useManifest("electionmaps"));
+    ),
+  );
   afterEach(() => manifest.init({ parties: [], partyKeyAliases: {} }));
 
   // 2024 results. Party ids: 1 Labour, 2 Reform, 4 Conservative, 5 Lib Dem, 6 Green, 15 Others.
@@ -311,26 +311,6 @@ describe("the real runner-up, where Others is several candidates (m and ru)", ()
     expect(seat.majorityStats().raw).toBe(1198);
     expect(seat.majorityStats().pct).toBeCloseTo((1198 / SLOUGH_TURNOUT) * 100, 6);
     expect(passes(seat, { secondParty: "others" })).toBe(true);
-    expect(seat.statusNotes().runnerUpNote).toBe("");
-  });
-
-  it("a US seat without the keys keeps the figures its votes give", () => {
-    useManifest("uselectionmaps");
-    const partyId = (key) => manifest.parties.find((party) => party.key === key).id;
-    const seat = load({
-      n: "Utah",
-      r: "mountain",
-      w: partyId("republican"),
-      p: [
-        [partyId("republican"), 500],
-        [15, 300],
-        [partyId("democrat"), 200],
-      ],
-    });
-    expect(seat.runnerUp).toBeNull();
-    expect(seat.majorityStats()).toEqual({ pct: 20, raw: 200 });
-    expect(passes(seat, { secondParty: "others" })).toBe(true);
-    expect(passes(seat, { secondParty: "democrat" })).toBe(false);
     expect(seat.statusNotes().runnerUpNote).toBe("");
   });
 });

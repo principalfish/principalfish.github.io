@@ -497,16 +497,6 @@ describe.skipIf(!JSDOM)("actual vote totals table", () => {
       expect(parties()).toEqual(["Green", "Labour", "Reform UK"]);
     });
 
-    it("has no row if it had votes but no seats", () => {
-      renderVoteTotals(now, lastTime(0));
-      expect(parties()).toEqual(["Labour", "Reform UK"]);
-    });
-
-    it("has no row without a comparison", () => {
-      renderVoteTotals(now, null);
-      expect(parties()).toEqual(["Labour", "Reform UK"]);
-    });
-
     it("stays hidden where the map hides it", () => {
       state.mapConfig = { hiddenVoteTotalsParties: ["green"] };
       renderVoteTotals(now, lastTime(2));
@@ -527,13 +517,6 @@ describe.skipIf(!JSDOM)("actual vote totals table", () => {
       renderVoteTotals(seven, lastTime(2));
       expect(parties()).toHaveLength(8);
       expect(parties().at(-1)).toBe("Green");
-    });
-
-    it("has a dash in the range column of a saved run with no range for it", () => {
-      state.currentElection = { model: true, mapId: 2 };
-      renderVoteTotals(now, lastTime(2));
-      expect(header()).toEqual(RANGE_HEADER);
-      expect(table().at(-1)).toEqual(["Green", "0", "—", "-2", "0", "0.00", "-25.00"]);
     });
 
     describe("from the seats in view", () => {

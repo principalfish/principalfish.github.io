@@ -181,13 +181,13 @@ These live with the pages that use them: the [manifest contract](../../electionm
 The database holds one Others total per seat for a Westminster general election, so when
 that total is second it can hide who was really second. `data/export/runner_up.py` works it
 out from the seat's published majority in `data/inputs/westminster/<year>election.json`, or,
-for a by-election, from its candidates' own vote rows, and the seat gains `m` and `ru` (see
-the results schema). The source majority implies the runner-up's votes. If they equal the
-Others total, Others is a single candidate, the party rows are already right and nothing is
-added. If they equal the next party's votes, or lie between those and the Others total, they
-show who was second and the keys are written. Anything else doesn't fit the votes: the export
-prints a `WARNING` naming the seat and leaves the keys out. A by-election's result replaces both
-keys in Current Parliament.
+for a by-election or a general election the importer doesn't know, from its candidates' own
+vote rows, and the seat gains `m` and `ru` (see the results schema). The source majority
+implies the runner-up's votes. If they equal the Others total, Others is a single candidate,
+the party rows are already right and nothing is added. If they equal the next party's votes,
+or lie between those and the Others total, they show who was second and the keys are written.
+Anything else doesn't fit the votes: the export prints a `WARNING` naming the seat and leaves
+the keys out. A by-election's result replaces both keys in Current Parliament.
 
 ## Topo output behavior
 

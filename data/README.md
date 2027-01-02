@@ -19,7 +19,7 @@ Python election-data pipeline: local setup and everyday operation. Everything el
 | `console/` | Local web console for the data (`create_app`): five sections (Westminster, Holyrood, US House, US Senate, US President), the Export page, the Runs log and Admin; see [the console](docs/console.md) |
 | `server.py` | Local data preview server (`:5055`) |
 | `archive/` | Finished one-offs and retired setup files (not maintained, type-checked or linted; see its README) |
-| `inputs/` | Committed source data files per jurisdiction (`westminster/`, `holyrood/`, `us/`) read by the importers |
+| `inputs/` | Committed source data files per jurisdiction (`westminster/`, `holyrood/`, `us/`) read by the importers and the export |
 | `importers/` | `seed/` (parties, region populations), `results/` (Westminster, Holyrood and US elections, boundaries, by-elections; Westminster has scripts that fetch and convert the 1992 to 2005 results, and `geometry/` for the pre-2010 map builder; US has `nyt/` for the New York Times fetch-and-convert pipeline and `geometry/` for the TopoJSON builders) and `polls/` (Wikipedia-driven poll importers, `registry.py` lists the Westminster pollsters) |
 | `models/` | Election models — `westminster/` (runner, uncertainty calibration and validation, with their JSON artefacts), `holyrood/` (forecast, simulation and backtest), `us/` (House, President, Senate forecasts) and `support/` (the simulation, persistence, trends and uncertainty code they share) |
 | `export/` | The static export: `export_elections.py` partitions elections by parliament into the per-page data dirs (`electionmaps/data`, `uselectionmaps/data`), with its helpers beside it |

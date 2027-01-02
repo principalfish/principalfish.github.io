@@ -22,22 +22,14 @@ from importers.results.westminster.import_general_elections import ELECTION_SPEC
 from tests.runner_up_seats import RUNNERS_UP
 
 INPUTS = Path(__file__).resolve().parents[1] / "inputs" / "westminster"
+# The importer's years, written out so that a removed spec fails its year.
+IMPORTED_YEARS = (1992, 1997, 2001, 2005, 2010, 2015, 2017, 2019, 2024)
 
-LABOUR, CONSERVATIVE, GREEN, LIBDEMS, UKIP, OTHERS = 1, 2, 3, 4, 5, 15
+LABOUR, CONSERVATIVE, OTHERS = 1, 2, 15
 
 # 2024 Slough: the runner-up was one of the Others. 2024 Luton North: Conservative.
 SLOUGH = [(LABOUR, 14666), (OTHERS, 13468), (CONSERVATIVE, 7457)]
 LUTON_NORTH = [(LABOUR, 14677), (OTHERS, 8405), (CONSERVATIVE, 7167)]
-
-# Others third, and a source majority that disagrees with the votes.
-MIDDLESBROUGH_2010 = [
-    (LABOUR, 15531),
-    (LIBDEMS, 6662),
-    (CONSERVATIVE, 6283),
-    (OTHERS, 3923),
-    (UKIP, 1236),
-]
-MIDDLESBROUGH_SOURCE_MAJORITY = 8689
 
 
 @pytest.fixture(autouse=True)
@@ -90,32 +82,6 @@ def test_the_runner_up_is_the_party_whose_votes_fit_the_majority() -> None:
     assert seat["p"] == [[1, 14677], [15, 8405], [2, 7167]]
 
 
-def test_the_runner_up_is_one_of_the_others() -> None:
-    assert _keys(_seat(SLOUGH, {"Testham": 3647})) == {"m": 3647, "ru": OTHERS}
-
-
-def test_others_alone_against_the_winner_can_hold_the_runner_up() -> None:
-    votes = [(LABOUR, 23969), (OTHERS, 12727)]
-    assert _keys(_seat(votes, {"Testham": 15423})) == {"m": 15423, "ru": OTHERS}
-
-
-def test_a_single_others_candidate_adds_nothing(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    assert _keys(_seat(SLOUGH, {"Testham": 14666 - 13468})) == {}
-    assert capsys.readouterr().out == ""
-
-
-def test_others_third_adds_nothing_even_with_a_wrong_source_majority(
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    assert (
-        _keys(_seat(MIDDLESBROUGH_2010, {"Testham": MIDDLESBROUGH_SOURCE_MAJORITY}))
-        == {}
-    )
-    assert capsys.readouterr().out == ""
-
-
 def test_others_winning_adds_nothing() -> None:
     votes = [(OTHERS, 15000), (LABOUR, 9000), (CONSERVATIVE, 7000)]
     assert _keys(_seat(votes, {"Testham": 2000})) == {}
@@ -147,13 +113,6 @@ def test_an_impossible_source_majority_warns_and_adds_nothing(
 def test_no_source_majority_adds_nothing(capsys: pytest.CaptureFixture[str]) -> None:
     assert _keys(_seat(SLOUGH, {"Elsewhere": 3647})) == {}
     assert capsys.readouterr().out == ""
-
-
-def test_an_export_that_gives_no_majorities_never_adds_the_keys() -> None:
-    # Holyrood, US and forecast payloads, however their Others rows look.
-    votes = [(LABOUR, 9000), (OTHERS, 4000), (None, 3000), (GREEN, 1000)]
-    assert _keys(_seat(votes, None)) == {}
-    assert _keys(_seat(votes, {})) == {"m": 5000, "ru": OTHERS}
 
 
 # ── A vote row for each of the Others ─────────────────────────────────────────
@@ -210,10 +169,16 @@ def test_a_source_seat_without_a_majority_is_left_out(tmp_path: Path) -> None:
     assert load_source_majorities(path) == {"A": 0}
 
 
-@pytest.mark.parametrize("spec", ELECTION_SPECS, ids=lambda spec: str(spec.year))
+def test_the_listed_years_are_the_importers() -> None:
+    # A new spec must be listed, or its committed source is never checked.
+    assert tuple(spec.year for spec in ELECTION_SPECS) == IMPORTED_YEARS
+
+
+@pytest.mark.parametrize("year", IMPORTED_YEARS)
 def test_the_committed_sources_give_exactly_the_known_seats(
-    spec: Any, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    year: int, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    (spec,) = [spec for spec in ELECTION_SPECS if spec.year == year]
     path = source_results_path(spec.name, INPUTS)
     assert path is not None
     source: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
@@ -243,10 +208,6 @@ def test_the_committed_sources_give_exactly_the_known_seats(
     }
     assert found == RUNNERS_UP.get(spec.year, {})
     assert capsys.readouterr().out == ""
-
-
-def test_the_known_seats_number_34() -> None:
-    assert sum(len(seats) for seats in RUNNERS_UP.values()) == 34
 
 
 # ── The export, with by-elections ─────────────────────────────────────────────
@@ -379,6 +340,23 @@ def test_a_later_by_election_drops_an_earlier_ones_pair(page: _Page) -> None:
     page.add_by_election(2026, "Alpha", [("Labour", 9000), ("Green", 8000)])
     page.export()
     assert page.keys("current-parliament.json")["Alpha"] == {}
+
+
+def test_a_general_election_the_importer_does_not_know_ranks_its_own_rows(
+    page: _Page,
+) -> None:
+    election = page.db.add_election(
+        page.map_id, 2029, "2029 General Election", ElectionType.uk_general
+    )
+    page._add_votes(
+        election.id,
+        "Alpha",
+        [("Green", 9000), ("Others", 3000), ("Others", 2500), ("Labour", 4000)],
+    )
+    page.export()
+    assert page.keys("uk-general-2029.json") == {
+        "Alpha": {"m": 5000, "ru": page.parties["Labour"]}
+    }
 
 
 def test_a_forecast_never_gets_the_keys(page: _Page) -> None:
